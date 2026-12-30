@@ -60,13 +60,8 @@ const MACHINEFILE: readonly Part[] = [
     same('empty', '.in .empty'),
 ];
 
-// invariant: the demo's sidebar says a Mac that gives no answer is "Unreachable"; the window says it in one word with
-// invariant: one date on every page, "Away since Dec 10".
-const AWAY_SAID = [
-    'text',
-    'the sidebar\'s word for the old Mac mini: the demo says "Unreachable", the window says "Away since Dec 10", the same on every page; every other word is the demo\'s',
-] as const;
-
+// invariant: the gallery, its sectors and its search results show the jobs in the current window.
+// The earlier demo has a different number of filters. Measure the built window at both widths.
 // invariant: the demo's System images show a size and an age no read serves, so the page is held to its own record at
 // invariant: every width.
 // invariant: on a phone the demo slides the images table sideways, its names out of sight beside its buttons. The page
@@ -77,7 +72,8 @@ const AWAY_SAID = [
 export const STATES: readonly State[] = [
     {
         budget: 250,
-        decided: [AWAY_SAID],
+        decided: [],
+        source: 'built',
         demo: '/library/gallery',
         id: 'gallery',
         lot: 'library',
@@ -98,7 +94,8 @@ export const STATES: readonly State[] = [
     },
     {
         budget: 250,
-        decided: [AWAY_SAID],
+        decided: [],
+        source: 'built',
         demo: '/library/gallery?sector=Design',
         id: 'sector',
         lot: 'library',
@@ -108,7 +105,8 @@ export const STATES: readonly State[] = [
     },
     {
         budget: 250,
-        decided: [AWAY_SAID],
+        decided: [],
+        source: 'built',
         demo: '/library/gallery?tag=git',
         id: 'tag',
         lot: 'library',

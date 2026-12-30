@@ -12,11 +12,22 @@ type Skill = {
 const folder = join(import.meta.dirname, '../../../machines/machinefiles');
 const jobs = [
     [
+        'reverse-engineer',
+        'reverse-engineer-sample',
+        {
+            'compiler-ready': 'ok',
+            'analysis-ready': 'ok',
+            'formats-ready': 'ok',
+            'rea-ready': 'ok',
+            'providers-ready': 'ok',
+            'rea-skill-ready': 'ok',
+        },
+    ],
+    [
         'developer',
         'developer-sample',
         { 'github-auth': 'signed-in', 'compiler-ready': 'ok', 'docker-daemon': 'answers' },
     ],
-    ['customer-support', 'support-sample', { 'browser-ready': 'ok', 'clock-synced': 'on' }],
     [
         'bookkeeper',
         'bookkeeper-sample',
@@ -122,6 +133,73 @@ function cardOf(name: string): Card {
 }
 
 describe('jobs', () => {
+    test('the built-in jobs match the shelf exactly', () => {
+        // Given - the Machinefiles available from a new copy of Spwn
+        const files = readdirSync(folder)
+            .filter((file) => file.endsWith('.yaml'))
+            .toSorted();
+
+        // Then - every one is included in the job proofs below
+        expect(files).toStrictEqual(jobs.map(([name]) => `${name}.yaml`).toSorted());
+    });
+
+    test('the reverse engineer installs the official REA release and its local tools', () => {
+        // Given - the workspace, its runtime plugin and the archive the installer checks
+        const plugins = join(folder, '../plugins');
+        const workspace = readFileSync(join(plugins, 'reverse-engineer-sample.yaml'), 'utf8');
+        const runtime = readFileSync(join(plugins, 'job-rea.yaml'), 'utf8');
+        const script = readFileSync(join(plugins, 'job-rea/scripts/install.sh'), 'utf8');
+
+        // Then - one version supplies the program, with no package scripts or agent setup on the host
+        expect(workspace).toContain("'@spwn/job-rea'");
+        expect(runtime).toContain("'@spwn/job-node'");
+        expect(script).toMatch(/rea-agents-7\.2\.0\.tgz [a-f0-9]{128} /u);
+        expect(script).not.toMatch(/npm install|npx |rea setup/u);
+    });
+
+    test('matches the official source to the agent skill', () => {
+        // Given - the source archive installed in the guest
+        const launcher = readFileSync(
+            join(folder, '../plugins/job-rea/scripts/install.sh'),
+            'utf8',
+        );
+        const revision = 'b945c9c83362fc49e12082378d09f77b2a386544';
+
+        // Then - the skill and the offline source use the release commit
+        expect(skills('reverse-engineer-sample').map(placed)).toContainEqual({
+            name: 'reverse-engineer-anything',
+            path: '.agents/skills/reverse-engineer-anything',
+            ref: revision,
+            repo: 'morluto/rea',
+        });
+        expect(launcher).toContain(`https://codeload.github.com/morluto/rea/tar.gz/${revision}`);
+    });
+
+    test('gives REA a second static reader with its checked Linux ARM64 release', () => {
+        // Given - the machine prepares two ways to inspect a local library
+        const plugins = join(folder, '../plugins');
+        const launcher = readFileSync(join(plugins, 'job-rea/scripts/install.sh'), 'utf8');
+
+        // Then - Kuna is local to this job and available to the REA command
+        expect(launcher).toMatch(/kuna-v1\.1000-linux-arm64\.tar\.gz [a-f0-9]{128} /u);
+        expect(launcher).toContain('REA_KUNA_COMMAND');
+        expect(launcher).toContain('tools/kuna/NOTICE');
+    });
+
+    test('pins the other providers to the installed REA', () => {
+        // Given - the two installers for Linux on Apple silicon
+        const plugins = join(folder, '../plugins');
+        const launcher = readFileSync(join(plugins, 'job-rea/scripts/install.sh'), 'utf8');
+        const native = readFileSync(join(plugins, 'job-ghidra/scripts/install.sh'), 'utf8');
+
+        // Then - each provider has a checked input and the reader targets ARM64
+        expect(launcher).toMatch(/jadx-headless-mcp-0\.8\.0-all\.jar [a-f0-9]{128} /u);
+        expect(launcher).toMatch(/wabt-1\.0\.42-linux-arm64\.tar\.gz [a-f0-9]{128} /u);
+        expect(launcher).toMatch(/apktool_3\.0\.3\.jar [a-f0-9]{128} /u);
+        expect(native).toMatch(/ghidra_12\.2_PUBLIC_20261016\.zip [a-f0-9]{128} /u);
+        expect(native).toContain('linux_arm_64/decompile');
+    });
+
     test('no two jobs of the shelf share a name or an icon', () => {
         // Given - the card of each job that ships
         const cards = jobs.map(([name]) => cardOf(name));
@@ -210,7 +288,6 @@ describe('jobs', () => {
     test.each([
         ['developer-sample', ['developer-skills']],
         ['bookkeeper-sample', ['bookkeeper-skills', 'office-skills']],
-        ['support-sample', ['support-skills']],
         ['notebook-sample', ['analyst-skills', 'office-skills']],
         ['video-sample', ['hyperframes', 'remotion-skills']],
         ['job-agent-browser', ['agent-browser']],

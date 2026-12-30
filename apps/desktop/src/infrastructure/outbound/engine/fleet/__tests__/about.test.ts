@@ -4,8 +4,8 @@ import { engineFleet } from '../fleet.ts';
 import { clock, heard, holding, line } from './bench.ts';
 
 const shown = { name: '@spwn/web', kind: 'machinefile', names: ['@spwn/job-base'], text: 'x' };
-const start = { waits: ['claude'], sample: 'Puts three tickets in order.' };
-const skills = [{ name: 'triage', summary: 'Sort a ticket.' }];
+const start = { waits: ['claude'], sample: 'Compares two builds.' };
+const skills = [{ name: 'code-review', summary: 'Review a change.' }];
 
 function told(answer: unknown) {
     const engine = holding();

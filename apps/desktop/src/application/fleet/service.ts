@@ -2,7 +2,6 @@ import { serviceName } from './said.ts';
 
 // value: the services whose own name is not its key with a capital.
 const SPELLED: Readonly<Record<string, string>> = {
-    helpdesk: 'Help desk',
     npm: 'npm',
 };
 

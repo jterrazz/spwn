@@ -2874,31 +2874,34 @@
             "file": "@spwn/software-developer.yaml"
         },
         {
-            "id": "support",
-            "n": "Customer support computer",
-            "ic": "headset",
+            "id": "builds",
+            "n": "Reverse engineer computer",
+            "ic": "search",
             "sys": "linux",
-            "mem": 4,
-            "disk": 20,
+            "mem": 8,
+            "disk": 64,
             "ship": 1,
             "launch": 1,
-            "tags": ["Support", "helpdesk", "browser-profile", "web-apps"],
-            "d": "The help desk, inbox and knowledge base, signed in.",
-            "progs": [["Chromium", "latest"]],
-            "acc": [
-                ["helpdesk", "Help desk"],
-                ["kb", "Knowledge base"],
-                ["orders", "Orders, read only"],
-                ["chat", "Team chat"]
+            "tags": ["Dev", "REA", "Binaries", "Formats"],
+            "d": "Compare builds with REA and explain how a feature changed.",
+            "progs": [
+                ["REA", "7.2.0"],
+                ["Ghidra", "12.2"],
+                ["WABT", "1.0.42"],
+                ["Apktool", "3.0.3"],
+                ["Clang", "Ubuntu"],
+                ["LLVM", "Ubuntu"],
+                ["abidiff", "Ubuntu"]
             ],
-            "dirs": ["~/macros", "~/policies", "~/transcripts"],
+            "acc": [["claude", "Claude"]],
+            "dirs": ["~/work"],
             "work": [
-                ["policies", "Refund policies", "Under 7 days old", "find ~/policies -mtime -7"],
-                ["tz", "Time zone", "The support region", "timedatectl"]
+                ["rea-ready", "REA version", "7.2.0", "rea-check rea-ready"],
+                ["analysis-ready", "Build comparison", "Works", "rea-check analysis-ready"],
+                ["formats-ready", "File readers", "Work", "rea-check formats-ready"],
+                ["providers-ready", "REA integrations", "Ready", "rea-check providers-ready"]
             ],
-            "guard": ["Order data is read only", "Sensitive replies stay drafts for a person"],
-            "lic": "A help-desk seat",
-            "file": "@spwn/customer-support.yaml"
+            "file": "@spwn/reverse-engineer.yaml"
         },
         {
             "id": "analyst",
@@ -3370,7 +3373,7 @@
         ]
     },
     "UPKEEP_AT": "03:00",
-    "SECTORS": ["Dev", "Design", "Video", "Finance", "Support", "Sales", "Research", "Ops"],
+    "SECTORS": ["Dev", "Design", "Video", "Finance", "Sales", "Research", "Ops"],
     "NIGHT": -25200000,
     "SILENT": -5520000,
     "AWAY": -259200000,

@@ -12,16 +12,17 @@ Every job here is for a Linux machine. On a macOS machine its plan is refused
 before anything is installed, and the refusal says to make a Linux machine.
 A job that needs a browser gets Chromium without a display, and no other browser.
 
-| Job                                       | What it is for                                                       | What its sample shows                                                                        | What needs a person                                                                                                                         |
-| ----------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Developer](developer.yaml)               | Write code, run its tests and review changes before they ship.       | A failing test is fixed and its one-line change is checked.                                  | Sign in to GitHub, set your Git identity and give your user access to Docker.                                                               |
-| [Customer support](customer-support.yaml) | Sort support tickets by urgency and draft replies for you to review. | Three made-up tickets are put in order and one reply is drafted from a template.             | Export the tickets to a file, or [connect your help desk](../plugins/support-sample/start.md). Review and send the replies yourself.        |
-| [Data analyst](data-analyst.yaml)         | Explore your data, answer questions and draw charts you can share.   | A small sales file becomes a table, a Matplotlib chart and a notebook.                       | Check that access to your warehouse is read-only.                                                                                           |
-| [Bookkeeper](bookkeeper.yaml)             | Match receipts to bank statements and list what does not add up.     | Two lists are compared. A PDF is also written and read back, without feeding the comparison. | Check host encryption and read-only access. Keep payments and filings with a person.                                                        |
-| [Video editor](video-editor.yaml)         | Turn pictures and clips into short videos with captions.             | Two drawings and a cut clip become a four-second video with captions.                        | Check media rights and the [Remotion license](https://www.remotion.dev/docs/license). Your team may need a company license to use Remotion. |
+| Job                                       | What it is for                                                     | What its sample shows                                                                        | What needs a person                                                                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Developer](developer.yaml)               | Write code, run its tests and review changes before they ship.     | A failing test is fixed and its one-line change is checked.                                  | Sign in to GitHub, set your Git identity and give your user access to Docker.                                                               |
+| [Reverse engineer](reverse-engineer.yaml) | Compare builds with REA and explain how a feature changed.         | Two builds reveal a missing public function.                                                 | Choose copies of your own builds or get permission to inspect them.                                                                         |
+| [Data analyst](data-analyst.yaml)         | Explore your data, answer questions and draw charts you can share. | A small sales file becomes a table, a Matplotlib chart and a notebook.                       | Check that access to your warehouse is read-only.                                                                                           |
+| [Bookkeeper](bookkeeper.yaml)             | Match receipts to bank statements and list what does not add up.   | Two lists are compared. A PDF is also written and read back, without feeding the comparison. | Check host encryption and read-only access. Keep payments and filings with a person.                                                        |
+| [Video editor](video-editor.yaml)         | Turn pictures and clips into short videos with captions.           | Two drawings and a cut clip become a four-second video with captions.                        | Check media rights and the [Remotion license](https://www.remotion.dev/docs/license). Your team may need a company license to use Remotion. |
 
-Your own work waits for one thing: Claude signed in to your account.
-Until then `job-sample` shows the computer working, with made-up data.
+Start with `job-sample` inside the machine. It uses made-up data and needs no
+account. An agent on your Mac can use the Spwn CLI to work on the same machine.
+To use Claude Code inside the machine, sign in there with `claude auth login`.
 
 ## Start a job
 
@@ -54,13 +55,13 @@ SHA-256 values from the publisher manifest and GitHub release respectively.
 The job plugins install these versions directly and leave the general-purpose
 store installers alone.
 
-| Job              | Additional verified downloads                                              | Still selected during setup                                                                                                                                |
-| ---------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Developer        | Agent Browser 0.45.1, Chromium 1208, Node 24.22.2, Bun 1.5.0 and uv 0.14.0 | Ubuntu packages including the compiler, Docker and GitHub CLI                                                                                              |
-| Customer support | Agent Browser 0.45.1 and Chromium 1208                                     | Ubuntu packages including browser libraries                                                                                                                |
-| Data analyst     | uv 0.14.0, DuckDB 2.0.1, JupyterLab 4.7.0 and Matplotlib 3.11.2            | Ubuntu packages including PostgreSQL client and Python libraries, Python 3.12 patch release and the dependencies of JupyterLab and Matplotlib chosen by uv |
-| Bookkeeper       | Agent Browser 0.45.1, Chromium 1208 and uv 0.14.0                          | Ubuntu packages including Calc, Poppler, Tesseract and Python libraries                                                                                    |
-| Video editor     | Node 24.22.2, Chromium 1208 and HyperFrames 0.10.41                        | Ubuntu packages including fonts and FFmpeg, plus npm dependencies of HyperFrames                                                                           |
+| Job              | Additional verified downloads                                                                                                                | Still selected during setup                                                                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Developer        | Agent Browser 0.45.1, Chromium 1208, Node 24.22.2, Bun 1.5.0 and uv 0.14.0                                                                   | Ubuntu packages including the compiler, Docker and GitHub CLI                                                                                              |
+| Reverse engineer | REA 7.2.0, Ghidra 12.2, Kuna 1.1000, Temurin JDK 25.0.5.1+2, WABT 1.0.42, Apktool 3.0.3, jadx-headless-mcp 0.8.0, Node 24.22.2 and uv 0.14.0 | Ubuntu packages including LLVM, abidiff, SQLite, TShark, sigrok-cli and YARA                                                                               |
+| Data analyst     | uv 0.14.0, DuckDB 2.0.1, JupyterLab 4.7.0 and Matplotlib 3.11.2                                                                              | Ubuntu packages including PostgreSQL client and Python libraries, Python 3.12 patch release and the dependencies of JupyterLab and Matplotlib chosen by uv |
+| Bookkeeper       | Agent Browser 0.45.1, Chromium 1208 and uv 0.14.0                                                                                            | Ubuntu packages including Calc, Poppler, Tesseract and Python libraries                                                                                    |
+| Video editor     | Node 24.22.2, Chromium 1208 and HyperFrames 0.10.41                                                                                          | Ubuntu packages including fonts and FFmpeg, plus npm dependencies of HyperFrames                                                                           |
 
 Node uses the release SHA-256 list. The other pinned tools use GitHub
 release hashes, the PyPI wheel hashes or npm's SHA-512 integrity value.
@@ -130,6 +131,11 @@ in `~/.local/bin` lead there. A cache cleanup leaves both in place.
 
 ### Which licences do the skills have?
 
+The [REA skill](https://github.com/morluto/rea/tree/b945c9c83362fc49e12082378d09f77b2a386544/.agents/skills/reverse-engineer-anything)
+comes from the commit tagged `rea-agents-7.2.0` under the
+[MIT license](https://github.com/morluto/rea/blob/b945c9c83362fc49e12082378d09f77b2a386544/LICENSE).
+The job uses `rea` from that release in place of a package runner.
+
 The `pdf` and `xlsx` skills of the analyst and the bookkeeper come from
 [anthropics/skills](https://github.com/anthropics/skills). At the commit Spwn
 pins, both are under the [Apache License 2.0](https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/pdf/LICENSE.txt).
@@ -141,7 +147,7 @@ they had narrower terms, so a pin to an older commit needs its own reading.
 ## Try the sample
 
 The first page of each job is `~/work/start.md` in the machine, such as
-[this one for support](../plugins/support-sample/start.md). Run these commands **in the machine**. The sample uses made-up data,
+[this one for comparing builds](../plugins/reverse-engineer-sample/start.md). Run these commands **in the machine**. The sample uses made-up data,
 needs no account and makes no model call.
 
 ```sh
@@ -153,18 +159,55 @@ The script and its inputs stay with the job in `~/.local/share/job-sample`.
 Everything it makes goes to `~/work/sample`. Delete that folder whenever you
 like. Applying the job again leaves it deleted. `job-sample` makes it again.
 
-| Script                                            | Open in `~/work/sample`                                                     |
-| ------------------------------------------------- | --------------------------------------------------------------------------- |
-| [Developer](../plugins/developer-sample/run.sh)   | `basket/`, `change.diff` and the scripted checks in `review.txt`            |
-| [Support](../plugins/support-sample/run.sh)       | `queue.json` and the unsent `draft.txt`                                     |
-| [Analyst](../plugins/notebook-sample/notebook.sh) | `table.csv`, `sales.ipynb` and `chart.png`                                  |
-| [Bookkeeper](../plugins/bookkeeper-sample/run.sh) | `reconciliation.txt` in cents. `receipts.pdf` and `scanned.txt` stand alone |
-| [Video](../plugins/video-sample/render.sh)        | `preview.mp4`, four seconds at 24 frames per second, and `doctor.json`      |
+| Script                                                        | Open in `~/work/sample`                                                     |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Developer](../plugins/developer-sample/run.sh)               | `basket/`, `change.diff` and the scripted checks in `review.txt`            |
+| [Reverse engineer](../plugins/reverse-engineer-sample/run.sh) | `report.md` and `changes.json`, both C files, their builds and public names |
+| [Analyst](../plugins/notebook-sample/notebook.sh)             | `table.csv`, `sales.ipynb` and `chart.png`                                  |
+| [Bookkeeper](../plugins/bookkeeper-sample/run.sh)             | `reconciliation.txt` in cents. `receipts.pdf` and `scanned.txt` stand alone |
+| [Video](../plugins/video-sample/render.sh)                    | `preview.mp4`, four seconds at 24 frames per second, and `doctor.json`      |
 
-`spwn checks run --on edit` asks the tools themselves, through the `job-check`
-command the job installs. Each tool gets a small real task: a page to open,
-a program to build, a number to read from a picture, a notebook that draws a
-chart. HyperFrames examines itself and renders no video. Run `job-sample` to
+[Reverse Engineer Anything](https://github.com/morluto/rea/releases/tag/rea-agents-7.2.0)
+ships here as the official `rea-agents` package. Spwn checks its pinned SHA-512
+before extracting the bundled runtime and dependencies. No global npm install,
+model call or account registration runs during this step. The workspace
+instructions in `~/work` guide Claude Code and other coding agents through an
+offline comparison. Start with copies of files you may inspect.
+
+Use `rea-source` to print the path to the
+[matching source snapshot](https://github.com/morluto/rea/tree/b945c9c83362fc49e12082378d09f77b2a386544).
+It includes the original manual in `docs/README.md`. The archive contains the
+files from the release commit without Git history or third-party submodules.
+The executable uses the packaged runtime. There is no source build of REA.
+
+The first install checks the pinned archives and builds the Ghidra decompiler
+for Linux ARM64 using the C++ source in the Ghidra release. The reader and
+the JDK stay together in their own versioned folder. Allow extra time for
+this first build. Keep live capture permissions off if Ubuntu asks. The job
+uses only saved files.
+
+Run `rea-check` in the machine or look at its checks in Spwn.
+
+- `rea-ready` checks release 7.2.0 and the local source and manual.
+- `rea-skill-ready` compares the skill and its nine reference pages in
+  `~/.claude/skills` with the files in the release commit.
+- `analysis-ready` builds a small library in a temporary directory, asks REA to
+  identify its format and architecture, then checks the public name with LLVM.
+- `formats-ready` checks the other readers, imports the Python modules, queries
+  an in-memory SQLite database and reads a Java archive and a WebAssembly
+  module. A missing command is named in the output.
+- `providers-ready` asks REA to check the local Ghidra, Kuna and JADX integrations,
+  verify the Apktool version and read a named export with WABT.
+
+The [guide to comparing builds](../plugins/reverse-engineer-sample/guide.md)
+walks through the separate sample and the included tools. The job installs
+the skill in the guest. The agent calls the local CLI. The host's clients and
+their server settings stay as they were.
+
+`spwn checks run --on edit` asks the tools themselves, through `job-check`
+and, for Reverse engineer, `rea-check`. The exercises range from opening a page
+or building a program to reading a number in a picture or drawing a chart in a
+notebook. HyperFrames examines itself and renders no video. Run `job-sample` to
 see one rendered.
 
 A check never reads the sample, and it runs none of your files. Each tool
@@ -201,7 +244,7 @@ Account references describe what to connect. Listing, creating and applying
 a job never grant a vault item or start an interactive login. Keep credentials
 out of the file. In the new guest, sign in with `claude auth login`, and for
 the developer job use `gh auth login` too. Run the checks again. Verify the
-actual help desk, accounting service, bank and warehouse in their own tools.
+actual accounting service, bank and warehouse in their own tools.
 Spwn has no sign-in reader for those services.
 
 ### What a job shows of its skills

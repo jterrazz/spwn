@@ -14,7 +14,6 @@ const ICONS: Readonly<Record<string, IconName>> = {
     chart: 'chart',
     code: 'code',
     film: 'film',
-    headset: 'headset',
     host: 'host',
     pen: 'pen',
     scale: 'scale',

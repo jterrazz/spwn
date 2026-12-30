@@ -31,6 +31,13 @@ function installed(root: string, commands: readonly string[]): readonly string[]
     return commands.map((name) => `${root}/bin/${name}`);
 }
 
+// invariant: each series cuts before every fourth command in a fresh home. Together they cover every command,
+// including the last one, while keeping the longest installers within the same time limit per test.
+const starts = [1, 2, 3, 4];
+const cuts = installers.flatMap(([name, commands]) =>
+    starts.map((first) => [name, first, commands] as const),
+);
+
 afterEach(cleared);
 
 describe('installers', () => {
@@ -67,22 +74,23 @@ describe('installers', () => {
         }
         const relinked = at.run(script);
 
-        // Then - nothing is downloaded again, the commands are back and the file stays
+        // Then - the complete tools were flushed once, the commands are back and the file stays
         expect([again, relinked, at.downloads()]).toStrictEqual([0, 0, asked]);
+        expect(readFileSync(join(at.home, 'flushed'), 'utf8')).toBe('-f .\n');
         expect(leads(at, commands)).toStrictEqual(installed(root, commands));
         expect(readFileSync(extra, 'utf8')).toBe('mine');
     });
 
-    test.each(installers)(
-        '%s recovers from a cut before each of its commands',
-        (name, commands) => {
-            // Given - the script cut before its first command, its second, and so on to its end
+    test.each(cuts)(
+        '%s recovers from a cut before every fourth command starting at %i',
+        (name, first, commands) => {
+            // Given - an interruption at each position in this series up to the end of the script
             const script = scriptOf(name);
             const root = rootOf(script);
             const wrong: string[] = [];
-            let at = 1;
-            for (; at < 400; at += 1) {
-                const one = guest();
+            const one = guest();
+            let at = first;
+            for (; at < 400; at += starts.length) {
                 const cutAt = one.stopped(script, at) !== 0;
                 const retried = one.run(script);
                 const left = readdirSync(one.share).filter((entry) => entry !== root);
@@ -93,7 +101,7 @@ describe('installers', () => {
                 ) {
                     wrong.push(`${String(at)}: ${String(retried)} ${left.join(',')}`);
                 }
-                rmSync(one.home, { force: true, recursive: true });
+                one.reset();
                 if (!cutAt) {
                     break;
                 }

@@ -1,26 +1,23 @@
 # Start here
 
-Your own work waits for one thing: Claude signed in to your account.
+Try the included project first. It uses sample data and needs no account.
+Run these commands in the machine’s terminal.
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
-claude auth login
-```
-
-Until then a sample shows this computer working. Its data is made up,
-it needs no account and it takes a few seconds.
-
-```sh
 job-sample
 ```
 
-The results land in `~/work/sample`. Run it again to make them again.
-Delete that folder when you like. Nothing puts it back but `job-sample`,
-and the checks of this computer never look at it.
+Open `~/work/sample` to see the result. Running `job-sample` again replaces
+the sample outputs, so save your own work elsewhere. Delete the folder when
+you like. Checks leave it alone.
 
-Once Claude is signed in, open a terminal in the folder of your work and run
-`claude`. Read the skills in `~/.claude/skills` before using them on private
-files. Keep credentials out of `~/work`.
+You can work here yourself or ask an agent on your Mac to use the Spwn CLI.
+Tell it the name of this machine and what it may change.
+
+For Claude Code inside the machine, sign in with `claude auth login`, then
+run `claude` in your project folder. Review the skills in `~/.claude/skills`
+before using them on private files. Keep credentials out of `~/work`.
 
 ## Your code
 

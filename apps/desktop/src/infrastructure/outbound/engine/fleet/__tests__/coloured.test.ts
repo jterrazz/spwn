@@ -11,7 +11,7 @@ const machine = (id: string, ephemeral = false): Listed => ({
 });
 const machines = (ids: readonly string[]) => ids.map((id) => machine(id));
 
-const NAMES = ['books', 'charts', 'dev', 'ios-build', 'nightly', 'support'];
+const NAMES = ['books', 'charts', 'dev', 'ios-build', 'nightly', 'builds'];
 
 // value: what a window keeps between two openings, starting from `held`, with how many times it was written.
 function stored(held: Readonly<Record<string, string>> = {}) {

@@ -15,7 +15,18 @@ const kept = files.filter(({ path }) => existsSync(join(root, path)));
 
 // value: each file the last release shipped that the store no longer has, and what becomes of a machine that installed
 // from it. It is written by the change that renames or removes the file, and emptied by the next release.
-const gone: Readonly<Record<string, string>> = {};
+const gone: Readonly<Record<string, string>> = {
+    'store/machines/machinefiles/customer-support.yaml':
+        'Existing machines keep their local Machinefile. Pick another job when creating a new machine.',
+    'store/machines/machinefiles/customer-support/job.yaml':
+        'Existing machines keep their local files. The Library no longer offers the job.',
+    'store/machines/plugins/support-sample.yaml':
+        'Remove this plugin from a custom Machinefile before planning it again.',
+    'store/machines/plugins/support-sample/run.sh':
+        'Existing machines keep their installed sample and any work saved with it.',
+    'store/machines/plugins/support-skills.yaml':
+        'Existing machines keep their installed files. Remove this plugin from a custom Machinefile before planning it again.',
+};
 
 // invariant: a machine records the sum of each whole file a plugin takes from the store, its install script too, so one
 // new word makes it refuse its night and install the plugin again. A file a release shipped waits for a change of what

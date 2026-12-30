@@ -66,7 +66,7 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
             route: 'machines',
             width: SMALL.width,
         });
-        await textIn(page, ['.tbl.fleet tbody', 'support']);
+        await textIn(page, ['.tbl.fleet tbody', 'builds']);
 
         // Then - no filter falls under the others
         const lines = await page.locator('.fbar > *').evaluateAll(
@@ -102,7 +102,7 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
 
         // Then - a running machine says it in a word, as a stopped one does
         const row = (name: string) => page.locator('.tbl.fleet tbody tr', { hasText: name });
-        await expect(visible(row('support'))).resolves.toMatch(/Running/u);
+        await expect(visible(row('builds'))).resolves.toMatch(/Running/u);
         await expect(visible(row('books'))).resolves.toMatch(/Stopped/u);
         await page.context().close();
     });
