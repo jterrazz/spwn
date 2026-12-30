@@ -5,6 +5,10 @@ What changes for you in each version of Spwn, newest first. The page of each
 
 ## Unreleased
 
+### Changes
+
+- A Mac new to Spwn gets Tart 2.43.0, which refuses an image damaged during its download. A Mac that already has Tart from Spwn keeps its copy.
+
 ### Fixes
 
 - `spwn open` finds the app before macOS has seen it once.

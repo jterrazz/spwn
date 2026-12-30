@@ -113,7 +113,7 @@ describe('place', () => {
             // Then - placed from what its address served, fetched to a file over https and unpacked from it; else no folder
             expect([
                 pinned.digest,
-                pinned.url.endsWith('/2.42.0/tart.tar.gz'),
+                pinned.url.endsWith('/2.43.0/tart.tar.gz'),
                 installed,
                 placed.there,
                 placed.there && bit(placed.mode, 0o100),
@@ -122,7 +122,7 @@ describe('place', () => {
                     .asked()
                     .map((asked) => [asked.program, asked.env, normalised(folder, asked.args)]),
             ]).toStrictEqual([
-                'a95dda214b5f676298430d665a8174992e6b300dd20c653385b60481ae819ddf',
+                '5816bc7d7c292bea1255a0f6a394d3765b07fe776ed899cf8e8de4459a2c1411',
                 true,
                 want,
                 want === '',

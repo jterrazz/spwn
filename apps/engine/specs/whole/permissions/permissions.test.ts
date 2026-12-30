@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/support/ground.ts';
-import { answers, endedWithin, opened, placed, soon, unmade } from '../__setup__/homes.ts';
+import { answers, endedWithin, homed, opened, placed, soon, unmade } from '../__setup__/homes.ts';
+import { guests, ownTart } from '../__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();
@@ -36,6 +37,8 @@ describe('permissions', () => {
     test('a tell sent to the composed engine is what the next list of permissions reads, and the needs are still answered', async () => {
         // Given - an engine open on a home of its own, that heard nothing
         const place = placed();
+        const runs = join(homed(), 'runs');
+        ownTart(place, guests(runs));
         const engine = opened(place.home, defaults(place.home));
         const opening = await soon(async () => await answers(place.socket));
         const before = states(await asked(place.socket, list));
