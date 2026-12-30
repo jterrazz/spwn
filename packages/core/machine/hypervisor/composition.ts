@@ -72,10 +72,9 @@ export function opener(given: Opening): Opener {
     };
     const open = async (context: Context): Promise<Contract> => {
         if (isPlanning(context)) {
-            return over(
-                await own(context, { ...given, files: await given.folder(given.data) }),
-                { now: hosting.now },
-            );
+            return over(await own(context, { ...given, files: await given.folder(given.data) }), {
+                now: hosting.now,
+            });
         }
         opening ??= opened(context);
         const current = opening;

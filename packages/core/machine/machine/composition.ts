@@ -165,7 +165,7 @@ export type OwnFleet = Fleet &
         // value: what the engine asks of the machines as a whole, handed on as it is.
         readonly engines: ReturnType<typeof enginesOf>;
         readonly awake: (context: Context, name: string) => Promise<void>;
-        readonly benches: Pick<OwnHost['benches'], 'inspect' | 'remove'>;
+        readonly benches: ReturnType<typeof cleanupOf>;
     };
 
 // value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says; and
@@ -205,6 +205,14 @@ function hosted(given: Owned): OwnHost {
         ...(key !== undefined &&
             reach !== undefined && { keys: new Keyed({ own: key, reach }), reach }),
     });
+}
+
+// value: the two operations available to cleanup, bound to the benches that have been tracking guest ages.
+function cleanupOf(benches: Pick<OwnHost['benches'], 'inspect' | 'remove'>) {
+    return {
+        inspect: benches.inspect.bind(benches),
+        remove: benches.remove.bind(benches),
+    };
 }
 
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
@@ -262,10 +270,7 @@ export function own(given: Owned): OwnFleet {
             await awake(context, host, { name, opened: await host.open(context) });
         },
         mark: host.mark.bind(host),
-        benches: {
-            inspect: host.benches.inspect.bind(host.benches),
-            remove: host.benches.remove.bind(host.benches),
-        },
+        benches: cleanupOf(host.benches),
         engines: enginesOf(host, upholding),
         ...trustedOn(host),
         readBack: host.readBack,
