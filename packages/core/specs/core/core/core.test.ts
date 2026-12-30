@@ -184,7 +184,7 @@ const cannotHold: readonly (readonly [string, readonly Extension[], string])[] =
         'extension.refused: untitled: the page untitled says no title: the tree lists a page by its title',
     ],
     [
-        'two pages of one space at one place',
+        'two pages at one place',
         [
             example(),
             {
@@ -193,7 +193,7 @@ const cannotHold: readonly (readonly [string, readonly Extension[], string])[] =
                 summary: 'It outlines a page at the place of another.',
             },
         ],
-        'extension.refused: rival: the page rival is placed at 7, as the page example of example: two pages of one space never tie',
+        'extension.refused: rival: the page rival is placed at 7, as the page example of example: their places never tie',
     ],
     [
         'a history that keeps nothing',

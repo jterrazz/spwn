@@ -147,15 +147,14 @@ describe('shell', () => {
         expect(result.html.text).toContain('aria-label="Show the machines of Mac mini"');
     });
 
-    test('the sidebar holds no space: it starts with its pages, then each device', async () => {
+    test('the sidebar starts with its pages, then each device', async () => {
         // Given - the window on the Command post
         at('#/overview');
         const result = await component.render(shell(), async (visitor) => {
             await visitor.see(heading('overview'));
         });
 
-        // Then - no choice of a space is drawn, and the first words of the sidebar are its pages
-        expect(result.html.text).not.toMatch(/data-sp|role="radio|Agent, soon|OS, soon/u);
+        // Then - the first words of the sidebar are its pages, and nothing stands before them
         expect(result.content.text).toMatch(
             /^\s*(?:Skip to content\s+)?Command post[\s\S]*?Machines\s+Library\s+Journal\s+Mac mini Local/u,
         );

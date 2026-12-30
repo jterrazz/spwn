@@ -135,7 +135,7 @@ describe('manifest', () => {
         };
 
         // Then - its grants, each plan with the words and the run of each step, its folders and the far command are said
-        expect(manifest(e).split('\n').slice(4, 23)).toStrictEqual([
+        expect(manifest(e).split('\n').slice(3, 22)).toStrictEqual([
             'grants:',
             '    - run-on-machine',
             '    - run-as-root',

@@ -124,9 +124,9 @@ export type HypervisorRead = (heard: (shown: Hypervisor | undefined) => void) =>
 
 /**
  * What an extension of the program contributes to the desktop, as the list of the program gives it: its `name`,
- * whether it is an `outline`, the `space` it adds to, the `title` its entry is read by, and the names of the
- * `checks` and the `histories` it declares, which an engine answers. Its page is named `<space>/<name>`, and
- * `listed` says the icon and the order its first page declares, absent when it declares none.
+ * whether it is an `outline`, the `title` its entry is read by, and the names of the `checks` and the `histories` it
+ * declares, which an engine answers. Its page is named `machine/<name>`, and `listed` says the icon and the order its
+ * first page declares, absent when it declares none.
  */
 export type Contribution = {
     readonly checks: readonly string[];
@@ -134,6 +134,5 @@ export type Contribution = {
     readonly listed?: { readonly icon: Icon; readonly order: number };
     readonly name: string;
     readonly outline: boolean;
-    readonly space: 'machine';
     readonly title: string;
 };

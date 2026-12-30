@@ -93,20 +93,6 @@ function given(overrides: Partial<Homed> = {}): Homed {
                 summary: 'What fills a machine.',
             },
             { name: 'quiet', summary: 'An extension with no page.' },
-            {
-                name: 'core',
-                pages: [
-                    {
-                        answers: 'core.show',
-                        icon: 'grid',
-                        id: 'core',
-                        order: 1,
-                        pattern: 'table',
-                        title: 'Core',
-                    },
-                ],
-                summary: 'A brick of the core with a page, that no owner turns.',
-            },
         ],
         needs: async () => await Promise.resolve([expired]),
         place: async () => await Promise.resolve(place),
@@ -213,18 +199,17 @@ describe('placed', () => {
         ]);
     });
 
-    test('only an extension with a page is a card: a brick of the core and a page-less extension are none', async () => {
-        // Given - the extensions of the program: two an owner turns, one with no page, one of the core
+    test('only an extension with a page is a card', async () => {
+        // Given - the extensions of the program: two with a page, one with none
         const home = homeOf(given());
 
         // When - its home is read
         const document = await home?.(background(), 'dev');
 
-        // Then - the cards are the two Machine extensions with a page, never the core's brick nor the quiet one
+        // Then - the cards are the two extensions with a page, never the quiet one
         const block = document?.blocks.find((one) => one.kind === 'cards');
         const labels = block?.kind === 'cards' ? block.cards.map((one) => one.label) : [];
         expect(labels).toStrictEqual(['Accounts', 'Storage']);
-        expect(labels).not.toContain('Core');
         expect(labels).not.toContain('quiet');
     });
 

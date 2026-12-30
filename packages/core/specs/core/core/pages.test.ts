@@ -52,7 +52,7 @@ const paged: readonly Step[] = [
     [
         ['navigation', 'read'],
         0,
-        `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/overview"}]},{"entries":[${dev},${lab}],"title":"Machines"},{"entries":[{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}],"os":[],"places":[${placeOf('dev', dev)},${placeOf('lab', lab)}],"waiting":{"inbox":0,"settings":0}}`,
+        `{"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/overview"}]},{"entries":[${dev},${lab}],"title":"Machines"},{"entries":[{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}],"places":[${placeOf('dev', dev)},${placeOf('lab', lab)}],"waiting":{"inbox":0,"settings":0}}`,
         '',
     ],
     [

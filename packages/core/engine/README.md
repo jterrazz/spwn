@@ -12,7 +12,7 @@ The engine: what runs under the machine bricks, holds the parts of the program, 
 
 ## Owns
 
-- Services shared by product spaces. The [core](../core.ts) supplies the machine
+- Services every part of the program shares. The [core](../core.ts) supplies the machine
   operations the engine needs.
 - The [host contract](host/host.ts) through which parts contribute to the program.
 

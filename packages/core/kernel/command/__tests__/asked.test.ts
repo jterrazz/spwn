@@ -73,7 +73,7 @@ describe('asked', () => {
         const written = recorded.map(
             ([asked, told]) => [askedLine(askedOf(asked)), toldLine(heardOf(told))] as const,
         );
-        expect(recorded).toHaveLength(31);
+        expect(recorded).toHaveLength(26);
         expect(written).toStrictEqual(recorded);
     });
 

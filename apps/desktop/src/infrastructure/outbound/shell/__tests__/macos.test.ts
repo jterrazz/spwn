@@ -55,7 +55,7 @@ describe('macos', () => {
         ]);
     });
 
-    test("the name of the app is read beside its launch, Tauri's product name, and the shell says it (SPACES-3 read, finding 1)", () => {
+    test("the name of the app is read beside its launch, Tauri's product name, and the shell says it", () => {
         // Given - a launch of the app named Spwn Next, one of a name that is empty, and one of a name that is no text
         const answers = [
             { app: 'Spwn Next', dev: false, words: [] },
