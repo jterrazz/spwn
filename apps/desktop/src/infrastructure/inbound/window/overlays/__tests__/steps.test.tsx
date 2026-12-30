@@ -18,7 +18,13 @@ describe('Steps', () => {
             count: 1,
             device: 'Lab Mac',
             images: [],
-            job: { defaults: {}, file: '@spwn/support', packs: [], snapshot: 'sha256:1', tools },
+            job: {
+                defaults: {},
+                file: '@spwn/reverse-engineer',
+                packs: [],
+                snapshot: 'sha256:1',
+                tools,
+            },
             library: library ?? [],
             values: {},
         });

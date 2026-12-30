@@ -1,6 +1,6 @@
 # library
 
-The Library's five launch jobs, written as the store will hold them before the code reads them: each a Machinefile of one profession, the whole computer it needs, with the plugins it names, the skills of its trade and the checks that say it is in order. What the code refuses of them is the backlog of the setup lots.
+These four job drafts exercise the Library planner. Each Machinefile describes a computer, its tools, its skills and its checks. The draft tests show which plans still need work. The [store](../../../../../../../store/machines/machinefiles/README.md) lists the current jobs.
 
 ## The tree
 
@@ -19,7 +19,7 @@ The other checks the drafts gave do not fit, since a read is one program run as 
 
 ## Secrets
 
-None lives here. A token is granted to the machine from the host's vault by its name (`vault:github-token`, `vault:claude-token`, `vault:warehouse-readonly`); a sign-in to a help desk, an accounting package or a bank is the person's, guided by the plan and checked after.
+None lives here. A token is granted to the machine from the host's vault by its name (`vault:github-token`, `vault:claude-token`, `vault:warehouse-readonly`); a sign-in to an accounting package or a bank is the person's, guided by the plan and checked after.
 
 ## Licences
 

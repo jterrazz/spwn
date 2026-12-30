@@ -104,7 +104,7 @@ describe('page', () => {
             /Proven[\s\S]*Software developer[\s\S]*Ops[\s\S]*Dev[\s\S]*Design[\s\S]*Sales[\s\S]*Research[\s\S]*Yours/u,
         );
         expect(result.html.text).toContain('aria-label="Sectors"');
-        expect(result.html.text.match(/class="chip fchip/gu)).toHaveLength(9);
+        expect(result.html.text.match(/class="chip fchip/gu)).toHaveLength(8);
         expect(result.errors.text).toBe('');
     });
 

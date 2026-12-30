@@ -309,10 +309,14 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await expect(visible(main)).resolves.toMatch(
             /Machinefiles[\s\S]*project[\s\S]*Templates[\s\S]*spwn/iu,
         );
-        await page.locator('main').getByRole('button', { name: 'Show the other 131' }).click();
-        await expect(main.locator('.pcard .job-title').last().textContent()).resolves.toBe(
-            'Ubuntu 24.04',
-        );
+        const more = main.getByRole('button', { name: /^Show the other [1-9]\d*$/u });
+        const label = await more.textContent();
+        const remaining = Number(label?.split(' ').at(-1));
+        await more.click();
+        const cards = main.locator('.pcard');
+        const count = await cards.count();
+        const last = await cards.locator('.job-title').last().textContent();
+        expect({ count, last }).toStrictEqual({ count: 24 + remaining, last: 'Ubuntu 24.04' });
         await page
             .locator('main')
             .getByRole('link', { name: 'Agent workspace', exact: true })

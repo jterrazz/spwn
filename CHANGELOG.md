@@ -5,6 +5,14 @@ What changes for you in each version of Spwn, newest first. The page of each
 
 ## Unreleased
 
+### Highlights
+
+- **Compare two builds.** Choose Reverse engineer in the Library to get Reverse Engineer Anything (REA), its agent skill and a sample that shows which functions changed.
+
+### Changes
+
+- The retired support setup leaves existing machines intact. Remove its sample and skills from custom Machinefiles before planning again.
+
 ### Fixes
 
 - `spwn open` finds the app before macOS has seen it once.

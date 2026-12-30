@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,7 +17,22 @@ export const installers = [
     ['browser-shell', ['chromium']],
     ['developer-sample', ['bun', 'gh', 'docker']],
     ['job-agent-browser', ['agent-browser']],
+    ['job-ghidra', ['ghidra-headless', 'java', 'javac', 'javap', 'jar']],
     ['job-node', ['node', 'npm']],
+    [
+        'job-rea',
+        [
+            'rea',
+            'rea-check',
+            'rea-source',
+            'apktool',
+            'kuna',
+            'wasm-objdump',
+            'wasm-validate',
+            'wasm2wat',
+            'wat2wasm',
+        ],
+    ],
     ['job-uv', ['uv', 'uvx']],
     ['job-workspace', ['claude', 'rtk', 'job-check', 'job-sample']],
     ['notebook-sample', ['duckdb', 'jupyter-lab']],
@@ -40,6 +63,9 @@ const doubles: Readonly<Record<string, string>> = {
 while [ "$1" != -o ]; do shift; done
 ${empty} "$2"`,
     headless_shell: ':',
+    make: `test "$3" = -C
+test "$4" = tools/ghidra/Ghidra/Features/Decompiler/src/decompile/cpp
+${empty} "$4/ghidra_opt"`,
     npm: `while [ "$1" != --prefix ]; do shift; done
 mkdir -p "$2/node_modules/.bin"
 ${empty} "$2/node_modules/.bin/hyperframes"
@@ -48,9 +74,20 @@ chmod +x "$2/node_modules/.bin/hyperframes"`,
     sha512sum: 'cat > /dev/null',
     tar: `while [ "$1" != -C ]; do shift; done
 mkdir -p "$2/bin"
-for one in bin/node bin/npm uv uvx rtk duckdb; do ${empty} "$2/$one"; chmod +x "$2/$one"; done`,
+case "$2" in
+    tools/rea) mkdir -p "$2/scripts"; echo archive > "$2/scripts/rea.mjs"; exit 0 ;;
+    tools/source) mkdir -p "$2/docs"; echo manual > "$2/docs/README.md"; echo '{}' > "$2/package.json"; exit 0 ;;
+    tools/kuna) tools="kuna LICENSE NOTICE" ;;
+    tools/jdk) tools="bin/java bin/javac bin/javap bin/jar" ;;
+    tools/wabt) tools="bin/wasm-objdump bin/wasm-validate bin/wasm2wat bin/wat2wasm" ;;
+    *) tools="bin/node bin/npm uv uvx rtk duckdb" ;;
+esac
+cd "$2"
+for tool in $tools; do ${empty} "$tool"; done
+chmod +x $tools`,
     uname: 'echo aarch64',
-    unzip: `while [ "$1" != -d ]; do shift; done
+    unzip: `if [ "$2" = ghidra.zip ]; then mkdir -p "$4/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/src/decompile/cpp"; exit 0; fi
+while [ "$1" != -d ]; do shift; done
 mkdir -p "$2"
 ${empty} "$2/bun"
 chmod +x "$2/bun"`,
@@ -86,6 +123,12 @@ export function guest() {
             mode: 0o755,
         });
     }
+    // invariant: a simulated power cut must never flush the host's disks. Record the request once the tools are whole.
+    writeFileSync(
+        join(stubs, 'sync'),
+        '#!/bin/sh\nset -eu\ntest -f tools/.whole\ntest "$#" -eq 2\nprintf "%s\\n" "$*" >> "$HOME/flushed"\n',
+        { mode: 0o755 },
+    );
     const mounts = join(stubs, 'mountinfo');
     writeFileSync(mounts, nothingMounted);
     const env = {
@@ -100,15 +143,13 @@ export function guest() {
     const doubled = (script: string) =>
         script
             .replace('PATH="/usr/local/bin:', `PATH="${stubs}:`)
+            .replace('PATH=/usr/bin:/bin LANG=C', `PATH=${stubs}:/usr/bin:/bin LANG=C`)
             .replace(/^browser=.*$/mu, `browser=${stubs}/headless_shell`)
             .replaceAll('/proc/self/mountinfo', () => mounts);
-    const run = (script: string) => Bun.spawnSync(['sh', '-c', doubled(script)], { env }).exitCode;
+    const execute = (script: string) => Bun.spawnSync(['sh', '-c', doubled(script)], { env });
+    const run = (script: string) => execute(script).exitCode;
     const lastWord = (script: string) =>
-        Bun.spawnSync(['sh', '-c', doubled(script)], { env })
-            .stderr.toString()
-            .trimEnd()
-            .split('\n')
-            .at(-1) ?? '';
+        execute(script).stderr.toString().trimEnd().split('\n').at(-1) ?? '';
     const stopped = (script: string, at: number) =>
         Bun.spawnSync(['bash', '-c', cut + doubled(script)], { env: { ...env, STOP: String(at) } })
             .exitCode;
@@ -116,7 +157,17 @@ export function guest() {
         const log = join(home, 'downloads');
         return existsSync(log) ? readFileSync(log, 'utf8').split('\n').length - 1 : 0;
     };
-    return { bin, downloads, env, home, lastWord, run, share, stopped };
+    // invariant: between cuts, keep the same system programs but leave no files or links from the previous home.
+    const reset = () => {
+        for (const name of readdirSync(home)) {
+            const path = join(home, name);
+            if (path !== stubs) {
+                rmSync(path, { force: true, recursive: true });
+            }
+        }
+        rmSync(join(stubs, 'notes'), { force: true });
+    };
+    return { bin, downloads, env, execute, home, lastWord, reset, run, share, stopped };
 }
 
 // value: removes every home made since the last call.

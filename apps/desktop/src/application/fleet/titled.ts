@@ -1,6 +1,7 @@
 // value: the checks the store ships without a title of their own, by the words a person knows them by. A plugin's file
 // value: names its check for a program, and every byte of it is held by each machine that has it.
 export const TITLES: ReadonlyMap<string, string> = new Map([
+    ['analysis-ready', 'Build comparison'],
     ['browser-ready', 'Browser check'],
     ['claude-auth', 'Claude sign-in'],
     ['compiler-ready', 'Compiler check'],
@@ -8,11 +9,15 @@ export const TITLES: ReadonlyMap<string, string> = new Map([
     ['duckdb-answers', 'DuckDB check'],
     ['encoder-ready', 'Video encoder check'],
     ['fonts-ready', 'Fonts check'],
+    ['formats-ready', 'File readers'],
     ['github-auth', 'GitHub sign-in'],
     ['hyperframes-doctor', 'HyperFrames check'],
     ['hyperframes-telemetry', 'HyperFrames privacy check'],
     ['jupyter-kernel', 'Notebook check'],
     ['ocr-ready', 'Receipt reader check'],
+    ['providers-ready', 'REA integrations'],
+    ['rea-ready', 'REA release and manual'],
+    ['rea-skill-ready', 'REA skill and references'],
     ['spreadsheet-ready', 'Spreadsheet check'],
 ]);
 

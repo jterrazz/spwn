@@ -1,0 +1,71 @@
+kind: plugin
+summary: 'A sample and a guide to comparing two versions of a library with REA.'
+requires:
+    - '@spwn/job-rea'
+    - '@spwn/job-uv'
+files:
+    - from: start.md
+      to: ~/work/start.md
+    - from: AGENTS.md
+      to: ~/work/AGENTS.md
+    - from: CLAUDE.md
+      to: ~/work/CLAUDE.md
+    - from: guide.md
+      to: ~/work/guide.md
+    - from: run.sh
+      to: ~/.local/share/job-sample/run.sh
+checks:
+    - name: rea-skill-ready
+      summary: 'Whether the Claude Code skill and its references match the REA source.'
+      read: [rea-check, rea-skill-ready]
+      values:
+          ok: 'rea-skill-ready: ok'
+          broken: 'rea-skill-ready: broken'
+      fix: 'Save your edits to the skill elsewhere and review its installation in the Machinefile plan.'
+    - name: analysis-ready
+      summary: 'Whether REA identifies a local build and LLVM reads its public names.'
+      read: [rea-check, analysis-ready]
+      values:
+          ok: 'analysis-ready: ok'
+          broken: 'analysis-ready: broken'
+      fix: 'Run `rea-check analysis-ready` in the machine, retry a timeout at lower load and restore missing tools with the job.'
+    - name: formats-ready
+      summary: 'Whether the file tools are present and can read a Java archive, a WebAssembly module and a SQLite query.'
+      read: [rea-check, formats-ready]
+      values:
+          ok: 'formats-ready: ok'
+          broken: 'formats-ready: broken'
+      fix: 'Run `rea-check formats-ready` in the machine and reapply the job to restore missing file tools.'
+    - name: providers-ready
+      summary: 'Whether REA can use Ghidra, Kuna, WABT, Apktool and JADX on this computer.'
+      read: [rea-check, providers-ready]
+      values:
+          ok: 'providers-ready: ok'
+          broken: 'providers-ready: broken'
+      fix: 'Run `rea-check providers-ready` in the machine and restore the missing provider with the job.'
+skills:
+    - name: reverse-engineer-anything
+      summary: 'Explain what changed between two releases of your project.'
+      repo: morluto/rea
+      path: .agents/skills/reverse-engineer-anything
+      ref: b945c9c83362fc49e12082378d09f77b2a386544
+    - name: systematic-debugging
+      summary: 'Find the cause of a bug before changing anything.'
+      repo: obra/superpowers
+      path: skills/systematic-debugging
+      ref: 522986dabe61efd8bee711a6ffe30df679cf6195
+    - name: verification-before-completion
+      summary: 'Check that a change really works before calling it done.'
+      repo: obra/superpowers
+      path: skills/verification-before-completion
+      ref: 522986dabe61efd8bee711a6ffe30df679cf6195
+    - name: code-review
+      summary: 'Review a change for correctness, security and clarity.'
+      repo: anthropics/knowledge-work-plugins
+      path: engineering/skills/code-review
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: testing-strategy
+      summary: 'Plan which tests a project needs.'
+      repo: anthropics/knowledge-work-plugins
+      path: engineering/skills/testing-strategy
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25

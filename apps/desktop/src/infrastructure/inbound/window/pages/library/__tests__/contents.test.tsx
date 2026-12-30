@@ -23,13 +23,13 @@ const answers =
                         kind: 'machinefile',
                         files: [
                             {
-                                name: '@spwn/customer-support',
-                                summary: 'The help desk.',
-                                icon: 'headset',
+                                name: '@spwn/reverse-engineer',
+                                summary: 'Compare builds.',
+                                icon: 'search',
                                 system: 'linux',
                                 accounts: { mail: 'vault:reference' },
-                                sector: 'Support',
-                                tags: ['Support', 'browser'],
+                                sector: 'Dev',
+                                tags: ['Dev', 'Binaries'],
                                 proof: 'preview',
                             },
                             {
@@ -150,10 +150,10 @@ describe('contents', () => {
     });
 
     test('search finds a job by its displayed name', () => {
-        // Given - the words from the customer support card
-        const hits = answers.filter(matching(filterOf({ q: 'customer support' })));
+        // Given - the words from the reverse engineer card
+        const hits = answers.filter(matching(filterOf({ q: 'reverse engineer' })));
         // Then - the exact Machinefile is the one offered
-        expect(hits.map((one) => one.id)).toStrictEqual(['@spwn/customer-support']);
+        expect(hits.map((one) => one.id)).toStrictEqual(['@spwn/reverse-engineer']);
     });
 
     test('a project Machinefile leads with its job name and keeps the file name', async () => {
@@ -180,10 +180,10 @@ describe('contents', () => {
         // Then - safe metadata, no reference or inferred proof
         expect(files[0]).toMatchObject({
             accounts: [['mail', 'mail']],
-            icon: 'headset',
+            icon: 'search',
             system: 'linux',
             proof: 'preview',
-            tags: ['Support', 'browser'],
+            tags: ['Dev', 'Binaries'],
         });
         expect(JSON.stringify(files)).not.toContain('vault:');
         expect(files[1]?.proof).toHaveProperty('unserved');
@@ -197,7 +197,7 @@ describe('contents', () => {
 
     test('shows what the job declares alongside its exact file', async () => {
         // Given - a named entry in the Library
-        const route = { page: 'machinefile', id: '@spwn/customer-support' } as const;
+        const route = { page: 'machinefile', id: '@spwn/reverse-engineer' } as const;
         const fleet = fixture('real');
         const result = await component.render(
             drawn(
@@ -215,33 +215,33 @@ describe('contents', () => {
                 route,
             ),
             async (visitor) => {
-                await visitor.see(heading('Customer support'));
+                await visitor.see(heading('Reverse engineer'));
             },
         );
         // Then - the promise first, what it needs, then its name and proof on demand
         expect(result.content.text).toMatch(
-            /Customer support\s+The help desk\.\s+Spawn this computer\s*Linux[\s\S]*For your own work\s+It can use Mail\./u,
+            /Reverse engineer\s+Compare builds\.\s+Spawn this computer\s*Linux[\s\S]*For your own work\s+It can use Mail\./u,
         );
         expect(result.html.text).toMatch(
-            /File and details[\s\S]*@spwn\/customer-support<\/dd>[\s\S]*Preview, no verified run yet/u,
+            /File and details[\s\S]*@spwn\/reverse-engineer<\/dd>[\s\S]*Preview, no verified run yet/u,
         );
-        expect(result.html.text.match(/>Customer support</gu)).toHaveLength(1);
+        expect(result.html.text.match(/>Reverse engineer</gu)).toHaveLength(1);
         expect(result.content.text).not.toContain('vault:');
     });
 
     test.each([
         [
             'its skills',
-            [{ name: 'triage', summary: 'Sort a ticket.' }],
-            /What it can do\s+Sort a ticket\./u,
+            [{ name: 'code-review', summary: 'Review a change.' }],
+            /What it can do\s+Review a change\./u,
         ],
         ['what it names', [], /What it comes with\s+Age\s*Install age/u],
     ])('a job shows %s', async (_, skills, says) => {
         // Given - what the engine says of one job
-        const route = { page: 'machinefile', id: '@spwn/customer-support' } as const;
+        const route = { page: 'machinefile', id: '@spwn/reverse-engineer' } as const;
         const about = {
             names: ['age', 'unknown'],
-            sample: 'Sorts three.',
+            sample: 'Compares two builds.',
             skills,
             waits: ['claude'],
         };
@@ -271,7 +271,7 @@ describe('contents', () => {
 
         // Then - real lines, the account its work waits for, and no name nobody can explain
         expect(result.content.text).toMatch(says);
-        expect(result.content.text).toContain('Sorts three. No account needed.');
+        expect(result.content.text).toContain('Compares two builds. No account needed.');
         expect(result.content.text).toContain('Sign in to Claude once it is ready.');
         expect(result.content.text).not.toContain('unknown');
     });

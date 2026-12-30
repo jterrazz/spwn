@@ -1,0 +1,13 @@
+kind: plugin
+summary: 'Ghidra 12.2 with a native ARM64 reader and Temurin JDK 25 for reviewing your own builds.'
+provides: [ghidra-headless, java, javac, javap, jar]
+requires:
+    - '@spwn/build-essential'
+    - '@spwn/curl'
+    - '@spwn/unzip'
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/share/job-ghidra-12.2-d4870d16/.whole }

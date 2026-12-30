@@ -91,7 +91,10 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [hyperframes](../../store/machines/plugins/hyperframes.yaml)                         | `app`, `kind`, `needs`, `provides`, `requires`, `skills`, `summary`           |
 | [infisical](../../store/machines/plugins/infisical.yaml)                             | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [job-agent-browser](../../store/machines/plugins/job-agent-browser.yaml)             | `app`, `kind`, `provides`, `requires`, `skills`, `summary`                    |
+| [job-formats](../../store/machines/plugins/job-formats.yaml)                         | `app`, `kind`, `provides`, `requires`, `summary`                              |
+| [job-ghidra](../../store/machines/plugins/job-ghidra.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [job-node](../../store/machines/plugins/job-node.yaml)                               | `app`, `kind`, `provides`, `requires`, `summary`                              |
+| [job-rea](../../store/machines/plugins/job-rea.yaml)                                 | `app`, `checks`, `kind`, `provides`, `requires`, `summary`                    |
 | [job-uv](../../store/machines/plugins/job-uv.yaml)                                   | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [job-workspace](../../store/machines/plugins/job-workspace.yaml)                     | `app`, `checks`, `kind`, `provides`, `requires`, `summary`                    |
 | [jq](../../store/machines/plugins/jq.yaml)                                           | `app`, `kind`, `provides`, `summary`                                          |
@@ -126,6 +129,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [remote-login](../../store/machines/plugins/remote-login.yaml)                       | `checks`, `kind`, `summary`                                                   |
 | [remotion-skills](../../store/machines/plugins/remotion-skills.yaml)                 | `kind`, `requires`, `skills`, `summary`                                       |
 | [restart-after-power-cut](../../store/machines/plugins/restart-after-power-cut.yaml) | `kind`, `settings`, `summary`                                                 |
+| [reverse-engineer-sample](../../store/machines/plugins/reverse-engineer-sample.yaml) | `checks`, `files`, `kind`, `requires`, `skills`, `summary`                    |
 | [ripgrep](../../store/machines/plugins/ripgrep.yaml)                                 | `app`, `kind`, `provides`, `summary`                                          |
 | [rtk](../../store/machines/plugins/rtk.yaml)                                         | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [rustup](../../store/machines/plugins/rustup.yaml)                                   | `app`, `kind`, `provides`, `summary`                                          |
@@ -135,8 +139,6 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [sip](../../store/machines/plugins/sip.yaml)                                         | `checks`, `kind`, `summary`                                                   |
 | [ssh-key](../../store/machines/plugins/ssh-key.yaml)                                 | `checks`, `kind`, `summary`                                                   |
 | [starship](../../store/machines/plugins/starship.yaml)                               | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [support-sample](../../store/machines/plugins/support-sample.yaml)                   | `files`, `kind`, `requires`, `skills`, `summary`                              |
-| [support-skills](../../store/machines/plugins/support-skills.yaml)                   | `kind`, `requires`, `skills`, `summary`                                       |
 | [system](../../store/machines/plugins/system.yaml)                                   | `kind`, `settings`, `summary`                                                 |
 | [terraform](../../store/machines/plugins/terraform.yaml)                             | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [tesseract](../../store/machines/plugins/tesseract.yaml)                             | `app`, `kind`, `provides`, `summary`                                          |

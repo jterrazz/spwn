@@ -11,7 +11,7 @@ describe('computer', () => {
     ] as const)('%s says whether it runs', async (life, runs) => {
         // Given - one computer at one moment of its life
         const result = await component.render(
-            <Computer life={life} mark={null} says="Sorts tickets." title="Support" />,
+            <Computer life={life} mark={null} says="Compares builds." title="Reverse engineer" />,
         );
 
         // Then - one title, and the green dot only when it is alive

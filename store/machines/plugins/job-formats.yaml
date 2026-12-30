@@ -1,0 +1,74 @@
+kind: plugin
+summary: 'Readers and build tools for libraries, archives, documents and data formats on Ubuntu.'
+provides:
+    - aapt
+    - abidiff
+    - bsdtar
+    - capinfos
+    - clang
+    - cmake
+    - exiftool
+    - gdb
+    - llvm-nm
+    - llvm-objdump
+    - llvm-readobj
+    - ninja
+    - nm
+    - objdump
+    - pahole
+    - pkg-config
+    - plistutil
+    - prlimit
+    - protoc
+    - ps
+    - python3
+    - readelf
+    - sigrok-cli
+    - sqlite3
+    - strings
+    - tshark
+    - xmllint
+    - xxd
+    - yara
+    - zip
+requires:
+    - '@spwn/build-essential'
+    - '@spwn/jq'
+    - '@spwn/unzip'
+    - '@spwn/zstd'
+app:
+    install:
+        apt:
+            - aapt
+            - abigail-tools
+            - binutils
+            - clang
+            - cmake
+            - file
+            - fonts-dejavu-core
+            - gdb
+            - libarchive-tools
+            - libfontconfig1
+            - libfreetype6
+            - libimage-exiftool-perl
+            - libplist-utils
+            - libxml2-utils
+            - llvm
+            - ninja-build
+            - pahole
+            - pkg-config
+            - procps
+            - protobuf-compiler
+            - python3
+            - python3-macholib
+            - python3-magic
+            - python3-pefile
+            - python3-pyelftools
+            - python3-venv
+            - sigrok-cli
+            - sqlite3
+            - tshark
+            - util-linux
+            - xxd
+            - yara
+            - zip

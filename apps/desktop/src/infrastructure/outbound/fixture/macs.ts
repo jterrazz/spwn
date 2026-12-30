@@ -25,7 +25,7 @@ const SIX = [
     DEV,
     IOS,
     BOOKS,
-    guest('support', ['linux', 'running', 4], '@spwn/customer-support'),
+    guest('builds', ['linux', 'running', 4], '@spwn/reverse-engineer'),
     guest('charts', ['linux', 'running', 12], '@spwn/data-analyst'),
     { ...guest('try-out', ['linux', 'running', 4]), ephemeral: true as const },
 ];

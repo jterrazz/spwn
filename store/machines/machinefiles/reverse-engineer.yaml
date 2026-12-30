@@ -1,0 +1,18 @@
+kind: machinefile
+summary: 'Compare builds with REA and explain how a feature changed.'
+image: '@spwn/ubuntu-24.04'
+size: { cpus: 4, memory: 8G, disk: 64G }
+packs:
+    - '@spwn/job-base'
+plugins:
+    - '@spwn/build-essential'
+    - '@spwn/reverse-engineer-sample'
+checks:
+    claude-auth: signed-in
+    compiler-ready: ok
+    analysis-ready: ok
+    formats-ready: ok
+    rea-ready: ok
+    providers-ready: ok
+    rea-skill-ready: ok
+    disk-used: under-80
