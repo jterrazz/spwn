@@ -19,8 +19,8 @@ fetch() {
 }
 
 rust() {
-    local package="$1-1.100.1-$2"
-    fetch "https://static.rust-lang.org/dist/2026-11-27/$package.tar.xz" "$package.tar.xz" "$3"
+    local package="$1-1.101.0-$2"
+    fetch "https://static.rust-lang.org/dist/2026-12-24/$package.tar.xz" "$package.tar.xz" "$3"
     tar -xf "$package.tar.xz"
     sh "$package/install.sh" --prefix="$tools/rust" --disable-ldconfig
 }
@@ -28,10 +28,12 @@ rust() {
 case "$(uname -s)-$(uname -m)" in
     Linux-aarch64)
         host=linux
+        pnpm_sum=3e3801d54c2b399160a7c10ebdcaccc5d7ed2a4ccd97140b2546d1ed48285a73
         node_sum=445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5
         ;;
     Darwin-arm64)
         host=darwin
+        pnpm_sum=169f92cff14d7633b832e7719d1c5218371d0581e9d6b3e18f2773dfb8abd5f3
         node_sum=61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515
         ;;
     *) exit 2 ;;
@@ -40,14 +42,14 @@ esac
 if [[ $profile == full || $profile == rust ]]; then
     if [[ $host == linux ]]; then
         echo "LD_LIBRARY_PATH=$tools/rust/lib" >> "$GITHUB_ENV"
-        rust rustc aarch64-unknown-linux-gnu 1c195c642704e29d908f784e4df6b3fd90bc792f8ac8a1b222b1dfa36c8f9e40
-        rust cargo aarch64-unknown-linux-gnu c1996df187de68a3b637a211424ad17988c78eed483199067333081f38989ee9
-        rust rust-std aarch64-unknown-linux-gnu 0d3133492cb063e54073458f05dc59d7ec05a944f6942f47854b6aef74b6ec26
+        rust rustc aarch64-unknown-linux-gnu accc191a7172350b5e14938f3469e56eabd61be07633546dbd7d8191d226a16a
+        rust cargo aarch64-unknown-linux-gnu 4fcfeadf7d1bf075a53fc34f2aa9bbecb8e31eb67b94703238b7c74ce6583dd8
+        rust rust-std aarch64-unknown-linux-gnu dab6c2ead08407a4c2ab2b28939811caa30d52d5119ef514f38cbef621748926
     else
-        rust rustc aarch64-apple-darwin 48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201
-        rust cargo aarch64-apple-darwin cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f
+        rust rustc aarch64-apple-darwin 363255fc6383e76914f449499d3262fffa7cedbd1f3141f43a042656372ed1f4
+        rust cargo aarch64-apple-darwin b0605e3bfa84d23e6566f91c8b7451b75f45ea20bb43ebb86c646c48ddfc6d37
     fi
-    rust rust-std aarch64-apple-darwin 8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84
+    rust rust-std aarch64-apple-darwin 7122678529507c84881fe191fa2be6d28014b9cbf73723853d161680bffe2b0d
     if [[ $host == darwin ]]; then
         ln -s "$tools/rust/lib/libLLVM.dylib" "$tools/rust/lib/rustlib/aarch64-apple-darwin/lib/libLLVM.dylib"
     fi
@@ -58,9 +60,10 @@ fi
 node=node-v26.15.1-$host-arm64
 fetch "https://nodejs.org/dist/v26.15.1/$node.tar.gz" node.tar.gz "$node_sum"
 tar -xzf node.tar.gz
-fetch https://registry.npmjs.org/pnpm/-/pnpm-10.34.10.tgz pnpm.tgz e1e379211d52c551571212c14ec5def5de6634ca3833e522088ae0ef9b796bc9
-tar -xzf pnpm.tgz
-ln -s "$tools/package/bin/pnpm.cjs" "$node/bin/pnpm"
+pnpm=exe.$host-arm64
+fetch "https://registry.npmjs.org/@pnpm/$pnpm/-/$pnpm-12.31.0.tgz" pnpm.tgz "$pnpm_sum"
+tar -xzf pnpm.tgz package/pnpm
+ln -s "$tools/package/pnpm" "$node/bin/pnpm"
 echo "$tools/$node/bin" >> "$GITHUB_PATH"
 if [[ $profile == node ]]; then exit 0; fi
 
