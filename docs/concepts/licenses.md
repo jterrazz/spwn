@@ -161,7 +161,7 @@ version, and Spwn uses them unchanged.
 
 Spwn does not ship these. It fetches them when you need them, and their own terms apply:
 
-- **[Tart](https://github.com/openai/tart/blob/2.42.0/LICENSE) 2.42.0** runs the virtual machines.
+- **[Tart](https://github.com/openai/tart/blob/2.43.0/LICENSE) 2.43.0** runs the virtual machines.
   Its license is FSL-1.1-ALv2, which is not an open source license. Its file is kept beside the program.
 - **A system image** is Ubuntu or macOS, under the terms of Canonical or Apple.
 - **A program that a plugin installs** comes from its own publisher. A plugin holds a recipe, not

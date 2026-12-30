@@ -19,17 +19,6 @@ const JOBS = [
         sample: 'Compares a made-up statement with its receipts. No account needed.',
     },
     {
-        name: '@spwn/customer-support',
-        title: 'Customer support',
-        skills: [
-            'Sort a ticket by urgency, topic and who owns it.',
-            'Draft a reply for you to check and send.',
-            'Turn a solved ticket into a knowledge-base article.',
-            'Hand a ticket to a person with what they need to act.',
-        ],
-        sample: 'Puts three made-up tickets in order and drafts a reply. No account needed.',
-    },
-    {
         name: '@spwn/data-analyst',
         title: 'Data analyst',
         skills: [
@@ -52,6 +41,18 @@ const JOBS = [
             'Plan which tests a project needs.',
         ],
         sample: 'Fixes a failing test and checks the change. No account needed.',
+    },
+    {
+        name: '@spwn/reverse-engineer',
+        title: 'Reverse engineer',
+        skills: [
+            'Explain what changed between two releases of your project.',
+            'Find the cause of a bug before changing anything.',
+            'Check that a change really works before calling it done.',
+            'Review a change for correctness, security and clarity.',
+            'Plan which tests a project needs.',
+        ],
+        sample: 'Identifies two builds with REA and finds a missing function. No account needed.',
     },
     {
         name: '@spwn/video-editor',
@@ -82,13 +83,7 @@ describe.each(['cr', 'wk'] as const)('jobs — the store in %s', (engine) => {
         await page.context().close();
 
         // Then - every reviewed job is reachable and none appears twice
-        expect(titles).toStrictEqual([
-            'Bookkeeper',
-            'Customer support',
-            'Data analyst',
-            'Developer',
-            'Video editor',
-        ]);
+        expect(titles).toStrictEqual(JOBS.map((job) => job.title));
     });
 
     test.each(JOBS)(

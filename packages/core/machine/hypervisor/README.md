@@ -196,11 +196,12 @@ from the same release, held to the same sum, and trades it for the folder left:
   `hypervisor.tart-held` until the machine stops.
 - The folder of the machines is never touched. A failed fetch changes nothing.
 
-- This build pins the Tart 2.42.0 URL and the SHA-256 of `tart.tar.gz`
-  from the [release checksums](https://github.com/openai/tart/releases/download/2.42.0/tart_2.42.0_checksums.txt).
+- This build pins the Tart 2.43.0 URL and the SHA-256 of `tart.tar.gz`
+  from the [release checksums](https://github.com/openai/tart/releases/download/2.43.0/tart_2.43.0_checksums.txt).
   Changed bytes are refused before even listing the archive. System `curl`
   starts with `--disable` to skip local configuration, permits only HTTPS
   including redirects and limits the download to 32 MiB.
+  The emulator still answers as Tart 2.42.0, the release that answered its cases.
 - System `tar` lists the archive with numeric owners before extraction.
   The listing limit is 4 MiB. An unreadable entry size, over 512 entries,
   over 128 MiB for one entry or over 256 MiB in total prevents unpacking.

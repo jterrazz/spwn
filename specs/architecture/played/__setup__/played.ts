@@ -84,7 +84,8 @@ function vitestPlays(member: string, line: string): Plays {
 // value: the scripts of the members a `pnpm` line runs: one member's by its name, or each member's that has it.
 function scriptsOf(tree: Played, line: string): readonly { member: string; script: string }[] {
     const [, filter, script = ''] =
-        /pnpm (?:-r|--filter (?<filter>\S+)) run (?<script>[a-z:]+)/u.exec(line) ?? [];
+        /pnpm (?:-r(?: --no-sort)?|--filter (?<filter>\S+)) run (?<script>[a-z:]+)/u.exec(line) ??
+        [];
     if (script === '') {
         return [];
     }
