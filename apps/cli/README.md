@@ -27,7 +27,8 @@ The command line of the program: one binary, every command derived from a call.
 The [program's declarations](../engine/declared.ts) supply the available calls.
 The name table groups commands, gives exceptions such as `reset` for `memory.reset`
 and identifies calls hidden from help. An extension supplies its own calls.
-Hiding a name from help does not restrict access to the call.
+Hiding a name from help does not restrict access to the call. A call the table
+lists as `untyped` has no command here: its words are unknown.
 A group can give a short form. For instance, `spwn machines` and `spwn machines list`
 name the same read. A name in the table alone does not install a handler.
 
@@ -87,13 +88,17 @@ run the executable in several terminals at once.
   unsupported shells and edits no files. The [offers](infrastructure/outbound/terminal/commands.ts)
   are the commands the help lists, the extensions' among them.
 - [Open](infrastructure/outbound/desktop/desktop.ts) asks macOS to launch the
-  channel's bundle. `--background` asks to keep it hidden.
+  app this very command stands in, even one never opened before. A command that
+  stands in no app asks for the channel's bundle by its identifier, which macOS
+  knows only once the app was opened. `--background` asks to keep it hidden.
   A failed launch stops the command. Check `spwn status` for readiness.
   A computer that is no Mac has no app to open, and is told so.
 - Spwn runs [the programs you name](infrastructure/outbound/desktop/preferred.ts)
   in your `~/.config/<leaf>/preferences.yaml` alone: `editor`, and `desktop` in
   place of `/usr/bin/open`, by its path from the root. The `configuration.yaml`
-  of a folder names none.
+  of a folder names none. A program named as `desktop` other than
+  `/usr/bin/open` is handed the bundle's identifier, since it may open the app
+  of another Mac.
 - `preferences edit` requires all three streams to be terminals. It runs the
   editor your preferences name as `editor`, else `/usr/bin/nano`, on that
   file, through a link if one stands there. Spwn makes the folder and never the file.

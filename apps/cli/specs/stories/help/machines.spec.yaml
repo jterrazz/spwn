@@ -1,0 +1,45 @@
+description: the help of a verb the machines do not have is the help of their list, wake and unlock included
+
+runs:
+    - command: machines frob --help
+      exit: 0
+      stdout: |
+          spwn-next machines list [--json]
+
+          List the machines of this host, and the state of each.
+
+          Example
+            spwn-next machines list
+
+          Errors
+            machine.host-failed (failed, exit 1): what runs the machines on this host did not answer as expected
+              repair: run `spwn-next doctor` to check the program that runs your machines, then try again
+      stderr: ''
+    - command: machines wake --help
+      exit: 0
+      stdout: |
+          spwn-next machines list [--json]
+
+          List the machines of this host, and the state of each.
+
+          Example
+            spwn-next machines list
+
+          Errors
+            machine.host-failed (failed, exit 1): what runs the machines on this host did not answer as expected
+              repair: run `spwn-next doctor` to check the program that runs your machines, then try again
+      stderr: ''
+    - command: machines unlock --help
+      exit: 0
+      stdout: |
+          spwn-next machines list [--json]
+
+          List the machines of this host, and the state of each.
+
+          Example
+            spwn-next machines list
+
+          Errors
+            machine.host-failed (failed, exit 1): what runs the machines on this host did not answer as expected
+              repair: run `spwn-next doctor` to check the program that runs your machines, then try again
+      stderr: ''

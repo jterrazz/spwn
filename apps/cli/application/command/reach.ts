@@ -16,9 +16,6 @@ import { unopened } from './unopened.ts';
 const sshCall = 'machines.ssh';
 const execCall = 'machines.exec';
 
-// value: the two calls of a paired Mac no build can make yet: no pairing gives the address nor the sender they need.
-const unmade = new Set(['machines.unlock', 'machines.wake']);
-
 // value: the two parts of a session, the command builder and the terminal that runs its words.
 export type Seated = Required<Pick<Composed, 'login' | 'seat'>>;
 type Login = Seated['login'];
@@ -131,12 +128,6 @@ function personless(
     return session === undefined || seat === undefined || (named === sshCall && !seat.here());
 }
 
-// value: whether the words name a call of a paired Mac no build can make yet.
-function recovers(ports: Pick<Composed, 'named'>, args: readonly string[]): boolean {
-    const [call, found] = ports.named?.(args) ?? ['', false];
-    return found && unmade.has(call);
-}
-
 // invariant: `machines ssh` and `machines exec` ask the engine the same call, which refuses what it declares, then run
 // the system's own ssh at this terminal on Spwn's own configuration alone (`-F`), from the words `login` of the machine
 // brick builds, `--` before the machine, so his own file never adds a forwarding to them and no machine nor word is
@@ -145,17 +136,14 @@ function recovers(ports: Pick<Composed, 'named'>, args: readonly string[]): bool
 // are refused so, and none ends well having run nothing. `machines exec` hands the command as its words, each quoted
 // whole for the machine's shell, as one word after the machine. No word of what the engine answered reaches ssh but the
 // machine and its configuration, and no environment is handed. A refusal of the engine, Spwn closed included, is said
-// before ssh runs. `machines unlock` and `machines wake` are refused in one sentence, whatever follows them, with Spwn
-// open or closed, and nothing is asked.
+// before ssh runs.
 export async function reached(
     ports: Pick<
         Composed,
         | 'engine'
         | 'login'
         | 'name'
-        | 'named'
         | 'needsTerminal'
-        | 'noRecovery'
         | 'notOpen'
         | 'reaches'
         | 'refusedLast'
@@ -165,9 +153,6 @@ export async function reached(
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    if (recovers(ports, args)) {
-        return say(out, ports.noRecovery, 'refused');
-    }
     const { login, name = '', needsTerminal, reaches = [], seat } = ports;
     let exit = 0;
     let session: Session | undefined;

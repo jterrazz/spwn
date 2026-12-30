@@ -55,7 +55,6 @@ type Terminal = {
     readonly drawn: Output;
     readonly importing?: () => void;
     readonly needsTerminal?: Message | undefined;
-    readonly noRecovery?: Message | undefined;
     readonly path?: string;
     readonly seat?: Seat;
     readonly shells?: Shells;

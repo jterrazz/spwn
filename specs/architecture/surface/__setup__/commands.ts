@@ -12,6 +12,7 @@ import {
     bare,
     commands,
     hiddenOf,
+    typable,
 } from '../../../../apps/cli/infrastructure/outbound/terminal/commands.ts';
 import { refused } from '../../../../apps/engine/declared.ts';
 import { extensions } from '../../../../apps/engine/extensions.ts';
@@ -70,7 +71,7 @@ export function commandPage(tree: Tree, list: unknown, calls: readonly Handler[]
     const program = new Program({
         alone,
         calls: [
-            ...calls,
+            ...typable(calls, list),
             bind(completionOf, refused),
             bind(openOf, refused),
             bind(useOf, refused),

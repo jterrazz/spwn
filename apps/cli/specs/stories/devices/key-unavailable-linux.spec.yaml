@@ -1,4 +1,4 @@
-description: the device key needs the Secure Enclave and a wake is refused
+description: the device key needs the Secure Enclave
 
 fixture: ../__fixtures__/open/
 
@@ -15,9 +15,3 @@ runs:
       stderr: |
           no device key seals the book here, since this build reaches no Secure Enclave: this Mac
             repair: pair the device from a build of Spwn that holds this Mac's device key
-    - command: machines wake absent --tell --no-packet
-      exit: 2
-      stdout: ''
-      stderr: |
-          Spwn cannot wake or unlock another Mac yet
-            repair: wake it by hand, and type its password at the Mac itself
