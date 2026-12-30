@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -55,6 +55,13 @@ function textOf(at: string): string {
 
 function bitsOf(at: string): string {
     return (statSync(at).mode % 0o1000).toString(8);
+}
+
+// value: a file of this Mac written, and said to have been at the second given.
+function filmed(c: Copying, bytes: Uint8Array, at: number): void {
+    const film = join(c.mac, 'Documents/film');
+    writeFileSync(film, bytes);
+    utimesSync(film, at, at);
 }
 
 // value: the shells of machines whose words, input or answers a proof changes on their way.
@@ -266,16 +273,17 @@ describe('whole', () => {
     });
 
     test('a file of this Mac that changes once its copy began is said to have changed, and nothing lands', async () => {
-        // Given - a machine, and a file another program writes to as the machine is handed it
+        // Given - a machine, and a file another program writes to as the machine is handed it, at its size and 0.6 ms
+        // Given - after its last write, within one millisecond
         const c = await copying(
             between(async (shell, asked, words, input) => {
                 if (input !== undefined) {
-                    writeFileSync(join(c.mac, 'Documents/film'), spread(9001).subarray(1));
+                    filmed(c, spread(9001).subarray(1), 1_700_000_000.0008);
                 }
                 return await shell.run(asked, words, input);
             }),
         );
-        writeFileSync(join(c.mac, 'Documents/film'), spread(9000));
+        filmed(c, spread(9000), 1_700_000_000.0002);
 
         // When - it is copied there
         const why = await refusal(

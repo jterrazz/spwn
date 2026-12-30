@@ -113,12 +113,14 @@ const partOf = 256 * 1024;
 
 // value: whether a file is still the one described, as its bytes were then: when they were last written says so, and
 // not when its marks last changed, which the opening of a file by an app changes on a Mac.
+// invariant: that time is read to the nanosecond where the system says it: two writes of one millisecond are two.
 function unwritten(one: Described, other: Described): boolean {
     return (
         one.dev === other.dev &&
         one.ino === other.ino &&
         one.size === other.size &&
-        one.mtime === other.mtime
+        one.mtime === other.mtime &&
+        one.wrote?.bytes === other.wrote?.bytes
     );
 }
 

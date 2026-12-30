@@ -26,8 +26,10 @@ import {
     madeByHand,
     madeByTheLife,
     ownTart,
+    passwordTried,
     placesTheKey,
     recording,
+    runsOf,
 } from '../__setup__/life.ts';
 
 afterAll(async () => {
@@ -97,7 +99,8 @@ describe('life', () => {
     // invariant: a machine's whole life, made, started, listed, stopped and deleted, runs on the engine's own `tart` in
     // the engine's own folder of machines, and leaves the tree another program keeps in the home byte for byte as it
     // was, nothing new written outside the engine's four folders but the owner's ssh folder, its file of logins and the
-    // root of state; the device key is placed in the guest by exactly its four runs on a Mac, and by none elsewhere.
+    // root of state; the device key is placed in the guest by exactly its four runs on a Mac, and by none elsewhere,
+    // and there the public password of a base is tried once, before the stop, and a guest that refuses it is left as it is.
     test(
         "testAMachinesWholeLifeLeavesTheReleasedTreeAsItWas: made, started, listed, stopped and deleted on the engine's own tart, and another program's tree is left as it was",
         releasedTree,
@@ -263,7 +266,7 @@ async function releasedTree(): Promise<void> {
         ],
         0,
     ]);
-    const ran = readFileSync(runs, 'utf8').split('\n');
+    const ran = runsOf(readFileSync(runs, 'utf8'));
     expect([
         moved(before, inventory(place.home), madeByTheLife),
         ran.filter((run) => placesTheKey(run)).map((run) => keyless(run)),
@@ -277,6 +280,7 @@ async function releasedTree(): Promise<void> {
             'run --no-graphics --serial-path /dev/fd/0 dev',
             'exec dev /bin/cat /etc/ssh/ssh_host_ed25519_key.pub',
             'exec dev /bin/sync',
+            ...passwordTried,
             'exec dev sudo -n -- systemctl --no-block poweroff',
             'delete dev',
         ],
