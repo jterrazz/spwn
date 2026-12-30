@@ -14,7 +14,7 @@ import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 
 // value: the files of a tree each with the files of the tree it imports.
-export function localImports(tree: Tree, file: string): readonly string[] {
+function localImports(tree: Tree, file: string): readonly string[] {
     return factsOf(tree, file).edges.flatMap((edge) =>
         edge.target.kind === 'local' ? [edge.target.path] : [],
     );

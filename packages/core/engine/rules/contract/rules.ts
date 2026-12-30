@@ -93,7 +93,7 @@ const selected = {
     choice: { how: 'flag', help: 'on, off or inherit the fleet default' },
 } as const;
 const time = { at: { how: 'flag', help: 'local time as HH:MM' } } as const;
-export const unknown = new Mode({
+const unknown = new Mode({
     code: 'rules.unknown',
     type: refused,
     when: 'the rule id is unknown',

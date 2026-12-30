@@ -6,7 +6,7 @@ import { answersNotOpen, runsOf } from '../../__setup__/told.ts';
 // value: one story of the command line as the runner reported it: the story file from the repository's root, its title
 // (empty for a file that failed before any story ran), and the first line of why it failed (empty for a story that
 // passed).
-export type Story = { readonly file: string; readonly reason: string; readonly title: string };
+type Story = { readonly file: string; readonly reason: string; readonly title: string };
 
 // value: what a run of the stories reported: each story, and how many passed.
 export type Report = { readonly passing: number; readonly stories: readonly Story[] };

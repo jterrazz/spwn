@@ -24,7 +24,7 @@ import {
 import type { Message } from './wire.ts';
 
 // value: what a dial that failed says, worded as x/crypto words it, since the link's sentences and tests read it so.
-export function handshakeFailed(error: unknown): Error {
+function handshakeFailed(error: unknown): Error {
     const said = error instanceof Error ? error.message : String(error);
     const level = error instanceof Error && 'level' in error ? error.level : undefined;
     return new Error(

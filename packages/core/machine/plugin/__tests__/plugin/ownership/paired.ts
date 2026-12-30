@@ -8,7 +8,7 @@ export const names = { apt: ['tool', 'tool-data'], brew: ['jq', 'oniguruma'] } a
 export type By = keyof typeof names;
 
 // value: the versions of each package: the one there, and the one its manager now holds.
-export const versions = { apt: ['1.0', '1.1'], brew: ['0.9', '1.0'] } as const;
+const versions = { apt: ['1.0', '1.1'], brew: ['0.9', '1.0'] } as const;
 
 export function manifestOf(by: By, asked: readonly string[]): string {
     const method = by === 'apt' ? `apt: [${asked.join(', ')}]` : `brew: ${asked.join(' ')}`;

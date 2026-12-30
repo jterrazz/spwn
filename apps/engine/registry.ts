@@ -24,7 +24,7 @@ export type { Operation } from '@spwn/core/engine/engine/contract/operations';
 
 // value: how many operations the registry keeps, the most recent, and for how long one that ended is kept: the last
 // 100, or the last 7 days.
-export const most = 100;
+const most = 100;
 export const week = 7 * 24 * 60 * 60 * 1000;
 
 // value: the states of an operation that has not ended.

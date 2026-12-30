@@ -47,7 +47,7 @@ function placedIn(home: Home): readonly Carried[] {
 }
 
 // value: a recorded plugin as a machine carries it, what a script ran said by its number of lines.
-export function carriedBy(record: Install): Carried {
+function carriedBy(record: Install): Carried {
     const { added, begun, plugin, way } = record;
     return {
         added: shownNames({ names: added, way }),

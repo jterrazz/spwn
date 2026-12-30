@@ -12,15 +12,15 @@ export const onGuest = guest(guestMarker) ? describe : describe.skip;
 // value: the files a program of the owner's writes of its own on its first run whoever runs it, the owner's own use
 // included, by their whole path in the home: `gh`'s device id and its folder, and npm's empty `.npm` folder. Only
 // these, never a folder's whole content: any other file of that program, or of another, is still a write.
-export const programsOwn: readonly string[] = [
+const programsOwn: ReadonlySet<string> = new Set([
     '.local/state/gh',
     '.local/state/gh/device-id',
     '.npm',
-];
+]);
 
 // value: whether a new path of the home is the engine's own, or one of `programsOwn`.
 export function ownOrProgramsOwn(name: string): boolean {
-    return ownPath(name) || programsOwn.includes(name);
+    return ownPath(name) || programsOwn.has(name);
 }
 
 // value: the looking calls of the pages the desktop draws from the engine that the shipped engine composes: its

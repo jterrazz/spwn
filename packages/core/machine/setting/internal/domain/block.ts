@@ -48,7 +48,7 @@ export const taken: Outcome = 'taken back';
 export const absent: Outcome = 'not there';
 
 // value: a file whose markers do not pair: what is wrong, by its lines, counted from 1.
-export class DamagedError extends Error {
+class DamagedError extends Error {
     readonly mark: Mark;
     readonly lines: string;
 

@@ -7,8 +7,8 @@ import { breaking } from './watched.ts';
 import type { Link, Told } from './watched.ts';
 
 // value: the calls of the feed of the operations: the list, then the watch of every change.
-export const LIST = 'operations.list';
-export const WATCH = 'operations.watch';
+const LIST = 'operations.list';
+const WATCH = 'operations.watch';
 
 // value: what is hung up before anything was asked: nothing.
 const nothing = (): undefined => undefined;

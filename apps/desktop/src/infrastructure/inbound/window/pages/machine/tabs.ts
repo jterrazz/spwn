@@ -22,7 +22,7 @@ const CORE: readonly (readonly [id: string, label: string])[] = [
     ['machines', 'Machines'],
 ];
 
-export const tabbedOf = (seat: Seat): Tabbed => ({
+const tabbedOf = (seat: Seat): Tabbed => ({
     device: seat.kind === 'device',
     id: idOf(seat),
     system: seat.kind === 'device' ? undefined : servedOf(seat.machine.system),

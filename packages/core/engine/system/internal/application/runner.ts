@@ -15,7 +15,7 @@ import { environmentOf, resolved } from './resolved.ts';
 import { Said } from './said.ts';
 
 // value: the most a program says when its command names no bound, a mebibyte.
-export const defaultMost = 1_048_576;
+const defaultMost = 1_048_576;
 
 // value: how long the streams of a program that ended are waited for when a child it left holds them, in milliseconds;
 // past it, what was read is the answer, and the group is ended.

@@ -17,7 +17,7 @@ import type { Reach, Spot } from './reach.ts';
 const retried = 10;
 
 // invariant: what is there, by the sum of its bytes or none, is what was seen.
-export function same(seen: Seen, sum: string | undefined): boolean {
+function same(seen: Seen, sum: string | undefined): boolean {
     return sum === undefined || !seen.there ? (sum !== undefined) === seen.there : sum === seen.sum;
 }
 

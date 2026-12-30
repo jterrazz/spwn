@@ -94,7 +94,7 @@ export function globalObject(node: ts.Expression): boolean {
 
 // value: the expression past every name of the global object a chain opens with, at any depth: `globalThis.self.x` is
 // `x`, held by the access that names it.
-export function peeled(node: ts.Expression): ts.Expression {
+function peeled(node: ts.Expression): ts.Expression {
     let held = node;
     for (
         let up = held.parent;

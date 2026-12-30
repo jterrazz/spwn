@@ -25,7 +25,7 @@ export const sandboxFolders = [
     'packages/test/specs/contract',
 ] as const;
 const sandboxSource = 'packages/test/cell';
-export const harnessName = '@spwn/test/cell';
+const harnessName = '@spwn/test/cell';
 export function withinSandbox(path: string): boolean {
     return sandboxFolders.some((folder) => within(path, folder));
 }
@@ -35,7 +35,7 @@ export function portOrBuilder(path: string): boolean {
     return path === 'packages/test/service.ts' || within(path, 'packages/test/specification');
 }
 
-export const laws = 'specs/architecture';
+const laws = 'specs/architecture';
 
 // value: every TypeScript file outside the harness: the zones', the emulator's and the proofs of the root.
 export function outside(tree: Tree): readonly string[] {
@@ -101,7 +101,7 @@ export const harnessAlone: Rule = {
 // value: where a box hands its subject what its opener wrote, which the harness alone reads.
 const boxFolder = '/run/spwn-box';
 
-export function isText(
+function isText(
     node: ts.Node,
 ): node is ts.NoSubstitutionTemplateLiteral | ts.StringLiteral | ts.TemplateLiteralLikeNode {
     return (

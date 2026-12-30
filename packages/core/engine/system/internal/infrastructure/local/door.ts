@@ -9,7 +9,7 @@ import { keychainOf } from './keychain.ts';
 import type { KeychainActs } from './keychain.ts';
 import { doorDigest } from './sums.ts';
 
-export type { Answer, Numbers };
+export type { Answer };
 
 // invariant: this file is the one place of the program that loads `packages/native/door`, the addon that makes the calls of
 // the system Bun has no stable way to make. Every verb answers a value or the system's own number for why not, and

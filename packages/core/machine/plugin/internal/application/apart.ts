@@ -18,7 +18,7 @@ import type { Handed } from './reading.ts';
 import { probed } from './system.ts';
 
 // value: how long mas and pkgutil are given to answer, in milliseconds, each asked beside the others.
-export const answering = 5000;
+const answering = 5000;
 
 type At = { readonly handed: Handed; readonly machine: Machine };
 

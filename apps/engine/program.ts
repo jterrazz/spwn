@@ -70,7 +70,7 @@ export type Yours = {
 // value: what the core's composition hands the program once its memory has a shelf, of all it gives its parts: the
 // shelf of the memory, which refuses every read and write until the engine opened it, and what says that a read changed.
 type Handed = Parameters<NonNullable<Grounded['beside']>>[0];
-export type Given = Partial<Pick<Handed, 'aged'>> & Pick<Handed, 'shelf'>;
+type Given = Partial<Pick<Handed, 'aged'>> & Pick<Handed, 'shelf'>;
 
 // value: what the program adds beside the core, once given its shelf, each of the core's `Besides` handed: the calls
 // of the journal and of the Library, and the readers the machine bricks are handed: a plugin's file and

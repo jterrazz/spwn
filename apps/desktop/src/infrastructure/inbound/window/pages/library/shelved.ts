@@ -37,7 +37,7 @@ export function filterOf(query: Query): Filter {
     return { q: query.q ?? '', sector: query.sector ?? '', tag: query.tag ?? '' };
 }
 
-export const filtered = (filter: Filter): boolean =>
+const filtered = (filter: Filter): boolean =>
     filter.q !== '' || filter.sector !== '' || filter.tag !== '';
 
 // invariant: a sector and a tag both filter, the search reads the name, the sentence and every tag.

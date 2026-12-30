@@ -11,11 +11,11 @@ export type { Entry };
 
 // value: the bounds an archive is held to when its caller names none: 64 MiB in all, 10,000 entries; one entry may
 // take the whole of what is left.
-export const defaultArchive = 64 * 1_048_576;
-export const defaultEntries = 10_000;
+const defaultArchive = 64 * 1_048_576;
+const defaultEntries = 10_000;
 
 // value: what a reader of an archive's entries counts as it reads: the bounds, the bytes taken, the entries named.
-export class Counter implements Counting {
+class Counter implements Counting {
     readonly into: string;
     readonly #most: number;
     readonly #mostEach: number;

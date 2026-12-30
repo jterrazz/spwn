@@ -72,14 +72,14 @@ function loaded(system: Emulated, load: number, written: number, received: numbe
 
 // value: what the disks of the Ubuntu of the proofs wrote and its network received by each beat: 12 MB/s and 2.1 MB/s
 // over the first minute, 2 MB/s and 0.5 MB/s over the nine after it.
-export const wrote: Readonly<Record<number, number>> = {
+const wrote: Readonly<Record<number, number>> = {
     0: 2_147_483_648,
     30: 2_147_483_648,
     60: 2_867_483_648,
     600: 3_947_483_648,
 };
 
-export const came: Readonly<Record<number, number>> = {
+const came: Readonly<Record<number, number>> = {
     0: 734_003_200,
     30: 734_003_200,
     60: 860_003_200,

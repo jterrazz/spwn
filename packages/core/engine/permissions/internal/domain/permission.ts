@@ -20,7 +20,7 @@ export const notRead: State = 'not-read';
 export type Reader = 'no-one' | 'window';
 
 export const readByWindow: Reader = 'window';
-export const readByNoOne: Reader = 'no-one';
+const readByNoOne: Reader = 'no-one';
 
 // value: the name of the consent whose list in System Settings holds an app only once macOS asked its owner.
 export const notifications = 'Notifications';

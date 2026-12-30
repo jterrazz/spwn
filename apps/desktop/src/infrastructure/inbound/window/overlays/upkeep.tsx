@@ -5,7 +5,7 @@ import { CommandLine } from './command.tsx';
 import { Cancel, Reading, Refused, Sheet } from './sheet.tsx';
 
 // value: the hours Nightly upkeep may run at (the demo's three).
-export const HOURS: readonly string[] = ['01:00', '03:00', '05:00'];
+const HOURS: readonly string[] = ['01:00', '03:00', '05:00'];
 
 // invariant: `now` is the hour the rules serve, and none while they are not served, so no hour shows as set and
 // invariant: every hour can be run; `at` is the hour picked, none until one is.

@@ -38,7 +38,7 @@ const deferring = new Set(['queueMicrotask', 'setImmediate', 'setInterval', 'set
 
 const promiseJoins = new Set(['all', 'allSettled', 'any', 'race', 'resolve']);
 
-export function shaped(name: ts.Identifier, call: Call, flow: Flow): boolean {
+function shaped(name: ts.Identifier, call: Call, flow: Flow): boolean {
     return (
         bindingOf(name) === undefined &&
         shaping.has(name.text) &&
@@ -81,7 +81,7 @@ function bind(each: ts.ParameterDeclaration, index: number, call: Call, env: Env
 }
 
 // value: a function called with what a call hands it, its parameters bound to the call's arguments.
-export function invoke(fn: ts.FunctionLikeDeclaration, call: Call, flow: Flow): boolean {
+function invoke(fn: ts.FunctionLikeDeclaration, call: Call, flow: Flow): boolean {
     const env = new Map(call.base);
     for (const [index, each] of fn.parameters.entries()) {
         env.set(each, bind(each, index, call, env));

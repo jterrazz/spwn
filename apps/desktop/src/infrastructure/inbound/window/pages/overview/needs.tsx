@@ -14,7 +14,7 @@ import type { Verb } from '../../parts/need.tsx';
 import { usePage } from '../../shell/context.tsx';
 
 // value: how long a need met stays drawn, its dot a check, before its row folds away.
-export const GONE_MS = 900;
+const GONE_MS = 900;
 
 export type Around = {
     readonly act: (call: Call) => void;

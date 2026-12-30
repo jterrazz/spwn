@@ -15,7 +15,7 @@ export const commandFields: readonly string[] = [
     'refuses',
     'question',
 ];
-export const inputFields: readonly string[] = [
+const inputFields: readonly string[] = [
     'name',
     'as',
     'of',
@@ -30,7 +30,7 @@ export const inputFields: readonly string[] = [
     'shape',
     'grammar',
 ];
-export const questionFields: readonly string[] = ['title', 'detail', 'loses'];
+const questionFields: readonly string[] = ['title', 'detail', 'loses'];
 export const checkFields: readonly string[] = ['name', 'read', 'fresh', 'settledBy'];
 export const jobFields: readonly string[] = ['name', 'every', 'why', 'acts', 'run'];
 export const historyFields: readonly string[] = ['name', 'description', 'keeps', 'owes'];

@@ -33,8 +33,12 @@ export function treeBytes(entries: readonly (readonly [string, string, string])[
 
 // value: a commit of one file, `plugins/git.yaml` holding `hi`: its blob, its two trees and the commit, each by name.
 export const [blob, blobBytes] = stored('blob', encoder.encode('hi'));
-export const [plugins, pluginsBytes] = stored('tree', treeBytes([['100644', 'git.yaml', blob]]));
-export const [root, rootBytes] = stored('tree', treeBytes([['40000', 'plugins', plugins]]));
+const [plugins, pluginsBytes] = stored('tree', treeBytes([['100644', 'git.yaml', blob]]));
+
+export { plugins };
+const [root, rootBytes] = stored('tree', treeBytes([['40000', 'plugins', plugins]]));
+
+export { root };
 export const [head, headBytes] = stored(
     'commit',
     encoder.encode(`tree ${root}\nauthor a <a@a> 0 +0000\ncommitter a <a@a> 0 +0000\n\none\n`),

@@ -13,7 +13,7 @@ export type Cell = { readonly mark: Mark; readonly text: string; readonly tone: 
 export type Field = { readonly label: string; readonly value: Cell };
 
 // value: a line above what follows, which says what it is about.
-export type Heading = { readonly kind: 'heading'; readonly text: Cell };
+type Heading = { readonly kind: 'heading'; readonly text: Cell };
 
 // value: labels each with a value, one per line.
 export type Fields = { readonly fields: readonly Field[]; readonly kind: 'fields' };
@@ -26,7 +26,7 @@ export type Table = {
 };
 
 // value: lines said one after another.
-export type Lines = { readonly kind: 'lines'; readonly lines: readonly Cell[] };
+type Lines = { readonly kind: 'lines'; readonly lines: readonly Cell[] };
 
 // value: what was refused, in the words of its owner, then what to do about it, led by the word that says so.
 export type Refusal = {

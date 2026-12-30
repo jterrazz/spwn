@@ -1,6 +1,6 @@
 import type { Place } from './homes.ts';
 
-export type Message = { readonly came: number; readonly text: string };
+type Message = { readonly came: number; readonly text: string };
 
 // value: a watch of facts on a connection of its own, each line it is handed with the time it came at.
 export async function watched(place: Place, want: readonly string[]) {

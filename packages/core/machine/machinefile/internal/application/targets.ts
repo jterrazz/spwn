@@ -12,7 +12,7 @@ import type { Shown } from './presses.ts';
 const linux = { arch: '', role: 'guest', system: 'linux', version: '' } as const;
 
 // value: what a guest of each system a preview may name says it is.
-export const systems: ReadonlyMap<string, Traits> = new Map([
+const systems: ReadonlyMap<string, Traits> = new Map([
     ['linux', { ...linux, distro: '', like: [] }],
     ['ubuntu', { ...linux, distro: 'ubuntu', like: ['debian'] }],
     ['debian', { ...linux, distro: 'debian', like: [] }],
@@ -25,7 +25,7 @@ const spelled = new Map([
     ['amd64', 'x86_64'],
 ]);
 
-export function archOf(word: string): string {
+function archOf(word: string): string {
     return spelled.get(word) ?? word;
 }
 

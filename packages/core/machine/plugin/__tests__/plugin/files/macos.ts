@@ -71,7 +71,7 @@ const ends = '/usr/bin/killall ';
 // invariant: the words of Spwn's own run on the fake Mac alone: the folders a script names, and the `killall` a restart
 // names, are replaced by the fake Mac's, and words that name neither are refused, so no proof writes a setting or ends
 // the Dock of the computer that runs it.
-export function onFake(
+function onFake(
     at: string,
     words: readonly string[],
     folders = `${at}/.bin:/usr/bin:/bin`,

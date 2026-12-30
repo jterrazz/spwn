@@ -22,11 +22,13 @@ function accountOn(name: 'darwin' | 'linux'): Seed {
     });
 }
 
-export const { cleanup, integration } = specification.integration({
+const { cleanup, integration } = specification.integration({
     services: {
         darwin: macos.compose({ ground: [accountOn('darwin')] }),
         linux: ubuntu.compose({ ground: [accountOn('linux')] }),
     },
 });
+
+export { integration };
 
 afterAll(cleanup);

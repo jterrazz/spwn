@@ -35,7 +35,7 @@ export type Facts = {
 export type Bringers = (manager: string) => string | undefined;
 
 // value: one candidate of a resolution and why it won or fell, as `explain` and a refusal say it.
-export type Candidate = { readonly manager: string; readonly why: string };
+type Candidate = { readonly manager: string; readonly why: string };
 
 // value: what a resolution answers: the way chosen, whether its manager is installed by the same plan, every candidate
 // with its reason, and, for an item kept by the manager that installed it where the policy now picks another, the

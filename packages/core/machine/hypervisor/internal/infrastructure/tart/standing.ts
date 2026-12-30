@@ -8,7 +8,7 @@ import type { Given } from './own.ts';
 import { unheld } from './vacant.ts';
 
 // value: why the engine's own `tart` runs no machine: its name and its state, the failure behind it, and its repair.
-export type Broken = { readonly repair: string; readonly says: string; readonly why: unknown };
+type Broken = { readonly repair: string; readonly says: string; readonly why: unknown };
 
 // value: the state of a `tart` one of its own failures speaks of, none for any other failure. One refused with a cause
 // is one that could not be read.

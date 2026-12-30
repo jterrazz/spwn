@@ -88,7 +88,7 @@ function Grid({
 }
 
 // value: how many cards the All grid draws before the owner asks for the rest.
-export const FIRST_CARDS = 24;
+const FIRST_CARDS = 24;
 
 // invariant: a long All grid draws its first cards and one verb for the rest, so the page, and the tree a screen
 // invariant: reader walks, hold a few dozen cards rather than the whole Library.

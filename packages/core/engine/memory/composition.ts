@@ -20,11 +20,9 @@ import { read } from './internal/infrastructure/sqlite/read.ts';
 import { open } from './internal/infrastructure/sqlite/sqlite.ts';
 
 export { disk } from './internal/infrastructure/sqlite/driver.ts';
-export type { Lasting, Unread } from './internal/application/aside.ts';
-export type { Driver } from './internal/infrastructure/sqlite/driver.ts';
+export type { Lasting } from './internal/application/aside.ts';
 export type { Place } from './contract/memory.ts';
 export { released, releases } from './internal/domain/releases.ts';
-export type { Release } from './internal/domain/releases.ts';
 export { shapes } from './internal/domain/shape.ts';
 
 // value: the print of one shape: its description, hashed, so two shapes print the same only when they are the same.

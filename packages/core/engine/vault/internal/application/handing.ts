@@ -28,7 +28,7 @@ const patience = 10_000;
 
 // value: how long all the machines together are given to say what they hold, in milliseconds, since a person waits for the
 // list.
-export const glance = 5000;
+const glance = 5000;
 
 // value: a limit that is over once its milliseconds passed, and ended before then once nothing waits for it.
 export type Limit = { readonly end: () => void; readonly over: Promise<unknown> };
@@ -64,7 +64,7 @@ export const waiting =
     'a change of the vault waits for your answer at this Mac, or for another machine';
 
 // value: why a machine another device started holds no secret.
-export const elsewhere =
+const elsewhere =
     'another device asked for this start, and a secret goes only to a machine started at its own Mac';
 
 // value: what the command that writes a secret reads: the value, then what says it came whole.

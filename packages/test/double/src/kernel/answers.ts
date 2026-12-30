@@ -4,7 +4,7 @@ import { proven } from './branches.ts';
 import type { Branching } from './branches.ts';
 import type { Numbers } from './numbers.ts';
 
-export type Answer<Value> = { readonly errno: number } | { readonly value: Value };
+type Answer<Value> = { readonly errno: number } | { readonly value: Value };
 
 // value: how the kernel tells a verb's end: the value it gave, or the number its system gives the refusal, each through
 // the branch of the verb it came by.

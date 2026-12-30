@@ -81,7 +81,7 @@ function edited(sheet: Spawning, key: keyof CreationDefaults, typed: string): vo
     change({ ...spawn, options });
 }
 
-export function preview(sheet: Spawning, values: CreationDefaults): PlanLine {
+function preview(sheet: Spawning, values: CreationDefaults): PlanLine {
     const image = sheet.view.images?.find((one) => one.name === values.image);
     const download =
         image === undefined

@@ -8,7 +8,7 @@ import type { Why as Said } from '../extensions/why.tsx';
 
 // value: what a setting's origin glyph asks the Why popover to say: the Machinefile that declares it, the
 // value: value it expects and the file and line.
-export type Why = {
+type Why = {
     readonly declared: string;
     readonly expected: string;
     readonly machinefile: string;

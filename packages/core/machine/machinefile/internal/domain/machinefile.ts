@@ -54,7 +54,7 @@ export function waiting(
 
 // value: the word of a file that names the files it extends, by their paths in the project; the brick's own, never a
 // key, and the most files a line of them may hold, and a chain may read.
-export const extendsWord = 'extends';
+const extendsWord = 'extends';
 const deepest = 8;
 const most = 32;
 

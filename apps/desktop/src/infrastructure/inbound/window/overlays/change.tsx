@@ -28,7 +28,7 @@ const programsOf = (view: View, id: string | undefined): readonly string[] | und
 
 // value: what changing a machine's Machinefile does to its programs: each one the new file installs, each one it
 // value: removes; a dash while either file's programs are not served.
-export function changesOf(view: View, machine: string, picked: string): readonly Change[] {
+function changesOf(view: View, machine: string, picked: string): readonly Change[] {
     const current = servedOf(placed(view, machine).machine?.machinefile ?? UNSERVED);
     const [before, after] = [programsOf(view, current), programsOf(view, picked)];
     if (before === undefined || after === undefined) {

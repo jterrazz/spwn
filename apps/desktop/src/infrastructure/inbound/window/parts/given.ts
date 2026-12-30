@@ -3,7 +3,7 @@ import { servedOf } from '../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../application/fleet/said.ts';
 
 // value: one running machine in the bar of its Mac: its colour, its memory in GB and its part of the bar.
-export type Part = {
+type Part = {
     readonly colour: string;
     readonly name: string;
     readonly share: number;

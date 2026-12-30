@@ -26,7 +26,7 @@ export const echo = '/sbin/ping';
 export const lister = '/bin/ps';
 
 // value: whether a path is absolute and written as Go's `filepath.Clean` would leave it.
-export function clean(path: string): boolean {
+function clean(path: string): boolean {
     if (path === '/') {
         return true;
     }

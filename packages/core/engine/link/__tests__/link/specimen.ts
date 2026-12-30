@@ -10,7 +10,7 @@ import { admittedFor } from '../../../device/contract/presented.ts';
 // grant of the guard, the weather, each the same; and the way a build answers who asked: the name this Mac's book gave
 // the device, and nothing it said.
 export const note = wire.document('Note', { text: wire.text() });
-export const altered = wire.document('Altered', { pinned: wire.bool(), text: wire.text() });
+const altered = wire.document('Altered', { pinned: wire.bool(), text: wire.text() });
 const shelf = wire.document('Shelf', { notes: wire.list(note) });
 const shelfAltered = wire.document('ShelfAltered', { notes: wire.list(altered) });
 const grant = wire.document('Grant', { granted: wire.bool() });
@@ -29,7 +29,7 @@ export const anything = wire.any();
 export const guards = ['vault'];
 
 // value: the document the lying build answers its notes with, whatever shape it announced.
-export type Lie = { readonly out: unknown };
+type Lie = { readonly out: unknown };
 
 // value: how build B departs from build A: a family described otherwise, a family it does not have, or a family whose
 // mark it announces as A's while it answers otherwise: the mark that lies. A build may also answer calls of a brick

@@ -38,7 +38,7 @@ export type Verb = {
     readonly word: string;
 };
 
-export type Spawn = {
+type Spawn = {
     readonly at: number;
     readonly label: string;
     readonly running: number;

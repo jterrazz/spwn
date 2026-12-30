@@ -17,7 +17,7 @@ export function write(reader: Reader, view: View): string {
 export type Present = (call: string, document: unknown) => undefined | View;
 
 // value: the escapes of the two tones the command line says by itself: a refusal, and where a command runs.
-export const error = '\u001B[31m';
+const error = '\u001B[31m';
 export const accent = '\u001B[34m';
 export const reset = '\u001B[0m';
 

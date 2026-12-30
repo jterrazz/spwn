@@ -12,7 +12,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 // value: B's step: every kept row's document gains `+b`.
-export const toB: Step = (rows) => {
+const toB: Step = (rows) => {
     for (const row of rows.list('probe.kept')) {
         rows.put(row.store, row.key, encoder.encode(`${decoder.decode(row.document)}+b`));
     }

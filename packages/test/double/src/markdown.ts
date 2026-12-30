@@ -10,7 +10,7 @@ export function code(text: string): string {
     return `${mark}${pad}${text}${pad}${mark}`;
 }
 
-export function fence(text: string, language: string): string {
+function fence(text: string, language: string): string {
     const longest = Math.max(2, ...[...text.matchAll(/`{3,}/gu)].map((run) => run[0].length));
     const mark = '`'.repeat(longest + 1);
     return `${mark}${language}\n${text.endsWith('\n') ? text : `${text}\n`}${mark}`;

@@ -60,7 +60,7 @@ const system = createSystem(real);
 
 // value: what a proof saw the composed core reach of this Mac: each part of the kernel its one root is made over, and
 // each folder the grounds were asked to open.
-export type Spied = {
+type Spied = {
     readonly folders: string[];
     readonly kernel: string[];
 };

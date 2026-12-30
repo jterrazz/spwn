@@ -5,7 +5,7 @@ import { opened } from '../../placed.ts';
 
 // value: a file a test plants, and how many seconds before the instant the test asks about it was last written; a
 // negative age is after that instant.
-export type Aged = {
+type Aged = {
     readonly age: number;
     readonly bytes: string | Uint8Array;
     readonly path: string;

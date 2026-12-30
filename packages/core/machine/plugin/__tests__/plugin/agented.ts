@@ -30,7 +30,7 @@ export function skill(name: string, at: string): string {
 }
 
 // value: the `mcpServers` files the plugins of the proofs keep, by the path their file names each by.
-export const mcpFiles = new Map<string, string>();
+const mcpFiles = new Map<string, string>();
 
 // value: the key `mcp` of a plugin, its servers kept in a `mcpServers` file named by what it holds, with the account
 // each variable is given by.

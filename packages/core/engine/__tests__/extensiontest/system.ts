@@ -3,7 +3,7 @@ import type { Hearing } from '../../../kernel/call/hearing.ts';
 import type { Laid } from './home.ts';
 
 // value: what a run of a system's machine answers: its exit status and what it printed on its two streams.
-export interface Answered {
+interface Answered {
     readonly exit: number;
     readonly stderr: string;
     readonly stdout: string;

@@ -2,7 +2,7 @@ import type { Local } from '@spwn/core/engine/system/contract';
 
 // value: how many graces an end a signal asked may take, from the signal to the process's end, before the process ends
 // at once: one for the calls it took, one for its parts, one for the answers it closed, and one to spare.
-export const drainGraces = 4;
+const drainGraces = 4;
 
 // invariant: SIGTERM and SIGINT end the run as the end of its stream does: `end` is called, and the drain the run is
 // handed then lets its parts go within the grace while the socket and the lock are still held. A second signal, or a

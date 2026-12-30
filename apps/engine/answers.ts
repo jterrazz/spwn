@@ -1,6 +1,6 @@
 // value: how long a dial to the engine's socket may take before its bound alone tells it, the Go's `net.DialTimeout`
 // of one second.
-export const dialBound = 1000;
+const dialBound = 1000;
 
 // value: how a socket is dialled: a connection that opens, which the asker then ends.
 export type Dial = (path: string) => Promise<{ readonly end: () => void }>;

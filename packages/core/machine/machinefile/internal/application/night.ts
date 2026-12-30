@@ -6,7 +6,7 @@ import { badNightly } from '../../contract/modes.ts';
 const hour = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
 
 // invariant: the hour of a nightly update is a time of day as HH:MM, from 00:00 to 23:59, and nothing else.
-export function hourOf(said: string): void {
+function hourOf(said: string): void {
     if (!hour.test(said)) {
         throw badNightly.of(`${said} is no time of day as HH:MM`);
     }
@@ -16,11 +16,11 @@ export function hourOf(said: string): void {
 export const updateAtKey = 'update-at';
 
 // value: the word of `update-at` that turns the night off for every machine of the file.
-export const never = 'never';
+const never = 'never';
 
 // invariant: `update-at` is a time of day as HH:MM, or `never`, written as a text: anything else refuses the file, by
 // the words a nightly hour is refused with. None written answers none.
-export function updateAtOf(raw: string | undefined): string | undefined {
+function updateAtOf(raw: string | undefined): string | undefined {
     const written: unknown =
         raw === undefined || raw === '' || raw === 'null' ? undefined : JSON.parse(raw);
     if (written === undefined) {
@@ -93,7 +93,7 @@ export function hourFollowed(said: {
 // invariant: the one place the hour of a machine's night is read: the file's own `update-at`, `never` turning the night
 // off, wins over the hour the machine was made to follow the file at (`--nightly`), and with neither there is no night.
 // The fleet's default hour, once the engine keeps one, is read here too, under both.
-export function nightHour(said: {
+function nightHour(said: {
     readonly file: string | undefined;
     readonly followed: string | undefined;
 }): string {

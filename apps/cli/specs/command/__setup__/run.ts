@@ -58,7 +58,7 @@ export function echo(asked: string[][], call = ''): Engine {
 // value: the call `init` names in these proofs, the refusal of a Mac with no name, and the question that answers it,
 // as the core hands them for its own.
 export const initCall = 'example.init';
-export const unnamed = new Mode({
+const unnamed = new Mode({
     code: 'example.unnamed',
     repair: 'give it one with --name',
     type: refused,

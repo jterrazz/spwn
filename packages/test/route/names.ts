@@ -87,7 +87,7 @@ const escaped = (text: string): string =>
 // value: the JUnit line of the one test a cell ran and passed: the suite's path from the root of the repository, and the
 // name and the assertions as the cell's own report wrote them, the name being the test's alone, with no describe before
 // it, as every report of `bun test` writes it.
-export function reported(file: string, junit: string): string {
+function reported(file: string, junit: string): string {
     const ran =
         junit.split('<testcase ').find((part, at) => at > 0 && !part.includes('<skipped')) ?? '';
     const name = /^name="(?<name>[^"]*)"/u.exec(ran)?.groups?.name ?? '';

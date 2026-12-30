@@ -51,7 +51,7 @@ export type Listing = Parameters<typeof uninstallCalls>[0] & {
 
 // value: the calls of the program: the engine's own, its life's, its notices, its uninstall, the permissions of this
 // Mac, the parts', the needs', the tree's over the machinery, then the memory's, the devices' and the vault's.
-export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
+function listed(world: Listing, bricks: Bricks): readonly Handler[] {
     const { devices, held, needs, notices, remembered, secrets } = bricks;
     return [
         ...own(world.started, world.machined, held.configuration, {

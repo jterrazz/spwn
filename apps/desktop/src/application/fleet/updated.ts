@@ -10,13 +10,13 @@ import { plain, seatName, text } from './viewed.ts';
 export const UPDATE = 'plugins.update';
 
 // value: the apps an update names, one name as the engine holds it for each.
-export const appsOf = (call: Call): readonly string[] =>
+const appsOf = (call: Call): readonly string[] =>
     text(call, 'plugin')
         .split(' ')
         .filter((one) => one !== '');
 
 // value: the apps of an update in a person's words: one by its title, several by their number.
-export function updatedApps(call: Call, view: Pick<View, 'library'>): string {
+function updatedApps(call: Call, view: Pick<View, 'library'>): string {
     const apps = appsOf(call);
     const [one = ''] = apps;
     return apps.length > 1 ? `${String(apps.length)} apps` : appNamed(one, view.library);

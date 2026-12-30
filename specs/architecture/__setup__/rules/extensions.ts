@@ -21,18 +21,13 @@ import type { Tree } from '../tree.ts';
 
 // value: the two files an extension's product code reaches the API by: what it is written with, and what its pages are
 // drawn with.
-export const faces: readonly string[] = [`${api}/index.ts`, `${api}/display.ts`];
+const faces: readonly string[] = [`${api}/index.ts`, `${api}/display.ts`];
 
 const hostGrant = 'host-files';
 
 // value: the runtime's modules the grant host-files reaches: files, paths and the host's own description; no other
 // module of the runtime (a process, a thread, a script, a network) is reached by it.
-export const hostModules: readonly string[] = [
-    'node:fs',
-    'node:fs/promises',
-    'node:path',
-    'node:os',
-];
+const hostModules: readonly string[] = ['node:fs', 'node:fs/promises', 'node:path', 'node:os'];
 
 const reachesHost = `an extension reaches the host in internal/infrastructure/ alone, under the grant ${hostGrant}`;
 

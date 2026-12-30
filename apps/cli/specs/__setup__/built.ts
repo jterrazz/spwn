@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 
 // value: the member the stories run in, and what the global setup builds and places there once a run: the program,
 // the stand-in of Spwn Next every story runs through, the engine that stops answering, and the person who leaves.
-export const MEMBER = resolve(import.meta.dirname, '../..');
+const MEMBER = resolve(import.meta.dirname, '../..');
 export const ROOT = resolve(MEMBER, '../..');
 
 // value: the file `make cli-stories` lays for the length of its run: where it stands, every story runs, and not only

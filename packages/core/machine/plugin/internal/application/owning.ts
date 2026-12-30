@@ -108,12 +108,7 @@ export function ownedOf(plugin: string, agents: readonly Reader[], home: Home): 
 // invariant: an MCP server Spwn wrote for an agent is taken back for the plugin its block or its ledger entry names
 // alone: its block between Spwn's markers in a TOML file, its entry by jq as the ledger says Spwn wrote it in a JSON
 // one; none where neither is there, where they name another plugin or none, or with no jq.
-export function takesServer(
-    plugin: string,
-    agent: Agent,
-    name: string,
-    home: Home,
-): readonly Step[] {
+function takesServer(plugin: string, agent: Agent, name: string, home: Home): readonly Step[] {
     if (agent.format === 'toml') {
         const seen = home.at.get(agent.config);
         const block = seen?.kind === 'file' ? blockIn(seen.text, name) : undefined;

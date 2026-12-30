@@ -5,7 +5,7 @@ import { OverlaysGiven } from '../overlaid.tsx';
 
 // value: the overlays a page is drawn under in its own tests: each opening is written down as a line, "spawn on
 // value: mac-mini", "upkeep", and nothing is drawn.
-export function overlaysSeen(seen: string[]): Overlays {
+function overlaysSeen(seen: string[]): Overlays {
     return {
         machinefile: (machine) => {
             seen.push(`machinefile ${machine}`);

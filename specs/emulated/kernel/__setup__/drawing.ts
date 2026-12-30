@@ -9,7 +9,7 @@ import type { Step } from './steps.ts';
 // make a folder, which no verb of the door does.
 export const names = ['a', 'b', 'c', 'A', 'x', 'a/b'];
 export const plainNames = ['a', 'b', 'c', 'x'];
-export const pathSteps = ['a', 'b', 'c', 'A', 'x', '.'];
+const pathSteps = ['a', 'b', 'c', 'A', 'x', '.'];
 export const targets = ['a', 'b', 'c', 'x', 'a/b', 'missing', '.'];
 export const modes = [
     0, 0o100, 0o200, 0o300, 0o400, 0o500, 0o600, 0o644, 0o700, 0o755, 0o777, 0o1_0000,
@@ -45,7 +45,7 @@ export type Seen = { readonly live: readonly number[]; readonly opened: number }
 // value: a step made when its turn comes, from what the run has seen by then.
 export type Make = (seen: Seen) => Step;
 
-export type Draw = <T>(among: readonly T[]) => T;
+type Draw = <T>(among: readonly T[]) => T;
 
 export interface Drawing {
     readonly chance: (odds: number) => boolean;

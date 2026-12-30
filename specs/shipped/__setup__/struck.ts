@@ -6,7 +6,7 @@ import { asking, silenced } from './asked.ts';
 // of the environment, never asked of the system one by one, so their names are all there is to strike. `BUN_INSPECT` is
 // also the start of `BUN_INSPECT_CONNECT_TO`, `BUN_INSPECT_NOTIFY` and `BUN_INSPECT_PRELOAD`, and `BUN_AOT_` and
 // `BUN_BYTECODE_` of those that write or say where the program's code is.
-export const switches = [
+const switches = [
     'BUN_BE_BUN',
     'BUN_OPTIONS',
     'BUN_INSPECT',

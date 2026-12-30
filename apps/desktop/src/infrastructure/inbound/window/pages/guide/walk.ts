@@ -47,8 +47,8 @@ export function factsOf(walked: Walked): readonly Said[] {
     ];
 }
 
-/** The check of this device as one state, as Ready sums it. */
-export function checkedAs(mac: Walked['mac']): Said {
+/** invariant: Ready combines all checks for this device into one state. */
+function checkedAs(mac: Walked['mac']): Said {
     return [
         mac.said[0],
         checks(mac)

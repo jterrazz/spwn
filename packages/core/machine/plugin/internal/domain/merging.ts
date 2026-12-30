@@ -11,7 +11,7 @@ function isObject(value: unknown): value is Json {
 }
 
 // value: a JSON value written with its keys sorted at every depth, so two values that hold the same are one text.
-export function canonical(value: unknown): string {
+function canonical(value: unknown): string {
     if (Array.isArray(value)) {
         return `[${value.map(canonical).join(',')}]`;
     }
@@ -24,7 +24,7 @@ export function canonical(value: unknown): string {
     return JSON.stringify(value) ?? 'null';
 }
 
-export function same(one: unknown, other: unknown): boolean {
+function same(one: unknown, other: unknown): boolean {
     return canonical(one) === canonical(other);
 }
 

@@ -23,7 +23,7 @@ function unspecified(host: string): boolean {
 
 // invariant: the door listens on the one address it is given, never on every address of this Mac: an address that
 // names no host, or the host of every address, is refused before anything listens.
-export async function listen(address: string): Promise<Server> {
+async function listen(address: string): Promise<Server> {
     const { host, port } = split(address);
     if (host === '' || unspecified(host)) {
         throw new Error(

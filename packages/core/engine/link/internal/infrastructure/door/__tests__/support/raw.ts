@@ -5,9 +5,9 @@ import { text, uint32 } from '../../ssh.ts';
 
 // value: the ssh messages a client of the proof writes by hand before any key is set, so it can say what no library
 // says: a key exchange packet while the door's host key signs.
-export const kexInitType = 20;
-export const newKeysType = 21;
-export const ecdhInitType = 30;
+const kexInitType = 20;
+const newKeysType = 21;
+const ecdhInitType = 30;
 export const ecdhReplyType = 31;
 
 // value: one packet before NEWKEYS, unencrypted (RFC 4253 section 6): its length, its padding's, the payload, and

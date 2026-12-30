@@ -35,7 +35,7 @@ export type Home = {
 
 // value: the agent's socket, beside the engine's in the folder of the program's state, and the owner's own
 // configuration, by its name in his home.
-export const agentFile = 'agent.sock';
+const agentFile = 'agent.sock';
 const hisFile = '.ssh/config';
 const hisFolder = '.ssh';
 const most = 1024 * 1024;
@@ -69,7 +69,7 @@ function places(s: SSH): Places {
 }
 
 // value: whether the door said the name is not there, the file or a folder on its way.
-export function absent(error: unknown): boolean {
+function absent(error: unknown): boolean {
     const code = held(error)?.mode.code;
     return code === noFile.code || code === noFolder.code;
 }
@@ -79,7 +79,7 @@ const lettered = (bytes: Uint8Array): string => Buffer.from(bytes).toString('lat
 
 // value: the owner's own ssh configuration as his home's door reads it, how it was seen, and the home; empty, and
 // seen not there, when he has none or no home is handed.
-export async function his(
+async function his(
     context: Context,
     home: ((context: Context) => Promise<Home>) | undefined,
 ): Promise<readonly [bytes: Uint8Array, seen: Seen, home: Home | undefined]> {

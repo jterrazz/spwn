@@ -7,7 +7,7 @@ const lengthOf = (bytes: Uint8Array): Buffer => {
 };
 
 // value: one ssh `string`: its length on four bytes, then its bytes.
-export const text = (field: string | Uint8Array): Buffer => {
+const text = (field: string | Uint8Array): Buffer => {
     const bytes = typeof field === 'string' ? Buffer.from(field) : field;
     return Buffer.concat([lengthOf(bytes), bytes]);
 };
@@ -16,7 +16,7 @@ export const marshal = (...fields: (string | Uint8Array)[]): Buffer =>
     Buffer.concat(fields.map(text));
 
 // value: a reader of the ssh wire, which answers undefined once what it is asked for is not there.
-export class Reader {
+class Reader {
     private rest: Buffer;
 
     constructor(bytes: Buffer) {

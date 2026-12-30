@@ -1,9 +1,17 @@
+import type { Managed } from '../../../../plugin/manager.ts';
 import { named } from './places.ts';
 import { tooled } from './tooled.ts';
 
 // value: the managers an item of `plugins:` may name a package by, with no plugin file: each a key of `app.install`
 // whose value is the one package's name.
-export const itemManagers: readonly string[] = ['apt', 'brew', 'bun', 'cask', 'mise', 'uv'];
+const itemManagers: ReadonlySet<string> = new Set<Managed>([
+    'apt',
+    'brew',
+    'bun',
+    'cask',
+    'mise',
+    'uv',
+]);
 
 // value: an item named by its manager, `{ cask: tailscale-app }`: the manager, and the package it installs.
 export type Item = { readonly manager: string; readonly package: string };
@@ -26,7 +34,7 @@ export function itemOf(name: string): Item | undefined {
     }
     const manager = name.slice(0, at);
     const written = name.slice(at + 1);
-    return itemManagers.includes(manager) && packageOf(manager, written)
+    return itemManagers.has(manager) && packageOf(manager, written)
         ? { manager, package: written }
         : undefined;
 }
@@ -39,7 +47,7 @@ export function itemIn(written: unknown): Item | string | undefined {
     }
     const keys = Object.keys(written);
     const [manager] = keys;
-    if (keys.length !== 1 || manager === undefined || !itemManagers.includes(manager)) {
+    if (keys.length !== 1 || manager === undefined || !itemManagers.has(manager)) {
         return undefined;
     }
     const value: unknown = Reflect.get(written, manager);

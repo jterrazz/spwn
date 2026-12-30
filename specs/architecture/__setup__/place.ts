@@ -12,7 +12,7 @@ export const engineZone = 'packages/core/engine';
 export const machineZone = 'packages/core/machine';
 export const coreFile = 'packages/core/core.ts';
 export const marker = 'specs';
-export const emulatorFolders = [
+const emulatorFolders = [
     'packages/test/case',
     'packages/test/double',
     'packages/test/specs/__setup__',

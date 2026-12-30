@@ -33,7 +33,7 @@ export function moved<Value>(held: Map<string, Value>, from: string, to: string)
     }
 }
 
-export function sized(disk: number): Size {
+function sized(disk: number): Size {
     return { cpus: 0, disk, memory: 0 };
 }
 

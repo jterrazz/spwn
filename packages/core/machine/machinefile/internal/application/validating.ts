@@ -28,7 +28,7 @@ function stranger(key: string, owned: readonly string[]): string {
 
 // value: what a validation says of one file: the file that cannot be read, as one refusal of the whole, then each key
 // nothing owns and each document its owner does not read, with what to write instead.
-export async function validated(
+async function validated(
     file: string,
     read: (file: string) => Promise<Declared>,
     owners: Pick<Owners, 'owned' | 'owner'>,

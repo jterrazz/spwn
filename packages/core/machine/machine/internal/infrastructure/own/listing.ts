@@ -21,7 +21,7 @@ function builds(one: Record): { readonly build?: true } {
 
 // value: a guest of the hypervisor as the fleet lists it, by the record that says Spwn made it: its disk, its state, its
 // system, and whether it is a throwaway.
-export function seen(guest: Guest, one: Record): Machine {
+function seen(guest: Guest, one: Record): Machine {
     return {
         ...builds(one),
         disk: guest.disk,

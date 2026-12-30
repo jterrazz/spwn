@@ -136,7 +136,7 @@ export type Start = {
 // again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
 // value: what a command of a guest is handed beside its words: what it reads on its standard input, and the milliseconds
 // it may take.
-export type Given = {
+type Given = {
     readonly input?: undefined | Value;
     readonly within?: number | undefined;
 };

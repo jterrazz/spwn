@@ -60,7 +60,7 @@ const context = given(background());
 
 const bytes = (raw: string): Uint8Array => new TextEncoder().encode(raw);
 
-export function origin(text: string, ...contents: readonly string[]): string {
+function origin(text: string, ...contents: readonly string[]): string {
     return source(bytes(text), contents.map(bytes));
 }
 

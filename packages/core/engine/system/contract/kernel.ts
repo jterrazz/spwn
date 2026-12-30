@@ -9,7 +9,7 @@ export type { Numbers } from './numbers.ts';
 
 // value: what a verb of the kernel answers: its value, or the system's number for why not.
 export type Refused = { readonly errno: number };
-export type Answered<Value> = { readonly value: Value };
+type Answered<Value> = { readonly value: Value };
 export type Answer<Value> = Answered<Value> | Refused;
 
 // value: the kind of a file, as its mode says it.
@@ -97,7 +97,7 @@ export type Door = {
 
 // value: what loading the door answers: the door, or why not: the name read or the file it holds failed, the file at
 // the name is no longer the one written, the system refused to load it, or it loaded without every verb and number.
-export type Load =
+type Load =
     | { readonly door: Door }
     | { readonly errno: number }
     | { readonly moved: true }

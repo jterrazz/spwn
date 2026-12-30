@@ -13,7 +13,7 @@ import type { Seat } from '../../pages/machine/machine.ts';
 import type { Bar, Strain } from '../../parts/activity.ts';
 import type { Sum } from '../../parts/given.ts';
 
-export type Segment = {
+type Segment = {
     readonly colour: string;
     readonly name: string;
     readonly size: number;

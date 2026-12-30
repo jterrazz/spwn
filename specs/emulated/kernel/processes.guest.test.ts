@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { integration, kernelCases, onMarkedGuest } from '../kernel.specification.ts';
 import { runEmulatedCase } from './__setup__/emulated.ts';
@@ -7,7 +7,7 @@ import { hostSystem } from './__setup__/run.ts';
 import { processVerbs } from './__setup__/verbs.ts';
 
 // value: the program a case that says its environment runs in, started with that environment alone.
-const alone = join(import.meta.dir, '__fixtures__/alone.ts');
+const alone = fileURLToPath(new URL('__setup__/alone.ts', import.meta.url));
 
 // invariant: tier C, as `files.guest.test.ts` says: the cases of the verbs that start a program, send it a signal, ask
 // its group and session or the account it acts as, listen on a socket and dial one, on the real kernel in a marked

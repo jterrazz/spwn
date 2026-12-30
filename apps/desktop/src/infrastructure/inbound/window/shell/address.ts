@@ -5,7 +5,7 @@ import type { Route } from '../../../../application/routes/route.ts';
 import { arrived, filtered, opened } from '../../../../application/routes/trail.ts';
 import type { Trail } from '../../../../application/routes/trail.ts';
 
-export type Moved = 'arrived' | 'filtered' | 'opened';
+type Moved = 'arrived' | 'filtered' | 'opened';
 
 export type Addressed = {
     readonly back: () => void;

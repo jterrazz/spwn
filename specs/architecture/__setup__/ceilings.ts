@@ -6,7 +6,7 @@ import { channelsCeilings, channelsList, mayRise, patchedCeilings } from './debt
 import { lines, storyFloor } from './port.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
-export type Direction = 'ceiling' | 'floor';
+type Direction = 'ceiling' | 'floor';
 
 // value: one count the ratchet holds: what is counted, which way it may move, and the count written down.
 export type Count = {

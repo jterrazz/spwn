@@ -77,8 +77,8 @@ export async function overflows(page: Page): Promise<boolean> {
     }, PAGE);
 }
 
-/** The cards that sit alone on a row of a grid of more than one column, unstretched, by their first line. */
-export async function loneCards(page: Page): Promise<string[]> {
+/** invariant: A lone card occupies an unstretched row in a grid with several columns. Its first line identifies it. */
+async function loneCards(page: Page): Promise<string[]> {
     return await page.evaluate(
         ({ cards, grids }) => {
             const lone: string[] = [];

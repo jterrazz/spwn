@@ -1,6 +1,6 @@
 export type Query = Readonly<Record<string, string>>;
 
-export type Filtered = 'journal' | 'library' | 'machines' | 'overview';
+type Filtered = 'journal' | 'library' | 'machines' | 'overview';
 
 export type Route =
     | { readonly id: string; readonly page: 'extension' | 'machinefile' }
@@ -13,7 +13,7 @@ export type Page = Route['page'];
 export type Parsed = { readonly moved: boolean; readonly route: Route };
 
 // value: the filters each list reads, in the order its address writes them.
-export const FILTERS: Readonly<Record<Filtered, readonly string[]>> = {
+const FILTERS: Readonly<Record<Filtered, readonly string[]>> = {
     journal: ['machine', 'rule', 'result', 'night'],
     library: ['q', 'sector', 'tag'],
     machines: ['q', 'state', 'checks', 'host', 'check'],

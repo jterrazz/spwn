@@ -123,7 +123,7 @@ export function landed(machine: string, said: string): string {
 // invariant: a path of this Mac a copy reaches, by its path from the home: below it, clean, never the home whole, and
 // never under a folder whose name starts with a dot or Library at its top, in any case, where keys and the files of
 // each Spwn live.
-export function copied(below: string): boolean {
+function copied(below: string): boolean {
     if (
         below === '' ||
         clean(below) !== below ||

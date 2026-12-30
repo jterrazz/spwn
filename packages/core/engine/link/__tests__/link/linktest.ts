@@ -20,7 +20,7 @@ import { Wire } from './transport.adapter.ts';
 
 // value: what the link of a Mac was told: each device, by the book's name and fingerprint, that tried a call answered
 // at that Mac alone, in order.
-export type Tried = {
+type Tried = {
     readonly add: (device: Row) => void;
     readonly devices: () => readonly Row[];
 };

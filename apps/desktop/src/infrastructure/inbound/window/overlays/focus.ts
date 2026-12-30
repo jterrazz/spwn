@@ -73,7 +73,7 @@ export function openerNow(pressed: HTMLElement | null): HTMLElement | null {
 }
 
 // value: whether a raised layer is the one on top, which alone hears the keys and holds the focus.
-export const topmost = (layer: HTMLElement | null): layer is HTMLElement =>
+const topmost = (layer: HTMLElement | null): layer is HTMLElement =>
     layer !== null && [...document.querySelectorAll('.over')].at(-1) === layer;
 
 // invariant: the focus never falls out of the layer on top: when what held it closed or went, its dialog takes it. A

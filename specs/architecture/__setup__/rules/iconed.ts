@@ -11,7 +11,7 @@ const readFile = `${api}/values.ts`;
 
 // value: the words of the union a type of the given name says, over every script of a folder but its proofs, sorted
 // and each once.
-export function unionOf(tree: Tree, folder: string, name: string): readonly string[] {
+function unionOf(tree: Tree, folder: string, name: string): readonly string[] {
     const words = walk(tree, folder, isScript)
         .filter((file) => !proof(tree, file))
         .flatMap((file) =>

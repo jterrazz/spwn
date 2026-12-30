@@ -157,7 +157,7 @@ export function lastChecked(at: number | undefined, now: number): string {
 }
 
 // value: one segment of a device's room: a running machine, its share of the device's memory and its colour slot.
-export type Segment = { readonly name: string; readonly share: number; readonly slot: Slot };
+type Segment = { readonly name: string; readonly share: number; readonly slot: Slot };
 
 // value: a device's card (F4 A): its name, what its name's tooltip says, the free memory or its as-of, its running
 // value: machines as shares, and the share kept for macOS, or what they were given while no share is kept.
@@ -200,7 +200,7 @@ function vitalsOf(device: Device, operations: readonly Operation[]): string {
 }
 
 // value: what a device card says to a screen reader when its free memory was not read; the page says why once.
-export const UNREAD_MEMORY = 'free memory not read';
+const UNREAD_MEMORY = 'free memory not read';
 
 // value: the bar of a device's card: its running machines, what is kept for macOS, and whether too much was given.
 function barOf(given: Given | undefined): Pick<Room, 'kept' | 'over' | 'segments'> {

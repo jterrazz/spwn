@@ -13,7 +13,7 @@ const name = /^[a-z][a-z0-9-]{0,62}$/u;
 
 // value: the kinds a secret may be, and the one a secret is when none is said.
 const kinds: ReadonlySet<string> = new Set(['password', 'token', 'key']);
-export const defaultKind = 'token';
+const defaultKind = 'token';
 
 export function validName(secret: string): boolean {
     return name.test(secret);

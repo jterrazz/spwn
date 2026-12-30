@@ -30,7 +30,7 @@ function keychains(): { readonly searched: string; readonly user: string } {
 
 // value: the prefix of every label the contract tier makes, which the sweep of `make mac-real` boots out; the token
 // that follows it is drawn at random, never a pid a later process may hold.
-export const labelPrefix = 'com.spwn.test.';
+const labelPrefix = 'com.spwn.test.';
 const token = `${labelPrefix}${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`;
 
 // value: the launchd domain of the VM's user: `gui/<uid>` with a login session, `user/<uid>` over ssh, where the gui

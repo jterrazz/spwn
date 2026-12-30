@@ -50,7 +50,7 @@ function middleOf(runs: readonly number[]): number | undefined {
 // invariant: a usual time is the middle one of the last runs of that act on that one machine that ended well, as the
 // invariant: journal last read holds them, since that machine was last made. An apply or an update is timed by its like
 // invariant: alone: the whole, or the same `part`, and a run that does not say which teaches nothing. Under three, nothing is said.
-export function usualOf(
+function usualOf(
     lines: readonly JournalEntry[],
     known: Known,
     call: Call,

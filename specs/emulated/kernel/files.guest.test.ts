@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
     caseVerbs,
@@ -13,7 +13,7 @@ import { hostSystem } from './__setup__/run.ts';
 import { fileVerbs, processVerbs } from './__setup__/verbs.ts';
 
 // value: the program a case that says its environment runs in, started with that environment alone.
-const alone = join(import.meta.dir, '__fixtures__/alone.ts');
+const alone = fileURLToPath(new URL('__setup__/alone.ts', import.meta.url));
 
 // invariant: the kernel cases are tier C: they run on the real kernel, in a marked throwaway guest alone, by `make
 // kernel-cases`, which every default target leaves; on any other host the run fails, never skips green. Each case of

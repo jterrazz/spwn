@@ -51,7 +51,7 @@ function tokenShaped(who: string): boolean {
 }
 
 // invariant: an address is never shown whole: its first letter, then where it is.
-export function redacted(who: string): string {
+function redacted(who: string): string {
     const at = who.indexOf('@');
     if (at < 1) {
         return who;
@@ -62,7 +62,7 @@ export function redacted(who: string): string {
 // invariant: what a program printed is kept as an account only when it reads as one: one word of letters, digits and
 // `.`, `_`, `-`, `+` or `@`, at most 64 of them, shaped like no token, prefixed or bare. Anything else is withheld
 // whole, and an address is never shown whole: its first letter, then where it is.
-export function account(printed: string): string {
+function account(printed: string): string {
     const who = printed.trim();
     if (who === '' || !allowed.test(who) || who.length > longest || tokenShaped(who)) {
         return '';

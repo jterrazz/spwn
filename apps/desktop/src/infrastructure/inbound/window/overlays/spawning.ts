@@ -67,7 +67,7 @@ export const freeOn = (view: View, device: Device): number | undefined =>
     freeMemory(device, view.operations);
 
 // value: the name a Machinefile proposes: its file's own name, numbered from 1 past every machine that has it.
-export function slugOf(entry: LibraryEntry): string {
+function slugOf(entry: LibraryEntry): string {
     const file = servedOf(entry.file) ?? entry.id;
     return file.replace(/^@spwn\//u, '').replace(/\.yaml$/u, '');
 }
@@ -95,7 +95,7 @@ export function normalName(typed: string): string {
         .replace(/^-/u, '');
 }
 
-export function namesOf(view: View, entry: LibraryEntry, spawn: Spawn): readonly string[] {
+function namesOf(view: View, entry: LibraryEntry, spawn: Spawn): readonly string[] {
     if (spawn.batch !== undefined) {
         return spawn.batch.remaining;
     }

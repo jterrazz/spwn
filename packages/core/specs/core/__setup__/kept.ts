@@ -14,7 +14,7 @@ import { listed } from './tart.ts';
 const minute = 60_000;
 
 // value: what a Mac of 64 GB says of its power, on its battery below 100.
-export const mac = (percent: number): ((line: string) => string | undefined) => {
+const mac = (percent: number): ((line: string) => string | undefined) => {
     const source = percent === 100 ? 'AC Power' : 'Battery Power';
     return (line) =>
         ({

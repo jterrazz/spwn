@@ -27,7 +27,7 @@ import type { Tell } from './reasons.ts';
 import type { Word } from './sharing.ts';
 
 // value: what is asked again right before the night acts, which throws once a person changed what the machine follows.
-export type Same = () => Promise<void>;
+type Same = () => Promise<void>;
 
 // value: the same question as an act of the night carries it beside its input; a person's act carries none.
 export type Once = { readonly same?: Same };

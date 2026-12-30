@@ -57,8 +57,6 @@ import {
 import type { Born } from './internal/infrastructure/memory/installs.ts';
 import { plugins as drawn } from './internal/infrastructure/page/plugins.ts';
 
-export type { Root } from './internal/application/gateway/gateway.ts';
-
 // value: a guest that does not exist yet, and the version its managers answer, which a preview is planned with.
 export const blanks = { blank, unchosen } as const;
 

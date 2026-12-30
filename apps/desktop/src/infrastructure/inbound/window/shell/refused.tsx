@@ -29,8 +29,8 @@ function sentence(words: string): string {
     return `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}.`;
 }
 
-/** What a fresh memory became, as the window says it. */
-export function freshSaid(done: Freshened): string {
+/** invariant: Report the resulting state using the same wording as the window. */
+function freshSaid(done: Freshened): string {
     return done.state === 'aside'
         ? `memory.db was set aside as ${done.aside}. The engine starts again with an empty memory.`
         : sentence(done.why);

@@ -57,7 +57,7 @@ function view<K extends keyof Fields>(
 
 const disk = { size: 0, used: 0 };
 
-export const accounts = view(
+const accounts = view(
     {
         description: "The accounts a system knows, the user a run is, and that user's home.",
         name: 'accounts',
@@ -88,7 +88,7 @@ const unreported: Pick<Fields, 'hardware' | 'power'> = {
     power: { battery: false, onBattery: false, percent: 0 },
 };
 
-export const hardware = view(
+const hardware = view(
     {
         description:
             'The machine at work as its kernel reports it, and where its power comes from.',
@@ -99,7 +99,7 @@ export const hardware = view(
     () => structuredClone(unreported),
 );
 
-export const network = view(
+const network = view(
     {
         description: 'The TCP ports that listen, the tailnet node, and the ports it is served on.',
         name: 'network',

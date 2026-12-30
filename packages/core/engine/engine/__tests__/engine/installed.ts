@@ -22,7 +22,7 @@ import { Keychain } from '../../../vault/__tests__/vault/keychain.adapter.ts';
 import { compose, over } from '../../composition.ts';
 import type { Machinery, World } from '../../composition.ts';
 
-export const context = background();
+const context = background();
 export const program = 'Contents/MacOS/spwn-next';
 export const app = 'Spwn Next.app';
 export const started = { pid: 0, since: '', socket: '' };
@@ -48,7 +48,7 @@ export type Place = { readonly apps: string; readonly home: string; readonly roo
 
 // value: a folder of the proof's own, resolved, holding a home, a folder of the apps, and the state the door of the
 // proof is opened with, beside them and never in the home.
-export function scratch(): Place {
+function scratch(): Place {
     const temporary = mkdtempSync(join(tmpdir(), 'engine-uninstall-'));
     const root = realpathSync(temporary);
     made.push(root);

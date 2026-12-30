@@ -9,7 +9,7 @@ export const systems: readonly System[] = ['linux', 'macos'];
 
 // value: what a budget is counted in: megabytes of 1,000,000 bytes or milliseconds for a weight, and what an hour
 // takes for the energy (`specs/shipped/energy`).
-export type Unit = 'bytes' | 'MB' | 'ms' | 'programs' | 's' | 'waits' | 'wakeups';
+type Unit = 'bytes' | 'MB' | 'ms' | 'programs' | 's' | 'waits' | 'wakeups';
 
 // value: the measures a gate takes, by name; `none` marks one that may read 0, and whose budget may then be 0.
 export type Measures = ReadonlyMap<
@@ -25,7 +25,7 @@ export type Measures = ReadonlyMap<
 // 8 machines and a day of samples, which `opening.ts` makes; the command line's warm `--version` and `status`, the median of 50
 // runs; the size of each program and of the app bundle; and the engine's memory with one machine started and beating
 // for 10 minutes.
-export const measures: Measures = new Map([
+const measures: Measures = new Map([
     ['engine-rss-start', { on: ['linux'], unit: 'MB' }],
     ['engine-rss-idle', { on: ['linux'], unit: 'MB' }],
     ['engine-rss-load', { on: ['linux'], unit: 'MB' }],

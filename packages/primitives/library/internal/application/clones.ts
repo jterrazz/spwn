@@ -26,11 +26,7 @@ import { read } from './layout.ts';
 // value: a failure met reading a clone, as the Library says it: a clone that is a link, another user's or written by
 // others, one whose HEAD has moved, a Mac with no Git to read it, whose clone is never told to be laid again, and any
 // other, said with the words that lay it again.
-export function cloneFailure(
-    name: string,
-    one: Pick<Source, 'address' | 'clone'>,
-    error: unknown,
-): Error {
+function cloneFailure(name: string, one: Pick<Source, 'address' | 'clone'>, error: unknown): Error {
     if (error === errForeign) {
         return cloneForeign.of(name);
     }

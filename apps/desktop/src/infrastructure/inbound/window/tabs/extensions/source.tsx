@@ -10,13 +10,13 @@ import { usePage, useRead } from '../../shell/context.tsx';
 
 import sheet from './extensions.css?inline';
 
-export function valueOf<T>(read: Read<T>): T | undefined {
+function valueOf<T>(read: Read<T>): T | undefined {
     return read.kind === 'read' ? read.value : undefined;
 }
 
 // value: where the devices and the extensions stand together: both read, one never read with the engine's sentence,
 // value: or one not answered yet.
-export type Standing =
+type Standing =
     | { readonly kind: 'read' }
     | { readonly kind: 'unread'; readonly said: string }
     | { readonly kind: 'waiting' };

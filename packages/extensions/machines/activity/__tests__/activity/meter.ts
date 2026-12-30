@@ -45,7 +45,7 @@ export const readings: readonly Whole[] = [
     },
 ];
 
-export type Opened = { readonly machine: Machine; readonly meter: Meter };
+type Opened = { readonly machine: Machine; readonly meter: Meter };
 
 // value: an adapter of Meter, and the machine that reads as the reading given, or, silent, says nothing.
 export type Open = (reading: Whole, silent: boolean) => Opened;

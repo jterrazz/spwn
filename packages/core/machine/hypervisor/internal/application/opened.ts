@@ -15,7 +15,7 @@ export function withoutCancel(context: Context): Context {
 }
 
 // invariant: a failure of the technology is said as it is when it is declared, and as a boot that failed otherwise.
-export function booted(name: string, error: unknown): FailureError {
+function booted(name: string, error: unknown): FailureError {
     return held(error) ?? unbooted.because(name, error);
 }
 
@@ -67,7 +67,7 @@ async function found(technology: Lent, context: Context, name: string): Promise<
 const notRead = "it runs asked onto the network, and its lockdown's marker was not read on it";
 
 // value: why a run an engine found is not read locked down, empty when its lockdown's marker was read on it.
-export async function unread(
+async function unread(
     technology: Lent,
     context: Context,
     name: string,
