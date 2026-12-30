@@ -98,7 +98,7 @@ describe('strike', () => {
         );
     });
 
-    test('a program built from the struck runtime of this Bun compiles every built-in it starts processes with', () => {
+    test('a program built from the struck runtime can find fork and run a child', () => {
         // Given - the struck runtime, and a program that forks nothing but holds the module that could
         const copy = join(scratch, 'built-from');
         Bun.spawnSync([process.execPath, strike, 'host', copy], { env: {} });
@@ -109,6 +109,8 @@ describe('strike', () => {
         );
 
         // When - the struck runtime builds it ahead, as a shipped program is
+        const program = join(scratch, 'program');
+        const options = { cwd: scratch, env: { PATH: '/usr/bin:/bin' } };
         const built = Bun.spawnSync(
             [
                 copy,
@@ -116,17 +118,23 @@ describe('strike', () => {
                 '--compile',
                 '--aot',
                 `--compile-executable-path=${copy}`,
-                `--outfile=${join(scratch, 'program')}`,
+                `--outfile=${program}`,
                 entry,
             ],
-            { cwd: scratch, env: { PATH: '/usr/bin:/bin' } },
+            options,
         );
 
-        // Then - no built-in is refused by its compiler
+        // Then - the built-in compiles and the program prints what the child returned
         expect({ exitCode: built.exitCode, said: built.stderr.toString() }).toStrictEqual({
             exitCode: 0,
             said: '',
         });
+        const run = Bun.spawnSync([program], options);
+        expect({
+            exitCode: run.exitCode,
+            output: run.stdout.toString(),
+            said: run.stderr.toString(),
+        }).toStrictEqual({ exitCode: 0, output: 'function ran\n', said: '' });
     }, 60_000);
 
     // invariant: a runtime is struck only when each place it asks its environment is found, as many times as it was
