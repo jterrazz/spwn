@@ -5,7 +5,7 @@ import { full } from '../../../../hypervisor/contract/modes.ts';
 import {
     bridged,
     lockable,
-    lockedDown,
+    lockedAgain,
     order,
 } from '../../../__tests__/machine/lockdown/lockable.ts';
 import { code, owned } from '../../../__tests__/machine/owned.ts';
@@ -56,7 +56,7 @@ describe('slow', () => {
             dials,
             l.ran.slice(before),
             bridged(l.technology),
-        ]).toStrictEqual(['', 0, 5, lockedDown, ['en0', true]]);
+        ]).toStrictEqual(['', 0, 5, lockedAgain, ['en0', true]]);
     });
 
     test('a machine that never answers within its boot is said not ready, never unlocked, and is not to be deleted', async () => {

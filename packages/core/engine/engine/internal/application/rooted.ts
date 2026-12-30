@@ -27,6 +27,16 @@ export function hereAlone<Rest extends readonly unknown[]>(
     };
 }
 
+type Sealing = {
+    readonly readBack: (context: Context, name: string) => Promise<void>;
+    readonly seal: (context: Context, name: string, system: string) => Promise<void>;
+};
+
+// value: the two acts of a build that run as root in its guest, each refused to a paired device.
+export function seals({ readBack, seal }: Sealing): Sealing {
+    return { readBack: hereAlone(readBack), seal: hereAlone(seal) };
+}
+
 // invariant: root is reached through the one port of the system, over the one root of the composition, made once by
 // its root: This Mac is a host, whose question is drawn by the program a face names (`askpass`, ADR-011): the
 // composition root hands it, no input of a call, no file and no variable chooses it, and with none named every plan

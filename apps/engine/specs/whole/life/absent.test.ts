@@ -182,6 +182,7 @@ async function buildLibrary(): Promise<void> {
         [
             'clone ghcr.io/cirruslabs/ubuntu@sha256:acb335175e2af99d50a57d57d18e1369a90edff3e7e6badb097b5e84cfe3acd8 build-ubuntu-24-04',
             'clone build-ubuntu-24-04 ubuntu-24.04',
+            'clone ubuntu-24.04 build-ubuntu-24-04',
             'clone ubuntu-24.04 dev',
         ],
         0,

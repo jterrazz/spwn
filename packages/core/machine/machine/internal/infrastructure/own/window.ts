@@ -1,6 +1,8 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { selfAssigned } from '../../../../hypervisor/contract/modes.ts';
+import { changed, quiet } from './notes.ts';
+import type { Silence } from './notes.ts';
 import { joined, paused } from './said.ts';
 
 // value: how long a machine booted onto the network is waited for at an address of its own and for its ssh there, in
@@ -49,6 +51,19 @@ export class Window {
     readonly span: number;
     readonly #ends = new Map<string, { readonly ends: number; readonly what: string }>();
 
+    // value: the machines whose last start changed their password, by their ids, until their owner is told.
+    readonly #changed = new Set<string>();
+
+    // value: the machines whose last start ended by this Mac's key, as their agent answers nothing, by their ids,
+    // with why.
+    readonly #silent = new Map<string, Silence>();
+
+    // value: what the last start of a machine has to say of its public password, by their ids, until it is told.
+    readonly #notes = new Map<string, string>();
+
+    // value: the machines whose last start left them behind the Mac, whatever network their records say, by their ids.
+    readonly #stays = new Set<string>();
+
     constructor(span: number) {
         this.span = span === 0 ? onNetwork : span;
     }
@@ -63,6 +78,46 @@ export class Window {
 
     closed(name: string): void {
         this.#ends.delete(name);
+        this.#silent.delete(name);
+        this.#notes.delete(name);
+        this.#stays.delete(name);
+    }
+
+    silent(id: string, why: Silence): void {
+        this.#silent.set(id, why);
+    }
+
+    isSilent(id: string): boolean {
+        return this.#silent.has(id);
+    }
+
+    notes(id: string, says: string): void {
+        this.#notes.set(id, says);
+    }
+
+    stays(id: string, says: string): void {
+        this.#stays.add(id);
+        this.notes(id, says);
+    }
+
+    isStaying(id: string): boolean {
+        return this.#stays.has(id);
+    }
+
+    tells(id: string): void {
+        this.#changed.add(id);
+    }
+
+    told(id: string): string | undefined {
+        const silence = this.#silent.get(id);
+        const note = this.#notes.get(id);
+        this.#notes.delete(id);
+        const notes = [
+            ...(note === undefined ? [] : [note]),
+            ...(this.#changed.delete(id) ? [changed(id)] : []),
+            ...(silence === undefined ? [] : [quiet(id, silence)]),
+        ];
+        return notes.length === 0 ? undefined : notes.join(' ');
     }
 
     holds(name: string): boolean {

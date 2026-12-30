@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { imagePath } from '../../../machinefile/contract/machinefile.ts';
 import { buildGuestOf, nextGuestOf } from '../domain/image.ts';
 import type { Known, Recipe } from '../domain/image.ts';
+import { asBuilt } from '../domain/way.ts';
 import type { Files } from './files.ts';
 import type { Asked, Foretold, Store } from './gateway/store.ts';
 import { Bare, saying } from './said.ts';
@@ -89,7 +90,7 @@ function building(recipe: Recipe, again: boolean, known: readonly Known[]): Want
     const disk = known.find(({ source }) => source === base)?.disk;
     const machinefile = imagePath(recipe.machinefile);
     return {
-        asked: { again, name, onlyHeld: false, recipe, same: (held) => held.recipe === digest },
+        asked: { again, name, onlyHeld: false, recipe, same: (held) => asBuilt(held, digest) },
         current: `it is as ${machinefile} builds it`,
         disk,
         made: (at) =>

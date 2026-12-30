@@ -272,11 +272,17 @@ describe('cleanup', () => {
             'changed after set',
             'changed before stop',
         ].includes(when);
+        const readBack = when === 'unmarked' || when === 'replaced image';
+        const gone = [
+            ['stop', '--timeout', '30', devGuest],
+            ['delete', devGuest],
+        ];
         const expected = early
             ? []
             : [
-                  ...(when === 'set' ? [] : [['stop', '--timeout', '30', devGuest]]),
-                  ...(when === 'changed during stop' ? [] : [['delete', devGuest]]),
+                  ...(when === 'set' ? [] : gone.slice(0, 1)),
+                  ...(when === 'changed during stop' ? [] : gone.slice(1)),
+                  ...(readBack ? gone : []),
                   ...(when === 'unmarked' ? [['delete', 'dev']] : []),
               ];
         const boots = argsOf(runner).filter(([verb]) => verb === 'run').length;
@@ -291,7 +297,7 @@ describe('cleanup', () => {
             buildFailed.code,
             when === 'replaced image',
             expected,
-            beforeBoot ? 0 : 1,
+            beforeBoot ? 0 : 1 + Number(readBack),
         ]);
     });
 });

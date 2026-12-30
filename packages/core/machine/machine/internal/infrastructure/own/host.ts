@@ -16,16 +16,7 @@ import { imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { attended } from './attended.ts';
 import { benchesOn } from './benches.ts';
-import {
-    firstKey,
-    keyBehind,
-    listened,
-    noteOf,
-    pin,
-    pinBehind,
-    prepared,
-    sealedFor,
-} from './boot.ts';
+import { firstKey, listened, noteOf, pin, pinBehind, prepared } from './boot.ts';
 import { created } from './create.ts';
 import { deleted, proofOf, renamed } from './deleting.ts';
 import { checked, previewCreate, previewStart } from './draft.ts';
@@ -34,11 +25,12 @@ import { creationHeld, forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { goneOf } from './gone.ts';
 import { leftover } from './leftover.ts';
+import { enteredBehind, readBack, sealedFor, unaddressed } from './linux.ts';
 import { fingerprint, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
-import { behindStart, lockedHere, lockedStart, networkFor, networkOf } from './locked.ts';
+import { behindStart, locatedAt, lockedHere, lockedStart, networkFor } from './locked.ts';
 import { marked } from './mark.ts';
-import { document, lockedFor, store, systemOf, verified } from './record.ts';
+import { document, lockedFor, store, verified } from './record.ts';
 import type { Record } from './record.ts';
 import { is } from './said.ts';
 import { shares, still } from './shares.ts';
@@ -77,6 +69,7 @@ export class Host {
     reach: Reach | undefined;
     readonly shelf: Shelf;
     ssh: SSH | undefined;
+    readonly told = (id: string) => this.onNetwork.told(id);
     readonly changes = observing(this);
     readonly #files = new SSHFiles();
     readonly moves = new Moves();
@@ -135,9 +128,9 @@ export class Host {
 
     async address(context: Context, name: string): Promise<string> {
         const opened = await this.open(context);
-        const address = await opened.located(context, name, await networkOf(context, this, name));
+        const address = await locatedAt(context, this, opened, name);
         if (address === '') {
-            throw new Error(this.onNetwork.holds(name) ? unseen : 'no address of it was found');
+            throw new Error(this.onNetwork.holds(name) ? unseen : unaddressed);
         }
         return address;
     }
@@ -183,8 +176,8 @@ export class Host {
         await behindStart(context, at, shared);
         await still(context, shared, at);
         progressOf(context).step(`verify host key ${name}`);
-        await pinBehind(context, this, at);
-        await keyBehind(context, this, at, { system: systemOf(kept), steps });
+        await pinBehind(context, this, at, kept);
+        await enteredBehind(context, this, at, { kept, steps });
     }
 
     async pin(context: Context, guest: string, said: Said): Promise<string> {
@@ -272,15 +265,18 @@ export class Host {
         await sealedFor(context, this, { name, opened: await this.open(context) }, system);
     }
 
+    readonly readBack = async (context: Context, name: string) => {
+        await readBack(context, this, { name, opened: await this.open(context) });
+    };
+
     // invariant: a rename written is done: what could not follow it is refused by the old name at its next use.
     async rename(context: Context, id: string, name: string): Promise<void> {
         const before = await renamed(context, this.book, id, name);
         await this.follow?.(context, before, name).catch(() => undefined);
     }
 
-    async made(context: Context, name: string): Promise<boolean> {
-        return (await this.creation(context, name)) !== '';
-    }
+    readonly made = async (context: Context, name: string) =>
+        (await this.creation(context, name)) !== '';
 
     async spell(context: Context): Promise<void> {
         await this.#files.spelled(context, this.ssh, this.book, this.home);

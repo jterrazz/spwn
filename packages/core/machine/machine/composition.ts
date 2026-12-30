@@ -156,10 +156,10 @@ export type Owned = Reads &
 
 // value: the fleet of the engine's own, and what the engine alone asks of its host: whether a host key is pinned for a
 // machine of this Mac, the owner's ssh files written again, Spwn's block taken back from his ssh configuration, and a
-// build guest written down as Spwn's, proved by its identity, waited for until it answers, sealed, and forgotten, with
+// build guest written down as Spwn's, proved by its identity, waited for until it answers, sealed, read back, and forgotten, with
 // the builds never finished.
 export type OwnFleet = Fleet &
-    Readonly<Pick<OwnHost, 'mark' | 'seal' | 'unmark'>> &
+    Readonly<Pick<OwnHost, 'mark' | 'readBack' | 'seal' | 'unmark'>> &
     ReturnType<typeof claimsOf> &
     ReturnType<typeof trustedOn> & {
         // value: what the engine asks of the machines as a whole, handed on as it is.
@@ -228,8 +228,8 @@ export function own(given: Owned): OwnFleet {
     const upholding = upholdingOn(host, {
         journal: given.journal,
         mac: given.mac,
-        start: async (context, id) => {
-            await fleet.start(context, id);
+        start: async (...asked) => {
+            await fleet.start(...asked);
         },
         warn: given.warn,
     });
@@ -268,6 +268,7 @@ export function own(given: Owned): OwnFleet {
         },
         engines: enginesOf(host, upholding),
         ...trustedOn(host),
+        readBack: host.readBack,
         seal: host.seal.bind(host),
         unmark: host.unmark.bind(host),
     };

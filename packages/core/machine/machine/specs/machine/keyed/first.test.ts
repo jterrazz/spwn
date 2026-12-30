@@ -131,7 +131,7 @@ describe('first', () => {
         const [exit, answer] = await words.told(background(), create);
         const [started] = await words.told(background(), ['machines', 'start', 'dev']);
 
-        // Then - it runs, no step ran as root in it, and one sentence says what Spwn will not do
+        // Then - it runs, no password of it was touched, and one sentence says what Spwn will not do
         expect([exit, started, technology.where('dev')]).toStrictEqual([0, 0, 'behind']);
         expect(answer).toContain(
             'Spwn did not make the image base-ubuntu and does not know how its login was set, so it will never remove or change a password it did not set.',

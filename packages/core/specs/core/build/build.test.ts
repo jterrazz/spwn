@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 import { join } from 'node:path';
 
 import { background } from '../../../kernel/confirmation/context.ts';
+import { flushed } from '../../../machine/machine/internal/infrastructure/own/steps.ts';
 import { lay } from '../__setup__/laid.ts';
 import { imaged, kitted, library, otherBase, shelving } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
@@ -11,6 +12,14 @@ import { installed, recordedOf } from './__setup__/installs.ts';
 // value: the image of a registry the Machinefiles of the proofs start from, held to its digest.
 const base =
     'ghcr.io/cirruslabs/ubuntu@sha256:2222222222222222222222222222222222222222222222222222222222222222';
+
+// value: what closes the login of a guest of dev, and what looks at it.
+const closing = /^build-dev: [^]*(?:usermod|unix_chkpwd)/u;
+
+// value: the line that puts the disk of a macOS guest on its Mac.
+const flush = [flushed('macos').command]
+    .map(({ args = [], program }) => [program, ...args].join(' '))
+    .join('');
 
 // value: a macOS base the same registry holds, by its repository and held to its digest.
 const macRepository = 'ghcr.io/cirruslabs/macos-tahoe-base';
@@ -347,8 +356,8 @@ describe('build', () => {
             'machines/dev.yaml',
             'machines/xcode.yaml',
         );
-        const locked = rooted.includes('build-dev: /usr/bin/passwd -l admin');
-        const inMac = rooted.filter((line) => line.startsWith('build-xcode: '));
+        const locked = new Set(rooted.filter((line) => closing.test(line))).size;
+        const inMac = [...new Set(rooted)].filter((line) => line.startsWith('build-xcode: '));
         const made = [
             await on.run('machines', 'create', 'web', '--image', 'dev'),
             await on.run('machines', 'create', 'mac', '--image', 'xcode'),
@@ -357,8 +366,8 @@ describe('build', () => {
         const before = rooted.length;
         const [mac, , macTold] = await on.run('machines', 'start', 'mac');
 
-        // Then - dev's admin locked as root, nothing run in the macOS guest, web started, mac's lockdown run and refused
-        expect([built, told, locked, inMac]).toStrictEqual([0, '', true, []]);
+        // Then - dev's admin closed as root and read back, the macOS guest flushed alone, web started, mac's lockdown run and refused
+        expect([built, told, locked, inMac]).toStrictEqual([0, '', 2, [`build-xcode: ${flush}`]]);
         expect(made).toStrictEqual([0, 0]);
         expect([web, webTold]).toStrictEqual([0, '']);
         expect([

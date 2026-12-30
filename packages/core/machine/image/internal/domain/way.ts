@@ -1,7 +1,9 @@
 import { leaf, program } from '../../../../kernel/configuration/place.ts';
 import { imagePath } from '../../../machinefile/contract/machinefile.ts';
-import type { Doubted, Way } from '../../contract/documents.ts';
+import type { Doubted, Image, Way } from '../../contract/documents.ts';
+import { absent } from '../../contract/images.ts';
 import { buildGuestOf, nextGuestOf } from './image.ts';
+import type { Held } from './image.ts';
 
 // value: the way out of what an interrupted build or update left: the act, the one to take after it when there is one,
 // and why nothing can tell whose the guest it deletes is.
@@ -53,6 +55,29 @@ function sentence({ doubted, next, way }: Out): string {
 // invariant: the sentence is written from the act itself, so the two never name different things.
 export function wayOut(out: Out): Written {
     return { repair: sentence(out), way: out.way, ...out.doubted };
+}
+
+// value: an image held here, with what is said of one no build read closed: its public password may still open what is
+// made from it, and the act that builds it again.
+export function openSaid(image: Image, held: Held): Image {
+    if (held.open !== true || image.state === absent) {
+        return image;
+    }
+    const way = making('again', image.name, held.machinefile);
+    const asks =
+        held.unproved === undefined
+            ? ', which builds it again closed.'
+            : ' at a terminal, which builds it again closed. Spwn cannot be sure it made this image, so it asks you to type its name first.';
+    return {
+        ...image,
+        repair: `The public password of its base may still open it. A machine made from it loses that password at its next start. Run \`${command(way)}\`${asks}`,
+        way,
+    };
+}
+
+// value: whether an image held is as its Machinefile, read now, builds it. One no build read closed is never it.
+export function asBuilt(held: Held, digest: string): boolean {
+    return held.recipe === digest && held.open !== true;
 }
 
 // value: what frees the name of a guest that is not Spwn's: the engine's own Tart, told where its guests are, since a

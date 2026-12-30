@@ -45,6 +45,8 @@ export const fetched: readonly Known[] = [
 export type Held = Doubted & {
     readonly fetched: string;
     readonly machinefile: string;
+    // value: an image running Linux that no build read closed, so its public password may still open what it makes.
+    readonly open?: boolean;
     readonly recipe: string;
     readonly source: string;
     readonly system: string;

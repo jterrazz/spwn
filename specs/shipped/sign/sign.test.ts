@@ -65,7 +65,7 @@ describe('sign', () => {
             told: '',
         });
         expect(answered.said).toContain(
-            `refused: ${program} names BUN_OPTIONS, a switch of Bun that runs a file inside the program before its own code: no shipped program is built from a runtime that reads it\n`,
+            `refused: ${program} names BUN_OPTIONS, a switch of Bun that changes what the program does, writes or says: no shipped program is built from a runtime that reads it\n`,
         );
     });
 

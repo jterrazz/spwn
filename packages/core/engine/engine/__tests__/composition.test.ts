@@ -33,6 +33,7 @@ describe('composition', () => {
                     'loginOf',
                     'over',
                     'rooted',
+                    'seals',
                     'settable',
                     'sheetOf',
                     'sources',

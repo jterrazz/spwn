@@ -13,6 +13,7 @@ import { given, named } from '../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
+import { tried } from '../../../machine/machine/internal/infrastructure/own/linux.ts';
 import { debian, library } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
@@ -99,12 +100,13 @@ async function worded(on: Fleet, name = ''): Promise<Far> {
     );
 }
 
-// value: the steps a boot runs as root in a Linux guest to let this Mac's key in for its user `admin`, the key left out.
+// value: the steps a boot runs as root in a Linux guest to let this Mac's key in for its user `admin`, the key left out, then to look whether the public password still opens it.
 const keyed = [
     '/bin/mkdir -p /home/admin/.ssh',
-    String.raw`/bin/sh -c umask 077 && printf '%s\n' "$1" > /home/admin/.ssh/authorized_keys sh`,
+    String.raw`/bin/sh -c [ "$(/bin/cat /home/admin/.ssh/authorized_keys 2>/dev/null)" = "$1" ] || { umask 077 && printf '%s\n' "$1" > /home/admin/.ssh/authorized_keys; } sh`,
     '/bin/chown -R admin:admin /home/admin/.ssh',
     '/bin/chmod 700 /home/admin/.ssh',
+    [tried.command.program, ...(tried.command.args ?? [])].join(' '),
 ];
 
 // value: each command run as root, the key a boot puts in left out of its line.
@@ -329,20 +331,18 @@ describe('root', () => {
         const atStart = [...rooted];
         const running = await far('machines.delete', { name: 'lab' });
         const [, stopped] = await on.run('machines', 'stop', 'lab', '--yes');
-        const atStop = rooted.slice(atStart.length);
         const deleted = await far('machines.delete', { name: 'lab' });
         const [, listed] = await on.run('machines', 'list');
 
-        // Then - started with the key's steps, a running machine not deleted, the poweroff at the stop, then deleted with no step
+        // Then - started with the key's steps and the look at its password, a running machine not deleted, the poweroff at the stop, then deleted with no step
         expect([started, running.includes('machine.running'), stopped]).toStrictEqual([
             '{"id":"lab","name":"lab","state":"running"}',
             true,
             '{"id":"lab","name":"lab","state":"stopped"}',
         ]);
-        expect([lines(atStart), atStop, rooted.length]).toStrictEqual([
+        expect([lines(atStart), rooted.slice(atStart.length)]).toStrictEqual([
             keyed.map((step) => `lab: ${step}`),
             ['lab: systemctl --no-block poweroff'],
-            keyed.length + 1,
         ]);
         expect([deleted.startsWith('{'), listed.includes('"lab"')]).toStrictEqual([true, false]);
         expect(atStart[1]).toContain(await on.key.public(background()));

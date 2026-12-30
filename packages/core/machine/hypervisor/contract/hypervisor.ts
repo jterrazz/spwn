@@ -39,8 +39,9 @@ export type Size = { readonly cpus: number; readonly disk: number; readonly memo
 export type Sized = { readonly cpus?: number; readonly memory?: number };
 
 // value: what a dial into a guest read of its lockdown, on the run it dialed: `read` is true only when the marker the
-// lockdown leaves was read back there, by the key of this Mac.
-export type Marker = { readonly read: boolean };
+// lockdown leaves was read back there, by the key of this Mac. `stays` is a guest whose disk could not take its lockdown:
+// it is left behind the Mac, unproved, as it runs.
+export type Marker = { readonly read: boolean; readonly stays?: boolean };
 
 // value: the lockdown of a guest, run by the one who holds its key: it is run on the guest at its address, then its
 // marker is read back on that same run.

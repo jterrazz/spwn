@@ -174,10 +174,10 @@ skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's ga
 # the folder it is started in, which Bun would preload a file from. No module is left out of its bundle, since the
 # program would ask its working folder and NODE_PATH for one as it runs: the patch of ssh2 takes away its `require` of
 # `cpu-features`, asked only to order ciphers the link fixes itself. And it is built from a copy of the pinned Bun's
-# runtime struck of the switches that run a file or open a debugger inside any program Bun built, before a line of the
-# program's own (`specs/shipped/__setup__/struck.ts` names them): Bun reads them too early for the program to refuse, so
-# the copy no longer names them, and the check after each build refuses a program that does. Text is never made code as
-# the program runs: `eval` and `new Function` throw.
+# runtime struck of the switches that run or write a file or open a debugger inside any program Bun built
+# (`specs/shipped/__setup__/struck.ts` names them), and of the options of its JavaScript core: Bun reads them too early
+# for the program to refuse, so the copy no longer asks its environment for one, and the check after each build refuses
+# a program that does. Text is never made code as the program runs: `eval` and `new Function` throw.
 SEALED = --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --disallow-code-generation-from-strings
 STRIKE := bun specs/shipped/__setup__/strike.ts
 

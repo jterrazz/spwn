@@ -86,11 +86,12 @@ describe('pin', () => {
         await host.stop(context, 'dev');
         await host.start(context, 'dev');
 
-        // Then - the print before the key at each boot; the files written at the first pin, not the second
+        // Then - the print, on the disk, before the key; the files written at the first pin, not the second
         expect([first, spells]).toStrictEqual([
             [
                 [
                     '/bin/cat /etc/ssh/ssh_host_ed25519_key.pub',
+                    '/bin/sync',
                     'as-root /bin/cp /var/db/spwn/mac.pub /var/db/spwn/admin.keys',
                 ],
                 1,

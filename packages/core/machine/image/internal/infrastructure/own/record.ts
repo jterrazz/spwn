@@ -29,6 +29,7 @@ export type ImageRecord = {
     readonly machinefile?: string;
     readonly name: string;
     readonly recipe?: string;
+    readonly sealed?: boolean;
     readonly source: string;
     readonly system?: 'linux' | 'macos';
 };
@@ -71,6 +72,11 @@ const fields = {
         'the digest of that Machinefile, its chain resolved, as the build read it',
         label,
     ),
+    sealed: optional(
+        bool(),
+        'a guest made from it refused the public password of its base; none for an image built before builds read it back, or running macOS',
+        label,
+    ),
     system: optional(
         systemType,
         'the system its guest runs, as the hypervisor wrote it; none for an image fetched, whose system this build names',
@@ -97,6 +103,7 @@ export function written(kept: ImageRecord): Uint8Array {
             fetched: kept.fetched,
             ...(machinefile === '' ? {} : { machinefile }),
             ...(recipe === '' ? {} : { recipe }),
+            ...(kept.sealed === true ? { sealed: true } : {}),
             ...(system === undefined ? {} : { system }),
         }),
     );
@@ -108,12 +115,14 @@ export const store = declare('machine.images', keeps, document);
 
 // value: what this Mac holds of an image, as its record says it.
 export function heldOf(kept: ImageRecord): Held {
+    const { machinefile = '', sealed = false, system } = kept;
     return {
+        ...(machinefile !== '' && system === 'linux' && !sealed && { open: true }),
         fetched: kept.fetched,
-        machinefile: kept.machinefile ?? '',
+        machinefile,
         recipe: kept.recipe ?? '',
         source: kept.source,
-        system: kept.system ?? '',
+        system: system ?? '',
     };
 }
 

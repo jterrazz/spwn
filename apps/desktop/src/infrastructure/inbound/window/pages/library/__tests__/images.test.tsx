@@ -126,6 +126,32 @@ describe('images', () => {
         expect(engine.of('images.update')[0]).toMatchObject({ input: { image: 'macos' } });
     });
 
+    test('an image still open to the public password says so, and is built again by its button', async () => {
+        // Given - an image that is here, built before its password was proved closed
+        const { drawn, engine, tell } = windowAt('#/library/images');
+        const open = listed({
+            name: 'dev',
+            repair: 'The public password of its base may still open it.',
+            state: 'here',
+            way: { act: 'again', image: 'dev' },
+        });
+        let shown = '';
+        await component.render(drawn, async (visitor) => {
+            tell('images.list', open);
+            await visitor.see(button('Update…'));
+            shown = page();
+            await visitor.click(button('Update…'));
+            tell('images.list', open);
+            await visitor.click(button('Update', { exact: true }));
+        });
+
+        // Then - the row says why, never that it was cut short, and the image alone is made again
+        expect(shown).toContain('The public password of its base may still open it.');
+        expect(shown).not.toContain('cut short');
+        expect(engine.of('images.update')[0]).toMatchObject({ input: { image: 'dev' } });
+        expect(engine.of('images.delete')).toHaveLength(0);
+    });
+
     test('a copy that became whole since the list was read is shown so, never deleted', async () => {
         // Given - a copy the list says to delete, whole by the time its button is pressed
         const { again, drawn, engine, tell } = windowAt('#/library/images');

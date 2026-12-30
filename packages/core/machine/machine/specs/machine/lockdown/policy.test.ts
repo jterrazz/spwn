@@ -41,7 +41,7 @@ function ground(policy: { locked: boolean }) {
         },
     };
     host.root = sudoer;
-    const locked = (): boolean => ran.some((line) => line.includes('ShadowHashData'));
+    const locked = (): boolean => ran.some((line) => line.includes('-authonly admin admin'));
     return { host, locked, ran };
 }
 

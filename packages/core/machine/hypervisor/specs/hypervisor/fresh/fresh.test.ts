@@ -31,11 +31,11 @@ describe('fresh', () => {
             [{ address: '10.0.0.5', expires: 240 }],
             [{ address: '10.0.0.5', expires: 240 }],
         );
-        const first = over(technology, () => now);
+        const first = over(technology, { now: () => now });
         await first.start(context, 'dev', locking());
 
         // When - the entry still has 240 seconds left another minute later
-        const again = over(technology, () => now);
+        const again = over(technology, { now: () => now });
         now += 60_000;
         const aged = await again.located(context, 'dev');
         now += 60_000;

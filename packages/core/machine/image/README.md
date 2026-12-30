@@ -174,9 +174,15 @@ The base must support guest commands through Tart's guest agent. The build
 wait. One that never answers fails the build on that step. Ordinary
 machine listings hide build guests.
 
-The base's `admin` account stays on the image. [Linux builds](../machine/internal/infrastructure/own/boot.ts)
-lock its password before stopping. A macOS image keeps the base login
-until each machine's [lockdown](../machine/internal/infrastructure/own/lockdown.ts).
+A Linux base must hold a user `admin`, `usermod` and `unix_chkpwd`, as Debian
+and Ubuntu do: the build closes that login by them, and fails without them.
+
+The base's `admin` account stays on the image. [Linux builds](../machine/internal/infrastructure/own/linux.ts)
+take its password away and ask the disk to keep it before stopping, since a
+stop is a cut. Before the image is recorded, a machine made from it is
+started and [tries the public password itself](../machine/internal/infrastructure/own/linux.ts).
+One that is not refused, or does not answer, fails the build, and no image
+is left. A macOS image keeps the base login until each machine's [lockdown](../machine/internal/infrastructure/own/lockdown.ts).
 A machine from a macOS image needs lockdown on each start before it can
 bridge. A Linux guest stays behind the Mac. A built image record with no
 recognized system fails the lockdown lookup with `image.build-failed`.
@@ -204,6 +210,11 @@ requires a matching record, a completion time and a guest at that name
 to count an image as present. Built listings skip damaged, misnamed and
 incomplete records. `here` and `older` compare the recorded source to the
 catalog. `here` alone cannot prove that the local recipe is unchanged.
+
+**A Linux image built before that proof may still open with the public
+password.** Its row then has a `repair` and the way `again`, and an update or
+a build makes it anew. Machines already made from it are closed at their
+[next start](../machine/README.md#does-the-public-password-still-open-a-machine-running-linux).
 
 ## What can a failed build leave?
 

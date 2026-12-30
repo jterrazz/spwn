@@ -22,6 +22,7 @@ import { shared } from '../domain/source.ts';
 import { bearerOf } from './bearing.ts';
 import { Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
+import type { Asking } from './bounded.ts';
 import { guarded, settled, unsettled } from './guarded.ts';
 import type { Lent } from './lent.ts';
 import { boots, checked, interfaceOf, unleased, withoutCancel } from './opened.ts';
@@ -41,10 +42,12 @@ export class Hypervisor implements Contract {
     readonly #runs = new Map<string, number>();
     readonly #proofs = new Map<string, Proof>();
     readonly #booted: Booted;
+    readonly #asking: Asking | undefined;
 
-    constructor(technology: Lent, now: () => number) {
+    constructor(technology: Lent, now: () => number, asking?: Asking) {
         this.#booted = new Booted(technology, now);
         this.technology = technology;
+        this.#asking = asking;
         this.pulls = technology.pulls;
         this.works = technology.works;
         this.nativeGuests = technology.nativeGuests !== false;
@@ -103,6 +106,9 @@ export class Hypervisor implements Contract {
         await boots(name, this.technology.boot(context, name, []));
         progress.step(`verify lockdown ${name}`);
         const proof = await this.#locked(context, name, run, lockdown);
+        if (proof === undefined) {
+            return;
+        }
         if (onto !== '') {
             this.#proofs.set(name, proof);
         }
@@ -131,7 +137,8 @@ export class Hypervisor implements Contract {
     }
 
     // value: the proof of this run, read by the lockdown at the address leased behind the Mac; without either, it is cut.
-    async #locked(context: Context, name: string, run: number, lockdown: Lockdown): Promise<Proof> {
+    // None for a guest the lockdown leaves there, whose run then ends its start, with no share and no network.
+    async #locked(context: Context, name: string, run: number, lockdown: Lockdown) {
         let address = '';
         let why: unknown;
         try {
@@ -149,7 +156,7 @@ export class Hypervisor implements Contract {
             throw await this.#cut(context, name, unlocked.because(name, error));
         }
         const proof = proved(name, run, marker);
-        if (proof === undefined) {
+        if (proof === undefined && marker.stays !== true) {
             const unmarked = unlocked.of(`${name}: the dial read no marker of its lockdown`);
             throw await this.#cut(context, name, unmarked);
         }
@@ -231,7 +238,8 @@ export class Hypervisor implements Contract {
     // invariant: a command's time is counted from the moment the turn is lent, never while the act waits for it.
     readonly exec: Contract['exec'] = async (context, name, command, given = {}) =>
         await steppingOf(context)(
-            async (inside) => await bounded(inside, this.technology, { command, name, ...given }),
+            async (inside) =>
+                await bounded(inside, this.technology, { command, name, ...given }, this.#asking),
         );
 
     async located(context: Context, name: string, on?: Network): Promise<string> {

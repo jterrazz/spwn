@@ -60,6 +60,8 @@ export type Host = {
     readonly recorded?: (context: Context) => Promise<readonly Machine[]>;
     // invariant: it returns once the machine is running.
     readonly start: (context: Context, id: string) => Promise<void>;
+    // value: what the last start of a machine has to tell its owner, said once; none when there is nothing.
+    readonly told?: (id: string) => string | undefined;
     // invariant: it returns once the machine is stopped, its disk kept.
     readonly stop: (context: Context, id: string) => Promise<void>;
     // invariant: what an engine that died in the middle of a start left on a machine is settled once the machine is
