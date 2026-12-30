@@ -28,13 +28,9 @@ SOURCE
         llvm-nm --dynamic --extern-only --defined-only --format=just-symbols "$build.so" > symbols
         sort -u symbols > "$build.txt"
     done
-    comm -23 before.txt after.txt > removed
-    comm -13 before.txt after.txt > added
-    comm -12 before.txt after.txt > retained
-
-    removed=$(cat removed)
-    added=$(cat added)
-    retained=$(cat retained)
+    removed=$(grep -Fvx -f after.txt before.txt)
+    added=$(grep -Fvx -f before.txt after.txt)
+    retained=$(grep -Fx -f after.txt before.txt)
     test "$removed" = palette_rgb
     test "$added" = palette_rgba
     test "$retained" = palette_version

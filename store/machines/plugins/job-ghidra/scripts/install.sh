@@ -3,7 +3,7 @@ umask 077
 # invariant: a command is the system's before it is one in the home, where only the job's own tools are looked for.
 export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 test "$(uname -m)" = aarch64
-root=job-ghidra-12.2-3d55cf60
+root=job-ghidra-12.2-d4870d16
 names='ghidra-headless java javac javap jar'
 fetch() {
     curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1200 --max-filesize 1073741824 --retry 3 --retry-max-time 1200 "$1" -o "$3" ||
@@ -31,8 +31,9 @@ build() {
         stop 'Ghidra could not be built. Check the compiler output and available disk space, then apply the job again.'
     }
     mkdir -p "$component/os/linux_arm_64"
-    install -m 700 "$cpp/ghidra_opt" "$component/os/linux_arm_64/decompile"
-    rm -rf -- "$cpp/ghi_opt" "$cpp/ghidra_opt"
+    chmod 700 "$cpp/ghidra_opt"
+    mv "$cpp/ghidra_opt" "$component/os/linux_arm_64/decompile"
+    rm -rf -- "$cpp/ghi_opt"
     cat > tools/bin/ghidra-headless <<'LAUNCH'
 #!/bin/sh
 set -eu

@@ -45,6 +45,7 @@ describe('stored', () => {
         // Then - each reads every state, and they are the checks the store reads by words of its own
         expect(said).toStrictEqual([]);
         expect(checks.map((check) => check.name).toSorted()).toStrictEqual([
+            'analysis-ready',
             'browser-ready',
             'claude-auth',
             'clock-synced',
@@ -56,12 +57,16 @@ describe('stored', () => {
             'filevault',
             'fonts',
             'fonts-ready',
+            'formats-ready',
             'gatekeeper',
             'github-auth',
             'hyperframes-doctor',
             'hyperframes-telemetry',
             'jupyter-kernel',
             'ocr-ready',
+            'providers-ready',
+            'rea-ready',
+            'rea-skill-ready',
             'sip',
             'spreadsheet-ready',
         ]);

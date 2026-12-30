@@ -10,4 +10,4 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-ghidra-12.2-3d55cf60/.whole }
+              installed-if: { path: ~/.local/share/job-ghidra-12.2-d4870d16/.whole }
