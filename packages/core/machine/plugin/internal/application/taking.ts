@@ -4,14 +4,13 @@ import type { Install } from '../../contract/documents.ts';
 import { entries, managersOf } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { removes, removesAsRoot } from '../domain/steps.ts';
+import type { Planning } from './access.ts';
 import { unfollowed } from './following.ts';
 import { manifestOf } from './giving.ts';
 import { inventoryOf } from './held.ts';
 import { unlinked } from './linked.ts';
-import type { Act, Notice } from './planning.ts';
-import type { Handed } from './reading.ts';
+import type { Act, Left, Notice } from './plan.ts';
 import { copies } from './receipts.ts';
-import type { Left } from './receipts.ts';
 import { brought, simulated } from './simulated.ts';
 import { undone } from './undoing.ts';
 
@@ -42,7 +41,7 @@ async function released(
 // before its package, whose program takes it back.
 export async function takings(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Planning,
     record: Install,
     needed: (name: string) => boolean,
 ): Promise<{

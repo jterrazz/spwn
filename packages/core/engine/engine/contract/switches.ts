@@ -5,7 +5,7 @@ import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { bool, Document, label, object, required, wire } from '../../../kernel/schema/schema.ts';
 import type { Carried } from '../../../kernel/schema/schema.ts';
-import { badSwitches, noMachine, unreachable } from '../../host/host.ts';
+import { badSwitches, noMachine, unreachable } from '../../host/modes.ts';
 import { noExtension } from './extensions.ts';
 
 // value: the extension a switch turns, by the name it gives itself, and what it is turned for: one machine, or several.

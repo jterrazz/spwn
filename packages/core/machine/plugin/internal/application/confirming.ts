@@ -4,13 +4,12 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { writes } from '../../../../kernel/step/step.ts';
 import type { Changed, Install } from '../../contract/documents.ts';
 import { unsure, withReceipts } from '../domain/record.ts';
+import type { Recording } from './access.ts';
 import { copyOf } from './identity.ts';
 import { listing } from './listed.ts';
-import type { Act, Planned } from './planning.ts';
+import type { Act, LeftCopy, Planned } from './plan.ts';
 import { recordsOf } from './reading.ts';
-import type { Handed } from './reading.ts';
 import { heldBy } from './receipts.ts';
-import type { LeftCopy } from './receipts.ts';
 import { doneOf } from './running.ts';
 import { saidLeft } from './saying.ts';
 import { save } from './settling.ts';
@@ -28,8 +27,6 @@ export type Agreed = {
     readonly left: readonly string[];
     readonly ran: readonly Act[];
 };
-
-type At = { readonly handed: Handed; readonly machine: Machine };
 
 // value: the copies the records of the plugins a plan needs hold from before receipts.
 export function waiting(
@@ -107,7 +104,7 @@ export async function confirming(
 // that lets Spwn update it and never remove it, since a person may have put it there. Nothing else changes.
 export async function confirmed(
     context: Context,
-    { handed, machine }: At,
+    { handed, machine }: Recording,
     { acts, claims }: Confirming,
     records: readonly Install[],
 ): Promise<Agreed> {

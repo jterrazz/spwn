@@ -24,7 +24,7 @@ export const thisMacListed: Machine = {
 };
 
 // value: the name the first run gave This Mac, and whether it gave one.
-export type Named = (context: Context) => Promise<readonly [string, boolean]>;
+type Named = (context: Context) => Promise<readonly [string, boolean]>;
 
 // invariant: This Mac is listed with the name its first run gave it as its title, and with none before; its name stays
 // invariant: This Mac, the one every call on it is made by.
@@ -49,7 +49,7 @@ const diskRead: readonly string[] = ['df', '-Pk', '/System/Volumes/Data'];
 
 // value: what the machines are listed with, as a fleet holds them: its calls, the names of its own machines, the
 // place of one machine, and a command run on one, This Mac's included, when the fleet runs any.
-export type Owned = {
+type Owned = {
     readonly calls: readonly Handler[];
     readonly watching?: Machines['watching'];
     readonly names: (context: Context) => Promise<readonly string[]>;
@@ -98,7 +98,7 @@ async function seenHere(context: Context, asked: Router, owned: Pick<Owned, 'run
 
 // value: the names a face lists the machines by, and the machines a face names whatever the fleet answers: This Mac
 // on a Mac, none elsewhere.
-export type Listed = {
+type Listed = {
     readonly here: readonly string[];
     readonly listed: (context: Context) => Promise<readonly string[]>;
 };

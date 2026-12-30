@@ -194,7 +194,12 @@ export class Copier {
                 : to.path;
             await fits(context, home, at, carried.size);
             try {
-                await unpacked({ context, files: home.files }, at, carried, overwrite);
+                await unpacked(
+                    { context, files: home.files, suffix: this.marks.suffix },
+                    at,
+                    carried,
+                    overwrite,
+                );
             } catch (error) {
                 if ([hostFailed, sourceChanged, unreached].some((mode) => is(error, mode))) {
                     throw error;

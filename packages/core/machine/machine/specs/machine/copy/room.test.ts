@@ -10,11 +10,11 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { bytesOf, cleaned, copying, names, spread } from '../../../__tests__/machine/copying.ts';
 import type { Copying } from '../../../__tests__/machine/copying.ts';
+import { copyMarks } from '../../../__tests__/machine/marking.ts';
 import { sh } from '../../../__tests__/machine/shell.adapter.ts';
 import { Copier } from '../../../internal/application/copy.ts';
 import { copying as foretold } from '../../../internal/application/copying.ts';
 import type { Shell } from '../../../internal/application/gateway/guest.ts';
-import { Marks, unkept } from '../../../internal/application/marks.ts';
 import { prover, reader } from '../../../internal/domain/scripts.ts';
 import { homeOf } from '../../../internal/infrastructure/own/homed.ts';
 
@@ -50,7 +50,7 @@ function copierOn(c: Copying, free: number, files: Files = c.files): Copier {
     };
     const homed = async () => await Promise.resolve({ account: '', files, path: mac });
     const home = homeOf({ homed, programs });
-    return new Copier({ guests, home, machines, marks: new Marks(unkept()), project: mac });
+    return new Copier({ guests, home, machines, marks: copyMarks(), project: mac });
 }
 
 // value: what a copy over what is there answers, then what its plan does.

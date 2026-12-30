@@ -1,5 +1,7 @@
+import { login } from '@spwn/core';
 import { realKernel } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
+import { parse } from '@spwn/core/kernel/command/words';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { unpinned } from '@spwn/core/machine/machine/contract/modes';
 import { declared, standing } from '@spwn/engine/declared';
@@ -49,7 +51,8 @@ function engine(asked: string[][], document: unknown, reaches = true, found: Fou
                 return;
             }
             if (words[0] === 'accounts') {
-                if (document === opens && !words.includes('--attended')) {
+                const [, options] = parse(words, new Set(['attended']));
+                if (document === opens && !options.has('attended')) {
                     throw question.refused.of('lamp');
                 }
                 each({ call: 'accounts.sign-in', document, words: '' });
@@ -111,7 +114,7 @@ async function signIn(
         needsTerminal: said['needs-terminal'],
         questions: standing,
         seat: person,
-        ssh: '/usr/bin/ssh',
+        login,
     });
     const exit = await run.do(background(), args);
     return { asked, err: errors.said, exit, out: written.said, ran: person.ran, told: person.told };
@@ -233,6 +236,15 @@ describe('signing', () => {
         expect(ended.err).toContain('build');
     });
 
+    test('a refused login is never announced as a session', async () => {
+        // Given - the service supplied a word that cannot be carried as an argument
+        const document = { ...opens, session: ['lamp', 'bad\0word'] };
+        const ended = await signIn({ document, here: true }, ...typed);
+
+        // Then - the command is refused before a session is announced or started
+        expect([ended.exit, ended.ran, ended.told]).toStrictEqual([2, [], []]);
+    });
+
     test('a sign-in the engine ran itself is left as it was', async () => {
         // Given - a service the engine runs itself, which answered who is signed in
         const ended = await signIn({ document: signedIn, here: true }, ...typed);
@@ -240,5 +252,30 @@ describe('signing', () => {
         // Then - who it is is drawn, and no session opens
         expect([ended.exit, ended.ran, ended.told]).toStrictEqual([0, [], []]);
         expect(ended.out).toContain('ada');
+    });
+
+    test('the sign-in retry puts the terminal switch before the separator', async () => {
+        // Given - a sign-in that requires a person, with an explicit end of options
+        const result = await signIn({ here: true }, ...typed, '--');
+
+        // Then - only the option added to the sign-in changes
+        expect(result.asked.slice(0, 2)).toStrictEqual([
+            [...typed, '--'],
+            [...typed, '--attended', '--'],
+        ]);
+        expect(result.exit).toBe(7);
+    });
+
+    test('a forwarded switch never answers a question about this terminal', async () => {
+        // Given - the words after the separator include the switch that a terminal supplies
+        const args = [...typed, '--', '--attended'];
+        const script = await signIn({ here: false }, ...args);
+        const data = await signIn({ here: true }, '--json', ...args);
+
+        // Then - the engine receives the original words and no interactive session opens
+        expect([script, data].map(({ exit, asked, ran }) => [exit, asked, ran])).toStrictEqual([
+            [2, [args], []],
+            [2, [args], []],
+        ]);
     });
 });

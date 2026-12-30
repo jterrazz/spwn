@@ -1,4 +1,3 @@
-import { login } from '@spwn/core';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -6,9 +5,10 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { closed } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
 import type { Seat } from '../gateway/terminal.ts';
-import { answeredHere, asksHelp } from './local.ts';
+import type { Composed } from './composed.ts';
+import { answeredHere } from './local.ts';
+import { asksHelp } from './options.ts';
 import { say } from './refused.ts';
-import type { Run } from './run.ts';
 import { unopened } from './unopened.ts';
 
 // value: the two calls the command line answers by running the system's own ssh, by the names the engine declares
@@ -16,8 +16,20 @@ import { unopened } from './unopened.ts';
 const sshCall = 'machines.ssh';
 const execCall = 'machines.exec';
 
-// value: what the engine answers of a machine reached, as the login of the machine brick reads it.
-type Reached = Parameters<typeof login>[0];
+// value: the two parts of a session, the command builder and the terminal that runs its words.
+export type Seated = Required<Pick<Composed, 'login' | 'seat'>>;
+type Login = Seated['login'];
+type Reached = Parameters<Login>[0];
+
+// invariant: a login must be valid before a sign-in can be announced. Run it only after that announcement.
+export function prepareLogin(
+    { login, seat }: Seated,
+    asking: Context,
+    ...input: Parameters<Login>
+): () => Promise<number> {
+    const [program = '', ...rest] = login(...input);
+    return async () => await seat.session(asking, program, rest);
+}
 
 export function field(document: unknown, key: string): string {
     const held: unknown =
@@ -32,12 +44,12 @@ export function words(document: unknown, key: string): readonly string[] {
 }
 
 export async function reachedOf(
-    run: Run,
+    ports: Pick<Composed, 'engine'>,
     context: Context,
     asked: readonly string[],
 ): Promise<Reached> {
     let document: unknown;
-    await run.composed.engine?.ask(context, asked, (answer) => {
+    await ports.engine?.ask(context, asked, (answer) => {
         ({ document } = answer);
     });
     return {
@@ -47,8 +59,8 @@ export async function reachedOf(
     };
 }
 
-// value: a run of ssh at this terminal, from its argv, whose exit is kept as the command's.
-type Session = (asking: Context, argv: readonly string[]) => Promise<void>;
+// value: a run at this terminal with the machine and command that the login requires.
+type Session = (asking: Context, ...input: Parameters<Login>) => Promise<void>;
 
 // value: a call answered here by one step, handed the input the words typed; it answers no document.
 function stepped(meta: Meta, step: (asking: Context, input: unknown) => Promise<void>): Handler {
@@ -62,17 +74,21 @@ function stepped(meta: Meta, step: (asking: Context, input: unknown) => Promise<
 }
 
 // value: the call of a declaration the command line answers by running ssh, none for any other declaration.
-function reachOf(run: Run, meta: Meta, session: Session): readonly Handler[] {
+function reachOf(
+    ports: Pick<Composed, 'engine'>,
+    meta: Meta,
+    session: Session | undefined,
+): readonly Handler[] {
     switch (meta.name) {
         case sshCall: {
             return [
                 stepped(meta, async (asking, input) => {
-                    const got = await reachedOf(run, asking, [
+                    const got = await reachedOf(ports, asking, [
                         'machines',
                         'ssh',
                         field(input, 'machine'),
                     ]);
-                    await session(asking, login(got, undefined));
+                    await session?.(asking, got, undefined);
                 }),
             ];
         }
@@ -81,14 +97,14 @@ function reachOf(run: Run, meta: Meta, session: Session): readonly Handler[] {
                 stepped(meta, async (asking, input) => {
                     const command = words(input, 'command');
                     const machine = field(input, 'machine');
-                    const got = await reachedOf(run, asking, [
+                    const got = await reachedOf(ports, asking, [
                         'machines',
                         'exec',
                         machine,
                         '--',
                         ...command,
                     ]);
-                    await session(asking, login(got, command));
+                    await session?.(asking, got, command);
                 }),
             ];
         }
@@ -104,12 +120,12 @@ function personless(
     named: string,
     args: readonly string[],
     seat: Seat | undefined,
-    ssh: string,
+    session: Session | undefined,
 ): boolean {
     if (asksHelp(args)) {
         return false;
     }
-    return seat === undefined || ssh === '' || (named === sshCall && !seat.here());
+    return session === undefined || seat === undefined || (named === sshCall && !seat.here());
 }
 
 // invariant: `machines ssh` and `machines exec` ask the engine the same call, which refuses what it declares, then run
@@ -122,26 +138,39 @@ function personless(
 // machine and its configuration, and no environment is handed. A refusal of the engine, Spwn closed included, is said
 // before ssh runs.
 export async function reached(
-    run: Run,
+    ports: Pick<
+        Composed,
+        | 'engine'
+        | 'login'
+        | 'name'
+        | 'needsTerminal'
+        | 'notOpen'
+        | 'reaches'
+        | 'refusedLast'
+        | 'seat'
+    >,
     context: Context,
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    const { name = '', needsTerminal, reaches = [], seat, ssh = '' } = run.composed;
+    const { login, name = '', needsTerminal, reaches = [], seat } = ports;
     let exit = 0;
-    const session: Session = async (asking, argv) => {
-        const [program = '', ...rest] = argv;
-        exit = (await seat?.session(asking, program, rest)) ?? 0;
-    };
+    let session: Session | undefined;
+    if (login !== undefined && seat !== undefined) {
+        session = async (asking, ...input) => {
+            const run = prepareLogin({ login, seat }, asking, ...input);
+            exit = await run();
+        };
+    }
     const program = new Program({
-        calls: reaches.flatMap((meta) => reachOf(run, meta, session)),
+        calls: reaches.flatMap((meta) => reachOf(ports, meta, session)),
         name,
     });
     const [named, found] = program.named(args);
     if (!found) {
         return undefined;
     }
-    if (personless(named, args, seat, ssh)) {
+    if (personless(named, args, seat, session)) {
         return say(out, needsTerminal, 'refused');
     }
     let answered: 'helped' | number | undefined;
@@ -149,7 +178,7 @@ export async function reached(
         answered = await answeredHere(program, context, out, args);
     } catch (error) {
         if (error === closed) {
-            return await unopened(run, context, out);
+            return await unopened(ports, context, out);
         }
         throw error;
     }

@@ -1,8 +1,9 @@
-import { pressWord } from '../../../../application/fleet/foreseen.ts';
+import { prepareCreation, readJob } from '../../../../application/fleet/creation.ts';
+import type { Pressed } from '../../../../application/fleet/creation.ts';
 import { failedOf } from '../../../../application/fleet/gateway.ts';
 import type { Guest, Job, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Operation } from '../../../../application/fleet/model.ts';
-import { finishSetup, imaged } from '../../../../application/fleet/setup.ts';
+import { finishSetup } from '../../../../application/fleet/setup.ts';
 import { STAGES } from '../../../../application/fleet/stage.ts';
 import type { Setup } from '../../../../application/fleet/stage.ts';
 import { returned } from '../shell/holding.ts';
@@ -117,32 +118,13 @@ function settle(
     }
 }
 
-type Pressed = {
-    readonly call: Call;
-    readonly job: Job | undefined;
-    readonly presses: readonly string[];
-};
-
-// invariant: the preview on screen is tied to the computer the press makes, one word for each. A part nobody could
-// invariant: read before it ties nothing.
-function tied(call: Call, shown: Job | undefined, count: number): Pressed {
-    const job = shown && imaged(shown, call.inputs.image);
-    const seen = job?.foreseen;
-    if (seen === undefined || !seen.coverable) {
-        return { call, job, presses: [] };
-    }
-    const presses = Array.from({ length: count }, pressWord);
-    return {
-        call: { ...call, inputs: { ...call.inputs, presses, preview: seen.digest } },
-        job,
-        presses,
-    };
+// invariant: a word presses once. It is made for one creation and kept no longer than its setup.
+function pressWord(): string {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 const moved = 'Spwn or this file changed since you opened it. Check the steps again.';
-
-const read = async ({ fleet }: Around, file: string): Promise<Job | undefined> =>
-    await Promise.resolve(fleet.job?.(file)).catch(() => undefined);
 
 // value: the sheet again, with the steps as they are now and nothing pressed.
 function again(
@@ -164,17 +146,18 @@ export async function launch(
     call: Call,
     job?: Job,
 ): Promise<void> {
-    if (job) {
-        const now = await read(around, job.file);
-        if (!around.alive()) {
-            return;
-        }
-        if (now?.snapshot !== job.snapshot || now.foreseen?.digest !== job.foreseen?.digest) {
-            again(around, pending, job.file, now);
-            return;
-        }
+    const result = await prepareCreation(
+        { read: around.fleet.job, press: pressWord },
+        { call, count: pending.count, file: pending.machinefile, shown: job },
+    );
+    if (!around.alive()) {
+        return;
     }
-    await create(around, pending, tied(call, job, pending.count));
+    if (result.kind === 'review') {
+        again(around, pending, pending.machinefile, result.job);
+        return;
+    }
+    await create(around, pending, result.creation);
 }
 
 // value: a creation that made nothing: back on the sheet, with the list read again when the one shown is no longer held.
@@ -185,7 +168,7 @@ async function unmade(
     job: Job | undefined,
 ): Promise<void> {
     if (ran.stale === true && job) {
-        again(around, pending, job.file, await read(around, job.file));
+        again(around, pending, job.file, await readJob(around.fleet.job, job.file));
         return;
     }
     const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);

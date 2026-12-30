@@ -1,6 +1,6 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import type { Run } from './run.ts';
+import type { Composed } from './composed.ts';
 
 // value: the command whose answer names every machine this Mac's engine knows.
 const listing = ['machines', 'list'] as const;
@@ -31,13 +31,13 @@ export type Known = { readonly names: readonly string[]; readonly there: boolean
 // invariant: a machine is there by the words `--on` finds it by, in any case; a command interrupted asks no more and is
 // never answered as unknown.
 export async function known(
-    run: Run,
+    ports: Pick<Composed, 'engine'>,
     context: Context,
     machine: string,
 ): Promise<Known | undefined> {
     let machines: ReturnType<typeof namesOf>;
     try {
-        await run.composed.engine?.ask(context, listing, ({ document }) => {
+        await ports.engine?.ask(context, listing, ({ document }) => {
             machines = namesOf(document);
         });
     } catch {

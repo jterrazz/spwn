@@ -8,9 +8,9 @@ import type { Held } from '../domain/drafted.ts';
 import type { System } from '../domain/method.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
+import type { PlanSources } from './access.ts';
 import type { Drafts } from './gateway/gateway.ts';
 import { allOf } from './managed.ts';
-import type { Handed } from './reading.ts';
 import { systemOf } from './system.ts';
 
 // value: the two files an import writes, by their names: the draft Machinefile, and the list to sort.
@@ -68,7 +68,7 @@ async function dumped(context: Context, machine: Machine, system: System): Promi
 // plugins cannot be listed refuses the import before anything is written.
 export async function importing(
     context: Context,
-    given: { readonly handed: Handed; readonly drafts: Drafts },
+    given: { readonly handed: Pick<PlanSources, 'library' | 'wait'>; readonly drafts: Drafts },
     machine: Machine,
     input: ImportInput,
 ): Promise<Imported> {

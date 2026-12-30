@@ -5,19 +5,18 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { newer } from '../domain/ordering.ts';
 import { same } from '../domain/record.ts';
+import type { Handed, Inventory, PlanSources } from './access.ts';
 import { onOldNode } from './choosing.ts';
 import { waiting } from './confirming.ts';
 import { still } from './exact.ts';
+import type { Carried } from './execution.ts';
 import { followedPolicies } from './followed.ts';
 import { forbiddenBy } from './managed.ts';
-import type { Act } from './planning.ts';
+import type { Act, LeftCopy } from './plan.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
-import type { Handed } from './reading.ts';
-import type { LeftCopy } from './receipts.ts';
 import { refreshed } from './refreshed.ts';
 import type { Policies } from './resolving.ts';
 import { asked, carry, onMac } from './running.ts';
-import type { Carried } from './running.ts';
 import { saidLeft } from './saying.ts';
 import { ranOf, settled } from './settling.ts';
 import { rightful } from './sharing.ts';
@@ -65,7 +64,7 @@ function stays(
 // shows them (ADR-032), and nothing of it is fetched; a record whose manager the file forbids for it is left (an item
 // moves only once removed). At night, with the word withheld, a script fetched from its address is left too:
 // what it serves now runs only on a person's word, as `plugins update` asks the name typed again.
-async function sorted(context: Context, handed: Handed, machine: Machine): Promise<Sorted> {
+async function sorted(context: Context, handed: PlanSources, machine: Machine): Promise<Sorted> {
     const records = await recordsOf(context, handed, machine);
     const policies = await followedPolicies(context, handed, machine);
     const wanted = (await policies?.files?.()) ?? [];
@@ -115,7 +114,7 @@ function behind(records: readonly Install[], act: Act): boolean {
 // plugin with an admin step, each such plugin kept in `rooted`.
 function sifting(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Inventory,
     given: { readonly moving: readonly Install[]; readonly rooted: Set<string> },
 ) {
     const { moving, rooted } = given;

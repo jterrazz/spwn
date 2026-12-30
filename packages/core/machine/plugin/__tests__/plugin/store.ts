@@ -6,7 +6,7 @@ import type { Ran } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { compose } from '../../composition.ts';
 import type { Given } from '../../composition.ts';
-import type { Declared } from '../../internal/application/followed.ts';
+import type { Declared } from '../../internal/application/gateway/gateway.ts';
 import { source } from '../../internal/application/source.ts';
 import { confine, escalates, installing, recordOf, Shelf } from './bench.ts';
 import { rootOf } from './sudo.adapter.ts';

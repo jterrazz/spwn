@@ -117,9 +117,14 @@ Use [window stories](specs/website/window/) for presentation and
 
 ## What does Spawn it approve?
 
-For a verified built-in job, [setup](src/application/fleet/setup.ts) creates
-the computer, starts it, checks the current plan against the named tools
-and runs checks after installation. Automatic installation covers direct
+[Creation](src/application/fleet/creation.ts) reads the selected file again
+when you press the button. A different file, version, preview or permission
+to install in one step sends you back to the sheet before a machine is made.
+Each machine gets its own approval for the work you saw.
+
+For a verified built-in job, [setup](src/application/fleet/setup.ts) starts
+the new computer, checks the current plan against the named tools and
+runs checks after installation. Automatic installation covers direct
 versioned uv and Bun steps for those tools. Extra steps such as pack
 dependencies need review. Use **Details** for **Create only** and size
 overrides. If the file cannot be verified, the sheet offers creation alone.

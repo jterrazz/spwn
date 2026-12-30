@@ -8,8 +8,7 @@ import type { Install } from '../../contract/documents.ts';
 import { browserless, browsers, noBrowser } from '../domain/browsed.ts';
 import { probing } from './foreseeing.ts';
 import { onMachine } from './oldest.ts';
-import type { Act, Notice } from './planning.ts';
-import type { Chosen } from './reading.ts';
+import type { Act, Chosen, Notice } from './plan.ts';
 import { osOf } from './system.ts';
 import type { Waiting } from './system.ts';
 

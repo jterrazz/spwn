@@ -9,8 +9,10 @@ import { personAsked, shownAs } from '@spwn/core/kernel/confirmation/known';
 import { from } from '@spwn/core/kernel/failure/mode';
 
 import type { Output } from '../gateway/output.ts';
-import { given } from './local.ts';
-import type { Run } from './run.ts';
+import type { Composed } from './composed.ts';
+import { given, withOption } from './options.ts';
+
+type Questions = Pick<Composed, 'awaiting' | 'drawn' | 'inputs' | 'named' | 'questions' | 'seat'>;
 
 // value: a command as it is asked: its words, and the context that holds what the person typed.
 export type Again = { readonly args: readonly string[]; readonly context: Context };
@@ -19,8 +21,8 @@ export type Again = { readonly args: readonly string[]; readonly context: Contex
 type Turn = readonly [last: Again, refusal: unknown];
 
 // value: the input a question asks of a person, for a call refused in the way it answers, its input not given.
-function questioned(run: Run, args: readonly string[], refusal: unknown) {
-    const { inputs, named, questions = [] } = run.composed;
+function questioned(ports: Questions, args: readonly string[], refusal: unknown) {
+    const { inputs, named, questions = [] } = ports;
     const [call, found] = named?.(args) ?? ['', false];
     const { code } = from(refusal).mode;
     const question = questions.find(
@@ -56,22 +58,20 @@ const yes = {
 
 // value: the command asked again with the yes a person typed, as the option a script gives, before a lone `--`, and with
 // the mark of what they read, so another thing by then is asked again; none for any other answer.
-async function agreed(run: Run, last: Again, refusal: unknown): Promise<Again | undefined> {
+async function agreed(ports: Questions, last: Again, refusal: unknown): Promise<Again | undefined> {
     const { args, context } = last;
     const { seen, subject } = from(refusal);
-    const typed = given(args, 'yes') ? '' : await typedAt(run, last, yes, subject);
+    const typed = given(args, 'yes') ? '' : await typedAt(ports, last, yes, subject);
     if (typed.toLowerCase() !== 'yes') {
         return undefined;
     }
-    const end = args.indexOf('--');
-    const at = end === -1 ? args.length : end;
-    return { args: args.toSpliced(at, 0, '--yes'), context: shownAs(context, seen) };
+    return { args: withOption(args, '--yes'), context: shownAs(context, seen) };
 }
 
 // value: what a person is shown to type: the input a question asks, by its own help, or the text a command waits for. One
 // that waits for none and doubts a guest is answered by the name its refusal opens with.
 async function shownFor(
-    run: Run,
+    ports: Questions,
     { args }: Again,
     refusal: unknown,
     question: ReturnType<typeof questioned>,
@@ -81,43 +81,48 @@ async function shownFor(
     }
     const { mode, seen, subject } = from(refusal);
     const doubted = seen.startsWith(doubt) ? (subject.split(': ', 1)[0] ?? '') : 'its name';
-    const awaited = (await run.composed.awaiting?.(args)) ?? '';
+    const awaited = (await ports.awaiting?.(args)) ?? '';
     return typing(awaited || doubted, mode.code === wordNeeded.code ? 'word' : 'name');
 }
 
 // value: the line a person types, after what the question is about; empty when it cannot be read.
 async function typedAt(
-    run: Run,
+    ports: Questions,
     { context }: Again,
     input: { readonly help: string; readonly name: string },
     about: string,
 ): Promise<string> {
     try {
-        return (await run.composed.seat?.ask(context, input, about)) ?? '';
+        return (await ports.seat?.ask(context, input, about)) ?? '';
     } catch {
         return '';
     }
 }
 
 // value: the command asked again with what the person typed, none when there is no question or no answer.
-async function asked(run: Run, [last, refusal]: Turn): Promise<Again | undefined> {
+async function asked(ports: Questions, [last, refusal]: Turn): Promise<Again | undefined> {
     const { args, context } = last;
     const { seen, subject } = from(refusal);
     const byName = seen !== '' || wantsTyped(refusal);
-    const question = byName ? undefined : questioned(run, args, refusal);
+    const question = byName ? undefined : questioned(ports, args, refusal);
     if (!byName && question === undefined) {
         return undefined;
     }
     if (question?.switch === true) {
-        return { args: [...args, `--${question.name}`], context };
+        return { args: withOption(args, `--${question.name}`), context };
     }
-    const typed = await typedAt(run, last, await shownFor(run, last, refusal, question), subject);
+    const typed = await typedAt(
+        ports,
+        last,
+        await shownFor(ports, last, refusal, question),
+        subject,
+    );
     if (typed === '') {
         return undefined;
     }
     return question === undefined
         ? { args, context: shownAs(typedAs(context, typed), seen) }
-        : { args: [...args, `--${question.name}`, typed], context };
+        : { args: withOption(args, `--${question.name}`, typed), context };
 }
 
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
@@ -132,12 +137,12 @@ async function asked(run: Run, [last, refusal]: Turn): Promise<Again | undefined
 // question, what it doubts is the question itself, so one name answers both, and what it is about comes with its mark. The name is judged where `--confirm` is.
 // A call that waits for a yes asks it in place, and the whole word alone is one.
 export async function answeredFor(
-    run: Run,
+    ports: Questions,
     out: Output,
     [last, refusal]: Turn,
     ask: (one: Again) => Promise<unknown>,
 ): Promise<Turn> {
-    const { drawn, seat } = run.composed;
+    const { drawn, seat } = ports;
     if (
         refusal === undefined ||
         out !== drawn ||
@@ -153,7 +158,7 @@ export async function answeredFor(
             ? ((await ask({ ...last, context: personAsked(last.context) })) ?? refusal)
             : refusal;
     const again = await (from(said).mode.code === needed.code
-        ? agreed(run, last, said)
-        : asked(run, [last, said]));
+        ? agreed(ports, last, said)
+        : asked(ports, [last, said]));
     return again === undefined ? [last, said] : [again, await ask(again)];
 }

@@ -1,5 +1,6 @@
-import { imageFiles } from '@spwn/core';
 import { isAbsolute, join, resolve } from 'node:path';
+
+type Recipes = Pick<typeof import('@spwn/core'), 'imageFiles' | 'libraryName'>;
 
 // value: the calls whose path may be a name of the Library instead, which is sent as it is typed.
 const named = /^(?:library\.|machinefile\.|machines\.create$)/u;
@@ -8,7 +9,7 @@ const named = /^(?:library\.|machinefile\.|machines\.create$)/u;
 export function placing(
     folder: string,
     home: string | undefined,
-    library: (word: string) => boolean,
+    { imageFiles, libraryName }: Recipes,
 ): (word: string, call: string) => string {
     return (word, call) => {
         if (call === 'images.build') {
@@ -18,7 +19,7 @@ export function placing(
             word === '' ||
             isAbsolute(word) ||
             word.includes(':') ||
-            (named.test(call) && library(word))
+            (named.test(call) && libraryName(word))
         ) {
             return word;
         }

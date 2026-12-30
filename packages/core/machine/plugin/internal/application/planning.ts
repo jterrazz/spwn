@@ -1,21 +1,19 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Step } from '../../../../kernel/step/step.ts';
 import type { App, Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { managersOf } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
-import type { Needing } from '../domain/permitted.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
 import { fetchedFrom } from '../domain/steps.ts';
+import type { PlanSources } from './access.ts';
 import { foretoldOf, needing } from './allowing.ts';
 import { takenUp, worded } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { saidBeside } from './asides.ts';
 import { ensued } from './ensuing.ts';
-import type { Exact, Later } from './exact.ts';
 import { bodyOf } from './fetching.ts';
 import { foreseeing, readsOf } from './foreseeing.ts';
 import { agentTakings } from './giving.ts';
@@ -25,9 +23,8 @@ import { actsOf, outranked } from './later.ts';
 import { mute } from './mute.ts';
 import { journaled, noted, silences } from './noting.ts';
 import { occupied } from './occupied.ts';
+import type { Act, Left, LeftCopy, Notice, Planned } from './plan.ts';
 import { promised } from './reading.ts';
-import type { Handed } from './reading.ts';
-import type { Left, LeftCopy } from './receipts.ts';
 import { requirements } from './requiring.ts';
 import { rivals } from './rivals.ts';
 import { saidStays } from './saying.ts';
@@ -36,56 +33,6 @@ import { takings } from './taking.ts';
 import { stillNeeded } from './undoing.ts';
 import { chosenOf } from './wanted.ts';
 import type { Wanted } from './wanted.ts';
-
-// value: a package step carries its planned version and the copies to check before a removal.
-export type Act = {
-    readonly plugin: string;
-    readonly step: Step;
-    readonly fetched: boolean;
-    // value: the whole address its step fetches from, which no answer repeats.
-    readonly from?: string | undefined;
-    readonly exact?: Exact;
-    readonly fresh?: boolean;
-    readonly taking?: {
-        readonly record: Install;
-        readonly names: readonly string[];
-        // value: the packages apt takes with them, which their install brought.
-        readonly along?: readonly string[];
-        // value: the copy that takes its place, which has to stand when this one goes.
-        readonly instead?: { readonly way: string; readonly names: readonly string[] };
-    };
-    readonly later?: Later;
-    readonly refreshes?: true;
-    readonly changed?: string;
-    readonly data?: true;
-    readonly daytime?: string;
-};
-
-export type Planned = {
-    readonly acts: readonly Act[];
-    readonly records: readonly Install[];
-    readonly needed: readonly string[];
-    readonly notices: readonly Notice[];
-    // value: the notices of the copies of a person an install replaces or takes into use, which its answer says too.
-    readonly besides?: readonly Notice[] | undefined;
-    // value: the plugins it was asked for whose command a file Spwn did not install holds.
-    readonly taken?: readonly Notice[] | undefined;
-    // value: the notices of what stands in the place of what a tool needs or gives, which its answer says too.
-    readonly stands?: readonly Notice[] | undefined;
-    // value: the tools already there that no record names, which the plan leaves.
-    readonly seen?: readonly LeftCopy[];
-    // value: the plugins it installs whose app needs what only a person allows.
-    readonly allows?: readonly Needing[];
-    // value: the commands each plugin of the plan gives, by its name.
-    readonly provides?: ReadonlyMap<string, readonly string[]>;
-    // value: the plugins a removal leaves whole, with their records, since their managers cannot say what they hold.
-    readonly mute?: readonly Notice[];
-    // value: those of them a plugin that stays needs.
-    readonly wanted?: readonly Notice[];
-};
-
-// value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
-export type Notice = { readonly plugin: string; readonly says: string };
 
 type Apped = {
     readonly name: string;
@@ -182,7 +129,7 @@ async function plannedOne(
 
 export async function installs(
     context: Context,
-    handed: Handed,
+    handed: PlanSources,
     machine: Machine,
     given: Against & Wanted,
 ): Promise<Planned> {
@@ -195,7 +142,12 @@ export async function installs(
         const brought = new Set<string>();
         const { chosen, later } = await chosenOf(context, handed, reads.machine, given);
         const lists = foreseeing(reads, archive, { chosen, later, records: given.records });
-        const held = await occupied(context, { ...handed, machine: reads.machine }, chosen, given);
+        const held = await occupied(
+            context,
+            { library: handed.library, machine: reads.machine },
+            chosen,
+            given,
+        );
         const notices: Notice[] = [...held.taken, ...held.given];
         for (const one of chosen) {
             const { app } = one.manifest;
@@ -239,7 +191,7 @@ export async function installs(
 // invariant: a record that leaves keeps the receipts of what others need until they pass on (`inherited`).
 export async function removals(
     context: Context,
-    handed: Handed,
+    handed: PlanSources,
     machine: Machine,
     given: {
         readonly records: readonly Install[];

@@ -9,8 +9,7 @@ import type { Asked, Follow, State } from '../domain/follow.ts';
 import { managersOf, way } from '../domain/method.ts';
 import { rusted } from '../domain/rusted.ts';
 import { names } from '../domain/steps.ts';
-import type { Act, Notice } from './planning.ts';
-import type { Chosen } from './reading.ts';
+import type { Act, Chosen, Notice } from './plan.ts';
 import { osOf } from './system.ts';
 import type { Waiting } from './system.ts';
 

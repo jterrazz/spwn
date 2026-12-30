@@ -36,6 +36,14 @@ What a plugin brings to a machine: the order plugins are installed in, the metho
 4. Show the plan. [Install specs](specs/plugin/install/) and
    [consent specs](specs/plugin/consent/) cover the check before execution.
 
+The [plugin inputs](internal/application/access.ts) separate looking at the inventory from
+recording a change. The [plan](internal/application/plan.ts) names the choices and steps
+that the preview, approval and execution share. Preparing an install or removal only needs
+the record reader. The [runner](internal/application/running.ts) obtains authority for the
+approved steps and hands each step [the approved operation](internal/application/execution.ts).
+The [preview test](internal/application/__tests__/planning.test.ts) resolves a dependency
+without a record writer and fails if a read asks for the administrator port.
+
 A plan asks a machine each question once. The [readings](internal/application/reads.ts)
 are shared by the keys of one Machinefile plan and end with it, so an apply reads again.
 APT and Homebrew [answer several names](internal/application/foreseeing.ts) in one command.

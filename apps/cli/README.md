@@ -159,8 +159,20 @@ Check them separately.
 
 ## How do I read the answer?
 
-The [runner](application/command/run.ts) chooses the output and asks through
-a [gateway](application/gateway/). Keep I/O out of the [presenters](presentation/presenter/presenters.ts).
+The [runner](application/command/run.ts) picks the output once, including for a
+late cancellation. The [option reader](application/command/options.ts) stops
+at the first `--`. Words after it belong to the other program. Answers to
+questions go before that separator, including a confirmed `--yes`.
+
+Only the runner sees [all command inputs](application/command/composed.ts).
+Each command declares the subset it needs. [Opening the desktop](application/command/open.ts)
+reads the last failed start. [Choosing a machine](application/command/use.ts)
+reads the current terminal and its choices. Both use the [gateways](application/gateway/).
+The [entry point](spwn.bin.ts) gives reach and sign-in the same login function.
+It builds the command for the terminal. Without it, no session can start.
+[File placement](application/command/placed.ts) receives just the library name
+check and the image path calculation from the same entry point.
+Keep I/O out of the [presenters](presentation/presenter/presenters.ts).
 They return a view for pages of blocks, a named document or a generic document
 drawn by key. The [messages](messages.yaml) supply common refusals and repairs.
 Each call owns its failures. Keep terminal escapes in the terminal adapter.

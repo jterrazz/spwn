@@ -1,3 +1,4 @@
+import { parse } from '@spwn/core/kernel/command/words';
 import { needed } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { changed, shownOf } from '@spwn/core/kernel/confirmation/known';
@@ -21,7 +22,8 @@ function marking(asked: string[][], stands?: Mode): Engine {
         ask: async (context, words) => {
             asked.push([...words, shownOf(context)]);
             await Promise.resolve();
-            if (!words.includes('--yes')) {
+            const [, options] = parse(words, new Set(['yes']));
+            if (!options.has('yes')) {
                 throw needed.asking('the job backup', 'seen-1');
             }
             if (stands !== undefined) {
@@ -117,4 +119,21 @@ describe('yes', () => {
             'seen-1',
         ]);
     });
+
+    test.each(['--plan', '--yes', '--yes=always'])(
+        'the other program owns %s and the person still has to answer',
+        async (word) => {
+            // Given - the command after the separator takes an option Spwn also knows
+            const before = ['machines', 'run', 'dev'];
+            const after = ['--', 'tool', word];
+            const told = await typed({ answer: 'yes', here: true }, [...before, ...after]);
+
+            // Then - the new option belongs to Spwn and every word of the program stays in place
+            expect([told.exit, told.person, told.asked.at(-1)]).toStrictEqual([
+                0,
+                [QUESTION],
+                [...before, '--yes', ...after, 'seen-1'],
+            ]);
+        },
+    );
 });

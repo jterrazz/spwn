@@ -3,17 +3,15 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failureOf } from '../../../../kernel/failure/failure.ts';
 import type { Install } from '../../contract/documents.ts';
 import { rootUnsupervised, stepFailed } from '../../contract/modes.ts';
+import type { Recording } from './access.ts';
 import { besides, without } from './elsewhere.ts';
+import type { Carried } from './execution.ts';
 import { inventoryOf } from './held.ts';
-import type { Act } from './planning.ts';
-import type { Handed } from './reading.ts';
-import type { Carried } from './running.ts';
+import type { Act } from './plan.ts';
 import { save } from './settling.ts';
 
 // value: the copy a move brings, by its manager.
 type Copy = { readonly names: readonly string[]; readonly way: string };
-
-type At = { readonly handed: Handed; readonly machine: Machine };
 
 // value: the names of a list a manager holds now, none said when it cannot be asked.
 async function standingOf(
@@ -43,7 +41,7 @@ function besideOf(by: string, missing: readonly string[], brought: readonly stri
 // old record keeps what was brought, with the receipt when one was read, so the next move knows whose copy it finds.
 export async function stopped(
     context: Context,
-    at: At,
+    at: Recording,
     given: { readonly by: string; readonly missing: readonly string[]; readonly old: Install },
     { error, row }: { readonly error: unknown; readonly row: Install | undefined },
 ): Promise<unknown> {
@@ -102,7 +100,7 @@ async function afterwards(
 // with no old copy the move did what was asked; anything else is a failure that names the copy left.
 export async function unfinished(
     context: Context,
-    at: At,
+    at: Recording,
     given: {
         readonly acts: readonly Act[];
         readonly instead: Copy;

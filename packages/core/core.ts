@@ -19,7 +19,7 @@ import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
 import { listing, compose as run, saved, sources, store } from './machine/checks/composition.ts';
 import { opener, showing, standing, unplaced } from './machine/hypervisor/composition.ts';
-import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
+import type { Opening } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/lease.ts';
 import {
     store as images,
@@ -77,14 +77,11 @@ export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly library?: Parameters<typeof resolved>[1];
 };
 
-export type Grounds = {
+export type Grounds = Pick<Opening, 'data' | 'folder' | 'hosting'> & {
     readonly beside?: (given: Given) => Besides;
     readonly lists?: Machinery['lists'];
-    readonly data: string;
-    readonly folder: (root: string) => Promise<Files>;
     readonly guests?: readonly Guest[];
     readonly home: { readonly homed?: (context: Context) => Promise<Home>; readonly path: string };
-    readonly hosting: Tart['hosting'];
     readonly kernel: Kernel;
     readonly mac?: boolean;
     // value: the program a face names to ask the owner an administrator's rights (ADR-011); none refuses admin steps.
@@ -233,6 +230,7 @@ function buildsOf({ by }: Builds, host: ReturnType<typeof own>) {
 }
 
 function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
+    const { knows, locks } = knowing(reach.shelf);
     return own({
         clock: reach.now,
         follow: reach.follow,
@@ -240,8 +238,8 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         home: homeOf({ ...grounds.home, programs: grounds.system.programs }),
         journal: given.builds.upkeep.journal,
         key: reach.own,
-        knows: knowing(reach.shelf).knows,
-        locks: knowing(reach.shelf).locks,
+        knows,
+        locks,
         mac: grounds.system.programs,
         machinefiles: given.builds.by?.instances,
         monotonic: grounds.kernel.clock.monotonic,
@@ -249,6 +247,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         pages: reach.pages,
         pressure: given.builds.upkeep.pressure(grounds.system, grounds.home.path),
         programs: shipped(grounds.guests),
+        random: grounds.kernel.random,
         reach: guestDial({ own: reach.own, sign: reach.sign }, guestLogin),
         ...(given.root === undefined ? {} : { root: given.root }),
         shelf: reach.shelf,
@@ -267,9 +266,10 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const [{ now: clock, paired, shelf, tell }, { recipes }] = [reach, fleeted.builds];
     const macs = macCalls(pairedMacs({ paired, state: grounds.state, tell }));
     const builds = buildsOf(fleeted.builds, owned);
-    const disks = reclaimable({ builds, clock, inventory, open, recipes, shelf });
+    const disks = reclaimable({ builds, inventory, open, shelf });
     const imaged = ownImages({ builds, clock, inventory, open, recipes, shelf });
-    fleeted.builds.upkeep.connect(owned.benches, disks, creationOf(shelf));
+    const creation = creationOf(shelf);
+    fleeted.builds.upkeep.connect(owned.benches, disks, creation);
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
@@ -283,7 +283,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
                 ? { id: thisMac, name: thisMac }
                 : await said(name, fleet.resolve(context, name)),
         calls: [...fleet.calls, ...imaged, ...macs],
-        creation: creationOf(shelf),
+        creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: async (context) => await fleet.names(context),

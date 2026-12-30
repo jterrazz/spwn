@@ -6,15 +6,15 @@ import { way } from '../domain/method.ts';
 import type { Requirement } from '../domain/record.ts';
 import { names } from '../domain/steps.ts';
 import { keptBy } from '../domain/taken.ts';
+import type { Handed, Planning, PlanSources } from './access.ts';
 import { confirmed, confirming } from './confirming.ts';
 import type { Confirming } from './confirming.ts';
 import { still } from './exact.ts';
 import { asUser } from './guarding.ts';
 import { consented } from './judged.ts';
+import type { Act, Planned } from './plan.ts';
 import { installs, removals } from './planning.ts';
-import type { Act, Planned } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
-import type { Handed } from './reading.ts';
 import { lists, refreshed } from './refreshed.ts';
 import type { Policies } from './resolving.ts';
 import { asked, carry, onMac } from './running.ts';
@@ -133,7 +133,7 @@ function ours(
 // packages being all the other key's, says nothing of them.
 async function noticesOf(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Planning,
     records: readonly Install[],
     of: {
         readonly installing: readonly Act[];
@@ -160,7 +160,7 @@ async function noticesOf(
 // value: what the plugins a key asks for would do, nothing when it asks for none.
 async function plannedFor(
     context: Context,
-    handed: Handed,
+    handed: PlanSources,
     machine: Machine,
     keyed: Keyed & { readonly records: readonly Install[] },
 ): Promise<Planned> {

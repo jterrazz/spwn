@@ -1,7 +1,7 @@
 import { planning } from '@spwn/core/engine/engine/contract/planning';
 
 import type { Output } from '../gateway/output.ts';
-import type { Run } from './run.ts';
+import type { Composed } from './composed.ts';
 
 // value: how long a read that plans a machine is silent before it says it is still read, in seconds.
 const quiet = 4;
@@ -12,12 +12,12 @@ export const nothing = (): void => undefined;
 // few seconds, that it goes on and for how long, on one line taken away before the answer; a program that reads data,
 // or a terminal with nobody, is told none. What it answers ends the line, once.
 export function reading(
-    run: Run,
+    ports: Pick<Composed, 'drawn' | 'named' | 'seat' | 'waiting'>,
     out: Output,
     args: readonly string[],
     machine: string,
 ): () => void {
-    const { drawn, named, seat, waiting } = run.composed;
+    const { drawn, named, seat, waiting } = ports;
     const call = named?.(args)?.[0];
     if (
         waiting?.ticking === undefined ||

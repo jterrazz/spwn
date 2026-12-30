@@ -1,7 +1,7 @@
 import type { Duplex } from 'node:stream';
 
 import type { Handler } from '../../kernel/call/call.ts';
-import { greet } from '../../kernel/channel/channel.ts';
+import { challengeSize, greet } from '../../kernel/channel/channel.ts';
 import type { Build, Description } from '../../kernel/channel/channel.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Row } from '../device/contract/device.ts';
@@ -208,6 +208,7 @@ export function compose(given: Given): Link {
     const link = new Joined({
         calls: given.calls,
         descriptions: new Map(channels.map((one) => [one.channel, one])),
+        drawChallenge: () => crypto.getRandomValues(new Uint8Array(challengeSize)),
         hello: greet(given.build, channels),
         own: given.own,
         patience: given.patience,

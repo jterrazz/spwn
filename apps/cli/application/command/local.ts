@@ -9,30 +9,11 @@ import { kept } from '@spwn/core/kernel/secret/screen';
 import { closed } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
 import type { Editor } from '../gateway/terminal.ts';
+import type { Composed } from './composed.ts';
+import { asksHelp } from './options.ts';
 import { interrupted, refuse, say } from './refused.ts';
-import type { Run } from './run.ts';
 
-// value: whether a word asks for the help of the command, which needs no person.
-export function asksHelp(words: readonly string[]): boolean {
-    const end = words.indexOf('--');
-    return (end === -1 ? words : words.slice(0, end)).some(
-        (word) => word === '--help' || word === '-h',
-    );
-}
-
-// value: the words of a command before a lone `--`, where its flags are, and the rest from that `--` on, words the
-// command line never reads as a flag.
-export function flagged(
-    args: readonly string[],
-): readonly [flags: readonly string[], words: readonly string[]] {
-    const at = args.indexOf('--');
-    return at === -1 ? [args, []] : [args.slice(0, at), args.slice(at)];
-}
-
-// value: whether the words give an option, as two words or as one.
-export function given(args: readonly string[], option: string): boolean {
-    return args.some((word) => word === `--${option}` || word.startsWith(`--${option}=`));
-}
+type Editing = Pick<Composed, 'editor' | 'header' | 'prepare' | 'saved' | 'seat' | 'strayed'>;
 
 // invariant: a command the command line answers by itself is asked of a program of its own calls alone, and a help is
 // said as the machinery says it; what refused it is told, unless it was interrupted, and nothing else is printed by the
@@ -61,8 +42,8 @@ export async function answeredHere(
 }
 
 // invariant: an editor found, gone or never chosen is said before one opens, and so is one the folder names, unused.
-async function opens(run: Run, context: Context): Promise<Editor> {
-    const { editor, header, strayed } = run.composed;
+async function opens(ports: Editing, context: Context): Promise<Editor> {
+    const { editor, header, strayed } = ports;
     if ((await strayed?.(editorKey)) === true) {
         header?.strayed(editorKey);
     }
@@ -73,10 +54,10 @@ async function opens(run: Run, context: Context): Promise<Editor> {
 
 // invariant: what the editor saved is the owner's and is kept, however the editor ended; a file it changed and then
 // failed, or left with nothing in it, is said, so no preference is lost in silence.
-async function edits(run: Run, context: Context, file: string): Promise<number> {
-    const { header, prepare, saved, seat } = run.composed;
+async function edits(ports: Editing, context: Context, file: string): Promise<number> {
+    const { header, prepare, saved, seat } = ports;
     await prepare?.(context);
-    const editor = await opens(run, context);
+    const editor = await opens(ports, context);
     const before = await saved?.();
     let exit = 1;
     try {
@@ -98,12 +79,12 @@ async function edits(run: Run, context: Context, file: string): Promise<number> 
 // editor the person never chose, one just found by its name, or one that is no longer there is said before one opens.
 // Words that name neither are not asked here.
 export async function local(
-    run: Run,
+    ports: Editing & Pick<Composed, 'name' | 'needsTerminal' | 'preferences' | 'shells'>,
     context: Context,
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    const { name = '', needsTerminal, preferences = '', seat, shells } = run.composed;
+    const { name = '', needsTerminal, preferences = '', seat, shells } = ports;
     let script = '';
     let edited = 0;
     const program = new Program({
@@ -120,7 +101,7 @@ export async function local(
                 if (preferences === '') {
                     throw homeless.of('');
                 }
-                edited = (await edits(run, asking, preferences)) === 0 ? 0 : 1;
+                edited = (await edits(ports, asking, preferences)) === 0 ? 0 : 1;
                 return {};
             }),
         ],
@@ -147,12 +128,12 @@ export async function local(
 // terminal, who reads how far it is on one line; with nobody here it is refused as it was. Each ask waits on its own,
 // so nothing is counted here, and a command interrupted asks no more.
 export async function waited(
-    run: Run,
+    ports: Pick<Composed, 'seat' | 'waiting'>,
     context: Context,
     error: unknown,
     ask: () => Promise<unknown>,
 ): Promise<unknown> {
-    const { seat, waiting } = run.composed;
+    const { seat, waiting } = ports;
     if (waiting === undefined || seat?.here() !== true) {
         return error;
     }

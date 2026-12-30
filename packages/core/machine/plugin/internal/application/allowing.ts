@@ -7,9 +7,9 @@ import type { Allowed, AllowInput } from '../../contract/allow.ts';
 import type { Changed } from '../../contract/documents.ts';
 import { foresaid, leftToDo, needingOf, opening, placeOf } from '../domain/permitted.ts';
 import type { Needing, Seat } from '../domain/permitted.ts';
+import type { Planning, PlanSources } from './access.ts';
 import { missingPlugin, sourcedNames } from './naming.ts';
-import type { Act } from './planning.ts';
-import type { Chosen, Handed } from './reading.ts';
+import type { Act, Chosen } from './plan.ts';
 import { osOf } from './system.ts';
 
 type Said = { readonly plugin: string; readonly says: string };
@@ -18,7 +18,7 @@ type Said = { readonly plugin: string; readonly says: string };
 // asked its system only when one of them does.
 export async function needing(
     context: Context,
-    { handed, machine }: { readonly handed: Handed; readonly machine: Machine },
+    { handed, machine }: Planning,
     chosen: readonly Chosen[],
     acts: readonly Act[],
 ): Promise<readonly Needing[]> {
@@ -96,7 +96,7 @@ export async function afterwards(
 // value: the plugin named, as the Library holds it, with what its app needs on that machine.
 async function askedOf(
     context: Context,
-    { handed, machine }: { readonly handed: Handed; readonly machine: Machine },
+    { handed, machine }: Planning,
     typed: string,
 ): Promise<Needing> {
     const [name = typed] = await sourcedNames(context, handed.library, typed);
@@ -113,7 +113,7 @@ async function askedOf(
 
 export async function allowing(
     context: Context,
-    handed: Handed,
+    handed: PlanSources,
     machine: Machine,
     input: AllowInput,
 ): Promise<Allowed> {

@@ -4,7 +4,6 @@ import { spelledOf } from '../../../../kernel/call/spelled.ts';
 import {
     Answer,
     Challenge,
-    challengeSize,
     compare,
     describing,
     readFrame,
@@ -64,7 +63,7 @@ export class Answering {
             this.drop(line);
             throw error;
         }
-        const drawn = crypto.getRandomValues(new Uint8Array(challengeSize));
+        const drawn = this.#composed.drawChallenge();
         this.#asked.set(keyOf(line), drawn);
         return encoder.encode(new Challenge({ challenge: drawn }).written());
     };

@@ -118,6 +118,16 @@ describe('foretold', () => {
         expect(new Set(words).size).toBe(2);
     });
 
+    test('a preview that no longer covers the work makes nothing even if its digest is unchanged', async () => {
+        // Given - the engine withdrew permission for one press while the sheet was open
+        const { engine } = await spawn('foreseen withdrawn', async (visitor) => {
+            await visitor.see(told);
+        });
+
+        // Then - the owner has another chance to read the work before any machine is created
+        expect(engine.of('machines.create')).toHaveLength(0);
+    });
+
     test('a preview that moved between the sheet and the press makes nothing', async () => {
         // Given - the same file, whose preview has another digest when it is read at the press
         let made = 0;

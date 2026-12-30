@@ -1,14 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { withBegins } from '../../../../../kernel/confirmation/doing.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import {
-    base,
-    clock,
-    devGuest,
-    fetched,
-    pinned,
-    plantAt,
-} from '../../../__tests__/image/images.ts';
+import { base, devGuest, fetched, pinned, plantAt } from '../../../__tests__/image/images.ts';
 import { reclaimable } from '../../../composition.ts';
 import { nextGuestOf } from '../../../internal/domain/image.ts';
 import { store } from '../../../internal/infrastructure/own/record.ts';
@@ -37,12 +30,10 @@ function inventory() {
                 return builds;
             },
         },
-        clock,
         open: async () => {
             acts.push('open');
             throw new Error('unavailable');
         },
-        recipes: undefined,
         shelf,
     });
     const check = async () => await settle(context, () => undefined);

@@ -5,15 +5,13 @@ import { way } from '../domain/method.ts';
 import { providerOf, sameName } from '../domain/providers/registry.ts';
 import { same } from '../domain/record.ts';
 import { names } from '../domain/steps.ts';
+import type { Planning } from './access.ts';
 import { heldUnlessAbsent, inventoryOf } from './held.ts';
 import { outranked } from './later.ts';
+import type { Chosen, LeftCopy } from './plan.ts';
 import { read } from './reading.ts';
-import type { Chosen, Handed } from './reading.ts';
 import { whyLeft } from './receipts.ts';
-import type { LeftCopy } from './receipts.ts';
 import { holderAmong } from './sharing.ts';
-
-type At = { readonly handed: Handed; readonly machine: Machine };
 
 type Known = { readonly brought?: ReadonlySet<string>; readonly records: readonly Install[] };
 
@@ -86,7 +84,7 @@ export async function sightedOf(
 // that can no longer be read says nothing, and nothing is done with it.
 export async function droppedOf(
     context: Context,
-    { handed, machine }: At,
+    { handed, machine }: Planning,
     records: readonly Install[],
     dropped: readonly string[],
 ): Promise<readonly LeftCopy[]> {

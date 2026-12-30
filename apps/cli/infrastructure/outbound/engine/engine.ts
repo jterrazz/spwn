@@ -6,7 +6,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { dialled, trusted } from '@spwn/engine/dialled';
 import type { Look } from '@spwn/engine/dialled';
 
-import { asksHelp } from '../../../application/command/local.ts';
+import { asksHelp } from '../../../application/command/options.ts';
 import { closed } from '../../../application/gateway/engine.ts';
 import type { Answer, Engine } from '../../../application/gateway/engine.ts';
 

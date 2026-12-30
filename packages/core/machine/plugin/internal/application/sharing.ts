@@ -2,17 +2,15 @@ import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { providerOf, sameName } from '../domain/providers/registry.ts';
+import type { Why } from '../domain/reasons.ts';
+import type { Inventory, Recording } from './access.ts';
 import { renewedBeside } from './alongside.ts';
 import type { Beside } from './alongside.ts';
 import { besideOf, whyBeside } from './beside.ts';
-import type { Exact } from './exact.ts';
 import { copyOf } from './identity.ts';
-import type { Act } from './planning.ts';
+import type { Act, Exact, LeftCopy } from './plan.ts';
 import { recordsOf } from './reading.ts';
-import type { Handed } from './reading.ts';
 import { whyLeft } from './receipts.ts';
-import type { LeftCopy } from './receipts.ts';
-import type { Why } from './saying.ts';
 
 // value: the record of another plugin whose receipt is the one of the copy there now, none when no receipt matches it.
 export async function holderAmong(
@@ -34,7 +32,7 @@ export async function holderAmong(
 // asked by another of them renews that receipt where it is, and only while it still matches the copy being updated.
 async function holderOf(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Inventory,
     record: Install,
     { name, way }: Pick<Exact, 'name' | 'way'>,
 ): Promise<Install | undefined> {
@@ -49,7 +47,7 @@ async function holderOf(
 // that holds it: the package it names, held by another plugin (`holder`), and what moved with it (`beside`).
 export async function renewed(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Recording,
     records: Map<string, Install>,
     given: {
         readonly beside: readonly Beside[];
@@ -68,7 +66,7 @@ export async function renewed(
 // left. An act that names no package has no copy to leave.
 export async function claimed(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Inventory,
     record: Install | undefined,
     { exact, plugin }: Act,
 ): Promise<{ readonly holder?: Install; readonly left?: LeftCopy }> {
@@ -92,7 +90,7 @@ export async function claimed(
 // version; none for a copy it would move, of its plugin or of the plugin that holds the package.
 export async function leftNow(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Inventory,
     record: Install,
     name: string,
 ): Promise<undefined | Why> {
@@ -109,7 +107,7 @@ export async function leftNow(
 // never as a package the manager does not hold.
 export async function owned(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Inventory,
     records: readonly Install[],
 ): Promise<{ readonly records: readonly Install[]; readonly left: readonly LeftCopy[] }> {
     const mine: Install[] = [];
@@ -135,7 +133,7 @@ export async function owned(
 // value: the acts of an update that take the place of a copy Spwn installed, and the copies it leaves.
 export async function rightful(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Inventory,
     records: readonly Install[],
     acts: readonly Act[],
 ): Promise<{ readonly acts: readonly Act[]; readonly left: readonly LeftCopy[] }> {

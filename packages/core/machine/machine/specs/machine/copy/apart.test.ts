@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { cleaned, copying } from '../../../__tests__/machine/copying.ts';
+import { copyMarks } from '../../../__tests__/machine/marking.ts';
 import { Copier } from '../../../internal/application/copy.ts';
-import { Marks, unkept } from '../../../internal/application/marks.ts';
 
 // value: a door that cannot place a path.
 async function failed(): Promise<never> {
@@ -35,7 +35,7 @@ describe('apart', () => {
         const { files, guests, mac, machines } = c;
         const failing = { ...files, under: failed };
         const unread = async () => await Promise.resolve({ files: failing, path: mac });
-        const given = { guests, machines, marks: new Marks(unkept()), project: mac };
+        const given = { guests, machines, marks: copyMarks(), project: mac };
         const blind = new Copier({ ...given, home: unread });
         const homeless = new Copier({ ...given, home: undefined });
 

@@ -7,7 +7,9 @@ const lent = Symbol('lent');
 
 // invariant: every use case of the hypervisor takes a technology of this type, so one that would ask a guest while its act
 // keeps the engine's turn does not compile.
-export type Lent = Technology & { readonly [lent]: true };
+export type Lent<Scope extends keyof Technology = keyof Technology> = Pick<Technology, Scope> & {
+    readonly [lent]: true;
+};
 
 // value: every question of a technology, each answered here: one added to it and forgotten here does not compile.
 type Every = { readonly [Question in keyof Required<Technology>]: Technology[Question] };

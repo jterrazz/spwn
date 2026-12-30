@@ -1,7 +1,7 @@
 import { witnessOf } from '../../../../engine/host/told.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { refreshes } from '../domain/steps.ts';
-import type { Act } from './planning.ts';
+import type { Act } from './plan.ts';
 
 // invariant: a plan whose steps ask apt for a name refreshes apt's lists as its first step, shown and confirmed with
 // the plan and run under its one authorization, as root when the first of those steps runs as root. The plan was read

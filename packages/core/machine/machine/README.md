@@ -413,6 +413,14 @@ always holds one of the two. A guest without Perl, or a disk that knows no
 such step, needs two renames. If the guest stops between them, the old folder
 sits in `.spwn-copy.*/old`.
 
+[Copy marks](internal/application/marks.ts) use the engine's source of
+random bytes for run IDs, copy IDs and local staging names. The first copy
+draws the run ID. Declaring commands leaves the kernel untouched. A fleet with a
+[shelf](internal/infrastructure/own/copies.ts) can recover a copy after a
+restart. An [in-memory fleet](internal/infrastructure/memory/copies.ts)
+keeps the same ownership rule for its lifetime. Only the machine that owns
+a copy can forget it.
+
 A copy that is cut removes [what it left](internal/domain/leftovers.ts) in the
 guest at once. When the guest cannot be reached, the answer says what may
 remain, and the next copy to that place removes it. An `old` is never removed.
@@ -485,6 +493,18 @@ A cleanup asks nobody a name. A throwaway whose guest is not proved to be
 the one Spwn made stays and is named in `left`, with why. The answer is whole, and the
 command ends 1 with [`call.some-not-done`](../../kernel/call/undone.ts), since
 something it was asked to remove is still there.
+
+### How does the nightly rule check a throwaway?
+
+The [inventory](internal/domain/inventory.ts) checks names and guest ids before any record changes.
+[Age and eligibility](internal/domain/bench.ts) require both a full day since completion and a full
+day observed by this engine. A restart loses the second clock's evidence.
+
+The [nightly check](internal/application/benches.ts) compares the creation, completion and guest
+identity again before removal, even when only a record remains. A replacement can reuse the same
+id within a second. Only the [record adapter](internal/infrastructure/own/benches.ts) withdraws
+completion evidence or forgets a record. The engine can inspect and request removal. It cannot
+start the age clock or withdraw evidence directly.
 
 ### What does `spwn machines show` say of a delete?
 

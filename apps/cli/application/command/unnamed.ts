@@ -4,7 +4,7 @@ import { held } from '@spwn/core/kernel/failure/failure';
 
 import { UnnamedError } from '../gateway/unnamed.ts';
 import type { Uses } from '../gateway/uses.ts';
-import type { Run } from './run.ts';
+import type { Composed } from './composed.ts';
 
 // value: the word `use` takes for the machine a terminal used before.
 export const back = '-';
@@ -32,12 +32,12 @@ export async function heldBack(uses: Uses, context: Context, error: unknown): Pr
 // own are taken away, and it is told so. When they cannot be told from those of another terminal, none is taken away
 // and each is named. Bare, `use` answers as a command does, and a machine named is refused: nothing could keep it.
 export async function nameless(
-    run: Run,
+    ports: Pick<Composed, 'header' | 'uses'>,
     context: Context,
     typed: string,
     error: unknown,
 ): Promise<void> {
-    const { header, uses } = run.composed;
+    const { header, uses } = ports;
     if (uses === undefined) {
         throw error;
     }

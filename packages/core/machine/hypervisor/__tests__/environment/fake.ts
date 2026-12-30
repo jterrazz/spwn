@@ -6,5 +6,5 @@ import type { Technology } from './technology.adapter.ts';
 
 // value: the hypervisor over a technology on fakes, which a neighbour's proofs import, asking as it ships unless told.
 export function fake(technology: Tart | Technology, asking?: Asking): Hypervisor {
-    return over(technology, asking);
+    return over(technology, { asking });
 }

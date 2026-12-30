@@ -15,9 +15,11 @@ import {
 } from '../../../__tests__/machine/copying.ts';
 import type { Copying } from '../../../__tests__/machine/copying.ts';
 import { Host } from '../../../__tests__/machine/host.adapter.ts';
+import { boundFiles } from '../../../__tests__/machine/swapped.ts';
 import { over } from '../../../composition.ts';
 import { Copier } from '../../../internal/application/copy.ts';
-import { Marks, unkept } from '../../../internal/application/marks.ts';
+import { Marks } from '../../../internal/application/marks.ts';
+import { unkept } from '../../../internal/infrastructure/memory/copies.ts';
 
 const context = background();
 
@@ -248,17 +250,19 @@ describe('copy', () => {
         const c = await copying();
         lay(homeOf(c, 'build'), 'site/index.html', '<p>site</p>\n');
         lay(c.mac, 'Archive/site/other.txt', 'other\n');
-        const files = new Proxy(c.files, {
-            get: (door, verb) =>
-                verb === 'exchange'
-                    ? async () => await Promise.reject(new Error('the Mac lost power'))
-                    : (Reflect.get(door, verb) as unknown),
-        });
+        let staged = '';
+        const files = {
+            ...boundFiles(c.files),
+            exchange: async (_context: unknown, from: string) => {
+                staged = from;
+                await Promise.reject(new Error('the Mac lost power'));
+            },
+        };
         c.copier = new Copier({
             guests: c.guests,
             home: async () => await Promise.resolve({ files, path: c.mac }),
             machines: c.machines,
-            marks: new Marks(unkept()),
+            marks: new Marks(unkept(), (count) => new Uint8Array(count).fill(171)),
             project: '',
         });
 
@@ -267,12 +271,18 @@ describe('copy', () => {
             async () => await copied(c, 'build:~/site', `${c.mac}/Archive`, true),
         );
 
-        // Then - the copy fails, and the folder there is whole with nothing beside it
+        // Then - the trade used the supplied name and left only the original folder
         expect([
-            cut === 'none',
+            cut,
+            staged,
             names(join(c.mac, 'Archive')),
             names(join(c.mac, 'Archive/site')),
-        ]).toStrictEqual([false, ['site'], ['other.txt']]);
+        ]).toStrictEqual([
+            'machine.bad-path',
+            'Archive/.site.spwn-copy-abababababababab',
+            ['site'],
+            ['other.txt'],
+        ]);
     });
 
     test('testACopyIsRefusedOutsideWhatItMayReach', async () => {

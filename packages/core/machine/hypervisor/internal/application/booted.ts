@@ -1,34 +1,15 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { crowded, selfAssigned, unbridged } from '../../contract/modes.ts';
-import { fresh, linkLocal } from '../domain/fresh.ts';
+import { alive, leaseAfter } from '../domain/fresh.ts';
 import type { Boot } from '../domain/fresh.ts';
 import type { Lent } from './lent.ts';
-
-// invariant: the table of neighbours is read for the guest's own hardware address just before it boots onto the
-// network, while it runs nowhere, so every entry it holds is of an earlier boot; a table that cannot be read is
-// `unbridged`, and nothing is booted.
-export async function beforeBoot(
-    context: Context,
-    technology: Lent,
-    guest: { readonly name: string; readonly onto: string },
-): Promise<Boot> {
-    try {
-        const atBoot = await technology.neighbours(context, guest.name, guest.onto);
-        return { at: Date.now(), atBoot, kept: '', onto: guest.onto };
-    } catch (error) {
-        throw unbridged.because(guest.name, error);
-    }
-}
 
 // invariant: a boot the technology could not keep or forget fails nothing: the engine still holds it in its memory.
 async function carried(keeping: Promise<void>): Promise<void> {
     await keeping.catch(() => undefined);
 }
 
-// value: an entry of the table that holds the address alive.
-function alive(now: readonly { address: string; expires: number }[], address: string): boolean {
-    return now.some((entry) => entry.address === address && entry.expires > 0);
-}
+type Network = Lent<'guests' | 'keep' | 'kept' | 'neighbours' | 'probe' | 'wireless'>;
 
 // value: the boots onto the network the engine made, one per guest, the last: held in its memory and kept by the
 // technology, so an engine opened again over a guest an earlier engine booted onto the network locates it as that one
@@ -39,10 +20,33 @@ export class Booted {
     readonly #boots = new Map<string, Boot>();
     readonly #onNetwork = new Set<string>();
 
-    async made(context: Context, technology: Lent, name: string, boot: Boot): Promise<void> {
+    readonly #technology: Network;
+    readonly #now: () => number;
+
+    constructor(technology: Network, now: () => number) {
+        this.#technology = technology;
+        this.#now = now;
+    }
+
+    // invariant: the table of neighbours is read for the guest's own hardware address just before it boots onto the
+    // network, while it runs nowhere, so every entry it holds is of an earlier boot; a table that cannot be read is
+    // `unbridged`, and nothing is booted.
+    async beforeBoot(
+        context: Context,
+        guest: { readonly name: string; readonly onto: string },
+    ): Promise<Boot> {
+        try {
+            const atBoot = await this.#technology.neighbours(context, guest.name, guest.onto);
+            return { at: this.#now(), atBoot, kept: '', onto: guest.onto };
+        } catch (error) {
+            throw unbridged.because(guest.name, error);
+        }
+    }
+
+    async made(context: Context, name: string, boot: Boot): Promise<void> {
         this.#boots.set(name, boot);
         this.#onNetwork.add(name);
-        await carried(technology.keep(context, name, boot));
+        await carried(this.#technology.keep(context, name, boot));
     }
 
     // value: a guest an earlier engine booted onto the network, found running there as this one opened.
@@ -50,10 +54,10 @@ export class Booted {
         this.#onNetwork.add(name);
     }
 
-    async forget(context: Context, technology: Lent, name: string): Promise<void> {
+    async forget(context: Context, name: string): Promise<void> {
         this.#boots.delete(name);
         this.#onNetwork.delete(name);
-        await carried(technology.keep(context, name, undefined));
+        await carried(this.#technology.keep(context, name, undefined));
     }
 
     // invariant: a Mac on Wi-Fi bridges its guests through one address of its own, and its network leases one guest at
@@ -65,16 +69,15 @@ export class Booted {
     // read, refuses nothing here.
     async alone(
         context: Context,
-        technology: Lent,
         guest: { readonly name: string; readonly onto: string },
     ): Promise<void> {
         const { name, onto } = guest;
-        if (!(await technology.wireless(context, onto))) {
+        if (!(await this.#technology.wireless(context, onto))) {
             return;
         }
         const beside: string[] = [];
-        for (const other of await technology.guests(context)) {
-            if (other.name !== name && (await this.#holds(context, technology, other))) {
+        for (const other of await this.#technology.guests(context)) {
+            if (other.name !== name && (await this.#holds(context, other))) {
                 beside.push(other.name);
             }
         }
@@ -87,14 +90,13 @@ export class Booted {
     // running; a kept boot of a guest that no longer runs is forgotten.
     async #holds(
         context: Context,
-        technology: Lent,
         guest: { readonly name: string; readonly running: boolean },
     ): Promise<boolean> {
         const known =
             this.#onNetwork.has(guest.name) ||
-            (await technology.kept(context, guest.name).catch(() => undefined)) !== undefined;
+            (await this.#technology.kept(context, guest.name).catch(() => undefined)) !== undefined;
         if (known && !guest.running) {
-            await this.forget(context, technology, guest.name);
+            await this.forget(context, guest.name);
         }
         return known && guest.running;
     }
@@ -108,49 +110,39 @@ export class Booted {
     // nothing, the host key that answers at it does. A guest booted onto the network by no engine whose boot is kept is
     // undefined. An entry of 169.254/16 is never that address: a guest newer than its boot only there leased nothing,
     // and is `self-assigned` until it leases (2026-12-11, the mini's Wi-Fi).
-    async located(context: Context, technology: Lent, name: string): Promise<string | undefined> {
+    async located(context: Context, name: string): Promise<string | undefined> {
         const boot =
-            this.#boots.get(name) ?? (await technology.kept(context, name).catch(() => undefined));
+            this.#boots.get(name) ??
+            (await this.#technology.kept(context, name).catch(() => undefined));
         if (boot === undefined) {
             return undefined;
         }
-        const guests = await technology.guests(context);
+        const guests = await this.#technology.guests(context);
         if (!guests.some((guest) => guest.name === name && guest.running)) {
-            await this.forget(context, technology, name);
+            await this.forget(context, name);
             return '';
         }
         this.#boots.set(name, boot);
         this.#onNetwork.add(name);
         if (boot.kept !== '') {
-            const now = await technology
+            const now = await this.#technology
                 .neighbours(context, name, boot.onto)
                 .catch(() => undefined);
             if (now === undefined || !alive(now, boot.kept)) {
-                await technology.probe(context, boot.onto, boot.kept);
+                await this.#technology.probe(context, boot.onto, boot.kept);
             }
             return boot.kept;
         }
-        const now = await technology.neighbours(context, name, boot.onto);
-        const since = (Date.now() - boot.at) / 1000;
-        const found = fresh(
-            boot.atBoot,
-            now.filter((entry) => !linkLocal(entry.address)),
-            since,
-        );
-        if (found !== '') {
-            const keeping = { ...boot, kept: found };
+        const now = await this.#technology.neighbours(context, name, boot.onto);
+        const lease = leaseAfter(boot, now, this.#now());
+        if (lease.kind === 'self-assigned') {
+            throw selfAssigned.of(`${name} at ${lease.address}`);
+        }
+        if (lease.kind === 'leased') {
+            const keeping = { ...boot, kept: lease.address };
             this.#boots.set(name, keeping);
-            await carried(technology.keep(context, name, keeping));
-            return found;
+            await carried(this.#technology.keep(context, name, keeping));
         }
-        const assigned = fresh(
-            boot.atBoot,
-            now.filter((entry) => linkLocal(entry.address)),
-            since,
-        );
-        if (assigned !== '') {
-            throw selfAssigned.of(`${name} at ${assigned}`);
-        }
-        return found;
+        return lease.address;
     }
 }

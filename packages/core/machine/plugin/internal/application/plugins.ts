@@ -12,6 +12,7 @@ import type {
     ShowInput,
     UpdateInput,
 } from '../../contract/inputs.ts';
+import type { Handed } from './access.ts';
 import { afterwards } from './allowing.ts';
 import { appsApart } from './apart.ts';
 import { movingOf, updatingOf } from './choosing.ts';
@@ -25,10 +26,9 @@ import { carriedOn } from './marked.ts';
 import { missingPlugin, sourcedNames } from './naming.ts';
 import { vacant } from './occupied.ts';
 import { tellMoved } from './parting.ts';
+import type { Act, Planned as Installing } from './plan.ts';
 import { installs } from './planning.ts';
-import type { Act, Planned as Installing } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
-import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { removing } from './removing.ts';
 import { asked, doneOf, run } from './running.ts';

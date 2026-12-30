@@ -15,6 +15,8 @@ The engine: what runs under the machine bricks, holds the parts of the program, 
 - Services every part of the program shares. The [core](../core.ts) supplies the machine
   operations the engine needs.
 - The [host contract](host/host.ts) through which parts contribute to the program.
+  Command declarations import shared [failure modes](host/modes.ts) directly.
+  The full host also assembles system services that a declaration must never load.
 
 ## Never
 

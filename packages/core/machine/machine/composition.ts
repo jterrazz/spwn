@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import { bind } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
@@ -7,18 +9,17 @@ import type { Page, Reached } from './contract/documents.ts';
 import { exec, ssh } from './contract/machines.ts';
 import { unlock as unlocking, wake as waking } from './contract/macs.ts';
 import { over as fleetOver } from './internal/application/fleet.ts';
-import type { Fleet, Given } from './internal/application/fleet.ts';
+import type { Fleet, Given as FleetPorts } from './internal/application/fleet.ts';
 import type { Host, Machinefiles } from './internal/application/gateway/host.ts';
 import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
 import { Marks } from './internal/application/marks.ts';
-import type { Program } from './internal/application/program.ts';
+import type { Random } from './internal/application/marks.ts';
 import type { Reaching } from './internal/application/reaching.ts';
 import { login as worded } from './internal/domain/login.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
-import { listedHere } from './internal/infrastructure/here/listed.ts';
-import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
 import { inGuest } from './internal/infrastructure/here/local.ts';
+import { unkept } from './internal/infrastructure/memory/copies.ts';
 import { awake } from './internal/infrastructure/own/boot.ts';
 import { copiesOn } from './internal/infrastructure/own/copies.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
@@ -103,73 +104,68 @@ export type { SSH } from './internal/infrastructure/own/ssh.ts';
 // value: This Mac beside the machines of a fleet, on a Mac: found always, run through the system's door.
 export {
     foldersOf,
+    inGuest,
     ownersFolders,
     beside as thisMacBeside,
 } from './internal/infrastructure/here/local.ts';
-export { inGuest } from './internal/infrastructure/here/local.ts';
 
 export { homeOf } from './internal/infrastructure/own/homed.ts';
 
 // value: the machines as a face lists them: This Mac first on a Mac, by its title, and found by every call that names
 // one.
-export function listedFirst<Held extends Lists>(
-    here: { readonly mac?: boolean; readonly named?: Named },
-    owned: Held,
-): Held & Listed {
-    return listedHere(here, owned);
-}
+export { listedHere as listedFirst } from './internal/infrastructure/here/listed.ts';
 
 // value: what a fleet of the engine's own is composed with beside its host, and the fleet as the engine holds it.
-export type { Fleet, Given } from './internal/application/fleet.ts';
+export type { Fleet } from './internal/application/fleet.ts';
+export type Given = Omit<FleetPorts, 'clock' | 'marks'> &
+    Partial<Pick<FleetPorts, 'clock' | 'marks'>>;
 
 // value: the machines over a host, a start keeping the program this build ships.
 export function over(host: Host, pages: readonly Page[], given: Given = {}): Fleet {
-    return fleetOver(host, pages, given);
+    return fleetOver(host, pages, {
+        ...given,
+        clock: given.clock ?? (() => new Date()),
+        marks: given.marks ?? new Marks(unkept(), randomBytes),
+    });
 }
 
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
-export type Owned = Reads & {
-    readonly monotonic?: () => number;
-    readonly pressure?: (context: Context, disk: number) => Promise<string>;
-    readonly clock: () => Date;
-    readonly follow?: (context: Context, from: string, to: string) => Promise<void>;
-    readonly forget?: (context: Context, creation: string) => Promise<void>;
-    readonly home?: (context: Context) => Promise<Home>;
-    readonly key?: (context: Context) => Promise<string>;
-    readonly knows?: (context: Context, image: string) => Promise<boolean>;
-    readonly locks?: (context: Context, image: string) => Promise<boolean>;
-    // value: the reader and the follow of a Machinefile a create `--from` is an instance of.
-    readonly machinefiles?: Machinefiles | undefined;
-    readonly open: (context: Context) => Promise<Hypervisor>;
-    readonly pages?: readonly Page[];
-    readonly programs?: ReadonlyMap<string, Program>;
-    readonly reach?: (context: Context, address: string, fingerprint: string) => Promise<Shell>;
-    readonly reached?: number;
-    readonly root?: Root;
-    readonly shelf: Shelf;
-    readonly ssh?: SSH;
-    readonly started?: Given['started'];
-    readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
-    readonly unplaced?: Parameters<typeof fleetOver>[2]['unplaced'];
-    readonly warn?: (title: string, body: string) => void;
-};
+export type Owned = Reads &
+    Pick<FleetPorts, 'clock' | 'programs' | 'started' | 'unplaced'> & {
+        readonly monotonic?: () => number;
+        readonly random?: Random;
+        readonly pressure?: (context: Context, disk: number) => Promise<string>;
+        readonly follow?: (context: Context, from: string, to: string) => Promise<void>;
+        readonly forget?: (context: Context, creation: string) => Promise<void>;
+        readonly home?: (context: Context) => Promise<Home>;
+        readonly key?: (context: Context) => Promise<string>;
+        readonly knows?: (context: Context, image: string) => Promise<boolean>;
+        readonly locks?: (context: Context, image: string) => Promise<boolean>;
+        // value: the reader and the follow of a Machinefile a create `--from` is an instance of.
+        readonly machinefiles?: Machinefiles | undefined;
+        readonly open: (context: Context) => Promise<Hypervisor>;
+        readonly pages?: readonly Page[];
+        readonly reach?: (context: Context, address: string, fingerprint: string) => Promise<Shell>;
+        readonly reached?: number;
+        readonly root?: Root;
+        readonly shelf: Shelf;
+        readonly ssh?: SSH;
+        readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
+        readonly warn?: (title: string, body: string) => void;
+    };
 
 // value: the fleet of the engine's own, and what the engine alone asks of its host: whether a host key is pinned for a
 // machine of this Mac, the owner's ssh files written again, Spwn's block taken back from his ssh configuration, and a
 // build guest written down as Spwn's, proved by its identity, waited for until it answers, sealed, read back, and forgotten, with
 // the builds never finished.
 export type OwnFleet = Fleet &
+    Readonly<Pick<OwnHost, 'mark' | 'readBack' | 'seal' | 'unmark'>> &
     ReturnType<typeof claimsOf> &
     ReturnType<typeof trustedOn> & {
         // value: what the engine asks of the machines as a whole, handed on as it is.
         readonly engines: ReturnType<typeof enginesOf>;
         readonly awake: (context: Context, name: string) => Promise<void>;
-        readonly benches: OwnHost['benches'];
-        readonly mark: (context: Context, name: string, image: string) => Promise<void>;
-        // value: the public password tried in a machine made from an image, which answers only when it is refused.
-        readonly readBack: (context: Context, name: string) => Promise<void>;
-        readonly seal: (context: Context, name: string, system: string) => Promise<void>;
-        readonly unmark: (context: Context, name: string) => Promise<void>;
+        readonly benches: ReturnType<typeof cleanupOf>;
     };
 
 // value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says; and
@@ -211,6 +207,14 @@ function hosted(given: Owned): OwnHost {
     });
 }
 
+// value: the two operations available to cleanup, bound to the benches that have been tracking guest ages.
+function cleanupOf(benches: Pick<OwnHost['benches'], 'inspect' | 'remove'>) {
+    return {
+        inspect: benches.inspect.bind(benches),
+        remove: benches.remove.bind(benches),
+    };
+}
+
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
 // put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; a start's keep waits for
 // the guest's sshd within its boot, and for a machine booted onto the network, for an address of its own newer than
@@ -249,7 +253,7 @@ export function own(given: Owned): OwnFleet {
             pinned,
         },
         made: async (context, name) => await host.made(context, name),
-        marks: new Marks(copiesOn(given.shelf, given.clock)),
+        marks: new Marks(copiesOn(given.shelf, given.clock), given.random ?? randomBytes),
         started: given.started,
         unplaced: given.unplaced,
         warn: given.warn,
@@ -266,7 +270,7 @@ export function own(given: Owned): OwnFleet {
             await awake(context, host, { name, opened: await host.open(context) });
         },
         mark: host.mark.bind(host),
-        benches: host.benches,
+        benches: cleanupOf(host.benches),
         engines: enginesOf(host, upholding),
         ...trustedOn(host),
         readBack: host.readBack,

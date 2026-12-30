@@ -4,24 +4,23 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Changed, Install } from '../../contract/documents.ts';
 import { recordUnwritten, stepFailed } from '../../contract/modes.ts';
 import { providerOf, sameName } from '../domain/providers/registry.ts';
+import { reasonOf } from '../domain/reasons.ts';
 import { withReceipts } from '../domain/record.ts';
 import { keptBy } from '../domain/taken.ts';
+import type { Handed, Recording } from './access.ts';
 import { takesNone } from './beside.ts';
-import type { Exact } from './exact.ts';
+import type { Carried } from './execution.ts';
 import { inventoryOf } from './held.ts';
 import { copyOf } from './identity.ts';
 import { inherited } from './inheriting.ts';
-import type { Act, Notice } from './planning.ts';
-import type { Handed } from './reading.ts';
+import type { Act, Exact, LeftCopy, Notice } from './plan.ts';
 import { leftBecause } from './receipts.ts';
-import type { LeftCopy } from './receipts.ts';
-import type { Carried, Execution } from './running.ts';
-import { reasonOf, saidLeft } from './saying.ts';
+import { saidLeft } from './saying.ts';
 import { simulated } from './simulated.ts';
 
 export async function save(
     context: Context,
-    handed: Handed,
+    handed: Pick<Handed, 'records'>,
     record: Install,
     forget = false,
 ): Promise<void> {
@@ -36,7 +35,7 @@ export async function save(
 
 export async function put(
     context: Context,
-    handed: Handed,
+    handed: Pick<Handed, 'records'>,
     records: readonly Install[],
 ): Promise<void> {
     for (const record of records) {
@@ -120,7 +119,7 @@ export async function before(
 // invariant: take the identity at the end of the successful command. Never adopt a later sighting at settlement.
 export async function after(
     context: Context,
-    { handed, machine, update }: Pick<Execution, 'handed' | 'machine' | 'update'>,
+    { handed, machine, update }: Recording & { readonly update?: readonly LeftCopy[] | undefined },
     record: Install,
     { exact, capture }: { readonly exact: Exact; readonly capture: boolean },
 ): Promise<Install> {
@@ -176,7 +175,7 @@ export async function stayed(
 
 async function verify(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Recording,
     record: Install,
     given: Pick<Carried, 'left'> & { readonly failed: boolean },
 ): Promise<Error | undefined> {
@@ -206,7 +205,7 @@ async function verify(
 // whole address of its script is replaced by the one read, which holds none of what that address hides.
 async function scripted(
     context: Context,
-    handed: Handed,
+    handed: Pick<Handed, 'records'>,
     record: Install,
     changed: Changed,
 ): Promise<void> {
@@ -220,7 +219,7 @@ type Removing = { readonly records: readonly Install[]; readonly notices: readon
 // invariant: the records that take over a receipt are written before the one that leaves is forgotten.
 async function left(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Recording,
     changed: Changed,
     { notices, records }: Removing,
 ): Promise<Changed> {
@@ -247,7 +246,7 @@ export function ranOf(carried: Pick<Carried, 'changed' | 'outputs'>): readonly D
 // invariant: completion uses the whole method, including requirements with no step.
 export async function settled(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Recording,
     carried: Carried,
     removing?: Removing,
 ): Promise<Changed> {

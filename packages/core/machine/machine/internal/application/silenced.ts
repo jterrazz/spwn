@@ -18,7 +18,7 @@ function since(id: string, at: Date): string {
 // the same way. Any answer, a start or a stop forgets the silence, and once more as the start or the stop ends: a
 // probe asked while a machine boots says nothing of the machine it becomes. A reading whose command was cut while its
 // agent answers is told so: that machine is slow, not silent. Every other call is the host's own.
-export function silenced(host: Host, clock: () => Date = (): Date => new Date()): Host {
+export function silenced(host: Host, clock: () => Date): Host {
     const silences = new Silences(clock);
     const probing = new Map<string, symbol>();
     const run = running(host, silences, probing);

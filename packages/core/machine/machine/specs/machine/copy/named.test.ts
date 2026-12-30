@@ -4,9 +4,9 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { cleaned, copying, text } from '../../../__tests__/machine/copying.ts';
 import { Host } from '../../../__tests__/machine/host.adapter.ts';
+import { copyMarks } from '../../../__tests__/machine/marking.ts';
 import { Copier } from '../../../internal/application/copy.ts';
 import { Machines } from '../../../internal/application/machines.ts';
-import { Marks, unkept } from '../../../internal/application/marks.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
 
 const context = background();
@@ -24,7 +24,7 @@ async function renamed() {
             guests,
             home: async () => await Promise.resolve({ files, path: mac }),
             machines: new Machines({ host, pages: [], unshared }),
-            marks: new Marks(unkept()),
+            marks: copyMarks(),
             project: `${mac}/Documents`,
         }),
         landed: join(homes.get('build') ?? '', 'report.pdf'),

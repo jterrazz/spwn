@@ -8,7 +8,7 @@ import { trusted } from '@spwn/engine/dialled';
 import type { Looked } from '@spwn/engine/dialled';
 import { describe, expect, test } from 'vitest';
 
-import { asksHelp } from '../../../../application/command/local.ts';
+import { asksHelp } from '../../../../application/command/options.ts';
 import { closed as notOpen } from '../../../../application/gateway/engine.ts';
 import { reached, Socket } from '../engine.ts';
 

@@ -1,3 +1,4 @@
+import { login } from '@spwn/core';
 import type { Meta } from '@spwn/core/kernel/call/call';
 import { bind } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
@@ -54,11 +55,11 @@ async function reachedRun(
     engine: Engine,
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
-    return await reachedBy('/usr/bin/ssh', person, engine, ...args);
+    return await reachedBy(login, person, engine, ...args);
 }
 
 async function reachedBy(
-    sshProgram: string,
+    makeLogin: typeof login | undefined,
     person: Person | undefined,
     engine: Engine,
     ...args: readonly string[]
@@ -75,7 +76,7 @@ async function reachedBy(
         notOpen: said['not-open'],
         reaches,
         ...(person === undefined ? {} : { seat: person }),
-        ssh: sshProgram,
+        ...(makeLogin === undefined ? {} : { login: makeLogin }),
     });
     const exit = await run.do(background(), args);
     return [exit, written.said, errors.said];
@@ -87,6 +88,22 @@ function quoted(words: readonly string[]): string {
 }
 
 describe('reach', () => {
+    test('a session runs the login command supplied at startup', async () => {
+        // Given - a terminal that records the command for the machine the engine found
+        const person = new Person({ exits: 3, here: true });
+        const [exit] = await reachedBy(
+            (got) => ['test-login', got.machine],
+            person,
+            reaching([]),
+            'machines',
+            'ssh',
+            'build',
+        );
+
+        // Then - the supplied command ran and its status reached the caller
+        expect([person.ran, exit]).toStrictEqual([['test-login build'], 3]);
+    });
+
     // invariant: `machines ssh` and `machines exec` run the owner's ssh on Spwn's own configuration alone, `-t` for a
     // session and `-T` for a command, `--` before the machine, and exit with what ssh exited with; a command reaches
     // the machine as its words, each quoted whole, so none is read as two nor as a command of this Mac.
@@ -199,7 +216,7 @@ describe('reach', () => {
         ]) {
             const asked: string[][] = [];
             const person = new Person({ here: true });
-            const [exit, out, err] = await reachedBy('', person, reaching(asked), ...args);
+            const [exit, out, err] = await reachedBy(undefined, person, reaching(asked), ...args);
             ended.push([
                 exit,
                 out === '' ? '' : 'helped',

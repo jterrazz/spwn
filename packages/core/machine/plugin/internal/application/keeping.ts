@@ -1,10 +1,15 @@
+import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { InstalledIf } from '../../../../plugin/manifest.ts';
 import type { Method } from '../domain/method.ts';
 import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { seenBy } from './held.ts';
 import { listing } from './listed.ts';
-import type { Resolving } from './resolving.ts';
+
+export type Holdings = {
+    readonly machine: Machine;
+    readonly globals: Map<string, Promise<readonly string[]>>;
+};
 
 // value: what was read once per plan, kept by its key.
 export async function once<T>(
@@ -24,7 +29,7 @@ async function globallyHeld(
     context: Context,
     ways: readonly Method[],
     present: readonly string[],
-    given: Resolving,
+    given: Holdings,
 ): Promise<string | undefined> {
     for (const one of ways) {
         const globals = providerOf(one.manager)?.globals;
@@ -51,7 +56,7 @@ export async function heldBy(
         readonly found: readonly string[];
         readonly sign: InstalledIf | undefined;
     },
-    given: Resolving,
+    given: Holdings,
 ): Promise<{ readonly held?: string | undefined; readonly seen: boolean }> {
     const held = item.recorded ?? (await globallyHeld(context, item.ways, item.found, given));
     return {

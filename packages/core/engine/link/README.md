@@ -8,7 +8,8 @@ The separate SSH route probes build compatibility only.
 ## Owns
 
 - The [exchange between engines](internal/application/link.ts), from the initial
-  challenge through the comparison of the two hellos.
+  challenge through the comparison of the two hellos. [Composition](composition.ts)
+  supplies a fresh draw from the system for each challenge.
 - [Incoming calls](internal/application/answering.ts), [active peers](internal/application/peers.ts)
   and the [transport](internal/infrastructure/door/).
 

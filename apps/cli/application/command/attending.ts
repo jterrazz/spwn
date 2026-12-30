@@ -1,6 +1,8 @@
 import type { Output } from '../gateway/output.ts';
-import { asksHelp, flagged, given } from './local.ts';
-import type { Run } from './run.ts';
+import type { Composed } from './composed.ts';
+import { asksHelp, flagged, given } from './options.ts';
+
+type Attendance = Pick<Composed, 'drawn' | 'inputs' | 'named' | 'questions' | 'seat'>;
 
 // value: the switch of a call that opens something on the screen for the person who is there.
 const there = 'attended';
@@ -11,8 +13,8 @@ function says(word: string): boolean {
 
 // value: whether the words reach a call that takes the switch. A call refused for want of it asks for it by its own
 // question, as a sign-in does.
-function takes(run: Run, args: readonly string[]): boolean {
-    const { inputs, named, questions = [] } = run.composed;
+function takes(ports: Attendance, args: readonly string[]): boolean {
+    const { inputs, named, questions = [] } = ports;
     const [call, found] = named?.(args) ?? ['', false];
     return (
         found &&
@@ -27,15 +29,15 @@ function takes(run: Run, args: readonly string[]): boolean {
 // switch is not said, so nothing opens on the screen. Words that say it where nobody is are refused before the engine is
 // asked: none is answered then.
 export function attending(
-    run: Run,
+    ports: Attendance,
     out: Output,
     args: readonly string[],
 ): readonly string[] | undefined {
-    if (!takes(run, args)) {
+    if (!takes(ports, args)) {
         return args;
     }
     const [flags, words] = flagged(args);
-    const person = out === run.composed.drawn && run.composed.seat?.here() === true;
+    const person = out === ports.drawn && ports.seat?.here() === true;
     if (!person && flags.some(says)) {
         return undefined;
     }

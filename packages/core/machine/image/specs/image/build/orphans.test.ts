@@ -6,7 +6,6 @@ import type { Orphan, Works } from '../../../../hypervisor/contract/work.ts';
 import {
     base,
     builder,
-    clock,
     code,
     devFile,
     devGuest,
@@ -88,9 +87,7 @@ describe('orphans', () => {
         built.made.set(devGuest, base);
         const { settle } = reclaimable({
             builds: built.builds(),
-            clock,
             open: async () => await Promise.resolve(fake(technology)),
-            recipes: undefined,
             shelf,
         });
 

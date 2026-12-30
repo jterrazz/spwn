@@ -2,7 +2,7 @@ import type { Plans, Reads } from '../../../kernel/call/call.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
-import { noMachine, unreachable } from '../../host/host.ts';
+import { noMachine, unreachable } from '../../host/modes.ts';
 import { noExtension } from './extensions.ts';
 import { busy, interrupted } from './status.ts';
 

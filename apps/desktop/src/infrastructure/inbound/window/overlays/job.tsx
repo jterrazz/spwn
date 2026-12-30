@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Command } from '../../../../application/fleet/commands.ts';
+import { readJob } from '../../../../application/fleet/creation.ts';
 import type { CreationDefaults, Job } from '../../../../application/fleet/gateway.ts';
 import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { asksAgain, imaged } from '../../../../application/fleet/setup.ts';
@@ -17,22 +18,16 @@ import { Steps, stepsOf } from './steps.tsx';
 export function useJob(sheet: Spawning, entry: LibraryEntry) {
     const { job, begin } = sheet;
     const available = entry.source === 'spwn' && entry.kind === 'machinefile' ? job : undefined;
-    const [read, set] = useState<Job | null>();
+    const [read, set] = useState<{ readonly file: string; readonly job: Job | null }>();
     useEffect(() => {
         if (!available || !begin) {
             return;
         }
         let active = true;
-        const show = (value?: Job): void => {
-            if (active) {
-                set(value ?? null);
-            }
-        };
         begin(async () => {
-            try {
-                show(await available(entry.id));
-            } catch {
-                show();
+            const result = await readJob(available, entry.id);
+            if (active) {
+                set({ file: entry.id, job: result ?? null });
             }
         });
         return () => {
@@ -43,7 +38,10 @@ export function useJob(sheet: Spawning, entry: LibraryEntry) {
         return null;
     }
     const again = sheet.spawn.reread;
-    return again?.file === entry.id ? (again.job ?? null) : read;
+    if (again?.file === entry.id) {
+        return again.job ?? null;
+    }
+    return read?.file === entry.id ? read.job : undefined;
 }
 
 type Props = {

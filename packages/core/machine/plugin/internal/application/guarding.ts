@@ -1,8 +1,8 @@
 import type { Step } from '../../../../kernel/step/step.ts';
 import { escalates } from '../../contract/modes.ts';
 import { spokenBy } from '../domain/handed.ts';
-import type { Act } from './planning.ts';
-import type { Handed } from './reading.ts';
+import type { Handed } from './access.ts';
+import type { Act } from './plan.ts';
 
 // value: the names in a shell's words: `curl x | /usr/bin/sudo sh` names /usr/bin/sudo.
 function namesIn(word: string): readonly string[] {

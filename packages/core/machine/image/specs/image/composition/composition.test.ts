@@ -111,9 +111,7 @@ describe('composition', () => {
         plantAt(shelf, 'next-macos', { fetched: '', name: 'macos', source: pinned });
         const { claims } = reclaimable({
             builds: {},
-            clock,
             open: async () => await Promise.resolve(fake(new Technology())),
-            recipes: undefined,
             shelf,
         });
 

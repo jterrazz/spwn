@@ -25,33 +25,39 @@ afterEach(() => {
 describe('path', () => {
     // invariant: the doctor judges the PATH of the terminal that asks it: a terminal whose PATH holds no program named
     // spwn-next is told so, one whose PATH holds it first is not.
-    test('the doctor of Spwn closed judges the PATH of the terminal that asks it', async () => {
-        // Given - a home with no engine, a folder holding no spwn-next, and one holding it
-        const home = folderOf();
-        const empty = folderOf();
-        const holding = folderOf();
-        symlinkSync(process.execPath, join(holding, 'spwn-next'));
+    test.each([{ end: [] }, { end: ['--'] }])(
+        'the doctor of Spwn closed judges the PATH before the end of the options %#',
+        async ({ end }) => {
+            // Given - a home with no engine, a folder holding no spwn-next, and one holding it
+            const home = folderOf();
+            const empty = folderOf();
+            const holding = folderOf();
+            symlinkSync(process.execPath, join(holding, 'spwn-next'));
 
-        // When - the doctor is asked as data from a terminal searching each folder
-        const checks = [];
-        for (const path of [empty, holding]) {
-            const done = Bun.spawn([process.execPath, entry, 'doctor', '--json'], {
-                env: { HOME: home, PATH: path },
-                stderr: 'ignore',
-                stdin: 'ignore',
-                stdout: 'pipe',
-            });
-            const [, answered] = await Promise.all([done.exited, new Response(done.stdout).text()]);
-            checks.push(
-                [...answered.matchAll(/"check":"(?<check>[^"]*)"/gu)].map(
-                    (found) => found.groups?.check,
-                ),
-            );
-        }
+            // When - the doctor is asked as data from a terminal searching each folder
+            const checks = [];
+            for (const path of [empty, holding]) {
+                const done = Bun.spawn([process.execPath, entry, 'doctor', '--json', ...end], {
+                    env: { HOME: home, PATH: path },
+                    stderr: 'ignore',
+                    stdin: 'ignore',
+                    stdout: 'pipe',
+                });
+                const [, answered] = await Promise.all([
+                    done.exited,
+                    new Response(done.stdout).text(),
+                ]);
+                checks.push(
+                    [...answered.matchAll(/"check":"(?<check>[^"]*)"/gu)].map(
+                        (found) => found.groups?.check,
+                    ),
+                );
+            }
 
-        // Then - the PATH with no spwn-next is said, and the one that holds it is not
-        expect(checks).toStrictEqual([['install', 'open'], ['open']]);
-    });
+            // Then - the PATH with no spwn-next is said, and the one that holds it is not
+            expect(checks).toStrictEqual([['install', 'open'], ['open']]);
+        },
+    );
 
     // invariant: the terminal's PATH reaches the doctor alone: of every file of the product, only the command line's
     // composition root takes it from K-01's adapter.

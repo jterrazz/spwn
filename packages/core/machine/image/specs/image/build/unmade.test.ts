@@ -7,7 +7,6 @@ import {
     base,
     bookOn,
     builder,
-    clock,
     code,
     devFile,
     devGuest,
@@ -44,9 +43,7 @@ function opening({ held = false, left = [] }: { held?: boolean; left?: readonly 
     built.made.set(devGuest, base);
     const { settle } = reclaimable({
         builds: built.builds(),
-        clock,
         open: async () => await Promise.resolve(fake(technology)),
-        recipes: undefined,
         shelf,
     });
     const again = async (acquire: Parameters<typeof withMaintenance>[1]) =>

@@ -6,7 +6,7 @@ import { ending } from '../../../../kernel/secret/value.ts';
 import type { Install } from '../../contract/documents.ts';
 import { planChanged, planUnread } from '../../contract/modes.ts';
 import { scriptOf } from '../domain/handed.ts';
-import type { Act, Planned } from './planning.ts';
+import type { Act, Planned } from './plan.ts';
 import { doneOf } from './running.ts';
 
 // value: a script a plan fetched: its plugin, and the sum of the bytes its step runs.

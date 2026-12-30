@@ -80,6 +80,7 @@ async function seatedMaking(
             await Promise.resolve({ editor: 'nano -w', ...(unset === '' ? {} : { unset }) }),
         engine: unnamedMac(asked, about),
         header: new Header({ err: errors, hour, reader: pipe, said }),
+        now: () => new Date(0),
         inputs: (name) =>
             name === initCall
                 ? [
@@ -354,5 +355,14 @@ describe('terminal', () => {
             true,
             true,
         ]);
+    });
+
+    test('puts the name supplied at the terminal before the option separator', async () => {
+        // Given - an unnamed Mac and an explicit end of the command options
+        const person = new Person({ answer: 'macbook', here: true });
+        const result = await seated(person, [], '', 'init', '--');
+
+        // Then - the engine sees the name as an option of init
+        expect(result).toStrictEqual([0, 'init --name macbook --\n', '']);
     });
 });

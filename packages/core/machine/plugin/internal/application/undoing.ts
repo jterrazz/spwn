@@ -7,7 +7,7 @@ import { entries, signOf } from '../domain/method.ts';
 import { undoes } from '../domain/steps.ts';
 import type { Library } from './gateway/gateway.ts';
 import { manifestOf } from './giving.ts';
-import type { Act, Notice, Planned } from './planning.ts';
+import type { Act, Notice, Planned } from './plan.ts';
 import { shownNames } from './saying.ts';
 
 // value: what an install script put on the machine, as far as the record says it, or the plugin's file for a record that

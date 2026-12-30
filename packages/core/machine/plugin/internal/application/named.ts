@@ -43,12 +43,17 @@ async function managersNamed(
     return [...managers];
 }
 
+export type Selection = {
+    readonly wanted: readonly string[];
+    readonly policies?: Policies | undefined;
+};
+
 // value: the managers the files of a plan name, read once, as a whole, only when a resolution first asks: from the
 // plugins the plan wants and those the file names under its other key, which a key that cannot be read leaves out.
 export function namedBy(
     context: Context,
     library: Library,
-    asked: { readonly wanted: readonly string[]; readonly policies?: Policies | undefined },
+    asked: Selection,
 ): () => Promise<readonly string[]> {
     let reading: Promise<readonly string[]> | undefined;
     return async () => {

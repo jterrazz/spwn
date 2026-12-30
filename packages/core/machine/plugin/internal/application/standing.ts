@@ -5,8 +5,10 @@ import { managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { newer } from '../domain/ordering.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import { reasonOf } from '../domain/reasons.ts';
 import { same } from '../domain/record.ts';
 import { managed } from '../domain/steps.ts';
+import type { Planning, PlanSources } from './access.ts';
 import { own } from './archive.ts';
 import { newest } from './exact.ts';
 import { followedPolicies } from './followed.ts';
@@ -15,9 +17,9 @@ import { created, heldOf, heldUnlessAbsent, lost, seenBy } from './held.ts';
 import { globallyKept } from './later.ts';
 import { carriedOn } from './marked.ts';
 import type { On } from './marked.ts';
+import type { Chosen } from './plan.ts';
 import { read, recordsOf } from './reading.ts';
-import type { Chosen, Handed } from './reading.ts';
-import { reasonOf, shownNames } from './saying.ts';
+import { shownNames } from './saying.ts';
 import { leftNow } from './sharing.ts';
 
 function keptOf(at: Install): NonNullable<Standing['kept']> {
@@ -102,7 +104,7 @@ export async function versionsOf(
 // surface offers one that would move nothing.
 async function leaving(
     context: Context,
-    at: { readonly handed: Handed; readonly machine: Machine },
+    at: Planning,
     record: Install,
     { kept, latest }: Standing,
 ): Promise<Pick<Standing, 'left'>> {
@@ -195,7 +197,7 @@ async function unheld(context: Context, machine: Machine, one: Chosen): Promise<
 // lists only what Spwn installed on it, none of it named.
 export async function standings(
     context: Context,
-    handed: Handed,
+    handed: PlanSources,
     machine: Machine,
 ): Promise<readonly Standing[]> {
     const records = await recordsOf(context, handed, machine);

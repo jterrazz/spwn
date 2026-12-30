@@ -4,8 +4,8 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { rootRefused } from '../../contract/modes.ts';
-import type { Act } from './planning.ts';
-import type { Handed } from './reading.ts';
+import type { Handed } from './access.ts';
+import type { Act } from './plan.ts';
 
 export function command(step: Step): Command {
     const [program = '', ...args] = step.run();
@@ -16,7 +16,7 @@ export function command(step: Step): Command {
 // value: the one right to run every admin step of a plan, none when it has none.
 export async function authorized(
     context: Context,
-    handed: Handed,
+    handed: Pick<Handed, 'root'>,
     machine: Machine,
     acts: readonly Act[],
 ): Promise<Authorized | undefined> {

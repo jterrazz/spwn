@@ -1,23 +1,20 @@
-import type { Machine } from '../../../../extension/machine.ts';
 import type { Sight } from '../../../../kernel/call/awaited.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import { pasted } from '../../../../kernel/step/pasted.ts';
 import type { RemoveInput } from '../../contract/inputs.ts';
+import type { Planning } from './access.ts';
 import { words } from './choosing.ts';
 import { removals } from './planning.ts';
 import { recordsOf } from './reading.ts';
-import type { Handed } from './reading.ts';
 import { saidStays } from './saying.ts';
 import { digestOf, seenOf } from './seen.ts';
 import { typedOf } from './typed.ts';
 import { wholly } from './undoing.ts';
 
-type At = { readonly handed: Handed; readonly machine: Machine };
-
 // value: the removal of the plugins typed, held to the digest given, and what it says beside its steps.
-export async function removing(context: Context, at: At, input: RemoveInput) {
+export async function removing(context: Context, at: Planning, input: RemoveInput) {
     const { handed, machine } = at;
     const records = await recordsOf(context, handed, machine);
     const typed = { names: words(input.plugin) };
@@ -36,7 +33,11 @@ export async function removing(context: Context, at: At, input: RemoveInput) {
 
 // invariant: a removal asked with no name typed says at once the one command that carries it out: the digest of the plan
 // it reads now and the names it asks. One that cannot be planned is asked for its name alone, and says why once named.
-export async function commanded(context: Context, at: At, input: RemoveInput): Promise<Sight> {
+export async function commanded(
+    context: Context,
+    at: Planning,
+    input: RemoveInput,
+): Promise<Sight> {
     const { machine } = at;
     try {
         const { plan } = await removing(context, at, input);

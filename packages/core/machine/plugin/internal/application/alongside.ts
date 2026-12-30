@@ -5,15 +5,12 @@ import type { Moved } from '../../contract/provider.ts';
 import { brewed } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
-import type { Exact } from './exact.ts';
+import type { Inventory, Recording } from './access.ts';
 import { copyOf } from './identity.ts';
-import type { Act } from './planning.ts';
+import type { Act, Exact } from './plan.ts';
 import { recordsOf } from './reading.ts';
-import type { Handed } from './reading.ts';
 import { installedBy } from './receipts.ts';
 import { after } from './settling.ts';
-
-export type At = { readonly handed: Handed; readonly machine: Machine };
 
 // value: a copy Spwn holds that a step may replace besides the one it names, by the plugin whose record holds its
 // receipt, at the version the manager says is to come.
@@ -111,7 +108,7 @@ export async function holding(
 // receipt in that manager there is none to renew, and the manager is asked nothing.
 export async function besideNow(
     context: Context,
-    at: At,
+    at: Inventory,
     records: ReadonlyMap<string, Install>,
     running: Running,
 ): Promise<readonly Beside[]> {
@@ -141,7 +138,7 @@ export async function besideNow(
 // One that moved with no such word is somebody else's.
 export async function renewedBeside(
     context: Context,
-    at: At,
+    at: Recording,
     records: Map<string, Install>,
     given: { readonly beside: readonly Beside[]; readonly done: Ran },
 ): Promise<void> {

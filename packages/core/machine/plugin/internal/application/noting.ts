@@ -6,8 +6,7 @@ import { shownAddress } from '../../../../kernel/secret/address.ts';
 import { spokenBy } from '../domain/handed.ts';
 import { way } from '../domain/method.ts';
 import { managerOf } from './exact.ts';
-import type { Act, Notice } from './planning.ts';
-import type { Chosen } from './reading.ts';
+import type { Act, Chosen, Notice } from './plan.ts';
 
 // value: an address a step's words name, up to the first character no address holds unquoted.
 const address = /https:\/\/[^\s"'`\\$(){}<>|;,]+/gu;

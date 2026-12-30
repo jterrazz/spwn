@@ -2,10 +2,10 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { InstallInput, MoveInput, RemoveInput, UpdateInput } from '../../contract/inputs.ts';
+import type { Guards } from './access.ts';
 import { listsFolder } from './archive.ts';
 import { asUser } from './guarding.ts';
-import type { Act } from './planning.ts';
-import type { Handed } from './reading.ts';
+import type { Act } from './plan.ts';
 import { onMac } from './running.ts';
 
 // value: what each act on the plugins of a machine would do.
@@ -41,7 +41,7 @@ function readInto(acts: readonly Act[]): readonly string[] {
 // cannot be said; a plan the guard would refuse before any step is refused here in the same words.
 export async function foretold(
     context: Context,
-    handed: Handed,
+    handed: Guards,
     machine: Machine,
     { acts, notices }: { readonly acts: readonly Act[]; readonly notices: readonly string[] },
 ): Promise<Plan> {

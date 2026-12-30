@@ -10,7 +10,7 @@ import { managerOutput } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { exitSaid } from '../../../../kernel/secret/said.ts';
-import type { Changed, Done, Install } from '../../contract/documents.ts';
+import type { Done, Install } from '../../contract/documents.ts';
 import {
     escalates,
     rootKept,
@@ -20,17 +20,17 @@ import {
     unknownWrites,
 } from '../../contract/modes.ts';
 import { brewed } from '../domain/method.ts';
+import type { Handed } from './access.ts';
 import { besideNow } from './alongside.ts';
 import type { Foretold } from './alongside.ts';
 import { authorized, command } from './authorizing.ts';
 import { checked, signedOutStep, still } from './exact.ts';
+import type { Carried, Execution } from './execution.ts';
 import { asUser, confined, titleOf } from './guarding.ts';
 import { heard } from './hearing.ts';
-import type { Act } from './planning.ts';
+import type { Act, LeftCopy } from './plan.ts';
 import { errorOf } from './reading.ts';
-import type { Handed } from './reading.ts';
 import { broughtBy } from './receipts.ts';
-import type { LeftCopy } from './receipts.ts';
 import { beginning, lists } from './refreshed.ts';
 import { repeated } from './repeating.ts';
 import { after, before, stayed } from './settling.ts';
@@ -38,18 +38,6 @@ import { claimed, renewed } from './sharing.ts';
 import { inTheWay } from './simulated.ts';
 import { begins, stoppedAt } from './stopped.ts';
 import { osOf } from './system.ts';
-
-// value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, whether it is a
-// guard of an admin step killed, after which nothing is read again, each act that ran to its end, as it ran, and the
-// copies an update left, those its plan left first.
-export type Carried = {
-    readonly changed: Changed;
-    readonly outputs: readonly string[];
-    readonly failed: Error | undefined;
-    readonly unsupervised: boolean;
-    readonly records: readonly Install[];
-    readonly left: readonly LeftCopy[];
-};
 
 // invariant: a plan that holds a step whose writes cannot be said runs only once the owner gave the word for it.
 export function asked(context: Context, acts: readonly Act[]): void {
@@ -65,7 +53,7 @@ export function asked(context: Context, acts: readonly Act[]): void {
 // confinement handed, the plan is refused.
 export async function onMac(
     context: Context,
-    handed: Handed,
+    handed: Pick<Handed, 'confine' | 'wait'>,
     machine: Machine,
     acts: readonly Act[],
 ): Promise<boolean> {
@@ -120,15 +108,6 @@ export function doneOf(act: Pick<Act, 'plugin' | 'step'>): Done {
         ...(unknown ? { unknown: why } : {}),
     };
 }
-
-export type Execution = {
-    readonly handed: Handed;
-    readonly machine: Machine;
-    readonly mac: boolean;
-    readonly root: AsRoot;
-    // value: for an update alone, the copies its plan left.
-    readonly update?: readonly LeftCopy[] | undefined;
-};
 
 // invariant: what a step answers is told but for one that reads data, and for a script, which `heard` told already.
 function saidBy(act: Act, done: Ran): string {
