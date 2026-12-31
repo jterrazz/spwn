@@ -34,7 +34,12 @@ export function manifestOf(kind: Kind): string {
 }
 
 // value: what is wrong in a source, said of one file.
-export type Fault = { readonly file: string; readonly says: string };
+// `refused` is why the folder of a kind could not be read, none for any other fault.
+export type Fault = {
+    readonly file: string;
+    readonly refused?: Error;
+    readonly says: string;
+};
 
 export function said(fault: Fault): string {
     return `${fault.file}: ${fault.says}`;

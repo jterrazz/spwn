@@ -1,11 +1,11 @@
 import { foreignOf, isUnder } from '@spwn/core/engine/system';
-import type { Files, Judge } from '@spwn/core/engine/system';
+import type { Judge, Local } from '@spwn/core/engine/system';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { errNoFile, errNoFolder, ForeignError } from '@spwn/primitives/library';
 import type { Folder, Folders } from '@spwn/primitives/library';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 
-import { held, once } from './shelved.ts';
+import { visiting } from './shelved.ts';
 
 // value: what the folders the owner opens are judged and read with: the files below one, through the one door; the
 // judge of what stands at a path, none refusing every folder; his home; and the folders of the data of this program and
@@ -13,9 +13,9 @@ import { held, once } from './shelved.ts';
 export type Opening = {
     readonly channels?: readonly string[] | undefined;
     readonly data: string;
-    readonly files: (root: string) => Promise<Files>;
     readonly home: string;
     readonly judged?: Judge | undefined;
+    readonly visited: Local['visited'];
 };
 
 function clean(path: string): string {
@@ -63,7 +63,7 @@ function judging(judge: Judge, root: string) {
         const foreign = foreignOf(stand, judge.uid);
         const what = stand.kind === 'folder' ? 'folder' : 'part';
         if (foreign === 'link') {
-            throw new ForeignError(`${path} is a link`);
+            throw new ForeignError(`${path} is a link`, 'link');
         }
         if (foreign === 'other') {
             throw new ForeignError(`${path} belongs to another user`, what);
@@ -83,11 +83,23 @@ function wayTo(root: string, name: string): readonly string[] {
     return [root, ...parts.map((_part, at) => join(root, ...parts.slice(0, at + 1)))];
 }
 
+// invariant: the path of a folder he opened leads to that folder and nowhere else, at each read and before a write.
+async function unmoved(judge: Judge, path: string): Promise<void> {
+    const now = await judge.real(path);
+    if (now === undefined) {
+        throw errNoFolder;
+    }
+    if (now !== path) {
+        throw new ForeignError(`${path} now leads to ${now}`, 'moved');
+    }
+}
+
 // invariant: every folder on the way to a name, then the name itself, is judged at each read, and before a write, so a
 // right given or a link laid since the folder was opened is seen by the next one.
 function judgedOn(judge: Judge, root: string, files: Folder): Folder {
     const judged = judging(judge, root);
     const allowed = async (name: string, kinds: readonly string[]): Promise<void> => {
+        await unmoved(judge, root);
         for (const path of wayTo(root, name)) {
             await judged(path, ['folder', 'link']);
         }
@@ -126,7 +138,8 @@ async function unjudged(path: string): Promise<never> {
 
 // invariant: a folder the owner opens is read where it lies, through the one door, and no program is started to read
 // it: not git, though it may hold a repository. One is refused when it is a link, another user's or written by others,
-// and when its path leads anywhere else than when it was opened.
+// and when its path leads anywhere else than when it was opened. Nothing holds it between two reads, so its disk may be
+// ejected and come back.
 export function foldersFor(given: Opening): Folders {
     const { judged: judge } = given;
     if (judge === undefined) {
@@ -145,6 +158,7 @@ export function foldersFor(given: Opening): Folders {
                 leads === undefined
                     ? `${at} is no folder`
                     : `${at} is a link: open the folder it leads to, ${leads}`,
+                'moved',
             );
         }
         await closed(at);
@@ -156,14 +170,10 @@ export function foldersFor(given: Opening): Folders {
     };
     return {
         open: async (path) => {
-            const now = await real(path);
-            if (now !== path) {
-                throw new ForeignError(`${path} now leads to ${now}`);
-            }
+            await real(path);
+            await unmoved(judge, path);
             await judging(judge, path)(path, ['folder']);
-            const opening = once(given.files, path);
-            await opening();
-            return judgedOn(judge, path, held(opening));
+            return judgedOn(judge, path, await visiting(given.visited, path));
         },
         real,
     };

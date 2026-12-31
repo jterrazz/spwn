@@ -37,8 +37,8 @@ describe('texts', () => {
         // Given - a Library that ships a plugin and follows a source that holds another
         const { library, opened } = await followed();
 
-        // When - an entry is shown whole, then the file of every plugin is read
-        const [files] = await library.files(context, '@acme/lint');
+        // When - the file of an entry is read, then the file of every plugin is read
+        const [files] = await library.manifest(context, '@acme/lint');
         const once = opened.splice(0);
         const texts = await library.texts(context, 'plugin', (_name, error) => {
             throw error;

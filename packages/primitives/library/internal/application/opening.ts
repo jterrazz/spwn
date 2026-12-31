@@ -2,14 +2,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { OpenedFolder } from '../../contract/documents.ts';
 import type { OpenInput } from '../../contract/inputs.ts';
-import {
-    badName,
-    folderForeign,
-    folderRefused,
-    taken,
-    unkept,
-    unreadable,
-} from '../../contract/modes.ts';
+import { badName, taken, unkept, unreadable } from '../../contract/modes.ts';
 import { errNotExist, ForeignError } from '../../contract/ports.ts';
 import type { Filesystem, Opened } from '../../contract/ports.ts';
 import { references, said } from '../domain/layout.ts';
@@ -18,9 +11,9 @@ import { named, shipped, sourceNamed } from '../domain/name.ts';
 import { errTaken } from './gateway/gateways.ts';
 import type { Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
-import { textOf } from './reading.ts';
+import { foreign, textOf } from './reading.ts';
 import { isOpened, isSource } from './recorded.ts';
-import { everyOf, followedBy } from './sources.ts';
+import { everyOf } from './sources.ts';
 
 // value: the source most of the names in these files call by, among those whose file these files are: what the folder
 // that holds them is called by its own files. None when they name none of their own.
@@ -68,8 +61,7 @@ function ownName(path: string): string {
 // value: a failure met opening a folder: a refusal names the path it is about, any other is said by the path he gave.
 function unopened(path: string, error: unknown): Error {
     if (error instanceof ForeignError) {
-        const mode = error.what === 'closed' ? folderRefused : folderForeign;
-        return mode.of(error.message);
+        return foreign[error.what].of(error.message);
     }
     return error === errNotExist
         ? unreadable.of(`${path}: no folder is there`)
@@ -77,7 +69,8 @@ function unopened(path: string, error: unknown): Error {
 }
 
 // invariant: a folder has one name, and a name one folder: the same folder under another name, the folder of yours
-// among them, and a name another source has are refused. A folder that is gone gives its name up: `gone` is its path.
+// among them, and a name another source has are refused. A folder that is gone from the path it was opened at, or
+// whose path leads elsewhere now, gives its name up: `gone` is that path.
 async function roomFor(
     sources: Sources,
     context: Context,
@@ -88,12 +81,15 @@ async function roomFor(
         throw taken.of(`${path} is where your own files are, by their bare names`);
     }
     const every = await everyOf(sources, context);
-    const twin = every.find((one) => isOpened(one) && one.path === path && one.name !== name);
+    const before = every.find((one) => one.name === name);
+    if (before !== undefined && isOpened(before) && before.path === path) {
+        return undefined;
+    }
+    const twin = every.find((one) => isOpened(one) && one.path === path);
     if (twin !== undefined) {
         throw taken.of(`${path} is open as ${twin.name}`);
     }
-    const before = await followedBy(sources, context, name);
-    if (before === undefined || (isOpened(before) && before.path === path)) {
+    if (before === undefined) {
         return undefined;
     }
     if (!isOpened(before)) {
@@ -102,7 +98,7 @@ async function roomFor(
     try {
         await sources.folders.place(before.path);
     } catch (error) {
-        if (error === errNotExist) {
+        if (error === errNotExist || (error instanceof ForeignError && error.what === 'moved')) {
             return before.path;
         }
     }

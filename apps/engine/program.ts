@@ -7,7 +7,7 @@ import {
     storedOperation,
 } from '@spwn/core/engine/engine/contract/operations';
 import { git as gitOf } from '@spwn/core/engine/system';
-import type { Files, Judge } from '@spwn/core/engine/system';
+import type { Files, Judge, Local } from '@spwn/core/engine/system';
 import type { Runner } from '@spwn/core/engine/system/contract';
 import { marshal } from '@spwn/core/kernel/call/json';
 import { background } from '@spwn/core/kernel/confirmation/context';
@@ -18,10 +18,12 @@ import type { Store } from '@spwn/core/kernel/record/record';
 import { compose as composeJournal, store as journalStore, show } from '@spwn/primitives/journal';
 import type { Journal } from '@spwn/primitives/journal';
 import {
+    badName,
     compose as composeLibrary,
-    folderForeign,
     kinds,
     list,
+    noFile,
+    noSource,
     show as showFile,
 } from '@spwn/primitives/library';
 import type { Folder } from '@spwn/primitives/library';
@@ -32,11 +34,12 @@ import { copiesFor, pinnedOf } from './copied.ts';
 import { deferred } from './deferred.ts';
 import type { Kept } from './deferred.ts';
 import type { Keep } from './ended.ts';
+import { recordOf } from './followed.ts';
 import { libraryPage } from './library.ts';
 import { journalPage } from './lists.ts';
 import { lookoutOn } from './looked.ts';
 import { foldersFor } from './opened.ts';
-import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
+import { fileOf, held, once, shipped, visiting } from './shelved.ts';
 import type { Carried } from './shelved.ts';
 
 // invariant: git is searched for in `/usr/bin` alone, a folder root owns, on a Mac as on Linux, never on a PATH of the
@@ -66,6 +69,7 @@ export type Grounds = {
     readonly programs: Runner;
     readonly project: string;
     readonly store?: Carried | undefined;
+    readonly visited: Local['visited'];
     readonly yours?: undefined | Yours;
 };
 
@@ -109,17 +113,16 @@ function folderOf(plugin: string): string | undefined {
     return /^@spwn\/(?<name>[^/]+)$/u.exec(plugin)?.groups?.name;
 }
 
-// value: the entry of the Library a plugin is, as one read of its file and of every file of the folder beside it.
-type Entry = (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>;
+// value: one file of the folder beside a plugin of the Library, by its path below that folder, and no other.
+type Alone = (context: Context, name: string, from: string) => Promise<Uint8Array | undefined>;
 
 // invariant: a file the store keeps for a plugin is read only by a path the store carries, below the plugin's own
 // folder, from the store the program carries, as the bytes it holds. A file of a plugin of any other source, or one
 // the store does not hold for a plugin of the owner's own, is read from the folder beside the plugin's file in that
-// source, `plugins/<name>/`, by the one read of its entry (`entry`), at the commit its source's record holds, through
-// the door, so a link fails the read: by its exact path in the source alone, so a path that climbs or hides names no
-// file. One neither holds is none, and the plugin that takes it is refused before anything is consented to; a link, or a
-// file others may write, in a folder he opened is refused by its name.
-function storeFile(store: Carried | undefined, entry: Entry): Beside['file'] {
+// source, `plugins/<name>/`, alone (`beside`), at the commit its source's record holds, through the door: by its exact
+// path, so a path that climbs names no file. One neither holds is none, and the plugin that takes it is refused before
+// anything is consented to; a link, a file others may write or one too large to read is refused by its name.
+function storeFile(store: Carried | undefined, beside: Alone): Beside['file'] {
     return async (context, plugin, from) => {
         const folder = folderOf(plugin);
         const kept =
@@ -127,20 +130,19 @@ function storeFile(store: Carried | undefined, entry: Entry): Beside['file'] {
         if (kept !== undefined || plugin.startsWith('@spwn/')) {
             return kept;
         }
-        const named = plugin.slice(plugin.lastIndexOf('/') + 1);
         try {
-            const files = await entry(context, plugin);
-            return files.get(`plugins/${named}/${from}`);
+            return await beside(context, plugin, from);
         } catch (error) {
-            if (failureOf(error)?.mode.code === folderForeign.code) {
-                throw error;
+            const code = failureOf(error)?.mode.code;
+            if ([badName, noFile, noSource].some((mode) => mode.code === code)) {
+                return;
             }
-            return;
+            throw error;
         }
     };
 }
 
-// value: a folder opened once, when it is first asked for, and refused there when it cannot be.
+// value: a folder of the program's own opened once, when it is first asked for, and refused there when it cannot be.
 function openingBy(files: Grounds['files']) {
     return async (path: string): Promise<Folder> => {
         const opened = once(files, path);
@@ -171,6 +173,7 @@ export function program(grounds: Grounds): Program {
     let sources: ReturnType<typeof sourcesOf> | undefined;
     const { judged, store } = grounds;
     const opening = openingBy(grounds.files);
+    const folders = foldersFor(grounds);
     const root = grounds.yours?.at ?? (grounds.project === '' ? '.' : grounds.project);
     const lookout = lookedAt(judged, root, async (context) => (await sources?.list(context)) ?? []);
     return {
@@ -181,26 +184,30 @@ export function program(grounds: Grounds): Program {
             sources = sourcesOf(given.shelf);
             const library = composeLibrary({
                 copies: { at: copies, open: opening },
-                folders: foldersFor(grounds),
+                folders,
                 followers: followersBy(following),
                 git: gitFor(grounds, copies),
-                open: opening,
+                open: async (path) => await visiting(grounds.visited, path),
                 project: held(once(grounds.files, root), grounds.yours?.made),
                 root,
                 shipped: shipped(store),
-                sources: recordOf(sources),
+                sources: recordOf(sources, folders),
                 titles,
             });
+            const manifest = async (context: Context, name: string) => {
+                const [files] = await library.pinned(context, name);
+                return files;
+            };
             return {
                 calls: [...journal.calls, ...library.calls],
                 journal: { keep: journal.keep, lines: journal.runs },
-                file: storeFile(store, library.files),
+                file: storeFile(store, library.beside),
                 images: async (context, unread) => await library.names(context, 'image', unread),
                 library: pinnedOf(library.pinned, 'machinefiles/', 'images/'),
                 manifests: async (context, unread) =>
                     await library.texts(context, 'plugin', unread),
-                pack: fileOf(library.files, 'packs/'),
-                plugin: fileOf(library.files, 'plugins/'),
+                pack: fileOf(manifest, 'packs/'),
+                plugin: fileOf(manifest, 'plugins/'),
                 plugins: async (context, unread) => await library.names(context, 'plugin', unread),
             };
         },

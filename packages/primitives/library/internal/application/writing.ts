@@ -2,7 +2,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Made } from '../../contract/documents.ts';
 import type { CopyInput, NewInput } from '../../contract/inputs.ts';
-import { badName, exists, folderForeign, notYours, unreadable } from '../../contract/modes.ts';
+import { badName, exists, notYours, unreadable } from '../../contract/modes.ts';
 import { ForeignError } from '../../contract/ports.ts';
 import type { Laid } from '../../contract/ports.ts';
 import { kindOf, starter } from '../domain/kind.ts';
@@ -14,7 +14,7 @@ import { entryOf } from './entry.ts';
 import { errExists } from './gateway/gateways.ts';
 import type { Place, Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
-import { found, pinnedOf } from './reading.ts';
+import { foreign, found, pinnedOf } from './reading.ts';
 
 // invariant: a file is written in yours, by a bare name, or in a folder he opened; a repository copied from an address
 // and what ships are never written.
@@ -40,7 +40,7 @@ function unwritten(name: Name, file: string, error: unknown): Error {
         return exists.of(name.toString());
     }
     return error instanceof ForeignError
-        ? folderForeign.because(name.toString(), error)
+        ? foreign[error.what].because(name.toString(), error)
         : unreadable.because(file, error);
 }
 
@@ -111,7 +111,7 @@ export async function copied(sources: Sources, context: Context, input: CopyInpu
     }
     const { name, place } = await placeOf(sources, context, newName === '' ? from.base : newName);
     const to: Entry = { ...entry, base: name.base };
-    const [files] = await entryOf(sources, context, input.name);
+    const files = await entryOf(sources, context, input.name);
     const laid = renamed(files, entry, to);
     await free(context, { entry: to, name, place });
     try {

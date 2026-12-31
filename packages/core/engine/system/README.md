@@ -100,7 +100,8 @@ signal as failure.
 
 The [local adapter](internal/infrastructure/local/local.ts) resolves
 the root once, including a link at the root. Replacing that path later
-does not redirect the descriptor. Ordinary reads below it open each step
+does not redirect the descriptor. `visited` opens a folder for one use and
+closes it after, so a disk it lies on can be ejected. Ordinary reads below it open each step
 without following links or waiting on pipes. Avoid empty components,
 `.`, `..` and NUL. Listing accepts `.` for the root and returns sorted
 names. Use the exact spelling even on a case-insensitive volume.

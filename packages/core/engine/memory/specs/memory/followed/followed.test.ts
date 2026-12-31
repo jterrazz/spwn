@@ -50,8 +50,8 @@ describe('followed', () => {
 
         // Then - two folders, one address byte for byte, the same at each opening
         expect(first).toStrictEqual([
-            'sources.followed/fleet={"kind":"source","name":"fleet","path":"/Users/example/Developer/estate/infra/fleet"}',
-            'sources.followed/harbour={"kind":"source","name":"harbour","path":"/Users/example/Developer/harbour"}',
+            'sources.followed/fleet={"kind":"source","name":"fleet","given":"/Users/example/Developer/estate/infra/fleet"}',
+            'sources.followed/harbour={"kind":"source","name":"harbour","given":"/Users/example/Developer/harbour"}',
             ...before.filter((row) => row.startsWith('sources.followed/shared=')),
         ]);
         expect(first).toHaveLength(before.length);
@@ -79,7 +79,7 @@ describe('followed', () => {
         expect(rows).toContain(`sources.followed/broken=${damaged.broken}`);
         expect(rows).toContain(`sources.followed/odd=${damaged.odd}`);
         expect(rows).toContain(
-            'sources.followed/harbour={"kind":"source","name":"harbour","path":"/Users/example/Developer/harbour"}',
+            'sources.followed/harbour={"kind":"source","name":"harbour","given":"/Users/example/Developer/harbour"}',
         );
     });
 });

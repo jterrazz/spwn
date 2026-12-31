@@ -1,7 +1,7 @@
 import { declare, kept, open } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import { errTaken, sourceDocument } from '../../contract/sources.ts';
-import type { Source, Sources } from '../../contract/sources.ts';
+import type { Opened, Source, Sources } from '../../contract/sources.ts';
 
 // value: the store of the shared sources, one row per source, keyed by its name. Only the owner can follow one again,
 // so a reset never reaches it.
@@ -11,6 +11,7 @@ type Row = {
     readonly address?: string | undefined;
     readonly commit?: string | undefined;
     readonly folder?: string | undefined;
+    readonly given?: string | undefined;
     readonly name: string;
     readonly path?: string | undefined;
 };
@@ -22,7 +23,10 @@ function written(source: Source): Uint8Array {
     const { kind } = sourceDocument;
     const { name } = source;
     if ('path' in source) {
-        return encoder.encode(JSON.stringify({ kind, name, path: source.path }));
+        const { given, path } = source;
+        return encoder.encode(
+            JSON.stringify(given === true ? { kind, name, given: path } : { kind, name, path }),
+        );
     }
     const { address, commit, folder = '' } = source;
     const below = folder === '' ? {} : { folder };
@@ -31,14 +35,24 @@ function written(source: Source): Uint8Array {
 
 // value: a source as its record reads: the document holds one of the two, or was refused.
 function sourceOf(read: Row): Source {
-    const { address, commit, folder, name, path } = read;
+    const { address, commit, folder, given, name, path } = read;
     if (path !== undefined) {
         return { name, path };
+    }
+    if (given !== undefined) {
+        return { given: true, name, path: given };
     }
     if (address === undefined || commit === undefined) {
         throw new Error(`the source ${name} stands nowhere`);
     }
     return { address, commit, ...(folder === undefined ? {} : { folder }), name };
+}
+
+// value: what ends a write that no longer has its row to change, so nothing is written.
+const errSettled = new Error('the source no longer stands at the path it was given');
+
+function isAt(source: Source, { path }: Opened): boolean {
+    return 'path' in source && source.given === true && source.path === path;
 }
 
 const placeOf = (source: Source): string => ('path' in source ? source.path : source.address);
@@ -72,6 +86,20 @@ export function openSources(shelf: Shelf): Sources {
                 await book.get(context, first);
             }
             return entries.map((entry) => sourceOf(entry.document));
+        },
+        settle: async (context, source, real) => {
+            try {
+                await book.amend(context, source.name, (current, found) => {
+                    if (!found || current === undefined || !isAt(sourceOf(current), source)) {
+                        throw errSettled;
+                    }
+                    return written({ name: source.name, path: real });
+                });
+            } catch (error) {
+                if (error !== errSettled) {
+                    throw error;
+                }
+            }
         },
     };
 }

@@ -1,7 +1,11 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import type { Mode } from '@spwn/core/kernel/failure/mode';
 
 import {
     folderForeign,
+    folderLinked,
+    folderMoved,
+    folderRefused,
     noFile,
     noFolder,
     noGit,
@@ -54,11 +58,20 @@ async function followedAt(
     return { tree: await sources.copies.tree(context, one.name, one.folder, one.commit) };
 }
 
+// value: the refusal of a folder or of a part of it, by what is refused, whose repair is the one that sets that right.
+export const foreign: Readonly<Record<ForeignError['what'], Mode>> = {
+    closed: folderRefused,
+    folder: folderForeign,
+    link: folderLinked,
+    moved: folderMoved,
+    part: folderForeign,
+};
+
 // value: a failure met reading a shared source: a folder that is a link, another user's, written by others or gone is
 // said as such, and so is a Mac with no Git; any other is unreadable.
 export function readFailure(one: Pick<Source, 'name'>, error: unknown): Error {
     if (error instanceof ForeignError) {
-        return folderForeign.because(one.name, error);
+        return foreign[error.what].because(one.name, error);
     }
     if (error === errNoGit) {
         return noGit.of(one.name);
@@ -175,10 +188,12 @@ export async function found(sources: Sources, context: Context, written: string)
     const name = named(written);
     const pinned = await pinnedOf(sources, context, name);
     const { tree } = pinned;
-    const [entries] = await entriesOf(context, tree, sources);
+    const [entries, faults] = await entriesOf(context, tree, sources);
     const entry = entries.find((one) => one.base === name.base);
     if (entry === undefined) {
-        throw noFile.of(written);
+        // invariant: a name is missing only from folders that were read: one refused may hold it, and is what is said.
+        const closed = faults.find((fault) => fault.refused !== undefined)?.refused;
+        throw closed === undefined ? noFile.of(written) : readFailure({ name: written }, closed);
     }
     return { entry, name, pinned, raw: await textOf(context, tree, entry, written) };
 }

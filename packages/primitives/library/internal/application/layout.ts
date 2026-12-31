@@ -148,6 +148,7 @@ async function readKind(
     } catch (error) {
         into.faults.push({
             file: `${kind.folder}/`,
+            refused: error instanceof Error ? error : new Error(String(error)),
             says: `the folder cannot be read: ${words(error)}`,
         });
         return;

@@ -277,6 +277,7 @@ function groundsOf(
         programs: chosen(made.system.programs, process.platform, markOf(kernel)),
         project: project.path,
         store: store(),
+        visited: local.visited,
         yours: yoursOf(local, { data: place.data, home, project: project.path }),
     });
     made.kept(composed.keep, composed.operations);

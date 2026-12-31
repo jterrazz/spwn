@@ -99,8 +99,9 @@ export type Git = {
 export class ForeignError extends Error {
     override readonly name = 'ForeignError';
     // value: what is refused: a `folder` itself; a folder `closed` to every source, the root of the disk, the home
-    // itself or the data of Spwn; or a `part`, a link or a file.
-    readonly what: 'closed' | 'folder' | 'part';
+    // itself or the data of Spwn; a path that `moved`, a link or no folder where a folder was opened, or one that now
+    // leads elsewhere; a `link` in a folder; or a `part`, a file.
+    readonly what: 'closed' | 'folder' | 'link' | 'moved' | 'part';
 
     constructor(says: string, what: ForeignError['what'] = 'part') {
         super(says);

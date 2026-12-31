@@ -40,6 +40,7 @@ export { errAddress, errCommit, errCopy } from './internal/application/git.ts';
 export { foreignOf, isUnder } from './internal/domain/owned.ts';
 export type { Foreign } from './internal/domain/owned.ts';
 export type { Judge, Standing } from './contract/git.ts';
+export type { Local } from './contract/local.ts';
 export type { Files } from './contract/files.ts';
 export {
     changed,

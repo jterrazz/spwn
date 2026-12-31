@@ -214,7 +214,8 @@ describe('opened', () => {
         ]).toStrictEqual([false, true, true]);
     });
 
-    // invariant: a link in the files of a plugin is refused by its name when the plugin is read.
+    // invariant: a link in the files of a plugin is refused by its name when the plugin takes it, and never followed; one it
+    // does not take refuses nothing.
     test('a link among the files of a plugin is refused by its name', async () => {
         // Given - a folder whose plugin takes a file that is a link to a file outside
         const secret = join(short(), 'secret');
@@ -228,10 +229,12 @@ describe('opened', () => {
         const { beside } = await judged();
         await asked(beside, 'sources.open', { path });
 
-        // When - the plugin is read, as a plan reads it
-        const read = await beside.plugin(background(), '@fleet/shell').catch(chain);
+        // When - the plugin is read, then the link it takes, as a plan reads them
+        const [, found] = await beside.plugin(background(), '@fleet/shell');
+        const read = await beside.file(background(), '@fleet/shell', 'files/rc').catch(chain);
 
         // Then - it names the link, and never what it leads to
+        expect(found).toBe(true);
         expect(read).toContain(`${path}/plugins/shell/files/rc is a link`);
         expect(String(read)).not.toContain('the secret outside');
     });

@@ -27,7 +27,7 @@ import type {
 import type { Filesystem } from '../../contract/ports.ts';
 import { kindOf } from '../domain/kind.ts';
 import type { Titles } from '../domain/titles.ts';
-import { entryOf } from './entry.ts';
+import { besideOf, manifestOf } from './entry.ts';
 import type { Copies, Folders, Followed, Followers, Sources, Yours } from './gateway/gateways.ts';
 import { listed, namesOf, shownOf } from './listing.ts';
 import { opened } from './opening.ts';
@@ -64,8 +64,12 @@ export class Library {
         return await shownOf(this.#sources, context, input.name);
     }
 
-    async files(context: Context, name: string): ReturnType<typeof entryOf> {
-        return await entryOf(this.#sources, context, name);
+    async manifest(context: Context, name: string): ReturnType<typeof manifestOf> {
+        return await manifestOf(this.#sources, context, name);
+    }
+
+    async beside(context: Context, name: string, from: string): ReturnType<typeof besideOf> {
+        return await besideOf(this.#sources, context, name, from);
     }
 
     async names(context: Context, kind: string, unread: Unread): ReturnType<typeof namesOf> {

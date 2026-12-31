@@ -116,7 +116,7 @@ export const unreachable = new Mode({
 
 export const folderForeign = new Mode({
     code: 'library.folder-foreign',
-    repair: 'make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, or put the folder itself in place of the link, then run it again',
+    repair: 'make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, then run it again',
     type: refused,
     when: 'a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link',
 });
@@ -128,9 +128,23 @@ export const folderRefused = new Mode({
     when: 'the root of the disk, your home itself and the data of Spwn are never opened as a source',
 });
 
+// value: what sets a folder that no longer stands where it was opened right: each of the three works as it is written.
+const placedAgain =
+    'put the folder back, open it where it is now with `spwn sources open <path> --name <name>`, or forget it with `spwn sources remove <name>`';
+
 export const noFolder = new Worded(unreadable, {
-    repair: 'put the folder back, open it where it is now with `spwn sources open <path> --name <name>`, or forget it with `spwn sources remove <name>`',
+    repair: placedAgain,
     when: 'the folder is not there, so nothing of it was read',
+});
+
+export const folderMoved = new Worded(folderForeign, {
+    repair: placedAgain,
+    when: 'the path leads somewhere else than the folder itself, so nothing was read',
+});
+
+export const folderLinked = new Worded(folderForeign, {
+    repair: 'put the file or the folder itself in place of the link the cause names, then run it again',
+    when: 'a link in a folder is never followed, so nothing of what it leads to was read',
 });
 
 export const readLive = new Mode({

@@ -53,10 +53,11 @@ allows only those three companion folders. That check skips dot names.
 The file declares its `kind`. Leave out `name` and `format`.
 
 `spwn library show` returns text for one file without a `--text` switch.
-[Reading the whole entry](internal/application/listing.ts) also walks
-the same-named folder, including extra files, as bytes. A link can
-fail the whole read. The [reader](internal/infrastructure/files/doored.ts)
-limits each file to 1 MiB.
+A plan reads that file, then [one by one](internal/application/entry.ts)
+the files beside it that the entry names, as bytes. A link or a file over
+1 MiB stops the plan only when the entry names it. What else lies in the
+folder is not read. The [reader](internal/infrastructure/files/doored.ts)
+sets that limit.
 
 `spwn library new` and `spwn library copy` create a file only where
 nothing stands. A listed name already used in any kind blocks creation.
@@ -123,11 +124,13 @@ Only `machinefiles/`, `packs/`, `plugins/`, `images/` and `templates/` are
 read. Anything else at the root is left aside, except a singular such as
 `plugin/`, which is reported as a likely mistake. A file with a fault is
 listed with it and hides no other. The [records](internal/application/recorded.ts)
-keep the name and the real path.
+keep the name and the real path. Spwn holds the folder only while it reads,
+so its disk can be ejected.
 
 A folder is refused with `library.folder-foreign` when it, a kind folder or a
 file read belongs to someone else, can be written by others, is a link or has
-a second name. The root of the disk, your home itself and the data of Spwn
+a second name, or when its path leads elsewhere than when you opened it. Each
+refusal names the path and the way to set it right. The root of the disk, your home itself and the data of Spwn
 are never opened. Your own source is read without the check on who may write.
 
 `spwn library new plugin @fleet/x` and `spwn library copy <entry> @fleet/x`

@@ -107,15 +107,20 @@ export function over(library: Library): readonly Handler[] {
     ];
 }
 
-// value: the Library as a program holds it: its calls; the one read of an entry as a tree, which a brick that takes an
-// entry that is a folder is handed: its file, `<kind>/<name>.yaml`, and every file of the folder beside it,
-// `<kind>/<name>/`, by its path in the source, each read through the door, so a link or a second name is refused and
-// never read, failing as `library.show` does; and the names of every file of one kind, of every source, as
+// value: the Library as a program holds it: its calls; the file of an entry, `<kind>/<name>.yaml`, and one file of the
+// folder beside it, `<kind>/<name>/`, each read alone through the door, so a link or a second name is refused and never
+// read, and what nothing asks for refuses nothing; and the names of every file of one kind, of every source, as
 // `library.list` names them. A shared source that cannot be read is handed to `unread` and refuses none of the others;
 // asked with no `unread`, it refuses the whole read.
 export type Shelved = {
+    // value: one file of the folder beside an entry, by its path below that folder, and no other: none when nothing is
+    // there; a link, or a file past the most bytes one is read at, is refused by its name.
+    readonly beside: (
+        context: Context,
+        name: string,
+        from: string,
+    ) => Promise<Uint8Array | undefined>;
     readonly calls: readonly Handler[];
-    readonly files: (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>;
     readonly names: (
         context: Context,
         kind: string,
@@ -127,8 +132,8 @@ export type Shelved = {
         kind: string,
         unread?: (error: Error) => void,
     ) => Promise<ReadonlyMap<string, Uint8Array>>;
-    // value: the read of `files`, and beside it the commit a shared source's record holds, the commit its files were
-    // read at; none for the owner's files and what ships.
+    // value: the file of an entry alone, by its path in its source, and beside it the commit a shared source's record
+    // holds, the commit it was read at; none for the owner's files and what ships.
     readonly pinned: (
         context: Context,
         name: string,
@@ -152,12 +157,9 @@ function telling(unread?: (error: Error) => void) {
 export function compose(given: Given): Shelved {
     const library = composed(given);
     return {
+        beside: async (context, name, from) => await library.beside(context, name, from),
         calls: over(library),
-        files: async (context, name) => {
-            const [files] = await library.files(context, name);
-            return files;
-        },
-        pinned: async (context, name) => await library.files(context, name),
+        pinned: async (context, name) => await library.manifest(context, name),
         texts: async (context, kind, unread) => await library.texts(context, kind, telling(unread)),
         names: async (context, kind, unread) => await library.names(context, kind, telling(unread)),
     };

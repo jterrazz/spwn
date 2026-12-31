@@ -12,7 +12,7 @@ What changes for you in each version of Spwn, newest first. The page of each
 
 ### Changes
 
-- `spwn sources open` replaces `spwn sources add --clone`. The clones you follow become open folders by themselves, under the same names. A plan you read before the update has to be read again.
+- `spwn sources open` replaces `spwn sources add --clone`. The clones you follow become open folders by themselves, under the same names, even when you gave their path through a link such as `~/code`: Spwn follows it once and keeps the real path. A plan you read before the update has to be read again.
 - An open folder can be any folder of yours, with git or without. Spwn never runs git in it, and leaves aside the files it does not know.
 - A file with a fault is listed with what is wrong, and no longer hides the others.
 - `spwn library new` and `spwn library copy` can write in an open folder, such as `@fleet/tools`.

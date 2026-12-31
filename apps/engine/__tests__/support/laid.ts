@@ -32,6 +32,7 @@ export async function laidOut(store?: Carried): Promise<Laid> {
             programs: real.programs,
             project,
             ...(store === undefined ? {} : { store }),
+            visited: system.visited,
         },
     };
 }

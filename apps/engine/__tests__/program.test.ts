@@ -182,12 +182,12 @@ describe('program', () => {
         });
         const beside = program(grounds).beside({ shelf });
 
-        // When - the plugin beside the link is read, then the plugin whose folder holds it, and one that is a link
+        // When - the plugin beside the link is read, then a file that is one, and one that is a link
         const [raw, found] = await beside.plugin(context, '@acme/x');
-        const leaked = await causes(async () => await beside.plugin(context, '@acme/y'));
+        const leaked = await causes(async () => await beside.file(context, '@acme/y', 'leak'));
         const linked = await causes(async () => await beside.plugin(context, '@acme/z'));
 
-        // Then - the plain plugin is read; the door refuses the folder's link, and a plugin that is a link
+        // Then - the plain plugin is read; the door refuses the link asked for, and a plugin that is a link
         expect([commitOf.test(commit), found, decoder.decode(raw)]).toStrictEqual([
             true,
             true,
@@ -262,10 +262,10 @@ describe('program', () => {
 
     // invariant: a file a plugin of another source takes is read from the folder beside the plugin's file in that
     // source, at the commit the source's record holds, through the door: by its exact path alone, so a path that climbs
-    // or a link names no file and the plugin that takes it is refused before anything is consented to; a plugin of the
-    // store never falls through to a source; a copy that stands at another commit than its record's gives none, and the
-    // commit the record then takes gives the bytes it holds.
-    test('a file of a plugin of another source is read beside its file at the commit the record holds, and none by a path that climbs, a link or the store', async () => {
+    // names no file and the plugin that takes it is refused before anything is consented to; a link is refused by its
+    // name; a plugin of the store never falls through to a source; a copy that stands at another commit than its
+    // record's is refused, and the commit the record then takes gives the bytes it holds.
+    test('a file of a plugin of another source is read beside its file at the commit the record holds, and none by a path that climbs or the store', async () => {
         // Given - a copy whose `x` keeps config.toml, beside `w`'s file and a link in `y`; a store whose `x` keeps none
         const encoder = new TextEncoder();
         const { above, grounds } = await laidOut(
@@ -302,13 +302,13 @@ describe('program', () => {
             await read('@acme/x', 'gone.toml'),
             await read('@acme/x', '../w/secret.toml'),
             await read('@acme/x', './config.toml'),
-            await read('@acme/y', 'config.toml'),
             await read('@spwn/x', 'config.toml'),
         ];
         lay(join(copy, 'plugins/x/config.toml'), 'answer = 2\n');
         gitIn(copy, 'commit', '-q', '-am', 'changed');
         const second = gitIn(copy, 'rev-parse', 'HEAD');
-        const pinnedFirst = await read('@acme/x', 'config.toml');
+        const linked = await causes(async () => await read('@acme/y', 'config.toml'));
+        const pinnedFirst = await causes(async () => await read('@acme/x', 'config.toml'));
         await record.follow(context, {
             address: 'https://example.com/acme.git',
             commit: second,
@@ -316,16 +316,13 @@ describe('program', () => {
         });
         const moved = await read('@acme/x', 'config.toml');
 
-        // Then - only `x`'s own file at the record's commit is read; every other path, link and the store's none
-        expect(seen).toStrictEqual([
-            'answer = 1\n',
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            undefined,
+        // Then - only `x`'s own file at the record's commit is read; every other path and the store's none
+        expect(seen).toStrictEqual(['answer = 1\n', undefined, undefined, undefined, undefined]);
+        expect([linked, pinnedFirst].map((one) => one.split(':')[0])).toStrictEqual([
+            'library.unreadable',
+            'library.unreadable',
         ]);
-        expect([pinnedFirst, moved]).toStrictEqual([undefined, 'answer = 2\n']);
+        expect(moved).toBe('answer = 2\n');
     });
 
     // invariant: a plugin and a Machinefile of the owner's own Library are read as the one file of their entry, and a
