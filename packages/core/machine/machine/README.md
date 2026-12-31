@@ -142,8 +142,9 @@ hold the memory. You have two ways on:
   macOS guest.
 
 A [kept machine](#what-keeps-a-machine-running) that stopped by itself holds its
-room against a start that waits, so it can come back. It does not hold it against
-a start without `--wait`. `spwn machines restart` checks a stopped machine only,
+room against a start that waits, so it can come back. It holds none once it does
+not stay up, while it could not start beside the machines that run, or against a
+start without `--wait`. `spwn machines restart` checks a stopped machine only,
 because one that runs keeps its room until it is back.
 
 Spwn counts its own machines and no virtual machine of another app or account.

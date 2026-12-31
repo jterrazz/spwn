@@ -38,6 +38,8 @@ class Computer extends Host {
     }
 }
 
+const twoOwed = async () => await Promise.resolve(new Set(['two']));
+
 const callsOf = (host: Computer) =>
     over(host, [], {
         clock: () => new Date(0),
@@ -260,6 +262,84 @@ describe('room', () => {
             'done',
             ['web'],
         ]);
+    });
+
+    test('a kept machine that stopped holds no room against a start that does not wait', async () => {
+        // Given - a kept server that is stopped, and no room for both
+        const host = new Computer({ dev: 40, web: 32 });
+        host.owed = ['dev'];
+
+        // Then - the other one its owner starts goes on
+        await expect(ask(host, 'start web')).resolves.toBe('done');
+    });
+
+    test('a kept machine that cannot start beside those that run holds no room', async () => {
+        // Given - a server that runs, a kept machine too big to run beside it, and one that fits
+        const host = new Computer({ dev: 40, mac: 30, web: 16 }, 'dev');
+        host.owed = ['mac'];
+
+        // Then - the one that fits starts
+        await expect(ask(host, 'start web --wait')).resolves.toBe('done');
+    });
+
+    test('a kept macOS guest that stopped keeps its place against a start that waits', async () => {
+        // Given - one macOS guest that runs, a kept one that is stopped, and a third
+        const host = new Host(
+            { name: 'one', state: 'running', system: macOS },
+            { name: 'two', state: 'stopped', system: macOS },
+            { name: 'three', state: 'stopped', system: macOS },
+        );
+        const program = new Program({
+            calls: over(host, [], { owed: twoOwed }).calls,
+            name: 'spwn',
+        });
+        const plan = async (told: string) =>
+            await program.told(background(), `machines start three --plan${told}`.split(' '));
+
+        // When - the plan of the third is asked, told to wait then not
+        const [waits, goes] = [await plan(' --wait'), await plan('')];
+
+        // Then - it waits for the kept one, and goes on when it was not told to wait
+        expect(waits[1]).toContain('Wait for room: three: one and two run');
+        expect(goes[1]).not.toContain('Wait for room');
+    });
+
+    test.each([
+        ['20 GB start', 20, ['dev', 'web']],
+        ['22 GB wait, though a person may start them', 22, ['dev']],
+    ])('a start nobody watches leaves 4 GB to the computer: %s', async (_name, web, expected) => {
+        // Given - 24 GB free of 64
+        const host = new Computer({ dev: 40, web }, 'dev');
+
+        // When - Spwn starts the machine by itself
+        const lacks = await over(host, []).start(background(), 'web', () => undefined);
+
+        // Then - it runs only when 4 GB are left
+        expect([lacks === undefined, await running(host)]).toStrictEqual([web === 20, expected]);
+    });
+
+    test('a start that waits looks again after 5 seconds, with nothing said of a stop', async () => {
+        // Given - a start that waits, and the timer it sets
+        const host = new Computer({ dev: 40, web: 32 }, 'dev');
+        const beat = Promise.withResolvers<() => void>();
+        const timers = vi.spyOn(globalThis, 'setTimeout').mockImplementation(
+            Object.assign((wake: () => void, after?: number) => {
+                if (after === 5000) {
+                    beat.resolve(wake);
+                }
+                return 0;
+            }, setTimeout),
+        );
+        const waiting = ask(host, 'start web --wait');
+        const wake = await beat.promise;
+        timers.mockRestore();
+
+        // When - the machine stops with nobody asking Spwn, and the 5 seconds end
+        await host.stop(background(), 'dev');
+        wake();
+
+        // Then - the start goes on
+        await expect(waiting).resolves.toBe('done');
     });
 
     test('of two kept machines that are stopped, one told to wait does not wait for the other', async () => {

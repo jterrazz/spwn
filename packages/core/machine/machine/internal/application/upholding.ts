@@ -109,12 +109,14 @@ export class Upholding {
         return kept;
     }
 
-    // value: the machines the last look found kept, those whose owner stopped them since left out.
+    // value: the machines the last look found kept, those whose owner stopped them since left out, and those that do not
+    // stay up, so a start that waits never waits for one of them for ever.
     async owed(context: Context): Promise<ReadonlySet<string>> {
         const records = this.#held.size === 0 ? [] : await this.#given.asked(context);
         return new Set(
             records
                 .filter((one) => one.word === 'running' && this.#held.has(one.creation))
+                .filter((one) => !spent(this.#of(one)))
                 .map((one) => one.id),
         );
     }

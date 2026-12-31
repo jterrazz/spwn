@@ -274,15 +274,16 @@ describe('upholding', () => {
         const close = await bench.starts(51);
         const told = bench.events.filter((one) => one.startsWith('told'));
         const needed = await bench.upholding.down(background(), 'web');
+        const owed = await bench.upholding.owed(background());
         const day = await bench.starts(24 * 60);
 
-        // Then - five tries were made and one notice told, then one try an hour with no other notice, the need standing
+        // Then - five tries and one notice, then one try an hour with no other, the need standing and no room held
         expect([
             close,
             told,
             needed.map((one) => one.says.includes('does not stay up')),
             day,
-            bench.events.filter((one) => one.startsWith('told')).length,
+            bench.events.filter((one) => one.startsWith('told')).length + owed.size,
         ]).toStrictEqual([4, ['told: web does not stay up'], [true], 24, 1]);
     });
 

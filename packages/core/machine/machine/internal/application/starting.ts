@@ -58,6 +58,48 @@ export async function placeOf(context: Context, host: Host, machine: Machine): P
     return { id, name, size: sized?.memory };
 }
 
+type Read = {
+    // value: the machines kept running that are stopped, by their ids.
+    readonly comesBack: ReadonlySet<string>;
+    readonly fleet: readonly Machine[];
+    readonly memory: number | undefined;
+    readonly moves: Moves;
+    readonly places: readonly Holder[];
+};
+
+// value: why a start has no room beside the machines that run or start and the stopped ones told, none when it has.
+function beside(read: Read, asked: Waiter, told: ReadonlySet<string>): FailureError | undefined {
+    const { comesBack, fleet, memory, moves, places } = read;
+    const { id, name } = asked.place;
+    const counted = places.filter((one) => !comesBack.has(one.id) || told.has(one.id));
+    const holders = new Map([...counted, ...moves.starting()].map((one) => [one.id, one]));
+    holders.delete(id);
+    return (
+        roomless(
+            fleet,
+            { id, name, system: asked.mac ? macOS : '' },
+            (one) => moves.has(one) || told.has(one),
+        ) ?? cramped(memory, asked.place, [...holders.values()], asked.leaves)
+    );
+}
+
+// invariant: a kept machine that stopped holds its room only while it could start beside those that run now: one that
+// could not would hold back a start that fits, for nothing.
+function lacking(read: Read, asked: Waiter): FailureError | undefined {
+    const none = new Set<string>();
+    if (!asked.waits || read.comesBack.has(asked.place.id)) {
+        return beside(read, asked, none);
+    }
+    const macs = new Set(read.fleet.filter((one) => one.system === macOS).map((one) => one.id));
+    const back = read.places
+        .filter((one) => read.comesBack.has(one.id))
+        .filter((place) => {
+            const again = { leaves: spared, mac: macs.has(place.id), place, waits: false };
+            return beside(read, again, none) === undefined;
+        });
+    return beside(read, asked, new Set(back.map((one) => one.id)));
+}
+
 // invariant: a machine that runs or starts as it is judged counts. One whose start began or ended since the reading may
 // be in neither, or in one too many, so the machines are read again. One kept running that stopped holds its room and its
 // place against a start that waits, unless that start is of a kept one too, so none of them waits for another for ever.
@@ -88,23 +130,7 @@ async function looked(context: Context, { host, owed }: Rooms, input: Starting):
                     place,
                     waits: waits(input),
                 },
-                lacks: (asked) => {
-                    const { id, name } = asked.place;
-                    const yields = asked.waits && !comesBack.has(id);
-                    const counts = (one: string): boolean => yields || !comesBack.has(one);
-                    const holders = new Map(
-                        [...places.filter((one) => counts(one.id)), ...moves.starting()]
-                            .filter((one) => one.id !== id)
-                            .map((one) => [one.id, one]),
-                    );
-                    return (
-                        roomless(
-                            fleet,
-                            { id, name, system: asked.mac ? macOS : '' },
-                            (one) => moves.has(one) || (yields && comesBack.has(one)),
-                        ) ?? cramped(memory, asked.place, [...holders.values()], asked.leaves)
-                    );
-                },
+                lacks: (asked) => lacking({ comesBack, fleet, memory, moves, places }, asked),
                 machine,
             };
         }
