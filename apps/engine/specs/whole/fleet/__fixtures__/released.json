@@ -18,8 +18,8 @@
                     "kind": "machine",
                     "name": "dev"
                 },
-                "started": "1798138711558",
-                "ended": "1798138711660"
+                "started": "{started}",
+                "ended": "{ended}"
             }
         },
         {
