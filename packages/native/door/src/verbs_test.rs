@@ -346,32 +346,34 @@ fn a_lock_another_holds_is_an_answer_and_never_a_wait() {
 }
 
 #[test]
-fn what_was_typed_at_a_terminal_is_let_go() {
-    // Given - a directory and a temporary terminal with type-ahead input
+fn what_was_typed_at_a_terminal_is_taken_and_its_settings_stay() {
+    // Given - a directory and a temporary terminal in its own settings
     let held = Held::new();
-    assert_eq!(verbs::tcflush(held.dir), Err(libc::ENOTTY));
+    assert_eq!(verbs::ahead(held.dir), Err(libc::ENOTTY));
     unsafe {
         let person = libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY);
         assert!(person >= 0 && libc::grantpt(person) == 0 && libc::unlockpt(person) == 0);
         let terminal = libc::open(libc::ptsname(person), libc::O_RDWR | libc::O_NOCTTY);
         assert!(terminal >= 0);
-        let typed = |keys: &str| {
-            assert_eq!(libc::write(person, keys.as_ptr().cast(), keys.len()), keys.len() as isize);
-            let mut shown = 0;
-            while shown < keys.len() {
-                let mut echo = [0u8; 64];
-                shown += libc::read(person, echo.as_mut_ptr().cast(), echo.len()) as usize;
-            }
+        let settings = || {
+            let mut told: libc::termios = std::mem::zeroed();
+            assert_eq!(libc::tcgetattr(terminal, &mut told), 0);
+            (told.c_iflag, told.c_oflag, told.c_cflag, told.c_lflag & !libc::PENDIN, told.c_cc)
         };
+        let before = settings();
 
-        // When - the terminal receives a full line and part of another, is flushed and receives a new line
-        typed("no\nye");
-        assert_eq!(verbs::tcflush(terminal), Ok(()));
-        typed("s\n");
+        // When - part of a line, a line longer than the terminal holds, and nothing are looked at, then a line is typed
+        for (keys, taken) in [("no\nye", 5..=5), (&*"y".repeat(5000), 1..=4096), ("", 0..=0)] {
+            libc::write(person, keys.as_ptr().cast(), keys.len());
+            assert!(taken.contains(&verbs::ahead(terminal).unwrap()), "{} keys", keys.len());
+            while verbs::ahead(terminal).unwrap() > 0 {}
+            assert_eq!(settings(), before);
+        }
+        libc::write(person, b"s\n".as_ptr().cast(), 2);
         let mut line = [0u8; 64];
         let count = libc::read(terminal, line.as_mut_ptr().cast(), line.len());
 
-        // Then - only the line typed after the flush remains
+        // Then - only the line typed after them remains
         assert_eq!(&line[..count as usize], b"s\n");
         libc::close(terminal);
         libc::close(person);

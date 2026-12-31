@@ -7,9 +7,9 @@ const pause = 20;
 // value: the standard input of this process.
 const input = 0;
 
-// value: how long nothing may come before what was typed ahead is over, and the longest it is waited for, in
-// milliseconds: a paste longer than the queue of the terminal comes in as that queue is emptied.
-const quiet = 100;
+// value: how long is left before each look at what was typed ahead, and the longest it is waited for, in milliseconds:
+// nothing at first, then more each time, as a paste longer than the queue of the terminal comes in as that is emptied.
+const looks = [0, 1, 2, 4, 8, 16, 32, 64, 100];
 const longest = 3000;
 
 // value: what is asked of the kernel: its clock, its word for a refusal's number, and what is typed.
@@ -19,83 +19,38 @@ type Typed = {
     readonly self: Pick<Kernel['self'], 'typed'>;
 };
 
-// value: one read of the input, begun and not yet awaited, and what it gave, once it did.
-type Begun = { readonly bytes: Promise<Uint8Array>; read?: Uint8Array };
-
-function begun(kernel: Typed): Begun {
-    const read = async (): Promise<Uint8Array> => {
-        const bytes = await nextOf(kernel);
-        one.read = bytes;
-        return bytes;
-    };
-    const one: Begun = { bytes: read() };
-    return one;
-}
-
-// value: what lets go what the queue of the terminal holds: once, or twice for the rest of a paste to come at once.
-type Flush = { readonly once: () => Promise<void>; readonly twice: () => Promise<void> };
-
-// invariant: what was typed ahead is let go until nothing came for a short while, twice in a row, then once more, so a
-// line not ended goes too. Letting go wakes the one who writes, and a read may take the line they add and give it only
-// after it was looked at: after one quiet alone that line would be the answer. So one flush follows the first quiet,
-// and what it wakes comes before the second. The read that found nothing is handed on, for the first key of the answer
-// to be its first. An input that goes on past the longest wait is no person's, and is asked nothing; one that ended is
-// waited for no more.
-async function emptied(kernel: Typed, flush: Flush): Promise<Begun> {
-    const until = kernel.clock.now() + longest;
-    await flush.twice();
-    let next = begun(kernel);
-    const came = (): boolean => next.read !== undefined && next.read.length > 0;
-    for (let quiets = 0; ;) {
-        await Promise.race([next.bytes, kernel.clock.timer(kernel.clock.now() + quiet)]);
-        await (came() ? flush.twice() : flush.once());
-        if (came()) {
-            if (kernel.clock.now() >= until) {
-                throw new Error('what was typed ahead does not end');
-            }
-            quiets = 0;
-            next = begun(kernel);
-            continue;
+// invariant: what was typed ahead is taken until every look in a row found nothing, and whether anything came is
+// answered. A look takes a line not ended too, and waits for no key: it leaves nothing it did not count. An input that
+// goes on past the longest wait is no person's, and is asked nothing.
+async function emptied({ clock, named }: Typed, ahead: Door['ahead']): Promise<boolean> {
+    const until = clock.now() + longest;
+    let came = false;
+    let quiet = 0;
+    while (quiet < looks.length) {
+        await clock.timer(clock.now() + (looks[quiet] ?? 0));
+        const told = await ahead(input);
+        if ('errno' in told) {
+            throw new Error(`the system does not let go what was typed: ${named(told.errno)}`);
         }
-        quiets += 1;
-        if (quiets === 2 || next.read !== undefined) {
-            return next;
+        came ||= told.value > 0;
+        quiet = told.value > 0 ? 0 : quiet + 1;
+        if (quiet === 0 && clock.now() >= until) {
+            throw new Error('what was typed ahead does not end');
         }
     }
+    return came;
 }
 
-// value: the line typed at the terminal of this process, read through the kernel, and the door that lets go what was
-// typed before it. The door is taken first, so nothing waits between a question and its answer.
+// value: the line typed at the terminal of this process, read through the kernel, and the door that takes what was
+// typed before it. The door is loaded first, so nothing waits between a question and its answer.
 export async function typing(
     kernel: Typed,
-    door: () => Promise<Pick<Door, 'tcflush'>>,
+    door: () => Promise<Pick<Door, 'ahead'>>,
 ): Promise<Keys> {
-    const { tcflush } = await door();
-    // invariant: a Mac wakes the one who writes to the terminal before it empties the queue, so one whose paste filled it
-    // finds it full and sleeps on. It is let go twice, for the rest of a paste to come before the question, never after.
-    const once = async (): Promise<void> => {
-        const told = await tcflush(input);
-        if ('errno' in told) {
-            throw new Error(
-                `the system does not let go what was typed: ${kernel.named(told.errno)}`,
-            );
-        }
-    };
-    const twice = async (): Promise<void> => {
-        await once();
-        await once();
-    };
-    let ahead: Begun | undefined;
+    const { ahead } = await door();
     return {
-        dropped: async () => {
-            ahead = await emptied(kernel, { once, twice });
-        },
-        line: async () =>
-            await lineOf(async () => {
-                const next = ahead ?? begun(kernel);
-                ahead = undefined;
-                return await next.bytes;
-            }),
+        dropped: async () => await emptied(kernel, ahead),
+        line: async () => await lineOf(async () => await nextOf(kernel)),
     };
 }
 

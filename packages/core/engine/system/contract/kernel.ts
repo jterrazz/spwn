@@ -91,7 +91,7 @@ export type Door = {
         flags: number,
     ) => Promise<Answer<undefined>>;
     readonly symlinkat: (dir: number, name: string, target: string) => Promise<Answer<undefined>>;
-    readonly tcflush: (fd: number) => Promise<Answer<undefined>>;
+    readonly ahead: (fd: number) => Promise<Answer<number>>;
     readonly unlinkat: (dir: number, name: string, flags: number) => Promise<Answer<undefined>>;
 };
 

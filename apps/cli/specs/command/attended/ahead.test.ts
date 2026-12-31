@@ -22,17 +22,17 @@ const waiting = [
 // of a Mac holds 1024 characters of what it shows, each end of a line being two.
 const held = 500;
 
-// value: every way a command asks at a terminal: the command, the name its question ends with, and the answer that
-// runs it.
-const asked = [
+// value: every way a command waits for a word at a terminal: the command, the name its question ends with, and the
+// answer that runs it; then the one that asks for a name to keep, and runs nothing by it.
+const waits = [
     ['rules disable difference', 'answer', 'yes'],
     ['devices link mini', 'answer', 'yes'],
     ['devices forget phone', 'name', 'phone'],
     ['machines delete dev', 'name', 'dev'],
     ['storage erase npm --on dev', 'name', 'npm'],
     ['ports share 3000 --on dev --to public', 'word', 'public'],
-    ['init', 'name', 'macbook'],
 ] as const;
+const asked = [...waits, ['init', 'name', 'macbook']] as const;
 
 // value: an engine of a home that asks for each word, counts what it ran, and tells `looked` each time it is asked.
 function holding(home: string, looked: () => Promise<void>) {
@@ -72,69 +72,113 @@ function holding(home: string, looked: () => Promise<void>) {
     return { ran, stop: answering(home, [...calls, init]) };
 }
 
-// value: a command typed at a real terminal, the keys struck before its question shows, the terminal having taken them,
-// and those struck at the question: how it ended, and what it ran.
-async function struck(command: string, label: string, keys: readonly [string, string]) {
-    const [before, after] = keys;
+// value: 20 KB of an answer pasted, five times what the queue of a terminal holds on Linux, twenty times on a Mac.
+const pasted = (answer: string): string => `${answer}\n`.repeat(20_000 / (answer.length + 1));
+
+// value: a paste as a slow link brings it, 208 characters at a time, so each piece starts with a whole `dev`.
+const slowly = (keys: string): readonly string[] => keys.match(/[^]{1,208}/gu) ?? [];
+
+// value: a command typed at a real terminal, the keys struck before its question could show, each piece 5 ms after the
+// one before, those struck at the question named, and what the line of its shell says after it, `@` being a terminal
+// of another shell where the keys are struck then: how it ended, what it ran, and what the terminal showed.
+async function struck(
+    command: string,
+    ahead: readonly string[],
+    [label, answer]: readonly [string, string] = ['', ''],
+    by = '',
+) {
     const home = homeOf();
     const seat = seatIn(home);
-    let ahead = before;
+    const at = by.includes('@') ? await seat.lent() : '';
+    let coming: Promise<void> | undefined;
+    const brought = async (): Promise<void> => {
+        const from = performance.now();
+        for (const [nth, piece] of ahead.entries()) {
+            await Bun.sleep(from + nth * 5 - performance.now());
+            seat.struck(piece);
+        }
+    };
     const engine = holding(home, async () => {
-        if (ahead !== '') {
-            const keyed = ahead;
-            ahead = '';
+        if (coming === undefined) {
             seat.shown();
-            seat.struck(keyed);
-            await seat.showing(keyed.slice(0, held).replaceAll('\n', '\r\n'));
+            coming = brought();
+            await seat.showing((ahead[0] ?? '').slice(0, held).replaceAll('\n', '\r\n'));
         }
     });
-    const typed = seat.typed(command, '');
-    // invariant: the name comes after the start of a line the terminal echoed, when what was struck ahead ended with one.
-    await seat.showing(`${label}: `);
-    seat.struck(after);
+    const typed = (at === '' ? seat : seatIn(home)).typed(command, by.replaceAll('@', at));
+    if (label !== '') {
+        // invariant: the name comes after the start of a line the terminal echoed, when what was struck ahead ended with one.
+        await seat.showing(`${label}: `);
+        seat.struck(answer);
+    }
     const { exit } = await typed;
+    await coming;
     engine.stop();
-    return { exit, ran: engine.ran, taken: ahead === '' };
+    return { exit, ran: engine.ran, shown: seat.shown() };
 }
 
-// invariant: a question is answered by what is typed once it is on the screen, and by a line that is ended.
+// value: a command its shell hands another terminal, and does not wait for.
+const handed = '< @ > @ 2>&1 & wait %1';
+
+// value: what a person is told once something came before the question of a command that waits for their word.
+const told = 'Nothing was asked: something was typed or pasted before the question.';
+
+// invariant: a question is answered by what is typed once it is on the screen, and by a line that is ended. A command
+// that waits for a word asks nothing once anything came before that.
 describe('ahead', () => {
-    test.each(asked)(
-        '`%s` runs nothing on the answer struck before its question showed',
-        async (command, label, answer) => {
-            // Given - a person who types the answer ahead, before the question is on the screen
-            // When - they only press Enter at the question
-            const told = await struck(command, label, [`${answer}\n`, '\n']);
+    test.each([
+        ...waits.map(([command, , answer]) => [command, 'its answer', [`${answer}\n`]] as const),
+        ...waits.map(
+            ([command, , answer]) =>
+                [command, 'the start of its answer', [answer.slice(0, -1)]] as const,
+        ),
+        ...waits.map(
+            ([command, , answer]) => [command, '20 KB of its answer', [pasted(answer)]] as const,
+        ),
+        ...[7500, 9500, 11_500].map((length) => {
+            const keys = slowly(`${'x'.repeat(length - 1)}\n${pasted('dev')}`);
+            return ['machines delete dev', `${length} characters, then its answer`, keys] as const;
+        }),
+        ['machines delete dev', '20 KB at a terminal it was handed', [pasted('dev')], handed],
+    ] as const)(
+        '`%s` asks nothing and runs nothing when what came ahead is %s',
+        async (command, _what, keys, by?) => {
+            // Given - a person who types or pastes before the question is on the screen
+            // When - nobody answers
+            const { exit, ran, shown } = await struck(command, keys, undefined, by);
 
-            // Then - it was asked, and nothing ran
-            expect(told).toStrictEqual({ exit: 2, ran: [], taken: true });
+            // Then - the command ends by saying why, and nothing ran
+            expect({ exit, ran }).toStrictEqual({ exit: 2, ran: [] });
+            expect(shown).toContain(told);
+            expect(shown).not.toMatch(/(?:answer|name|word): /u);
+        },
+    );
+
+    test.each([
+        ['the answer', ['laptop\n']],
+        ['part of a line', ['zz\nz']],
+        ['20 KB', [pasted('laptop')]],
+    ])(
+        '`init` hears the whole name typed at its question, and nothing of %s struck before',
+        async (_what, keys) => {
+            // Given - a person who types or pastes before the question is on the screen
+            // When - they type the name once the question is there
+            const { ran } = await struck('init', keys, ['name', 'macbook\n']);
+
+            // Then - the name it takes is that one
+            expect(ran).toStrictEqual(['macbook']);
         },
     );
 
     test.each(asked)(
-        '`%s` joins no key struck before its question to those struck after',
+        '`%s` hears the answer typed at its question',
         async (command, label, answer) => {
-            // Given - a person who strikes all but the last key of the answer ahead, and no Enter
-            // When - they strike the last one at the question
-            const keys = [answer.slice(0, -1), `${answer.slice(-1)}\n`] as const;
-            const told = await struck(command, label, keys);
+            // Given - a person who waits for the question
+            // When - they type the answer
+            const { ran } = await struck(command, [], [label, `${answer}\n`]);
 
-            // Then - the last key alone is no answer; a name of one letter is one, for the Mac that has none
-            const ran = command === 'init' ? [answer.slice(-1)] : [];
-            expect([told.ran, told.taken]).toStrictEqual([ran, true]);
-        },
-    );
-
-    test.each(asked)(
-        '`%s` hears the whole answer typed at its question, whatever was struck before',
-        async (command, label, answer) => {
-            // Given - a person who strikes something else ahead
-            // When - they type the answer once the question is there
-            const told = await struck(command, label, ['zz\nz', `${answer}\n`]);
-
-            // Then - it ran once, and the name it takes is the whole one
-            const name = command === 'init' ? answer : told.ran[0];
-            expect([told.ran, told.taken]).toStrictEqual([[name], true]);
+            // Then - it ran once
+            expect(ran).toHaveLength(1);
         },
     );
 
@@ -143,25 +187,51 @@ describe('ahead', () => {
         async (command, label, answer) => {
             // Given - a person at the question
             // When - they type the answer, then Control-D twice
-            const told = await struck(command, label, ['', `${answer}\u0004\u0004`]);
+            const { exit, ran } = await struck(command, [], [label, `${answer}\u0004\u0004`]);
 
             // Then - it ends refused, and nothing ran
-            expect(told).toStrictEqual({ exit: 2, ran: [], taken: true });
+            expect({ exit, ran }).toStrictEqual({ exit: 2, ran: [] });
         },
     );
 
-    // value: a paste of 20 KB, five times what the queue of a terminal holds on Linux, twenty times on a Mac.
-    test.each(asked)(
-        '`%s` runs nothing on 20 KB of answers pasted before its question showed',
-        async (command, label, answer) => {
-            // Given - a person who pastes lines of the answer ahead, more than the terminal holds at once
-            const paste = `${answer}\n`.repeat(Math.ceil(20_000 / (answer.length + 1)));
+    test.each([
+        ['handed a terminal that does not control it', handed, 'dev\n'],
+        ['stopped by Control-Z at its question, then brought back', '; fg', '\u001Adev\n'],
+        [
+            'left behind its shell, then brought back',
+            '& until ps -o state= -p $! | grep -q T; do sleep 0.1; done; fg',
+            'dev\n',
+        ],
+    ])('a command %s hears the answer typed there', async (_what, by, keys) => {
+        // Given - a command its shell does not only wait for
+        // When - a person types the answer at the question
+        const { exit, ran, shown } = await struck('machines delete dev', [], ['name', keys], by);
 
-            // When - they only press Enter at the question
-            const told = await struck(command, label, [paste, '\n']);
+        // Then - it ran once, and they saw what they typed
+        expect({ exit, ran }).toStrictEqual({ exit: 0, ran: ['machines.delete'] });
+        expect(shown).toContain('dev\r\n');
+    });
 
-            // Then - it was asked, and nothing ran
-            expect(told).toStrictEqual({ exit: 2, ran: [], taken: true });
-        },
-    );
+    test.each([
+        ['an answer', 'name: ', 'dev\n', 0],
+        ['a refusal', '', 'dev\n', 2],
+        ['Control-C', 'name: ', '\u0003', 130],
+        ['SIGTERM', 'name: ', 'SIGTERM', 143],
+    ])('a terminal keeps its settings after %s', async (_what, label, by, exit) => {
+        // Given - a command alone at its terminal, with no shell to put its settings right
+        const home = homeOf();
+        const engine = holding(home, async () => {
+            await Promise.resolve();
+        });
+        const seat = seatIn(home, 'machines delete dev');
+        const before = seat.settings();
+
+        // When - it ends, at its question or before
+        await seat.showing(label);
+        const ended = await seat.ended(by);
+        engine.stop();
+
+        // Then - the settings are those the terminal had
+        expect([ended, seat.settings()]).toStrictEqual([exit, before]);
+    });
 });

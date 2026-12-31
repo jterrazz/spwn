@@ -16,12 +16,10 @@ type Asked = {
     readonly program: string;
 };
 
-// value: a terminal at which this line is typed.
+// value: a terminal at which this line is typed, and nothing before it.
 const keysOf = (line: string) => async () =>
     await Promise.resolve({
-        dropped: async () => {
-            await Promise.resolve();
-        },
+        dropped: async () => await Promise.resolve(false),
         line: async () => await Promise.resolve(line),
     });
 

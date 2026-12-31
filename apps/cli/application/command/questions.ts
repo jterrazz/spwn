@@ -9,6 +9,7 @@ import { personAsked, shownAs } from '@spwn/core/kernel/confirmation/known';
 import { from } from '@spwn/core/kernel/failure/mode';
 
 import type { Output } from '../gateway/output.ts';
+import type { Asked } from '../gateway/terminal.ts';
 import type { Composed } from './composed.ts';
 import { given, withOption } from './options.ts';
 
@@ -35,10 +36,11 @@ function questioned(ports: Questions, args: readonly string[], refusal: unknown)
 // value: the question of a text a command waits for, shown as it is to be typed, in the words of the window.
 function typing(text: string, name: string) {
     return {
+        confirms: true,
         help: `Type ${text} to confirm, or nothing to leave it as it is.`,
         name,
         switch: false,
-    };
+    } as const;
 }
 
 // value: the start of the mark of a doubt, whose question opens with the name it is answered by.
@@ -52,9 +54,10 @@ function wantsTyped(refusal: unknown): boolean {
 
 // value: the question of a call that waits for a yes, after what the call does.
 const yes = {
+    confirms: true,
     help: 'Continue? Type yes, or nothing to leave it as it is.',
     name: 'answer',
-};
+} as const;
 
 // value: the command asked again with the yes a person typed, as the option a script gives, before a lone `--`, and with
 // the mark of what they read, so another thing by then is asked again; none for any other answer.
@@ -85,16 +88,18 @@ async function shownFor(
     return typing(awaited || doubted, mode.code === wordNeeded.code ? 'word' : 'name');
 }
 
-// value: the line a person types, after what the question is about; empty when it cannot be read.
+// value: the line a person types, after what the question is about; empty when they could not be asked, and told why.
 async function typedAt(
     ports: Questions,
     { context }: Again,
-    input: { readonly help: string; readonly name: string },
+    input: Asked,
     about: string,
 ): Promise<string> {
     try {
         return (await ports.seat?.ask(context, input, about)) ?? '';
-    } catch {
+    } catch (error) {
+        const why = error instanceof Error ? error.message : String(error);
+        ports.seat?.tell(`Nothing was asked: ${why}. Run the command again.`);
         return '';
     }
 }
