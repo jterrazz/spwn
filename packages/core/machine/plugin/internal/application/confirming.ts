@@ -70,7 +70,7 @@ async function versionOf(
 }
 
 // invariant: a record from before receipts says that Spwn installed a copy, and cannot say that the copy there now is
-// that one. By day one step names each, with the version it stands at, for a person to say so; its command does nothing
+// that one. One step names each, with the version it stands at, for a person to say so; its command does nothing
 // and carries the identity of each copy, so another copy is another plan. A copy that cannot be read is not named.
 export async function confirming(
     context: Context,

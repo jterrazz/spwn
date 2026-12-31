@@ -116,11 +116,11 @@ export type Shelved = {
         unread?: (error: Error) => void,
     ) => Promise<ReadonlyMap<string, Uint8Array>>;
     // value: the read of `files`, and beside it the commit a shared source's record holds, the commit its files were
-    // read at, and where that source comes from; none for the owner's files and what ships.
+    // read at; none for the owner's files and what ships.
     readonly pinned: (
         context: Context,
         name: string,
-    ) => Promise<readonly [files: ReadonlyMap<string, Uint8Array>, commit: string, origin: string]>;
+    ) => Promise<readonly [files: ReadonlyMap<string, Uint8Array>, commit: string]>;
 };
 
 // value: what a list tells of a file it could not read: whoever listens, or the failure itself when nobody does.

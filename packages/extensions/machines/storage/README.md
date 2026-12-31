@@ -117,10 +117,6 @@ Linux it also looks at the folder they work in and the files they have mapped.
 | ----------------------------- | ------------------------------------------------------ | -------------------------------------- |
 | You, with `spwn storage free` | The question names the program. Your yes still decides | The question says that it is not known |
 | You, with a Machinefile       | The plan says it beside the steps, outside its digest  | The plan says that it is not known     |
-| Nobody, in a scheduled apply  | The folder is left whole, and the night says so        | The folder is left whole too           |
-
-A folder left by the night does not fail it. `spwn machinefile list` shows
-what the night left. The next night looks again.
 
 Spwn cannot tell when the look fails, is refused, takes too long or shows only
 part of the programs. On Linux a program can hide its files from its own user.
@@ -138,8 +134,7 @@ yourself, a program that starts after the question is not seen either. If you
 are not sure, look inside `.cache` first.
 
 On Linux, a container that runs under your own user number hides its files.
-Spwn then cannot tell, and a scheduled apply leaves the folder for as long as
-the container runs.
+Spwn then cannot tell for as long as the container runs.
 
 ### What does a Machinefile do?
 
@@ -147,8 +142,7 @@ The Machinefile key `storage` plans the same cleanup when free space falls
 below the requested amount. The plan has one step for each folder, with its
 whole path. A step that fails stops the ones after it and fails the apply.
 On This Mac the one step is the whole `.cache`, without the `--folder` flag
-of the command. **Every later apply repeats the steps while space is short,**
-a [scheduled one](../../../../docs/guides/approve-a-change.md#check-the-schedule) too.
+of the command. **Every later apply repeats the steps while space is short.**
 
 ## What would it do?
 

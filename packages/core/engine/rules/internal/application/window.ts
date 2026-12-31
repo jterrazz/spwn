@@ -1,22 +1,5 @@
 import { hour } from '../../contract/rules.ts';
 
-export function override(raw: string): string | undefined {
-    if (raw === '' || raw === 'null') {
-        return undefined;
-    }
-    const invalid = new Error('Invalid update-at. Use HH:MM or never.');
-    let value: unknown;
-    try {
-        value = JSON.parse(raw);
-    } catch {
-        throw invalid;
-    }
-    if (typeof value !== 'string' || (value !== 'never' && !hour.test(value))) {
-        throw invalid;
-    }
-    return value;
-}
-
 // invariant: a claim is a local date, its month and its day unpadded. A malformed claim cannot permit replay.
 export function calendar(date: string): number {
     if (!/^\d{4}-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01])$/u.test(date)) {
@@ -27,9 +10,6 @@ export function calendar(date: string): number {
 }
 
 export function windowOf(at: Date, scheduled: string) {
-    if (scheduled === 'never') {
-        return;
-    }
     if (!hour.test(scheduled)) {
         throw new Error('Invalid upkeep hour.');
     }

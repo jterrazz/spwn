@@ -50,8 +50,8 @@ function appliedOn(place: Place, machine: string): readonly [Said, Said] {
 }
 
 describe('consent', () => {
-    // invariant: a plugin the owner changes in his clone of the fleet is consented to per machine by the day's apply of
-    // the plan that shows it (the day's apply --seen is the consent): after `sources update`, each machine's plan marks
+    // invariant: a plugin the owner changes in his clone of the fleet is consented to per machine by the apply of
+    // the plan that shows it (the apply --seen is the consent): after `sources update`, each machine's plan marks
     // its steps "changed since its install" with its new sum, the digest read before the update no longer applies, and
     // the new one carries it, with no `plugins install --confirm`. Words that run nothing are planned by none, though a
     // digest read before them names another commit and is refused.
@@ -137,73 +137,5 @@ describe('consent', () => {
             }),
         ).toStrictEqual(['dev', 'ci'].map(() => [[0, ''], 10, true, [0, ''], 10]));
         expect(after).toStrictEqual([[], []]);
-    }, 240_000);
-
-    // invariant: the night never gives the word, whatever the call that beats it carries: after `sources update` changed
-    // a plugin of the fleet whose steps ask no rights, a beat asked with `--yes` at the hour runs none of them and
-    // fetches none of its scripts, since it reaches no address for a plan it will not run, and the plugin stays marked
-    // in the plan, its record as it was.
-    test("a beat asked with --yes at the night's hour, after a plugin of the fleet changed in the owner's clone, runs none of its steps: the plan still shows it marked", async () => {
-        // Given - an Ubuntu following @fleet/workshop at this UTC hour, its night seen an hour ahead, then rtk changed
-        const hour = `${String(new Date().getUTCHours()).padStart(2, '0')}:00`;
-        const { engine: opening, place, state } = await openedOver('linux');
-        await opening.stdin.end();
-        const shut = await endedWithin(opening);
-        const engine = await reopened(place, 'Etc/GMT-1');
-        const made = await started(place);
-        const clone = cloned(homed());
-        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
-        const followed = said(place, [
-            'machinefile',
-            'follow',
-            '@fleet/workshop',
-            '--on',
-            'dev',
-            '--nightly',
-            hour,
-        ]);
-        const [, first] = appliedOn(place, 'dev');
-        said(place, ['engine', 'beat', 'dev']);
-        edited(clone, 'rtk', 'shell: bash', 'shell: sh');
-        const updated = said(place, ['sources', 'update', 'fleet']);
-        await engine.stdin.end();
-        const closed = await endedWithin(engine);
-
-        // When - the engine opens again on UTC, so the hour came; the machine started, a beat is asked with --yes
-        const again = await reopened(place, 'UTC');
-        const restarted = await call(place, '{"call":"machines.start","input":{"name":"dev"}}');
-        const before = keptBy(state).ran.length;
-        said(place, ['engine', 'beat', 'dev', '--yes']);
-        const ran = keptBy(state).ran.slice(before);
-        const plan = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
-        const planned = doesOf(plan.stdout).filter((one) => one.includes('@fleet/rtk'));
-        await again.stdin.end();
-        const ended = await endedWithin(again);
-
-        // Then - the beat neither fetched nor ran rtk's script, and the plan still holds it, marked
-        expect([
-            [shut, closed, ended],
-            made,
-            outcome(added),
-            outcome(followed),
-            outcome(first),
-            outcome(updated),
-            restarted.startsWith('{"answer"'),
-            outcome(plan),
-        ]).toStrictEqual([
-            [0, 0, 0],
-            [true, true],
-            [0, ''],
-            [0, ''],
-            [0, ''],
-            [0, ''],
-            true,
-            [0, ''],
-        ]);
-        expect([
-            ran.filter((line) => line.includes(rtkServed)),
-            planned.length > 0,
-            planned.every((one) => changedRtk.test(one)),
-        ]).toStrictEqual([[], true, true]);
     }, 240_000);
 });

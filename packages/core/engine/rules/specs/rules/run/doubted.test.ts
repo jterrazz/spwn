@@ -48,7 +48,6 @@ async function night(machines: readonly ReturnType<typeof bench>[]) {
             differs: async () => await Promise.resolve(false),
             free: async () => undefined,
             host: true,
-            hour: async () => await Promise.resolve('03:00'),
             images: async () => await Promise.resolve([]),
             machines: async () => await Promise.resolve(machines),
             remove: async ({ id }) => {

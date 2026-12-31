@@ -24,7 +24,6 @@ import {
     applying,
     badExtends,
     badFile,
-    badNightly,
     badPhase,
     followsAnother,
     followsNone,
@@ -236,8 +235,8 @@ export const diffOf: Reads<typeof diffInput, Diff> = {
 
 export const follow: Plans<typeof followInput, Following> = {
     answers: following,
-    errors: [noFile, badFile, unreadable, unknownKey, badNightly, badExtends],
-    example: 'machinefile follow --on dev machines/dev.yaml --nightly 03:00',
+    errors: [noFile, badFile, unreadable, unknownKey, badExtends],
+    example: 'machinefile follow --on dev machines/dev.yaml',
     far: true,
     here: () => true,
     inputs: followInput,

@@ -82,34 +82,24 @@ A setting can come from [several levels](../../packages/core/machine/setting/REA
 Take away a shared choice and other machines may change with it, so Spwn can ask for both
 `--seen` and `--yes`. Check which machines are affected, and what value they fall back to.
 
-## Check the schedule
+## Know when a machine changes
 
-A machine can follow its file at night, without you. What the night may do depends on where the
-file lives.
+**A machine changes only when you apply its file.** Following a file runs nothing, today or later.
+When the file changes, the machine is behind until you approve a plan. To see which ones are:
 
-| The file is                                     | At night Spwn                                                |
-| ----------------------------------------------- | ------------------------------------------------------------ |
-| Yours, a project's, or one that ships with Spwn | Updates plugins it already installed. New work waits for you |
-| Shared, from a source you added                 | Applies the whole file, including keys you skipped by hand   |
+```sh
+spwn machinefile list
+```
 
-Following a shared file is your yes to that. `spwn machinefile follow` with `--plan` says so first.
-At night Spwn never updates the source itself, removes things or takes admin rights.
+- **An old file may still say `update-at`.** Earlier versions of Spwn updated the machine at that hour.
+  The key does nothing now, and `spwn machinefile validate` tells you that you can delete it.
+- **The rules are a separate choice.** One you turned on, such as the security updates of Linux, still
+  runs by itself, once a night. `spwn rules list` shows which are on, and
+  [when they run](../../packages/core/engine/rules/README.md#when-can-upkeep-run) is yours to set.
 
-Three things can surprise you:
-
-- **Opening the app during the day can run a missed night.** The first time Spwn sees an hour, it
-  only notes it. After that, missed nights count as one, and it runs soon after you open the app.
-- **An interrupted night tries once more.** One that finished, even with a failure, does not.
-- **The storage key can empty caches.** Below its free-space limit it clears what
-  `spwn storage free` clears, without that command's questions. On This Mac that includes the
-  whole `.cache` folder. Check [what a cleanup removes](../../packages/extensions/machines/storage/README.md#what-will-a-cleanup-remove)
-  before you follow such a file.
-
-To see what last night left for you, run `spwn machinefile list --on dev`. To stop the nights, write
-`update-at: never` in the file. If neither the file nor its parents set an hour, use
-`--no-nightly` on `spwn machinefile follow`. Following again with no schedule flag keeps the
-old hour. [All the rules of a night](../../packages/core/machine/machinefile/README.md#when-is-a-file-followed)
-are with the code.
+Read a file with a `storage` key twice. Below its free-space limit, each apply clears what
+`spwn storage free` clears, without that command's questions. On This Mac that includes the whole
+`.cache` folder. Check [what a cleanup removes](../../packages/extensions/machines/storage/README.md#what-will-a-cleanup-remove) first.
 
 ## Install one plugin
 

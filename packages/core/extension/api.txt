@@ -889,7 +889,6 @@ export declare class Key {
     readonly update: Planned | undefined;
     readonly prepare: Prepares | undefined;
     readonly notices: Notes | undefined;
-    readonly left: Keyed['left'];
     constructor(given: Keyed, changed?: Partial<Keyed>);
 }
 export declare const phaseApply: Phase;
@@ -928,7 +927,6 @@ type KeyBase<Wanted> = {
 type Keyed = {
     readonly accepts?: ((wanted: string) => Error | undefined) | undefined;
     readonly items?: ((document: string) => readonly string[]) | undefined;
-    readonly left?: ((output: string) => string | undefined) | undefined;
     readonly name: string;
     readonly notices?: Notes | undefined;
     readonly phase?: Phase | undefined;
@@ -944,7 +942,6 @@ type PlannedKey<Wanted> = KeyBase<Wanted> & {
     readonly plan: (context: Context, machine: Machine, wanted: Wanted) => Promise<readonly Step[]>;
     readonly items?: (document: Wanted) => readonly string[];
     readonly notices?: (context: Context, machine: Machine, wanted: Wanted) => Promise<readonly string[]>;
-    readonly left?: (output: string) => string | undefined;
     readonly remove?: (context: Context, machine: Machine, items: readonly string[]) => Promise<readonly Removal[]>;
     readonly prepare?: never;
 };

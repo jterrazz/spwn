@@ -56,9 +56,9 @@ before enabling either rule.
 
 ## When can upkeep run?
 
-- The [default](internal/application/rules.ts) is 03:00 local time. An inherited or direct
-  `update-at` wins. Only an absent or null override uses the default. `never` skips the night. An invalid override stops
-  the run before a claim.
+- Every rule runs at one hour, 03:00 local time by [default](internal/application/rules.ts).
+  `spwn upkeep set --at 04:30` changes it. A Machinefile no longer sets it: its old key `update-at` does nothing.
+- To stop one rule on one machine, run `spwn rules choose security --machine dev --choice off`.
 - The window lasts five minutes. A window crossing midnight belongs to the scheduled date.
   For each creation and rule, `rules.nights` claims the local date atomically.
   Reopening or moving the clock to that date or earlier does not repeat it.
@@ -66,9 +66,8 @@ before enabling either rule.
 - A [normal reset](../memory/README.md#what-does-reset-erase) keeps the choices and hour but clears the schedule claims.
   [Claim specs](specs/rules/run/claims.test.ts) exercise repeat visits.
 
-A [Machinefile night](../../machine/machinefile/README.md#when-is-a-file-followed)
-updates and applies a followed file for one machine. Upkeep evaluates the enabled
-rules. It can run at the fallback hour even without a Machinefile schedule.
+A rule never applies a Machinefile. Upkeep evaluates the rules you turned on, and
+runs whether the machine follows a file or not.
 
 ### Does a run mean something changed?
 

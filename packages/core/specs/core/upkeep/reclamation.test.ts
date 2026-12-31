@@ -48,7 +48,6 @@ async function setup() {
             .night(context, {
                 at: new Date(2026, 11, day, 3),
                 host: true,
-                hour: async () => undefined,
                 creation: async () => await Promise.resolve('this-mac'),
                 differs: async () => false,
                 security: async () => undefined,

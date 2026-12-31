@@ -51,7 +51,7 @@ function owedBy(kept: string, { description, owes }: History, document: Uint8Arr
 }
 
 // invariant: a history that keeps one document is the last word on something that stands: what a machine follows, what
-// was applied to it, a share, a lid. An ordinary reset leaves it, and a fresh start asks it what is still owed. An
+// was applied to it, a lid. An ordinary reset leaves it, and a fresh start asks it what is still owed. An
 // empty record owes nothing; one that cannot be read may, so it is said by the name that drops it alone.
 export function lastWords(parts: readonly Extension[]): readonly Lasting[] {
     return parts.flatMap((part) =>

@@ -89,20 +89,20 @@ export function pinnedOf(
     pinned: (
         context: Context,
         name: string,
-    ) => Promise<readonly [ReadonlyMap<string, Uint8Array>, string, string]>,
+    ) => Promise<readonly [ReadonlyMap<string, Uint8Array>, string]>,
     ...folders: readonly string[]
-): (context: Context, name: string) => Promise<readonly [Uint8Array, boolean, string, string]> {
+): (context: Context, name: string) => Promise<readonly [Uint8Array, boolean, string]> {
     return async (context, name) => {
-        let [commit, origin] = ['', ''];
+        let commit = '';
         const read = fileOf(
             async (asked, written) => {
-                const [files, at, from] = await pinned(asked, written);
-                [commit, origin] = [at, from];
+                const [files, at] = await pinned(asked, written);
+                commit = at;
                 return files;
             },
             ...folders,
         );
         const [raw, found] = await read(context, name);
-        return found ? [raw, true, commit, origin] : [raw, false, '', ''];
+        return found ? [raw, true, commit] : [raw, false, ''];
     };
 }

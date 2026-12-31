@@ -80,53 +80,11 @@ export const badPhase = new Mode({
     when: "the phase named is no part of a machine's life",
 });
 
-export const badNightly = new Mode({
-    code: 'machinefile.bad-nightly',
-    repair: 'give --nightly an hour as 03:00, or --no-nightly alone to stop it; for a file that declares update-at, change update-at instead',
-    type: refused,
-    when: 'the hour of the nightly update was not taken',
-});
-
-export const nightRefused = new Mode({
-    code: 'machinefile.night-refused',
-    repair: 'apply the file yourself with `spwn machinefile apply`, which asks for the rights',
-    type: refused,
-    when: 'the plan of the night has admin steps, and nobody is there at night to give the rights, so none of its steps ran',
-});
-
-export const nightUnpinned = new Mode({
-    code: 'machinefile.night-unpinned',
-    repair: 'review the shared file, then follow it again with `spwn machinefile follow <file> --on <machine>`, which keeps its hour',
-    type: refused,
-    when: 'the night added nothing new, since the shared file now reads a source you have not allowed; `spwn machinefile follow` with the same file allows it',
-});
-
-export const nightEnded = new Mode({
-    code: 'machinefile.night-ended',
-    repair: 'nothing to do: `spwn machinefile list --on <machine>` says what it follows now, and when',
-    type: refused,
-    when: 'you changed what the machine follows, or its hour, while the night worked, so the night stopped there',
-});
-
-export const nightWaits = new Mode({
-    code: 'machinefile.night-waits',
-    repair: 'review the plan and apply it with `spwn machinefile apply --on <machine>`',
-    type: refused,
-    when: 'new work of a project file waits for a person, since the night applies shared files alone; `spwn machinefile apply` reviews it',
-});
-
-export const nightCut = new Mode({
-    code: 'machinefile.night-cut',
-    repair: 'read what is left with `spwn machinefile plan --on <machine>` by day',
-    type: failed,
-    when: 'the night was interrupted before it finished; it is tried again once, then left for `spwn machinefile plan` by day',
-});
-
 export const applying = new Mode({
     code: 'machinefile.applying',
-    repair: 'wait for it to end, then run it again: `spwn machinefile list` says what the night left',
+    repair: 'wait for it to end, then run it again',
     type: refused,
-    when: 'another apply, an update or the night acts on the machine now, and a machine takes one at a time, so nothing was read or run',
+    when: 'another apply or an update acts on the machine now, and a machine takes one at a time, so nothing was read or run',
 });
 
 export const rootRefused = new Mode({
@@ -152,7 +110,7 @@ export const rootUnsupervised = new Mode({
 
 export const followsAnother = new Mode({
     code: 'machinefile.follows-another',
-    repair: 'use the followed file or review the new file and its schedule before switching with `spwn machinefile follow <file> --on <machine>`',
+    repair: 'use the followed file or review the new file before switching with `spwn machinefile follow <file> --on <machine>`',
     type: refused,
     when: 'the machine follows another file, and only the file it follows is applied to it',
 });

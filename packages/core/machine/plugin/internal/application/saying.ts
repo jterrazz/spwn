@@ -128,7 +128,7 @@ function waits(old: readonly LeftCopy[]): string {
     const names = [...new Set(old.map((one) => `${namesOf([one]).join('')} (${one.way})`))].join(
         ', ',
     );
-    return `Spwn installed ${names} before it kept receipts, so an update leaves what it cannot tell from another copy. Apply the file by day, or install again with the digest of the plan, to confirm that these copies are still its own: it then updates them again`;
+    return `Spwn installed ${names} before it kept receipts, so an update leaves what it cannot tell from another copy. Apply the file, or install again with the digest of the plan, to confirm that these copies are still its own: it then updates them again`;
 }
 
 // value: the reasons no command of Spwn's settles, which a person looks into.

@@ -111,7 +111,7 @@ const defaultEntry: Type<Default> = object(
         ),
         restarts: optional(
             restart,
-            'The process restarted once it is written, a step the plan shows and the night never runs: `Dock`, `Finder`, `SystemUIServer` or `ControlCenter`.',
+            'The process restarted once it is written, a step the plan shows: `Dock`, `Finder`, `SystemUIServer` or `ControlCenter`.',
             effect,
         ),
     },

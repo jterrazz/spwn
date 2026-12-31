@@ -88,7 +88,7 @@ const refusedSignedOut = (output: string): boolean =>
 // and acts for the user sudo names (`SUDO_UID`). The path is resolved when mas is present as the plan is read: root
 // runs the very mas the plan names by its absolute path, read as the user in the folders root looks in (`found`). A
 // step checked once mas is installed by the same plan (`later`) finds it in those folders as it runs, and its plan's
-// digest names no path. The night, which takes no admin step, leaves it, needing a person.
+// digest names no path.
 // invariant: an app of the App Store follows the App Store's own updates: Spwn never moves one, so mas says no app
 // behind (`can.behind` false) and has no update step.
 // value: mas, the App Store of a Mac on the command line: an app named by its id, installed into `/Applications` at

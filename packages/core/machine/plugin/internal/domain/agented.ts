@@ -208,7 +208,7 @@ export function blocksServer(plugin: string, agent: Agent, name: string, body: s
 
 // value: one step given to an agent and, for one that writes again otherwise what Spwn placed before, what it writes
 // now, which only the day's word consents to; a step whose input is the text of a file it places says so (`data`);
-// a step that runs by day alone, as the restart of a process, says why (`daytime`).
+// a step that runs on a word alone, as the restart of a process, says why (`daytime`).
 export type Given = {
     readonly step: Step;
     readonly changed?: string;

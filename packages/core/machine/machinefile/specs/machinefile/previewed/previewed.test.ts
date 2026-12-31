@@ -8,7 +8,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { machineOf, projectOf, words } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
-import { applies, follows, nights } from '../../../contract/documents.ts';
+import { applies, follows } from '../../../contract/documents.ts';
 import { Foreseeing } from '../../../internal/application/foreseeing.ts';
 import { Presses } from '../../../internal/application/presses.ts';
 import type { Press } from '../../../internal/application/presses.ts';
@@ -174,12 +174,6 @@ describe('previewed', () => {
             'had something applied',
             {},
             [[applies, { file: 'Machinefile', keys: {} }] as const],
-            'something was already applied to dev',
-        ],
-        [
-            'had a night',
-            {},
-            [[nights, { at: '2026-12-02T03:00', hour: '03:00' }] as const],
             'something was already applied to dev',
         ],
     ])(

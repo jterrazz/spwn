@@ -206,7 +206,7 @@ function takes(plugin: string, gone: readonly Mark[]): readonly Step[] {
 // of the plugin that its file no longer gives is taken back. A plugin whose name gives no path Spwn builds places
 // nothing. A plugin of files alone keeps no record but its marks: where one of them says another sum than its file
 // has now, its file changed since Spwn placed it, and every step of its plan is a change, a file or a block it adds
-// as much as one it writes again, which runs only on the word given to the day's apply (`consented`).
+// as much as one it writes again, which runs only on the word given to the apply (`consented`).
 export function fileSteps(
     owner: Owner,
     manifest: Pick<Manifest, 'contents' | 'files'>,

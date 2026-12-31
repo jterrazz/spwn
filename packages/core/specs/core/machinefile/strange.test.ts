@@ -27,15 +27,14 @@ const poem: Extension = {
     summary: 'Says a poem.',
 };
 
-// value: a fleet whose running dev follows a shared file at 03:00, whose `extensions:` holds that line beside a poem.
+// value: a fleet whose running dev follows a shared file, whose `extensions:` holds that line beside a poem.
 async function following(line: string) {
-    let now = new Date('2026-12-01T12:00');
-    let held = line;
-    const raw = () =>
-        new TextEncoder().encode(`kind: machinefile\nextensions:\n    ${held}\npoem: hello\n`);
+    const raw = new TextEncoder().encode(
+        `kind: machinefile\nextensions:\n    ${line}\npoem: hello\n`,
+    );
     const on = await fleet([{ name: 'dev', running: true }], {
         besides: () => ({
-            library: async () => await Promise.resolve([raw(), true, 'a'.repeat(40)] as const),
+            library: async () => await Promise.resolve([raw, true, 'a'.repeat(40)] as const),
         }),
         extensions: [poem],
         guests: {
@@ -45,27 +44,9 @@ async function following(line: string) {
                     ? { errors: '', exit: 0, output: '' }
                     : booted.answers?.(guest, command, input),
         },
-        world: { clock: { now: () => now } },
     });
-    await ask(on, 'machinefile', 'follow', '--on', 'dev', file, '--nightly', '03:00');
-    await ask(on, 'engine', 'beat', 'dev');
-    const night = async (day: string) => {
-        now = new Date(`${day}T03:00`);
-        const before = on.asked.length;
-        const [exit] = await on.run('engine', 'beat', 'dev');
-        const said = on.asked.slice(before).filter((words) => words.includes('say')).length;
-        const needs = await ask(on, 'needs', 'list');
-        return {
-            exit,
-            lastNight: needs.includes('Last night'),
-            lines: needs.split('under `extensions:`').length - 1,
-            said,
-        };
-    };
-    const turns = (next: string): void => {
-        held = next;
-    };
-    return { night, on, turns };
+    await ask(on, 'machinefile', 'follow', '--on', 'dev', file);
+    return on;
 }
 
 afterEach(settled);
@@ -80,20 +61,20 @@ describe('strange', () => {
         ['a word that is no switch', 'poem: maybe', 'engine.bad-switches: poem: maybe'],
         ['a list', '- poem', 'the key holds no document of names'],
     ])(
-        '%s under `extensions:` stops a person who applies, and never the night, which applies the rest and leaves one need',
+        '%s under `extensions:` stops a person who applies, with nothing run, and leaves one need',
         async (_said, line, told) => {
-            // Given - dev follows a shared file at 03:00 that holds that line beside a poem
-            const { night, on } = await following(line);
+            // Given - dev follows a shared file that holds that line beside a poem
+            const on = await following(line);
 
-            // When - two nights pass, then a person applies the same file
-            const nights = [await night('2026-12-02'), await night('2026-12-03')];
+            // When - the needs are read, then a person applies the file
+            const needs = await ask(on, 'needs', 'list');
             const byHand = await on.run('machinefile', 'apply', '--on', 'dev', file, '--yes');
 
-            // Then - each night said the poem and left the need of the line alone, and the person is refused
-            const quiet = { exit: 0, lastNight: false, lines: 1, said: 1 };
-            expect(nights).toStrictEqual([quiet, quiet]);
+            // Then - the line is one need, and the person is refused before the poem is said
+            expect(needs.split('under `extensions:`')).toHaveLength(2);
             expect(byHand[0]).toBe(2);
             expect(byHand[2]).toContain(told);
+            expect(on.asked.some((words) => words.includes('say'))).toBe(false);
         },
     );
 
@@ -105,7 +86,7 @@ describe('strange', () => {
         'a listing by day says the line it cannot read, and the row of every key it can: %s',
         async (_said, line, told) => {
             // Given - dev follows a file that holds that line beside a poem
-            const { on } = await following(line);
+            const on = await following(line);
 
             // When - its files are listed
             const listed = await ask(on, 'machinefile', 'list', '--on', 'dev');
@@ -117,26 +98,12 @@ describe('strange', () => {
         },
     );
 
-    test('a key kept while its extension is off is applied by the night after the file turns it on', async () => {
-        // Given - dev follows a file that turns the poem off and gives it a text, and a night passed
-        const { night, turns } = await following("poem: 'off'");
-        const off = await night('2026-12-02');
-
-        // When - the file turns the poem on, and another night passes
-        turns("poem: 'on'");
-        const on = await night('2026-12-03');
-
-        // Then - the first night said nothing, and the second said the poem
-        expect([off.said, on]).toStrictEqual([0, { exit: 0, lastNight: false, lines: 0, said: 1 }]);
-    });
-
-    test('the key of an extension the same file turns off is not applied, by day or by night, and its plan says so', async () => {
+    test('the key of an extension the same file turns off is not applied, and its plan says so', async () => {
         // Given - dev follows a file that turns the poem off and gives it a text
-        const { night, on } = await following("poem: 'off'");
+        const on = await following("poem: 'off'");
 
-        // When - the file is planned, a night passes, and the file is applied by hand
+        // When - the file is planned, listed, and applied by hand
         const planned = await ask(on, 'machinefile', 'plan', '--on', 'dev', file);
-        const slept = await night('2026-12-02');
         const listed = await ask(on, 'machinefile', 'list', '--on', 'dev');
         const byHand = await on.run('machinefile', 'apply', '--on', 'dev', file, '--yes');
 
@@ -145,7 +112,6 @@ describe('strange', () => {
         expect(
             planned.split('kept, not applied while poem is off under `extensions:`'),
         ).toHaveLength(2);
-        expect(slept).toStrictEqual({ exit: 0, lastNight: false, lines: 0, said: 0 });
         expect(listed).not.toContain('"item":"poem"');
         expect([byHand[0], on.asked.some((words) => words.includes('say'))]).toStrictEqual([
             2,

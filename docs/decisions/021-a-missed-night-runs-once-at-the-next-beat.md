@@ -1,6 +1,6 @@
 # ADR-021: A missed night runs once, at the next beat of the engine
 
-**Status:** Proposed
+**Status:** Superseded by [ADR-049](049-a-machine-changes-only-when-its-file-is-applied.md)
 **Date:** 2026-11-30
 
 ## Context

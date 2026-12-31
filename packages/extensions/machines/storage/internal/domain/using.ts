@@ -2,9 +2,6 @@
 const held = 'used by ';
 const unsure = 'use not known';
 
-// value: how a clearing that leaves a folder in use begins its answer, the whole path of the folder after it.
-const leaving = 'left ';
-
 // value: the programs that hide their open files from their own user, and that keep no cache: the ones a session runs
 // under. Any other that hides them is one a look cannot tell of.
 const quiet = '"(sd-pam)"|systemd|sshd|sshd-session|ssh-agent|fusermount|fusermount3';
@@ -79,10 +76,6 @@ export const look = [
 // value: what tells that.
 export const tell = String.raw`[ -z "$used" ] || printf "%s\n" "$used"`;
 
-// invariant: with nobody there, a folder in use, or of which the look cannot tell, is left whole and said, ending well.
-// The look is the last thing done before the folder is emptied.
-export const leaveUsed = `[ -z "$used" ] || { printf "${leaving}%s\\n%s\\n" "$here" "$used"; exit 0; }`;
-
 // value: what a look answered: the programs by name, each once, and whether it could tell.
 export type Use = { readonly names: readonly string[]; readonly known: boolean };
 
@@ -114,14 +107,4 @@ export function usedBy({ known, names }: Use, folder: string): string {
             : `${few.slice(0, -1).join(', ')} and ${last} are using ${folder}`;
     }
     return known ? '' : `Spwn cannot tell whether a program is using ${folder}`;
-}
-
-// value: what a step of a Machinefile says it left, from its answer; none when it left nothing.
-export function leftWhole(output: string): string | undefined {
-    const [first = '', ...rest] = output.split('\n');
-    if (!first.startsWith(`${leaving}/`)) {
-        return undefined;
-    }
-    const folder = first.slice(leaving.length);
-    return `${usedBy(useOf(rest.join('\n')), folder)}, so it was left whole`;
 }

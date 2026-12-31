@@ -19,7 +19,6 @@ export type Target = {
     readonly at: Date;
     readonly host: boolean;
     readonly creation: (context: Context) => Promise<string>;
-    readonly hour: () => Promise<string | undefined>;
     readonly differs: Probe;
     readonly security: () => Promise<void>;
     // value: what holds the engine whole for the moment a night is claimed, or one image alone while it is freed; none when
@@ -147,8 +146,8 @@ export class Actions {
                 continue;
             }
             if (!window) {
-                const fallback = await this.#rules.show(context);
-                window = windowOf(target.at, (await target.hour()) ?? fallback.at);
+                const { at } = await this.#rules.show(context);
+                window = windowOf(target.at, at);
                 if (!window) {
                     break;
                 }

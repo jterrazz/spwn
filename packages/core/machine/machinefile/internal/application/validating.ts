@@ -7,6 +7,7 @@ import { badFile, invalid, keyRefused, unknownKey } from '../../contract/modes.t
 import type { Declared } from '../domain/machinefile.ts';
 import { errorOf } from './planning.ts';
 import type { Owners } from './planning.ts';
+import { retiredOf } from './retired.ts';
 
 // value: a failure as a person reads it in a validation: its sentence, then what it is about, never its code; an error
 // that is no failure by its own words.
@@ -27,7 +28,7 @@ function stranger(key: string, owned: readonly string[]): string {
 }
 
 // value: what a validation says of one file: the file that cannot be read, as one refusal of the whole, then each key
-// nothing owns and each document its owner does not read, with what to write instead.
+// nothing owns and each document its owner does not read, with what to write instead; and what it holds that does nothing.
 async function validated(
     file: string,
     read: (file: string) => Promise<Declared>,
@@ -61,7 +62,8 @@ async function validated(
             });
         }
     }
-    return { file, refused };
+    const notices = retiredOf(declared);
+    return { file, refused, ...(notices.length === 0 ? {} : { notices }) };
 }
 
 // value: the refusal of the key whose owner refuses the plan of a file; none when it plans, or when the plan is refused
@@ -106,7 +108,7 @@ export async function validation(
     for (const file of words ?? []) {
         const one = await validated(file, asked.read, owners);
         const planning = async (): Promise<unknown> => await asked.plan(file);
-        files.push(one.refused.length === 0 ? { file, refused: await planRefused(planning) } : one);
+        files.push(one.refused.length === 0 ? { ...one, refused: await planRefused(planning) } : one);
     }
     const said = files.flatMap((one) =>
         one.refused.map((no) => `${one.file}${no.place === '' ? '' : `: ${no.place}`}: ${no.says}`),

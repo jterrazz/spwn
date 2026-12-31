@@ -21,7 +21,6 @@ import { Foretold } from './internal/application/foretold.ts';
 import { free as freed } from './internal/application/free.ts';
 import { storage as drawn } from './internal/application/page.ts';
 import { InUse } from './internal/application/use.ts';
-import { leftWhole } from './internal/domain/using.ts';
 import { Host } from './internal/infrastructure/local/folder.ts';
 import { sizing, within } from './internal/infrastructure/timer/bound.ts';
 
@@ -145,7 +144,7 @@ export function storage(): Extension {
         ],
         configuration,
         grants: [runOnMachine, hostFiles],
-        keys: [defineKey({ left: leftWhole, name: 'storage', notices: use.planned, plan, wanted })],
+        keys: [defineKey({ name: 'storage', notices: use.planned, plan, wanted })],
         name: 'storage',
         pages: [
             {

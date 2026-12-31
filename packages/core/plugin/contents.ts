@@ -219,7 +219,7 @@ export const setting: Type<Setting> = object(
         ),
         sudo: optional(
             bool(),
-            'Whether its procedure runs as an administrator, said where the owner reads the plugin: each step of its effect an admin step a Machinefile plan names before the one authorization, by day. Its effect says the same, and the two are held equal.',
+            'Whether its procedure runs as an administrator, said where the owner reads the plugin: each step of its effect an admin step a Machinefile plan names before the one authorization. Its effect says the same, and the two are held equal.',
             label,
         ),
     },

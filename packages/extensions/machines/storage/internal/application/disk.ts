@@ -1,6 +1,5 @@
 import {
     configurationOf,
-    isWithheld,
     mountedIn,
     pasted,
     program,
@@ -14,7 +13,7 @@ import { configuration, unreadable } from '../../contract/storage.ts';
 import type { Wanted } from '../../contract/storage.ts';
 import { couldNotRead, tooSlow } from '../../contract/usage.ts';
 import type { FetchedImages, Rebuildable, Unread, Usage } from '../../contract/usage.ts';
-import { clearing, clearingUnused, emptiedOn, within } from '../domain/clearing.ts';
+import { clearing, emptiedOn, within } from '../domain/clearing.ts';
 import {
     absent,
     caches,
@@ -187,8 +186,7 @@ export class Disk {
 
 // value: the key `storage` of a Machinefile: when the machine has less free than the file declares, one step for each
 // folder a free empties there, named by its whole path, so the plan reviewed is the list removed and a folder left
-// stops the steps after it by name. It says what the home's `.cache` is shared by, and that an apply repeats it. With
-// nobody there, each step leaves a folder a program is using, and is said by `leftWhole`.
+// stops the steps after it by name. It says what the home's `.cache` is shared by, and that an apply repeats it.
 export async function plan(
     context: Context,
     machine: Machine,
@@ -199,13 +197,12 @@ export async function plan(
         return [];
     }
     const home = await asked(context, machine);
-    const again = `every apply, a scheduled one too, does it again while under ${String(wanted.free)} MB is free, but a scheduled one leaves a folder a program is using; exit ${String(mountedIn)} says something is mounted in it, so nothing went: empty it by hand, or lower \`storage\` in the file`;
-    const command = isWithheld(context) ? clearingUnused : clearing;
+    const again = `every apply does it again while under ${String(wanted.free)} MB is free; exit ${String(mountedIn)} says something is mounted in it, so nothing went: empty it by hand, or lower \`storage\` in the file`;
     return emptiedOn(machine.name() === thisMac).map((folder) => {
         const shared = folder === cacheFolder ? ', which every program of the user shares' : '';
         return writesUnknown(
             `empty ${within(home, folder)}${shared}; ${again}`,
-            command(home, folder),
+            clearing(home, folder),
             'everything in the folder goes, whatever it holds then',
         );
     });

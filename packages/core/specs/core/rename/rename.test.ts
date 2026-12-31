@@ -191,7 +191,7 @@ describe('rename', () => {
             0,
             [
                 0,
-                '{"machine":"dev","jobs":["machinefile.upkeep","machinefile.nightly","example.greet"]}',
+                '{"machine":"dev","jobs":["machinefile.upkeep","example.greet"]}',
                 '',
             ],
             [
@@ -223,7 +223,7 @@ describe('rename', () => {
         // Then - refused and not beaten while off for dev, then answering for dev; no page lives at a word but the id
         expect([refused, beat, answered, homes]).toStrictEqual([
             [2, '', 'engine.off: example on Build Box'],
-            [0, '{"machine":"dev","jobs":["machinefile.upkeep","machinefile.nightly"]}', ''],
+            [0, '{"machine":"dev","jobs":["machinefile.upkeep"]}', ''],
             [0, '{"machine":"dev","greeting":"hello","answer":"","word":"welcome"}', ''],
             [
                 [0, '{"state":"absent"}', ''],

@@ -2,10 +2,9 @@ import { settled } from '@spwn/test/double';
 
 import { moving } from '../../../../../extension/filed.ts';
 import { defineKey } from '../../../../../extension/key.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
-import { machineOf, projectOf } from '../../../__tests__/machinefile/proofs.ts';
+import { machineOf, projectOf, refusedOf, shownDigest } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
 
 const owner = defineKey({
@@ -18,8 +17,8 @@ const owner = defineKey({
 describe('overlap', () => {
     afterEach(settled);
 
-    test('a slow update blocks only its own machine and a backward clock never repeats it', async () => {
-        // Given - two machines scheduled together
+    test('a slow update blocks only its own machine', async () => {
+        // Given - two machines that follow one file
         const entered = Promise.withResolvers<undefined>();
         const release = Promise.withResolvers<undefined>();
         const ran: string[] = [];
@@ -43,35 +42,36 @@ describe('overlap', () => {
         const part = compose(project.files, [key], undefined);
         const dev = machineOf('dev', part);
         const lab = machineOf('lab', part);
-        const job = part.jobs?.find((one) => one.name === 'nightly');
-        const beat = async (machine: typeof dev, day: string) =>
-            await job?.run(background(), machine, new Date(`2026-12-${day}T03:00`));
-        for (const machine of [dev, lab]) {
+        const update = async (machine: typeof dev, ...seen: readonly string[]) =>
             await machine.command(
                 'machinefile',
-                'follow',
+                'update',
                 '--on',
                 machine.name(),
-                'Machinefile',
-                '--nightly',
-                '03:00',
+                '--yes',
+                ...seen,
             );
-            await beat(machine, '01');
+        const seen = [];
+        for (const machine of [dev, lab]) {
+            await machine.command('machinefile', 'follow', '--on', machine.name(), 'Machinefile');
+            seen.push(shownDigest(refusedOf(await update(machine))));
         }
+        const [ofDev = '', ofLab = ''] = seen;
 
-        // When - a second beat overlaps the slow one, and time then goes backward
-        const first = beat(dev, '02');
+        // When - a second update is asked of the slow machine, and one of the other
+        const first = update(dev, '--seen', ofDev);
         await entered.promise;
-        await beat(dev, '02');
-        await beat(lab, '02');
+        const second = refusedOf(await update(dev, '--seen', ofDev));
+        const [other] = await update(lab, '--seen', ofLab);
         const during = [...ran];
         release.resolve(undefined);
-        await first;
-        await beat(dev, '01');
-        await beat(dev, '02');
+        const [ended] = await first;
 
-        // Then - lab finished before dev and nobody ran twice
-        expect([during, ran]).toStrictEqual([
+        // Then - lab finished before dev, whose second update was refused, and nobody ran twice
+        expect(second).toBe('machinefile.applying: dev: an update runs on it now');
+        expect([other, ended, during, ran]).toStrictEqual([
+            0,
+            0,
             ['dev', 'lab'],
             ['dev', 'lab'],
         ]);

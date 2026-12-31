@@ -55,8 +55,8 @@ native Tart guests or Mac device identity.
 
 A failed file read can stop creation. After creation Spwn asks the new
 machine to follow the file. If that last step fails, the machine can already exist.
-Check `spwn machines list` before retrying. Following can enable
-[scheduled work](../machinefile/README.md#when-is-a-file-followed).
+Check `spwn machines list` before retrying. Following
+[runs nothing by itself](../machinefile/README.md#does-a-followed-file-run-by-itself).
 
 ## Which machine does a name select?
 

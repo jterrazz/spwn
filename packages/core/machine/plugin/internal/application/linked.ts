@@ -61,9 +61,9 @@ async function linkedBy(
     };
 }
 
-// invariant: a tool a manager holds for Spwn from before its commands were linked is not installed again: one step by
-// day puts its links. The machine is no less in order without them, so a listing does not count that step (`compares`)
-// and the night, with the word withheld, leaves it. A manager that does not answer says nothing here, since the plan of
+// invariant: a tool a manager holds for Spwn from before its commands were linked is not installed again: one step
+// puts its links. The machine is no less in order without them, so a listing does not count that step
+// (`compares`). A manager that does not answer says nothing here, since the plan of
 // its plugins already does.
 export async function linked(context: Context, machine: Machine, given: Given): Promise<Linked> {
     if (compares(context) || isWithheld(context)) {

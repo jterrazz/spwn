@@ -52,7 +52,7 @@ describe('restarted', () => {
         ]);
         expect([ran, fails(failed)]).toStrictEqual([
             [],
-            "settings.not-applied: restart Dock, so it reads the defaults written: a restart runs only on the word given to the day's apply of the plan that shows it, which the night never gives",
+            "settings.not-applied: restart Dock, so it reads the defaults written: a restart runs only on the word given to an apply of the plan that shows it",
         ]);
         expect(refused).toBe(
             'settings.bad-value: timezone: it holds a list or a map, and only a setting given by code reads one; this one takes a text',

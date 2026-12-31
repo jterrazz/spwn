@@ -56,7 +56,7 @@ export const notHere = new Mode({
 
 export const adminStep = new Mode({
     code: 'settings.admin-step',
-    repair: "set it under `settings:` of the machine's Machinefile and apply it by day, which names each admin step before the one authorization it asks of you",
+    repair: "set it under `settings:` of the machine's Machinefile and apply it, which names each admin step before the one authorization it asks of you",
     type: refused,
     when: "the setting's steps are admin steps, which run only through a Machinefile's plan that names them; nothing was run",
 });

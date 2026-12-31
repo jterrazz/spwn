@@ -184,10 +184,10 @@ describe('sourced', () => {
         expect(own).toBe(ownAfter);
     });
 
-    // invariant: a shared source the Library refuses to read, a clone whose HEAD moved among them, refuses the plan, the
-    // apply and the night: nothing runs on the machine until `sources update`.
-    test('a clone whose HEAD moved refuses the plan and the night, and nothing runs', async () => {
-        // Given - dev following `@studio/dev` every night at 03:00, then the Library refusing the source as moved
+    // invariant: a shared source the Library refuses to read, a clone whose HEAD moved among them, refuses the plan and the
+    // apply: nothing runs on the machine until `sources update`.
+    test('a clone whose HEAD moved refuses the plan and the apply, and nothing runs', async () => {
+        // Given - dev following `@studio/dev`, then the Library refusing the source as moved
         const project = await projectOf();
         const held = studio();
         const state = { moved: false };
@@ -198,33 +198,23 @@ describe('sourced', () => {
                 : await reading(context, name);
         const part = compose(project.files, [greeting, words], undefined, library);
         const dev = machineOf('dev', part);
-        await dev.command(
-            'machinefile',
-            'follow',
-            '--on',
-            'dev',
-            '@studio/dev',
-            '--nightly',
-            '03:00',
-        );
-        const night = (part.jobs ?? []).find((job) => job.name === 'nightly');
-        await night?.run(background(), dev, new Date('2026-12-01T15:00'));
+        await dev.command('machinefile', 'follow', '--on', 'dev', '@studio/dev');
         state.moved = true;
 
-        // When - it is planned, and the next night comes
-        const [planned, , said] = await dev.command('machinefile', 'plan', '--on', 'dev');
-        const nightly = await night
-            ?.run(background(), dev, new Date('2026-12-02T03:30'))
-            .then(() => 'ran')
-            .catch(() => 'refused');
+        // When - it is planned, then applied
+        const refused = [
+            await dev.command('machinefile', 'plan', '--on', 'dev'),
+            await dev.command('machinefile', 'apply', '--on', 'dev', '--yes'),
+        ];
 
-        // Then - the plan is refused with the Library's reason, and the night was refused with nothing run
-        expect([
-            planned,
-            said.includes('library.clone-moved: studio'),
-            nightly,
-            dev.ran,
-        ]).toStrictEqual([2, true, 'refused', []]);
+        // Then - each is refused with the Library's reason, and nothing ran
+        expect(
+            refused.map(([exit, , said]) => [exit, said.includes('library.clone-moved: studio')]),
+        ).toStrictEqual([
+            [2, true],
+            [2, true],
+        ]);
+        expect(dev.ran).toStrictEqual([]);
     });
 
     // invariant: a file of a shared source extends names of the Library alone: a path it names would be the owner's

@@ -87,8 +87,7 @@ export type Followed = {
 // value: what a create `--from` a file is handed, over what an image build is handed, read as `compose`
 // reads: each key the file declares, its chain resolved with no machine in mind, where its defaults are read, the file
 // refused there when the machine could not follow it, so it makes nothing; and the file followed by the machine once
-// made, as `machinefile follow` follows it, through the handle `open` answers, the hour of its nightly update left as
-// the machine had it. `promised` says, before anything is made, why a create may not be tied to a preview: none this
+// made, as `machinefile follow` follows it, through the handle `open` answers. `promised` says, before anything is made, why a create may not be tied to a preview: none this
 // engine showed of that file as it stands, one that covers no plan, or no word, or one already spent.
 export function instancing(
     files: Files,
@@ -111,7 +110,7 @@ export function instancing(
     return {
         follow: async (context, machine, file, press) => {
             const opened = await given.open(context, machine);
-            const input = { machinefile: file, nightly: null, 'no-nightly': '' };
+            const input = { machinefile: file };
             await machinefiles.follow(context, opened, input);
             await pressed(context, given.seer, opened, { file, preview: '', word: '', ...press });
         },

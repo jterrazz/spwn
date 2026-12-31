@@ -58,8 +58,8 @@ describe('instancing', () => {
     });
 
     // invariant: a good file is read with its keys, and the machine once made follows it through the brick's own
-    // follow, with no hour of nightly update set.
-    test('a good file is read, then followed by the machine made, with no nightly hour', async () => {
+    // follow.
+    test('a good file is read, then followed by the machine made', async () => {
         // Given - a file the machine can follow
         const { dev, instances } = await instancesOf({ 'good.yaml': 'words: [hi]\n' });
 
@@ -68,12 +68,8 @@ describe('instancing', () => {
         await instances.follow(context, 'dev', 'good.yaml');
         const [exit, listed] = await dev.command('machinefile', 'list', '--on', 'dev');
 
-        // Then - its key was read, and dev follows it with no nightly hour
-        expect([[...declared.keys()], exit, listed.includes('"nightly"')]).toStrictEqual([
-            ['words'],
-            0,
-            false,
-        ]);
+        // Then - its key was read, and dev follows it
+        expect([[...declared.keys()], exit]).toStrictEqual([['words'], 0]);
         expect(listed).toContain('"file":"good.yaml","source":"project"');
     });
 
@@ -102,22 +98,5 @@ describe('instancing', () => {
         // Then - each gave its key, and every document was asked for
         expect(read).toStrictEqual(owned.map((key) => [key, [key]]));
         expect(owned.toSorted()).toStrictEqual(Object.keys(documents).toSorted());
-    });
-
-    // invariant: the hour a file says is the one the machine made from it is updated at.
-    test('a file that says its hour is followed at that hour by the machine made', async () => {
-        // Given - a file that is updated at 03:00
-        const { dev, instances } = await instancesOf({
-            'night.yaml': "words: [hi]\nupdate-at: '03:00'\n",
-        });
-
-        // When - it is read, then followed by dev
-        const declared = await instances.resolved(context, 'night.yaml');
-        await instances.follow(context, 'dev', 'night.yaml');
-        const [exit, listed] = await dev.command('machinefile', 'list', '--on', 'dev');
-
-        // Then - its hour was read, and dev is updated at it
-        expect([declared.get('update-at'), exit]).toStrictEqual(['"03:00"', 0]);
-        expect(listed).toContain('"nightly":"03:00"');
     });
 });

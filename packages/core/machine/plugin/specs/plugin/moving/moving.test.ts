@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { updatesOf } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
-import { given, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
+import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { confine, escalates } from '../../../__tests__/plugin/bench.ts';
@@ -145,12 +145,8 @@ describe('moving', () => {
         expect(said(plan)).toStrictEqual({ notices: [], steps: [] });
     });
 
-    // invariant: by day an update whose manager runs as root is an admin step of the plan; at night, with the word
-    // withheld, it is left whole and said as behind, needing a person, so the night carries no admin step.
-    test.each([
-        ['by day', false],
-        ['at night', true],
-    ] as const)('a package apt names a newer version of, %s', async (_when, night) => {
+    // invariant: an update whose manager runs as root is an admin step of the plan.
+    test('a package apt names a newer version of moves by admin steps', async () => {
         // Given - an Ubuntu that follows a file naming the tool, recorded at 1.0 by apt, its archive at 1.1
         const { dev, shelf, update } = world('linux', ['@fleet/tool']);
         dev.held.add('apt:tool');
@@ -160,57 +156,44 @@ describe('moving', () => {
             record('@fleet/tool', tool, { names: ['tool'], on: dev, version: '1.0', way: 'apt' }),
         );
 
-        // When - the update is planned, the word given by day and withheld at night
-        const plan = await update(night ? withheld(background()) : given(background()));
+        // When - the update is planned
+        const plan = await update(given(background()));
 
-        // Then - by day, apt's lists refreshed then the tool updated, both admin steps; at night none, the tool behind
+        // Then - apt's lists are refreshed then the tool updated, both admin steps
         const { notices, steps } = said(plan);
         expect([
             steps.length,
             steps.at(-1),
             steps.every(([, root]) => root),
             notices,
-        ]).toStrictEqual(
-            night
-                ? [
-                      0,
-                      undefined,
-                      true,
-                      [
-                          '@fleet/tool: its update is an admin step, which the night never takes; it is behind, and needs you by day',
-                      ],
-                  ]
-                : [2, ['update tool (1.1) with apt for @fleet/tool', true], true, []],
-        );
+        ]).toStrictEqual([
+            2,
+            ['update tool (1.1) with apt for @fleet/tool', true],
+            true,
+            [],
+        ]);
     });
 
-    // invariant: APT refuses to go back, so an archive older than what is held names no update, by day or at night.
-    test.each([false, true])(
-        'a package held newer than its archive is not behind, at night: %s',
-        async (night) => {
-            // Given - the tool recorded at 1.10, its archive at 1.9
-            const { dev, shelf, standing, update } = world('linux', ['@fleet/tool']);
-            dev.held.add('apt:tool');
-            dev.archive.set('tool', '1.9');
-            const now = { names: ['tool'], on: dev, version: '1.10', way: 'apt' };
-            shelf.lay('@fleet/tool on dev', record('@fleet/tool', tool, now));
+    // invariant: APT refuses to go back, so an archive older than what is held names no update.
+    test('a package held newer than its archive is not behind', async () => {
+        // Given - the tool recorded at 1.10, its archive at 1.9
+        const { dev, shelf, standing, update } = world('linux', ['@fleet/tool']);
+        dev.held.add('apt:tool');
+        dev.archive.set('tool', '1.9');
+        const now = { names: ['tool'], on: dev, version: '1.10', way: 'apt' };
+        shelf.lay('@fleet/tool on dev', record('@fleet/tool', tool, now));
 
-            // When - the update is planned
-            const plan = await update(night ? withheld(background()) : given(background()));
+        // When - the update is planned
+        const plan = await update(given(background()));
 
-            // Then - nothing newer is named, planned or said
-            const [listed] = await standing();
-            expect(listed?.latest).toBeUndefined();
-            expect(said(plan)).toStrictEqual({ notices: [], steps: [] });
-        },
-    );
+        // Then - nothing newer is named, planned or said
+        const [listed] = await standing();
+        expect(listed?.latest).toBeUndefined();
+        expect(said(plan)).toStrictEqual({ notices: [], steps: [] });
+    });
 
-    // invariant: a script fetched from its address is fetched again and run by day (`plugins update` of a fetched
-    // script); at night nothing of it is fetched, and it is said behind.
-    test.each([
-        ['by day', false],
-        ['at night', true],
-    ] as const)('a plugin installed by a fetched script, %s', async (_when, night) => {
+    // invariant: a script fetched from its address is fetched again to be planned, as `plugins update` does.
+    test('a plugin installed by a fetched script is fetched again and planned', async () => {
         // Given - an Ubuntu that follows a file naming the fetched tool, recorded by its script
         const { dev, shelf, update } = world('linux', ['@fleet/fetched']);
         shelf.lay(
@@ -222,59 +205,16 @@ describe('moving', () => {
         );
 
         // When - the update is planned
-        const plan = await update(night ? withheld(background()) : given(background()));
+        const plan = await update(given(background()));
 
-        // Then - by day its script is fetched and planned; at night nothing is fetched, and it waits for a person
+        // Then - its script is fetched and planned, and nothing is said
         const fetches = dev.ran.filter((line) => line.startsWith('curl')).length;
-        expect([said(plan).steps.length > 0, fetches > 0]).toStrictEqual([!night, !night]);
-        expect(said(plan).notices).toStrictEqual(
-            night
-                ? [
-                      "@fleet/fetched: its script is fetched and run again only on a person's word, which the night never gives; it is behind, and needs you by day",
-                  ]
-                : [],
-        );
+        expect([said(plan).steps.length > 0, fetches > 0]).toStrictEqual([true, true]);
+        expect(said(plan).notices).toStrictEqual([]);
     });
 
-    // invariant: what the night leaves is said whole, one notice per plugin left, for the night to keep for the morning:
-    // a fetched script it never fetches and an apt package whose update is an admin step, beside each other.
-    test('at night, a fetched script and an apt package behind are both left, each said behind and needing you', async () => {
-        // Given - an Ubuntu that follows a file naming both, the tool recorded at 1.0 by apt, its archive at 1.1
-        const { dev, shelf, update } = world('linux', ['@fleet/tool', '@fleet/fetched']);
-        dev.held.add('apt:tool');
-        dev.archive.set('tool', '1.1');
-        shelf.lay(
-            '@fleet/tool on dev',
-            record('@fleet/tool', tool, { names: ['tool'], on: dev, version: '1.0', way: 'apt' }),
-        );
-        shelf.lay(
-            '@fleet/fetched on dev',
-            record('@fleet/fetched', fetched, {
-                names: ['https://get.example/install.sh'],
-                way: 'script',
-            }),
-        );
-
-        // When - the update is planned at night
-        const plan = await update(withheld(background()));
-
-        // Then - no step, nothing fetched, and both said behind
-        expect([
-            said(plan).steps,
-            dev.ran.some((line) => line.startsWith('curl')),
-            [...said(plan).notices].toSorted(),
-        ]).toStrictEqual([
-            [],
-            false,
-            [
-                "@fleet/fetched: its script is fetched and run again only on a person's word, which the night never gives; it is behind, and needs you by day",
-                '@fleet/tool: its update is an admin step, which the night never takes; it is behind, and needs you by day',
-            ],
-        ]);
-    });
-
-    // invariant: a plugin whose file changed since its install is left by the update, by day and at night: its new
-    // steps are consented to by the day's apply of the plan that shows them, and nothing of it is fetched (ADR-032).
+    // invariant: a plugin whose file changed since its install is left by the update: its new
+    // steps are consented to by the apply of the plan that shows them, and nothing of it is fetched (ADR-032).
     test('a plugin whose file changed since its install is left, and nothing of it is fetched', async () => {
         // Given - an Ubuntu that follows a file naming the fetched tool, recorded from an older file of it
         const { dev, shelf, update } = world('linux', ['@fleet/fetched']);
@@ -286,13 +226,13 @@ describe('moving', () => {
             }),
         );
 
-        // When - the update is planned at night
-        const plan = await update(withheld(background()));
+        // When - the update is planned
+        const plan = await update(given(background()));
 
         // Then - nothing planned, nothing fetched, and why said
         expect(said(plan)).toStrictEqual({
             notices: [
-                "@fleet/fetched: it changed since its install, so it moves only by the day's apply of the plan that shows it, and nothing of it is fetched",
+                "@fleet/fetched: it changed since its install, so it moves only by an apply of the plan that shows it, and nothing of it is fetched",
             ],
             steps: [],
         });

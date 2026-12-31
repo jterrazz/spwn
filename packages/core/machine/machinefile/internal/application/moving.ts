@@ -1,36 +1,14 @@
 import { stopOf, updatesOf, withDocuments } from '../../../../extension/filed.ts';
 import type { Key, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
-import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import { keyRefused, nightRefused } from '../../contract/modes.ts';
+import { keyRefused } from '../../contract/modes.ts';
 import { inPhase, ordered, waiting } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
-import type { Pin } from './chain.ts';
-import { flat, noticed } from './planning.ts';
+import { noticed } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
-import { digest } from './shown.ts';
-import type { Marking } from './shown.ts';
 import { unplanned } from './unplanned.ts';
-
-// invariant: the digest of the update the night runs, none when it moves nothing; one that holds an admin step is
-// refused, `machinefile.night-refused`, since nobody is there to give the rights.
-export function nightDigest(given: {
-    readonly file: string;
-    readonly machine: Marking;
-    readonly keys: readonly Keyed[];
-    readonly pins: readonly Pin[];
-}): string {
-    const steps = flat(given.keys);
-    if (steps.length === 0) {
-        return '';
-    }
-    if (steps.some((one) => one.step.root())) {
-        throw nightRefused.of(`${given.file} on ${given.machine.name()}`);
-    }
-    return digest({ file: given.file, machine: given.machine }, steps, 'update', given.pins);
-}
 
 // invariant: a key that carries out its own update (`updatesOf`) answers one plan, whose steps are the core's own copy,
 // taken here, and whose act alone carries them out; one with steps and no act is refused; a plan with no step and
@@ -109,11 +87,7 @@ export async function moves(
         ) {
             k = undefined;
         } else if (own === undefined) {
-            // invariant: ordinary extension callbacks receive the whole wanted value and
-            // have no installed-item boundary. Only the core record-based updater may run alone.
-            k = isWithheld(context)
-                ? undefined
-                : await stepped({ context, machine }, owner, wanted);
+            k = await stepped({ context, machine }, owner, wanted);
         } else {
             k = await carried(
                 name,

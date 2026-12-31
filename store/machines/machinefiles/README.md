@@ -99,7 +99,7 @@ program on the machine can still start this one and ask it to run a page.
 The store does, since your account cannot. The version is written in the plugin
 with the sum of its download. A newer one comes with a newer Spwn, as an
 administrator step in the plan of your next apply. It replaces the profile
-first, then removes the older browser. The night's updates never do it.
+first, then removes the older browser.
 
 It stays while another plugin of the job needs it. When `browser-ready` says the
 browser is broken, its repair names every plugin to remove with it.

@@ -20,7 +20,7 @@ describe('foretold', () => {
 
     test('an update asked for its plan says the steps and the digest it runs them under, and asks no right', async () => {
         // Given - a machine that follows a file holding the key
-        const { dev, held } = await following('apps: all\n', undefined);
+        const { dev, held } = await following('apps: all\n');
         const shown = refusedOf(await dev.command('machinefile', 'update', '--on', 'dev'));
 
         // When - the update is asked for its plan
@@ -47,7 +47,7 @@ describe('foretold', () => {
         { act: 'update', text: 'apps: all\n' },
     ])('$act runs the very steps its plan said, in their order', async ({ act, text }) => {
         // Given - a machine that follows a file, and the digest its plan names
-        const { dev, held } = await following(text, undefined);
+        const { dev, held } = await following(text);
         const asked = ['machinefile', act, '--on', 'dev'];
         const [, plan] = await dev.command(...asked, '--plan');
         const { digest = '', steps } = strict(plan, foretold);
@@ -66,7 +66,7 @@ describe('foretold', () => {
 
     test('an apply asked for its plan says the steps of the plan of its file, and a plan that changed is refused', async () => {
         // Given - a machine that follows a file holding a word
-        const { dev } = await following('words: [hello]\n', undefined);
+        const { dev } = await following('words: [hello]\n');
         const asked = ['machinefile', 'apply', '--on', 'dev', '--plan'];
         const [, read] = await dev.command('machinefile', 'plan', '--on', 'dev');
         const planned = strict(read, planOf);

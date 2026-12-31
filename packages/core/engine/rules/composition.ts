@@ -24,7 +24,6 @@ import { Actions } from './internal/application/actions.ts';
 import { Rules } from './internal/application/rules.ts';
 import type { Journal } from './internal/application/rules.ts';
 import { security } from './internal/application/security.ts';
-import { override } from './internal/application/window.ts';
 import type { Candidate } from './internal/domain/policy.ts';
 
 export { security } from './internal/application/security.ts';
@@ -55,11 +54,6 @@ export function compose(
     };
 }
 
-type Declared = (
-    context: Context,
-    name: string,
-    key: string,
-) => Promise<readonly [string, string, boolean]>;
 type Listing = Reads<
     Record<never, never>,
     { readonly files: readonly { readonly matches: boolean; readonly refused?: string }[] }
@@ -201,12 +195,12 @@ export class Upkeep {
         };
     }
 
-    maintain(files: Extension, declared: Declared): Extension {
+    maintain(files: Extension): Extension {
         const { rules } = this;
         if (rules === undefined) {
             throw new Error('The rules are unavailable.');
         }
-        return upkeep(files, declared, rules, this);
+        return upkeep(files, rules, this);
     }
 }
 
@@ -221,12 +215,7 @@ function leftovers(builds: Upkeep): NonNullable<Extension['checks']>[number] {
     };
 }
 
-function upkeep(
-    files: Extension,
-    declared: Declared,
-    configured: Configured,
-    builds: Upkeep,
-): Extension {
+function upkeep(files: Extension, configured: Configured, builds: Upkeep): Extension {
     const { actions } = configured;
     const differs = differenceOf(files, builds);
     return {
@@ -249,7 +238,7 @@ function upkeep(
                 name: 'upkeep',
                 acts: { bound: 1800 },
                 every: 60,
-                why: 'a machine is updated in the night, at the hour its owner chose',
+                why: 'the rules its owner turned on run once a night, at the hour of the upkeep',
                 run: async (parent, machine, at) => {
                     const context = withheld(parent);
                     const jobs = builds.jobs?.(context);
@@ -265,10 +254,6 @@ function upkeep(
                         host: name === thisMac,
                         alone: (...images) => exclusiveMaintenance(context, images),
                         differs: async () => await differs(context, machine),
-                        hour: async () => {
-                            const [, raw] = await declared(context, name, 'update-at');
-                            return override(raw);
-                        },
                         security: async () => {
                             if (machine.facts().system === 'linux') {
                                 await security(context, machine.run);

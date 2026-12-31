@@ -1,25 +1,31 @@
 import { settled } from '@spwn/test/double';
 
-import { leftOf } from '../../../__tests__/machinefile/listed.ts';
+import { moving } from '../../../../../extension/filed.ts';
+import { defineKey } from '../../../../../extension/key.ts';
+import type { Prepared } from '../../../../../extension/key.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { writes } from '../../../../../kernel/step/step.ts';
 import {
-    beat,
     machineOf,
     projectOf,
     refusedOf,
     shownDigest,
-    words,
 } from '../../../__tests__/machinefile/proofs.ts';
-import { following, updating } from '../../../__tests__/machinefile/updating.ts';
+import { following } from '../../../__tests__/machinefile/updating.ts';
 import { compose } from '../../../composition.ts';
 
-function at(local: string): Date {
-    return new Date(local);
-}
-
-// value: what `machinefile follow` answers, of the hour given, none for no night.
-function answer(hour: string | undefined): string {
-    const nightly = hour === undefined ? '' : `,"nightly":"${hour}"`;
-    return `{"machine":"dev","file":"@studio/dev","was":""${nightly}}\n`;
+// value: a machine that follows a file of one key, whose update is the one given.
+async function broken(update: () => Promise<Prepared>): Promise<ReturnType<typeof machineOf>> {
+    const key = defineKey({
+        name: 'broken',
+        wanted: wire.text(),
+        items: (wanted: string) => [wanted],
+        prepare: async () => await Promise.resolve({ removes: [], steps: [] }),
+    });
+    const project = await projectOf({ Machinefile: 'broken: hello\n' });
+    const dev = machineOf('dev', compose(project.files, [moving(key, update)], undefined));
+    await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile');
+    return dev;
 }
 
 describe('updating', () => {
@@ -30,7 +36,7 @@ describe('updating', () => {
     // through the plan's one authorization.
     test('an update by day shows the steps a key carries out itself, then runs them under their digest', async () => {
         // Given - a machine that follows a file holding the key
-        const { dev, held } = await following('apps: all\n', undefined);
+        const { dev, held } = await following('apps: all\n');
 
         // When - the update is asked with no digest, then with the digest it showed
         const shown = refusedOf(await dev.command('machinefile', 'update', '--on', 'dev', '--yes'));
@@ -56,251 +62,31 @@ describe('updating', () => {
         ]);
     });
 
-    // invariant: the night updates only installed items for a project. New work
-    // runs nothing, and no right is asked.
-    test('a local night moves the installed tool and leaves new work for review', async () => {
-        // Given - a machine that follows a file holding the key and a word, at 03:00
-        const { dev, part } = await following('apps: all\nwords: [hello]\n', '03:00');
-        await beat(part, dev, at('2026-12-01T12:00'));
-
-        // When - the night comes
-        const night = await beat(part, dev, at('2026-12-02T03:00'));
-
-        // Then - the tool moved, the package and the new word were left
-        expect(night).toStrictEqual([['move tool'], '']);
-    });
-
-    test('a source revision cannot change between update and apply', async () => {
-        // Given - the Library advances as the installed tool moves
-        const project = await projectOf();
-        const raw = new TextEncoder().encode('kind: machinefile\napps: all\nwords: [hello]\n');
-        let pin = 'a'.repeat(40);
-        const part = compose(
-            project.files,
-            [
-                words,
-                updating(false, () => {
-                    pin = 'b'.repeat(40);
+    test('an update that cannot be read, or that stops on the way, says so and is no success', async () => {
+        // Given - an update that cannot be prepared, and one whose carry fails
+        const unread = await broken(
+            async () => await Promise.reject(new Error('the archive could not be read')),
+        );
+        const stopped = await broken(
+            async () =>
+                await Promise.resolve({
+                    carry: async () =>
+                        await Promise.resolve([[], new Error('transfer failed')] as const),
+                    removes: [],
+                    steps: [writes('move the installed tool', ['move'])],
                 }),
-            ],
-            undefined,
-            async () => await Promise.resolve([raw, true, pin] as const),
         );
-        const dev = machineOf('dev', part);
-        await dev.command(
-            'machinefile',
-            'follow',
-            '--on',
-            'dev',
-            '@studio/dev',
-            '--nightly',
-            '03:00',
-        );
-        await beat(part, dev, at('2026-12-01T12:00'));
 
-        // Then - the new revision waits
-        const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'));
-        expect(ran).toStrictEqual(['move tool']);
-        expect(refused).toContain('machinefile.plan-changed');
+        // When - each is run by hand, the second under the digest it showed
+        const update = ['machinefile', 'update', '--on', 'dev', '--yes'];
+        const first = refusedOf(await unread.command(...update));
+        const seen = shownDigest(refusedOf(await stopped.command(...update)));
+        const second = refusedOf(await stopped.command(...update, '--seen', seen));
+
+        // Then - each names its reason, and nothing ran
+        expect(first).toContain('machinefile.key-refused: broken: the archive could not be read');
+        expect(second).toContain('machinefile.step-failed');
+        expect(second).toContain('transfer failed');
+        expect([unread.ran, stopped.ran]).toStrictEqual([[], []]);
     });
-
-    // invariant: what the night leaves for a person is kept on the night, and the morning's listing says it by its key,
-    // behind and needing you by day; before any night, the listing says nothing left.
-    test('what the night left is said the next morning by the listing, by its key', async () => {
-        // Given - a machine that follows a file holding the key and a word, at 03:00, listed before any night
-        const { dev, part } = await following('apps: all\nwords: [hello]\n', '03:00');
-        await beat(part, dev, at('2026-12-01T12:00'));
-        const [, before] = await dev.command('machinefile', 'list', '--on', 'dev');
-
-        // When - the night comes, then the machine is listed in the morning
-        await beat(part, dev, at('2026-12-02T03:00'));
-        const [, morning] = await dev.command('machinefile', 'list', '--on', 'dev');
-
-        // Then - nothing was left before; in the morning, the package the night left by its key, and the new work that waits
-        expect([leftOf(before), leftOf(morning)]).toStrictEqual([
-            undefined,
-            [
-                { key: 'apps', says: 'the package is behind, and needs you by day' },
-                {
-                    key: '',
-                    says: 'new work from the file of your project waits for you: words; run `spwn-next machinefile apply --on dev` to review it',
-                },
-            ],
-        ]);
-    });
-
-    // invariant: an update that still holds an admin step at night runs nothing, `machinefile.night-refused`.
-    test('a night whose update still holds an admin step runs nothing, and is refused', async () => {
-        // Given - a key that keeps its admin step at night, followed at 03:00
-        const { dev, part } = await following('apps: all\n', '03:00', true);
-        await beat(part, dev, at('2026-12-01T12:00'));
-
-        // When - the night comes
-        const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'));
-
-        // Then - nothing ran, and the night was refused
-        expect(ran).toStrictEqual([]);
-        expect(refused).toContain('machinefile.night-refused');
-    });
-
-    // invariant: the hour of the night is read in one place: the file's `update-at` is the hour, `never` turns the night
-    // off, `--nightly` is the hour of a file that declares none, and with neither there is none. Follow answers the hour
-    // the night reads.
-    test.each([
-        {
-            does: "update-at: '03:00'",
-            hour: undefined,
-            ran: [['say hello'], []],
-            read: '03:00',
-            said: "update-at: '03:00'\n",
-        },
-        {
-            does: "update-at: '05:00'",
-            hour: undefined,
-            ran: [[], ['say hello']],
-            read: '05:00',
-            said: "update-at: '05:00'\n",
-        },
-        {
-            does: 'update-at: never',
-            hour: undefined,
-            ran: [[], []],
-            read: undefined,
-            said: 'update-at: never\n',
-        },
-        {
-            does: '--nightly 03:00 alone',
-            hour: '03:00',
-            ran: [['say hello'], []],
-            read: '03:00',
-            said: '',
-        },
-        {
-            does: '--nightly 05:00 alone',
-            hour: '05:00',
-            ran: [[], ['say hello']],
-            read: '05:00',
-            said: '',
-        },
-        { does: 'neither', hour: undefined, ran: [[], []], read: undefined, said: '' },
-    ])('$does', async ({ hour, ran, read, said }) => {
-        // Given - a machine that follows a file holding a word and what is given of its hour
-        const { dev, followed, part } = await following(
-            `words: [hello]\n${said}`,
-            hour,
-            false,
-            true,
-        );
-        await beat(part, dev, at('2026-12-01T12:00'));
-
-        // When - 03:00 comes, then 05:00
-        const [three] = await beat(part, dev, at('2026-12-02T03:00'));
-        const [five] = await beat(part, dev, at('2026-12-02T05:00'));
-
-        // Then - follow answered the hour read, and the plan ran at that hour alone
-        expect(followed).toBe(answer(read));
-        expect([three, five]).toStrictEqual(ran.map((one) => [...one]));
-    });
-
-    // invariant: a file whose chain declares `update-at` holds the hour alone: `--nightly` or `--no-nightly` given to
-    // follow it is refused under that key, nothing is followed, and the night runs at the file's hour.
-    test.each([
-        [
-            '--nightly 05:00',
-            ['--nightly', '05:00'],
-            'machinefile.bad-nightly: --nightly 05:00 was given, while update-at of the file sets the hour to 03:00',
-        ],
-        [
-            '--no-nightly',
-            ['--no-nightly'],
-            'machinefile.bad-nightly: --no-nightly was given, while update-at of the file sets the hour to 03:00',
-        ],
-    ] as const)('%s against update-at: 03:00 is refused', async (_does, flags, refused) => {
-        // Given - a machine that follows a file whose update-at says 03:00
-        const { dev, part } = await following(
-            "words: [hello]\nupdate-at: '03:00'\n",
-            undefined,
-            false,
-            true,
-        );
-        await beat(part, dev, at('2026-12-01T12:00'));
-
-        // When - it is followed again with the flag, then 03:00 comes
-        const answered = await dev.command(
-            'machinefile',
-            'follow',
-            '--on',
-            'dev',
-            '@studio/dev',
-            ...flags,
-        );
-        const [night] = await beat(part, dev, at('2026-12-02T03:00'));
-
-        // Then - refused under update-at, and the night ran at the file's hour
-        expect(refusedOf(answered)).toBe(refused);
-        expect(night).toStrictEqual(['say hello']);
-    });
-
-    // invariant: a machine whose hour was kept by `--nightly` and that then follows a file declaring `update-at` is
-    // answered the file's hour, the one its night reads.
-    test("follow answers update-at's hour over the one kept by --nightly", async () => {
-        // Given - a machine that followed a file of no update-at at 05:00
-        const project = await projectOf({
-            Machinefile: "words: [hello]\nupdate-at: '03:00'\n",
-            'plain.yaml': 'words: [hello]\n',
-        });
-        const part = compose(project.files, [words], undefined);
-        const dev = machineOf('dev', part);
-        refusedOf(
-            await dev.command(
-                'machinefile',
-                'follow',
-                '--on',
-                'dev',
-                'plain.yaml',
-                '--nightly',
-                '05:00',
-            ),
-        );
-
-        // When - it follows the file whose update-at says 03:00, with no flag
-        const [, answered] = await dev.command(
-            'machinefile',
-            'follow',
-            '--on',
-            'dev',
-            'Machinefile',
-        );
-
-        // Then - the hour answered is the file's
-        expect(answered).toBe(
-            '{"machine":"dev","file":"Machinefile","was":"plain.yaml","nightly":"03:00"}\n',
-        );
-    });
-
-    // invariant: `update-at` is a time of day as HH:MM or `never`; anything else refuses the file when it is read.
-    test.each([
-        ['a time with no minutes', "update-at: '3'\n"],
-        ['a word other than never', 'update-at: always\n'],
-        ['a number', 'update-at: 300\n'],
-    ] as const)('update-at refuses %s', invalidTime);
 });
-
-async function invalidTime(_does: string, said: string): Promise<void> {
-    // Given - a Machinefile with an invalid update time
-    const project = await projectOf({ Machinefile: `words: [hello]\n${said}` });
-    const part = compose(project.files, [words], undefined);
-    const dev = machineOf('dev', part);
-
-    // When - validate and plan the same file
-    const validating = await dev.command('machinefile', 'validate', '--on', 'dev', 'Machinefile');
-    const planning = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
-    const validated = validating[2];
-    const planned = planning[2];
-
-    // Then - validation rejects the file and the plan identifies update-at
-    expect([validated, planned].map((one) => one.split(':').slice(0, 2).join(':'))).toStrictEqual([
-        'machinefile.invalid: Machinefile',
-        'machinefile.key-refused: update-at',
-    ]);
-}

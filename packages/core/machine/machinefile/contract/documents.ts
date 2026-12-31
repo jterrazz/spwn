@@ -86,18 +86,15 @@ export const applied = wire.document('Applied', {
 // Library, which is that folder too; a file of a shared source says its source, `@<source>`.
 export const project = 'project';
 
-// value: a Machinefile a machine reads: its path, its source, the hour of its nightly update, and whether the machine
-// matches it, its plan holding no step; a file whose plan is refused does not match, and says why. What the last night
-// left for a person, behind and needing you by day, is said by its key (`left`). Where the program reads the rows of a
+// value: a Machinefile a machine reads: its path, its source, and whether the machine matches it, its plan
+// holding no step; a file whose plan is refused does not match, and says why. Where the program reads the rows of a
 // machine, it carries them and their verdict, as the overview judges them: one row per app and per check, and the
 // count of those that differ.
 export type Listed = {
     readonly file: string;
     readonly source: string;
-    readonly nightly?: string;
     readonly matches: boolean;
     readonly refused?: string;
-    readonly left?: readonly Notice[];
     readonly verdict?: Verdict;
     readonly rows?: readonly Line[];
 };
@@ -105,10 +102,8 @@ export type Listed = {
 const listed = wire.document('Listed', {
     file: wire.text(),
     source: wire.text(),
-    nightly: wire.sometimes(wire.text()),
     matches: wire.bool(),
     refused: wire.sometimes(wire.text()),
-    left: wire.sometimes(wire.list(notice)),
     verdict: wire.sometimes(verdictDocument),
     rows: wire.sometimes(wire.list(line)),
 });
@@ -151,9 +146,21 @@ const refusal = wire.document('Refusal', {
     write: wire.text(),
 });
 
-export type Validated = { readonly file: string; readonly refused: readonly Refusal[] };
+// value: what a validation says of one file: what is refused, and what it holds that does nothing (`notices`), which
+// refuses nothing.
+export type Validated = {
+    readonly file: string;
+    readonly refused: readonly Refusal[];
+    readonly notices?: readonly string[];
+};
 
-const validated = wire.document('Validated', { file: wire.text(), refused: wire.list(refusal) });
+const sentences = wire.list(wire.text());
+
+const validated = wire.document('Validated', {
+    file: wire.text(),
+    refused: wire.list(refusal),
+    notices: wire.sometimes(sentences),
+});
 
 // value: every file read with no machine in mind; valid when none of them holds a refusal.
 export type Validation = { readonly valid: boolean; readonly files: readonly Validated[] };
@@ -176,8 +183,6 @@ export type Writes = {
 };
 
 const paths = wire.list(wire.text());
-
-const sentences = wire.list(wire.text());
 
 const writes = wire.document('Writes', {
     does: wire.text(),
@@ -216,24 +221,22 @@ export const diff = wire.document('Diff', {
     rows: wire.list(row),
 });
 
-// value: the file a machine follows now, and the one it followed before; empty for none. Nightly is the hour of its
-// nightly update, empty for none.
+// value: the file a machine follows now, and the one it followed before; empty for none.
 export type Following = {
     readonly machine: string;
     readonly file: string;
     readonly was: string;
-    readonly nightly?: string;
 };
 
 export const following = wire.document('Following', {
     machine: wire.text(),
     file: wire.text(),
     was: wire.text(),
-    nightly: wire.sometimes(wire.text()),
 });
 
 // value: the history the core keeps of the file a machine follows, the last one alone: only that file is applied to
 // it. `machinefile follow` writes it, `machinefile unfollow` writes it empty.
+// An older engine also kept an hour there (`nightly`): it is still read, and nothing uses it or writes it.
 export const follows = 'follows';
 
 export type Followed = { readonly file: string; readonly nightly?: string };
@@ -241,45 +244,6 @@ export type Followed = { readonly file: string; readonly nightly?: string };
 export const followed = wire.document('Followed', {
     file: wire.text(),
     nightly: wire.sometimes(wire.text()),
-});
-
-// value: the word that lets the night apply a file: the file, and the shared sources its chain read when the word was
-// given, each with where it came from. It is a history of its own, which an older engine never reads.
-export const shares = 'shares';
-
-export type Share = { readonly file: string; readonly sources: Readonly<Record<string, string>> };
-
-export const share = wire.document('Share', {
-    file: wire.text(),
-    sources: wire.map(wire.text()),
-});
-
-// value: the file a machine was last made to follow by an engine that keeps the word. An association of another file, or
-// one with no such mark, was written by an engine from before it.
-export const marks = 'marks';
-
-export type Mark = { readonly file: string };
-
-export const mark = wire.document('Mark', { file: wire.text() });
-
-// value: the history of the nightly update, the last night it took: the hour it was set to then, the night, the time
-// that hour last came, how many times it was begun while it has not ended (`begun`, none once it ended), and what that
-// night left for a person, each sentence by its key (behind, and needs you). The job `nightly` writes it
-// begun at each night it takes, before it runs, and again ended once it ran to its end.
-export const nights = 'nights';
-
-export type Night = {
-    readonly hour: string;
-    readonly at: string;
-    readonly begun?: number;
-    readonly left?: readonly Notice[];
-};
-
-export const night = wire.document('Night', {
-    hour: wire.text(),
-    at: wire.text(),
-    begun: wire.sometimes(wire.integer()),
-    left: wire.sometimes(wire.list(notice)),
 });
 
 // value: the record that bounds a removal: for one file, the document under each key whose steps last all ran on the

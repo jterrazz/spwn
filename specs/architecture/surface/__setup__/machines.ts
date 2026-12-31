@@ -76,23 +76,11 @@ export const machineGuidance = {
     'machine.unverified':
         'The guest program could not be verified against this build. Discarding the staged file can fail.',
     'machinefile.applying':
-        'A plan or scheduled run holds this machine. Wait for it to finish before retrying.',
+        'A plan holds this machine. Wait for it to finish before retrying.',
     'machinefile.bad-extends':
         'Check for cycles, depth over 8 files, more than 32 files or conflicting values for one key in independent parents.',
-    'machinefile.bad-nightly':
-        'Use `HH:MM`. Never combine `--nightly` and `--no-nightly` or pass either when the file chain declares `update-at`.',
     'machinefile.invalid':
         'Validation found an unknown key or refused value. A successful validation can still miss a planning failure.',
-    'machinefile.night-cut':
-        'A scheduled run was interrupted. Spwn tries that night once more. `machinefile list` says when the second attempt also stopped.',
-    'machinefile.night-ended':
-        'A person followed a file, changed the hour or unfollowed while the night worked. Nothing is left to do.',
-    'machinefile.night-refused':
-        'Unattended work refuses plans with admin steps. A completed refusal ends that night.',
-    'machinefile.night-unpinned':
-        'Updates of installed items still run. A source joined the file, or its name leads elsewhere. Following the same file again allows it and keeps the hour.',
-    'machinefile.night-waits':
-        'Updates of installed items can still run. New work of a project file always waits for an apply by day.',
     'machinefile.plan-changed':
         'The approved plan no longer matches the file or machine. Read the new plan.',
     'machinefile.root-kept': 'The plan ran but releasing administrator rights failed.',

@@ -13,6 +13,10 @@ What changes for you in each version of Spwn, newest first. The page of each
 
 - The retired support setup leaves existing machines intact. Remove its sample and skills from custom Machinefiles before planning again.
 - A Mac new to Spwn gets Tart 2.43.0, which refuses an image damaged during its download. A Mac that already has Tart from Spwn keeps its copy.
+- **A machine changes only when you apply its file.** The nightly update is gone, and an hour you had set no longer runs. When a file changes, `spwn machinefile list` shows the machine as behind until you apply it.
+- `spwn machinefile follow` no longer takes `--nightly` or `--no-nightly`. Remove them from your scripts.
+- The key `update-at` does nothing now. A file that has it still works, and `spwn machinefile validate` tells you that you can delete it.
+- The rules you turned on, such as security updates, run at one hour for every machine: 03:00, or the one you give to `spwn upkeep set --at`. If a file said `update-at: never` to keep them off a machine, run `spwn rules choose security --machine <machine> --choice off` instead.
 
 ### Fixes
 

@@ -270,19 +270,3 @@ export async function projectOf(files: Readonly<Record<string, string>> = {}): P
 export function fails(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
-
-// value: what one nightly run added to the machine and what it threw, if anything.
-export async function beat(
-    part: Extension,
-    machine: Proved,
-    when: Date,
-): Promise<readonly [readonly string[], string]> {
-    const nightly = (part.jobs ?? []).find((job) => job.name === 'nightly');
-    const before = machine.ran.length;
-    try {
-        await nightly?.run(background(), machine, when);
-        return [machine.ran.slice(before), ''];
-    } catch (error) {
-        return [machine.ran.slice(before), fails(error)];
-    }
-}

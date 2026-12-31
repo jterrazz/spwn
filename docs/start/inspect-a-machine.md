@@ -60,7 +60,6 @@ Look at two things in the answer:
 
 A plan installs nothing. It can use the network to
 [look packages up](../../packages/core/machine/plugin/README.md#how-does-an-install-become-a-plan).
-It also leaves any [nightly run](../guides/approve-a-change.md#check-the-schedule) as it was.
 
 ## Next
 

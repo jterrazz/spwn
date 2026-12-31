@@ -72,7 +72,7 @@ async function keyed(
     return [plan?.steps.length ?? 0, failed?.message ?? '', ran];
 }
 
-const night = `plugins.source-changed: ${name}: it changed since its install, and its new steps run only on the word given to the day's apply of the plan that shows it, which the night never gives`;
+const night = `plugins.source-changed: ${name}: it changed since its install, and its new steps run only on the word given to an apply of the plan that shows it`;
 
 describe('night', () => {
     afterEach(settled);
