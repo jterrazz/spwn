@@ -13,7 +13,10 @@ function fixture(name: string): string {
 const kitchen = fixture('__fixtures__/amend/kitchen.yaml');
 const pantry = fixture('__fixtures__/amend/pantry.yaml');
 
-const seeds = Array.from({ length: 4000 }, (_, at) => at + 1);
+// value: the first seeds of four runs of a thousand documents, so that none takes the time a slow machine gives one test.
+const runs = [1, 1001, 2001, 3001];
+const seedsOf = (first: number): readonly number[] =>
+    Array.from({ length: 1000 }, (_, at) => first + at);
 
 describe('amend', () => {
     test.each([
@@ -314,70 +317,78 @@ describe('amend', () => {
         });
     });
 
-    test('on documents made by chance, a change reads as expected or is refused, and no comment moves', () => {
-        // Given - thousands of documents of a fixed seed, each item dropped and items added
-        const wrong: string[] = [];
-        let [amended, refused] = [0, 0];
-        for (const seed of seeds) {
-            const { names, raw } = madeOf(chanceOf(seed));
-            for (const change of changesOf(names)) {
-                const made = amend(raw, change);
-                if (made.kind === 'refused') {
-                    refused += made.refusal === 'by-hand' ? 1 : Number.POSITIVE_INFINITY;
-                } else {
-                    amended++;
-                    const right = saidOf(made.text) === meant(raw, change);
-                    const comments = moved(raw, made.text, change);
-                    const owned = isDeepStrictEqual(ownersOf(made.text), ownersOf(raw));
-                    wrong.push(...(right && owned ? [] : [raw, made.text]), ...comments);
+    test.each(runs)(
+        'on documents made by chance from %i, a change reads as expected or is refused, and no comment moves',
+        (first) => {
+            // Given - a thousand documents of a fixed seed, each item dropped and items added
+            const wrong: string[] = [];
+            let [amended, refused] = [0, 0];
+            for (const seed of seedsOf(first)) {
+                const { names, raw } = madeOf(chanceOf(seed));
+                for (const change of changesOf(names)) {
+                    const made = amend(raw, change);
+                    if (made.kind === 'refused') {
+                        refused += made.refusal === 'by-hand' ? 1 : Number.POSITIVE_INFINITY;
+                    } else {
+                        amended++;
+                        const right = saidOf(made.text) === meant(raw, change);
+                        const comments = moved(raw, made.text, change);
+                        const owned = isDeepStrictEqual(ownersOf(made.text), ownersOf(raw));
+                        wrong.push(...(right && owned ? [] : [raw, made.text]), ...comments);
+                    }
                 }
             }
-        }
 
-        // Then - nearly all are changed, and what is refused is the few shapes left to a person
-        expect(wrong).toStrictEqual([]);
-        expect(amended).toBeGreaterThan(15_000);
-        expect(refused / amended).toBeLessThan(0.15);
-    });
+            // Then - nearly all are changed, and what is refused is the few shapes left to a person
+            expect(wrong).toStrictEqual([]);
+            expect(amended).toBeGreaterThan(3750);
+            expect(refused / amended).toBeLessThan(0.15);
+        },
+    );
 
-    test('a text with one character changed is refused or reads as expected', () => {
-        // Given - documents of a fixed seed with one character taken away or replaced
-        const chance = chanceOf(7);
-        const strange = [
-            '',
-            '#',
-            ':',
-            '-',
-            '[',
-            ']',
-            '{',
-            '}',
-            ',',
-            "'",
-            '"',
-            '\n',
-            '\t',
-            ' ',
-            '|',
-        ];
-        const wrong: string[] = [];
-        let amended = 0;
-        for (const seed of seeds) {
-            const { names, raw } = madeOf(chanceOf(seed));
-            const at = chance(raw.length);
-            const put = strange[chance(strange.length)] ?? '';
-            const broken = raw.slice(0, at) + put + raw.slice(at + 1);
-            for (const change of changesOf(names)) {
-                const made = amend(broken, change);
-                if (made.kind === 'amended') {
-                    amended++;
-                    wrong.push(...(saidOf(made.text) === meant(broken, change) ? [] : [broken]));
+    test.each(runs)(
+        'a text with one character changed, from %i, is refused or reads as expected',
+        (first) => {
+            // Given - documents of a fixed seed with one character taken away or replaced
+            const chance = chanceOf(first + 6);
+            const strange = [
+                '',
+                '#',
+                ':',
+                '-',
+                '[',
+                ']',
+                '{',
+                '}',
+                ',',
+                "'",
+                '"',
+                '\n',
+                '\t',
+                ' ',
+                '|',
+            ];
+            const wrong: string[] = [];
+            let amended = 0;
+            for (const seed of seedsOf(first)) {
+                const { names, raw } = madeOf(chanceOf(seed));
+                const at = chance(raw.length);
+                const put = strange[chance(strange.length)] ?? '';
+                const broken = raw.slice(0, at) + put + raw.slice(at + 1);
+                for (const change of changesOf(names)) {
+                    const made = amend(broken, change);
+                    if (made.kind === 'amended') {
+                        amended++;
+                        wrong.push(
+                            ...(saidOf(made.text) === meant(broken, change) ? [] : [broken]),
+                        );
+                    }
                 }
             }
-        }
 
-        // Then - what is given back holds what it held, but for the change
-        expect(wrong).toStrictEqual([]);
-        expect(amended).toBeGreaterThan(10_000);
-    });
+            // Then - what is given back holds what it held, but for the change
+            expect(wrong).toStrictEqual([]);
+            expect(amended).toBeGreaterThan(2500);
+        },
+    );
 });
