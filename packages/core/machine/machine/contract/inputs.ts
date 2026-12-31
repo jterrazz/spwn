@@ -12,8 +12,8 @@ export const startInput = {
         help: 'without room for it, wait until there is; end the command to stop waiting',
         how: 'switch',
     },
-    last: {
-        help: 'wait as --wait does, and let every other start that waits go first',
+    anyway: {
+        help: 'start it though the memory of this Mac has no room for it, which may slow this Mac down',
         how: 'switch',
     },
 } as const;
@@ -118,8 +118,8 @@ export const execInput = {
 } as const;
 
 // value: whether a start waits for room rather than being refused without it.
-export function waits({ last, wait }: Partial<StartInput>): boolean {
-    return wait === 'true' || last === 'true';
+export function waits({ wait }: Partial<StartInput>): boolean {
+    return wait === 'true';
 }
 
 export type FleetInput = InputOf<typeof fleetInput>;

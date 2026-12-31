@@ -1,7 +1,7 @@
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { noMemory } from '../../contract/modes.ts';
 
-// value: the memory left to the Mac itself, in megabytes.
+// value: the memory left to the Mac itself by a start nobody watches or that waits, in megabytes.
 export const spared = 4096;
 
 const tenth = 102.4;
@@ -27,24 +27,26 @@ export function heldBy(holders: readonly Holder[]): string {
         .join(', ');
 }
 
-// invariant: a machine has room while the most memory it and the machines that run may take leaves the Mac its own
-// share. A size is a ceiling, so what the Mac uses at this moment is not looked at. A start its owner asks is refused
-// only on what is known: a memory or a size that is not read refuses nothing, and a machine alone always starts.
+// invariant: a machine has room while the most memory it and the machines that hold some may take leaves the Mac what is
+// asked. A size is a ceiling, so what the Mac uses at this moment is not looked at. A start is refused only on what is
+// known: a memory or a size that is not read refuses nothing, and a machine alone always starts.
 // value: why a machine has no room beside those that hold it now, none when it has.
 export function cramped(
     memory: number | undefined,
     wanted: Holder,
     holders: readonly Holder[],
+    leaves: number,
 ): FailureError | undefined {
     const held = holders.reduce((sum, one) => sum + (one.size ?? 0), 0);
     if (memory === undefined || wanted.size === undefined || held === 0) {
         return undefined;
     }
-    const free = memory - spared - held;
+    const free = memory - leaves - held;
     if (wanted.size <= free) {
         return undefined;
     }
     const needs = `needs ${gigabytes(wanted.size, Math.ceil)}`;
     const left = `${gigabytes(Math.max(free, 0), Math.floor)} are free`;
-    return noMemory.of(`${wanted.name}: ${needs}, ${left}; ${heldBy(holders)}`);
+    const beside = leaves > 0 ? ` beside the ${gigabytes(leaves)} kept for the Mac` : '';
+    return noMemory.of(`${wanted.name}: ${needs}, ${left}${beside}; ${heldBy(holders)}`);
 }

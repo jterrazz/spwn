@@ -6,7 +6,6 @@ import { spoken } from '../../../engine/__tests__/extensiontest/spoken.ts';
 import type { KernelClock } from '../../../engine/system/contract/kernel.ts';
 import type { Command, Ran, Runner } from '../../../engine/system/contract/local.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
-import { saidOf } from './said.ts';
 
 // value: the PATH and the variable every run of the engine's own `tart` is handed, and no other.
 const environment = ['PATH=/usr/bin:/bin:/usr/sbin:/sbin', 'TART_HOME='];
@@ -112,7 +111,8 @@ function executed(stood: Stood, name: string, command: readonly string[]): Ran {
 // only where the double says the guest runs and leases none.
 function addressed(stood: Stood, args: readonly string[]): Ran {
     const [, name = ''] = args;
-    const given = (args.includes('arp') ? stood.guests.wires : stood.guests.leases)?.[name];
+    const table = args.includes('arp') ? stood.guests.wires : stood.guests.leases;
+    const given = table?.[name];
     if (given !== undefined) {
         return { errors: '', exit: 0, output: `${given}\n` };
     }
@@ -277,7 +277,7 @@ export function tartOf(
             ) {
                 return { errors: '', exit: 0, output: guests.route };
             }
-            const says = saidOf(guests, [command.program, ...args].join(' '));
+            const says = guests.says?.([command.program, ...args].join(' '));
             if (says !== undefined) {
                 return { errors: '', exit: 0, output: says };
             }

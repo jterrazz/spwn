@@ -63,7 +63,7 @@ describe('upheld', () => {
             [{ memory: 16_384, power: { ...low, percent: 21 } }, []],
             [{ memory: 16_384, power: low }, []],
             [{ memory: 16_384 }, []],
-            [{ power: plugged }, []],
+            [{ power: plugged }, [4096]],
             [{ memory: 16_384, power: plugged }, [undefined]],
         ] as const;
 

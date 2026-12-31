@@ -10,7 +10,7 @@ export const twoMacs = new Mode({
 
 export const noMemory = new Mode({
     code: 'machine.no-memory',
-    repair: 'stop a machine it names with `spwn machines stop <machine>`, then start this one again; or run `spwn machines start <machine> --wait`, which starts it once there is room',
+    repair: 'stop a machine it names with `spwn machines stop <machine>`, then start this one again; or run `spwn machines start <machine> --wait`, which starts it once there is room, or `spwn machines start <machine> --anyway`, which starts it now and may slow this Mac down',
     type: refused,
     when: 'the memory of this Mac has no room for the machine beside those that run',
 });

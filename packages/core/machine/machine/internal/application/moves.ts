@@ -1,9 +1,11 @@
 import type { Holder } from '../domain/holders.ts';
 
-// value: a start that waits for room: what it needs, whether it lets every other one pass, and whether it runs macOS.
+// value: a start as its room is judged: what it needs, the memory it leaves to the Mac, in megabytes, whether it waits,
+// and whether it runs macOS.
 export type Waiter = {
-    readonly last: boolean;
+    readonly leaves: number;
     readonly mac: boolean;
+    readonly waits: boolean;
     place: Holder;
 };
 
@@ -61,13 +63,9 @@ export class Moves {
         };
     }
 
-    // invariant: the starts in line go in the order they came, those told to go last after every other one.
+    // invariant: the starts in line go in the order they came.
     ahead(waiter: Waiter): readonly Waiter[] {
-        const line = [
-            ...this.#line.filter((one) => !one.last),
-            ...this.#line.filter((one) => one.last),
-        ];
-        return line.slice(0, line.indexOf(waiter));
+        return this.#line.slice(0, this.#line.indexOf(waiter));
     }
 
     // value: ends the next time a machine ends its move or a start leaves the line.

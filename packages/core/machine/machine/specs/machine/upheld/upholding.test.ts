@@ -13,6 +13,8 @@ type Guest = { asked: boolean; id: string; memory: number; runs: boolean; word?:
 class Bench {
     at = Date.parse('2026-12-22T12:00:00Z');
     busy = false;
+    // value: a machine an act of its owner holds, as a start told to wait does.
+    held = '';
     memory = 16_384;
     percent = 100;
     fails = false;
@@ -103,7 +105,7 @@ class Bench {
         this.at += minutes * minute;
         const before = this.events.length;
         const context = withTurns(background(), (taking, id, work) => {
-            if (this.busy) {
+            if (this.busy || this.held === id) {
                 return;
             }
             this.events.push(`turn of ${id} ${String(work.includes('kept running'))}`);
@@ -232,6 +234,36 @@ describe('upholding', () => {
         expect(got).toStrictEqual(started('web'));
     });
 
+    test('a kept machine whose turn is held stops no other one, and is started once it is free', async () => {
+        // Given - two machines kept running, the first held by a start that waits
+        const bench = new Bench({ id: 'a' }, { id: 'b' });
+        bench.held = 'a';
+
+        // When - the engine looks, then the first is free
+        const during = await bench.tick();
+        bench.held = '';
+        const after = await bench.tick(1);
+
+        // Then - the second is started at once, and the first at the next look
+        expect([during, after]).toStrictEqual([started('b'), started('a')]);
+    });
+
+    test('the machines owed their room are those kept that should run, and none its owner stopped', async () => {
+        // Given - a kept machine that runs, and one nothing keeps, once they were looked at
+        const bench = new Bench({ id: 'dev', runs: true }, { asked: false, id: 'web' });
+        await bench.tick();
+        const before = await bench.upholding.owed(background());
+
+        // When - its owner stops it
+        await bench.upholding.said(background(), 'dev', 'stopped');
+
+        // Then - it is owed its room before, and none is after, with no look between the two
+        expect([[...before], [...(await bench.upholding.owed(background()))]]).toStrictEqual([
+            ['dev'],
+            [],
+        ]);
+    });
+
     test('testAMachineThatDoesNotStayUpIsToldOnceThenTriedEveryHour: five tries close together, one notice, one try an hour', async () => {
         // Given - a machine whose every start fails
         const bench = new Bench({ id: 'web' });
@@ -305,6 +337,14 @@ describe('upholding', () => {
             true,
             started('c'),
         ]);
+    });
+
+    test('a kept machine alone starts, though it is as big as the Mac', async () => {
+        // Given - a machine of 16 GB on a Mac of 16 GB
+        const bench = new Bench({ id: 'web', memory: 16_384 });
+
+        // Then - it is started
+        await expect(bench.tick()).resolves.toStrictEqual(started('web'));
     });
 
     test('a machine whose room was taken as it was started waits for it, with no try spent and nothing told', async () => {

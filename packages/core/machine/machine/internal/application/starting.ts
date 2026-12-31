@@ -8,7 +8,7 @@ import type { StartInput } from '../../contract/inputs.ts';
 import { start as startCall } from '../../contract/machines.ts';
 import { noMemory } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
-import { cramped } from '../domain/holders.ts';
+import { cramped, spared } from '../domain/holders.ts';
 import type { Holder } from '../domain/holders.ts';
 import { macOS, roomless, start } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
@@ -18,21 +18,38 @@ import { Moves } from './moves.ts';
 import type { Waiter } from './moves.ts';
 import { hosting } from './shown.ts';
 
-// value: how a start is asked: by whom it names, and, for one its owner asks, whether it waits.
-export type Starting = Partial<StartInput> & Pick<StartInput, 'name'>;
+// value: how a start is asked: by whom it names, whether it waits or goes on without room, and whether Spwn makes it by
+// itself, with nobody watching.
+export type Starting = Partial<StartInput> &
+    Pick<StartInput, 'name'> & { readonly unwatched?: true };
+
+// value: the machines kept running that should run, each by its id, whether they run or not.
+export type Owed = (context: Context) => Promise<ReadonlySet<string>>;
+
+// value: what runs the machines, and which of them are owed their room; none is where nothing keeps any.
+export type Rooms = { readonly host: Host; readonly owed?: Owed | undefined };
 
 // value: how often a start that waits looks again, in milliseconds, for a machine that stopped by itself.
 const beat = 5000;
 
 const movesOf = (host: Host): Moves => host.moves ?? new Moves();
 
-// value: the machine a start names, as it stands now, what it needs, and why something as big has no room beside the
-// others now, none when it has.
+// value: the machine a start names, as it stands now, the start as its room is judged, and why one has no room beside
+// the others now, none when it has.
 type Look = {
-    readonly lacks: (place: Holder, mac: boolean) => FailureError | undefined;
+    readonly asked: Waiter;
+    readonly lacks: (asked: Waiter) => FailureError | undefined;
     readonly machine: Machine;
-    readonly place: Holder;
 };
+
+// invariant: a start a person asks may fill the memory of the Mac; one that waits, or that nobody watches, leaves the Mac
+// its share, and one told to go on anyway is not judged on memory at all.
+function leavesOf(input: Starting): number {
+    if (input.anyway === 'true') {
+        return Number.NEGATIVE_INFINITY;
+    }
+    return input.unwatched === true || waits(input) ? spared : 0;
+}
 
 // value: a machine with the memory it is given now; one whose size does not answer holds what nobody knows.
 export async function placeOf(context: Context, host: Host, machine: Machine): Promise<Holder> {
@@ -42,39 +59,53 @@ export async function placeOf(context: Context, host: Host, machine: Machine): P
 }
 
 // invariant: a machine that runs or starts as it is judged counts. One whose start began or ended since the reading may
-// be in neither, or in one too many, so the machines are read again.
-async function looked(context: Context, host: Host, moves: Moves, name: string): Promise<Look> {
-    const wanted = called(name);
+// be in neither, or in one too many, so the machines are read again. One kept running that stopped holds its room and its
+// place against a start that waits, unless that start is of a kept one too, so none of them waits for another for ever.
+async function looked(context: Context, { host, owed }: Rooms, input: Starting): Promise<Look> {
+    const moves = movesOf(host);
+    const wanted = called(input.name);
     for (;;) {
         const { turned } = moves;
+        const due = (await owed?.(context)) ?? new Set<string>();
         const fleet = await hosting(wanted, host.machines(context));
         const machine = acted(fleet, wanted);
         recordTarget(context, startCall.name, machine.name);
         start(machine);
-        const others = fleet.filter((one) => one.id !== machine.id && one.state === 'running');
-        const [memory, place, ...running] = await Promise.all([
+        const comesBack = new Set(
+            fleet.filter((one) => one.state === 'stopped' && due.has(one.id)).map((one) => one.id),
+        );
+        const holding = fleet.filter((one) => one.state === 'running' || comesBack.has(one.id));
+        const [memory, place, ...places] = await Promise.all([
             host.memory?.(context),
             placeOf(context, host, machine),
-            ...others.map(async (one) => await placeOf(context, host, one)),
+            ...holding.map(async (one) => await placeOf(context, host, one)),
         ]);
         if (turned === moves.turned) {
             return {
-                lacks: (asked, mac) => {
+                asked: {
+                    leaves: leavesOf(input),
+                    mac: machine.system === macOS,
+                    place,
+                    waits: waits(input),
+                },
+                lacks: (asked) => {
+                    const { id, name } = asked.place;
+                    const yields = asked.waits && !comesBack.has(id);
+                    const counts = (one: string): boolean => yields || !comesBack.has(one);
                     const holders = new Map(
-                        [...running, ...moves.starting()]
-                            .filter((one) => one.id !== asked.id)
+                        [...places.filter((one) => counts(one.id)), ...moves.starting()]
+                            .filter((one) => one.id !== id)
                             .map((one) => [one.id, one]),
                     );
                     return (
                         roomless(
                             fleet,
-                            { id: asked.id, name: asked.name, system: mac ? macOS : '' },
-                            (id) => moves.has(id),
-                        ) ?? cramped(memory, asked, [...holders.values()])
+                            { id, name, system: asked.mac ? macOS : '' },
+                            (one) => moves.has(one) || (yields && comesBack.has(one)),
+                        ) ?? cramped(memory, asked.place, [...holders.values()], asked.leaves)
                     );
                 },
                 machine,
-                place,
             };
         }
     }
@@ -83,11 +114,11 @@ async function looked(context: Context, host: Host, moves: Moves, name: string):
 // value: a machine that may start, and why it has no room now, none when it has; it changes nothing.
 export async function candidate(
     context: Context,
-    host: Host,
-    name: string,
+    rooms: Rooms,
+    input: Starting,
 ): Promise<{ readonly lacks: FailureError | undefined; readonly machine: Machine }> {
-    const { lacks, machine, place } = await looked(context, host, movesOf(host), name);
-    return { lacks: lacks(place, machine.system === macOS), machine };
+    const { asked, lacks, machine } = await looked(context, rooms, input);
+    return { lacks: lacks(asked), machine };
 }
 
 // value: a machine that starts, and what gives its room back once its start ended, whether it runs or not.
@@ -95,38 +126,41 @@ export type Entered = { readonly over: () => void; readonly started: Machine };
 
 // invariant: a start holds its room from the moment it is found, with nothing awaited between the two, so of two
 // starts asked at once one alone takes the last of it. One not told to wait never stands in line, nor waits for it.
-export async function entered(context: Context, host: Host, input: Starting): Promise<Entered> {
-    const moves = movesOf(host);
-    const { lacks, machine, place } = await looked(context, host, moves, input.name);
-    const mac = machine.system === macOS;
-    const refusal = lacks(place, mac);
-    const waiter: Waiter = { last: input.last === 'true', mac, place };
-    const isWaiting = waits(input);
-    if (!isWaiting && refusal !== undefined) {
-        throw refusal;
-    }
-    const leave = isWaiting ? moves.queue(waiter) : undefined;
-    try {
-        if (refusal === undefined && first(moves, waiter, lacks) === undefined) {
-            return { over: moves.hold(place), started: start(machine) };
+export async function entered(context: Context, rooms: Rooms, input: Starting): Promise<Entered> {
+    const moves = movesOf(rooms.host);
+    const { asked, lacks, machine } = await looked(context, rooms, input);
+    const refusal = lacks(asked);
+    if (!asked.waits) {
+        if (refusal !== undefined) {
+            throw refusal;
         }
-        return await waited(context, { host, moves, waiter });
+        return { over: moves.hold(asked.place), started: start(machine) };
+    }
+    const leave = moves.queue(asked);
+    try {
+        if (refusal === undefined && first(moves, asked, lacks) === undefined) {
+            return { over: moves.hold(asked.place), started: start(machine) };
+        }
+        return await waited(context, { ...rooms, input, moves, waiter: asked });
     } finally {
-        leave?.();
+        leave();
     }
 }
 
 // value: the start in line before this one that has room now, which goes first; none when none has.
 function first(moves: Moves, waiter: Waiter, lacks: Look['lacks']): undefined | Waiter {
-    return moves.ahead(waiter).find((one) => lacks(one.place, one.mac) === undefined);
+    return moves.ahead(waiter).find((one) => lacks(one) === undefined);
 }
+
+type Waiting = Rooms & {
+    readonly input: Starting;
+    readonly moves: Moves;
+    readonly waiter: Waiter;
+};
 
 // invariant: a start that waits lends what it holds of the engine, so the machine it waits for can be stopped, and
 // keeps its own machine. It stops nothing by itself, and leaves the line when it is cancelled or the engine ends.
-async function waited(
-    context: Context,
-    given: { readonly host: Host; readonly moves: Moves; readonly waiter: Waiter },
-): Promise<Entered> {
+async function waited(context: Context, given: Waiting): Promise<Entered> {
     const found: { entered?: Entered } = {};
     try {
         return await besideOf(context)(async () => {
@@ -139,22 +173,20 @@ async function waited(
     }
 }
 
-async function inLine(
-    context: Context,
-    {
-        host,
-        moves,
-        waiter,
-    }: { readonly host: Host; readonly moves: Moves; readonly waiter: Waiter },
-): Promise<Entered> {
+async function inLine(context: Context, given: Waiting): Promise<Entered> {
+    const { input, moves, waiter } = given;
     let told = '';
     for (;;) {
         const changed = moves.changed();
-        const { lacks, machine, place } = await looked(context, host, moves, waiter.place.id);
+        const { asked, lacks, machine } = await looked(context, given, {
+            ...input,
+            name: waiter.place.id,
+        });
+        const { place } = asked;
         waiter.place = place;
         const before = first(moves, waiter, lacks);
         const refusal =
-            lacks(place, waiter.mac) ??
+            lacks(waiter) ??
             (before && noMemory.of(`${place.name}: ${before.place.name} goes first`));
         if (context.signal.aborted) {
             throw refusal ?? noMemory.of(`${place.name}: it waits no more`);

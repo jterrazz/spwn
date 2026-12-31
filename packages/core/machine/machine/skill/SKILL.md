@@ -96,11 +96,11 @@ Start a machine that is stopped, once this Mac has room for it beside those that
 spwn-next machines start dev
 ```
 
-Usage: `spwn-next machines start <name> [--wait] [--last] [--plan] [--json]`
+Usage: `spwn-next machines start <name> [--wait] [--anyway] [--plan] [--json]`
 
 - `<name>`: the machine, by its id or its name
 - `--wait`: without room for it, wait until there is; end the command to stop waiting
-- `--last`: wait as --wait does, and let every other start that waits go first
+- `--anyway`: start it though the memory of this Mac has no room for it, which may slow this Mac down
 - `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
@@ -110,7 +110,7 @@ When it fails:
 - `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.already-running` (refused, exit 2): the machine is running, and a running machine cannot be started. Repair: nothing to do: it is up, and `spwn machines list` shows it.
 - `machine.two-macs` (refused, exit 2): two macOS guests already run on this Mac, whoever started them, and macOS runs two at most. Repair: save your work in a macOS guest that runs on this Mac, stop it in Spwn or in the app or account that started it, then start this one again; `spwn machines start <machine> --wait` starts it once one that Spwn runs has stopped.
-- `machine.no-memory` (refused, exit 2): the memory of this Mac has no room for the machine beside those that run. Repair: stop a machine it names with `spwn machines stop <machine>`, then start this one again; or run `spwn machines start <machine> --wait`, which starts it once there is room.
+- `machine.no-memory` (refused, exit 2): the memory of this Mac has no room for the machine beside those that run. Repair: stop a machine it names with `spwn machines stop <machine>`, then start this one again; or run `spwn machines start <machine> --wait`, which starts it once there is room, or `spwn machines start <machine> --anyway`, which starts it now and may slow this Mac down.
 - `machine.crowded` (refused, exit 2): the Mac reaches its network by Wi-Fi, whose bridge leases one guest at a time, and another machine already runs on that network, so nothing was started. Repair: stop the machine named above first, or connect the Mac to its network by Ethernet, then start it again.
 - `machine.bad-mount` (refused, exit 2): Spwn cannot share this folder with the guest. Repair: choose an existing folder under your home like `code/app` and avoid links, private folders and duplicate folder names.
 - `machine.unlocked` (failed, exit 1): the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, or the public password of its image could not be taken away, so it was stopped and never put on the network. Repair: start it again with `spwn machines start <machine>`: its disk is as it was. When it fails again, the words after its name say why. If it prints another host key, ask who changed it before you use it.
@@ -253,7 +253,7 @@ When it fails:
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
 - `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.two-macs` (refused, exit 2): two macOS guests already run on this Mac, whoever started them, and macOS runs two at most. Repair: save your work in a macOS guest that runs on this Mac, stop it in Spwn or in the app or account that started it, then start this one again; `spwn machines start <machine> --wait` starts it once one that Spwn runs has stopped.
-- `machine.no-memory` (refused, exit 2): the memory of this Mac has no room for the machine beside those that run. Repair: stop a machine it names with `spwn machines stop <machine>`, then start this one again; or run `spwn machines start <machine> --wait`, which starts it once there is room.
+- `machine.no-memory` (refused, exit 2): the memory of this Mac has no room for the machine beside those that run. Repair: stop a machine it names with `spwn machines stop <machine>`, then start this one again; or run `spwn machines start <machine> --wait`, which starts it once there is room, or `spwn machines start <machine> --anyway`, which starts it now and may slow this Mac down.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
 
 ## machines cleanup

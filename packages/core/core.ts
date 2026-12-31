@@ -242,6 +242,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         locks,
         mac: grounds.system.programs,
         machinefiles: given.builds.by?.instances,
+        measured: grounds.mac === true,
         monotonic: grounds.kernel.clock.monotonic,
         open,
         pages: reach.pages,
@@ -266,9 +267,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const [{ now: clock, paired, shelf, tell }, { recipes }] = [reach, fleeted.builds];
     const macs = macCalls(pairedMacs({ paired, state: grounds.state, tell }));
     const builds = buildsOf(fleeted.builds, owned);
-    const disks = reclaimable({ builds, inventory, open, shelf });
+    const [disks, creation] = [reclaimable({ builds, inventory, open, shelf }), creationOf(shelf)];
     const imaged = ownImages({ builds, clock, inventory, open, recipes, shelf });
-    const creation = creationOf(shelf);
     fleeted.builds.upkeep.connect(owned.benches, disks, creation);
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };

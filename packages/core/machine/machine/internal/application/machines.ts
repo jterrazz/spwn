@@ -41,7 +41,7 @@ import type { Said } from './running.ts';
 import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 import type { Editing } from './shown.ts';
 import { entered } from './starting.ts';
-import type { Starting } from './starting.ts';
+import type { Owed, Starting } from './starting.ts';
 import type { Keep } from './unkept.ts';
 import { listed } from './unplaced.ts';
 import type { Unplaced } from './unplaced.ts';
@@ -53,6 +53,7 @@ export class Machines {
     // value: the folders of a home no machine shares, nor one above them.
     readonly unshared: readonly string[];
     readonly keep: Keep | undefined;
+    readonly owed: Owed | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
     readonly #said: Said;
@@ -62,6 +63,7 @@ export class Machines {
     constructor(given: {
         readonly host: Host;
         readonly keep?: Keep;
+        readonly owed?: Owed | undefined;
         readonly pages: readonly Page[];
         readonly reaching?: Reaching;
         readonly said?: Said;
@@ -70,6 +72,7 @@ export class Machines {
     }) {
         this.host = given.host;
         this.keep = given.keep;
+        this.owed = given.owed;
         this.pages = given.pages;
         this.reaching = given.reaching ?? unreachable;
         this.#said = given.said ?? unsaid;
@@ -196,7 +199,7 @@ export class Machines {
 
     // invariant: a start says its owner asks the machine to run, once nothing refuses it and before it boots.
     async start(context: Context, input: Starting): Promise<Shown> {
-        const { over, started } = await entered(context, this.host, input);
+        const { over, started } = await entered(context, this, input);
         try {
             await this.#said(context, started.id, 'running');
             return await shownUp(context, this, started);

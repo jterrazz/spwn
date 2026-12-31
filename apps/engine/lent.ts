@@ -54,7 +54,7 @@ async function settled<T>(
 export function lending(context: Context, lend: Lend, { input, keys, name }: Lending): Context {
     const turned = keys.some((key) => key.name === turn);
     if (turned && keys.some((key) => key.name === steps && key.shared)) {
-        const waits = name === 'machines.start' && [input.wait, input.last].includes('true');
+        const waits = name === 'machines.start' && input.wait === 'true';
         const lent = [exclusive(turn), shared(steps)];
         const room = async <T>(part: () => Promise<T>) => await settled(lend, lent, part);
         return steppingOn(waits ? besideOn(context, room) : context, stepping(lend));

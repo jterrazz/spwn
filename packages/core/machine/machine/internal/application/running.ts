@@ -96,13 +96,15 @@ export async function upkept(
     id: string,
     heard: (note: string) => void,
 ): Promise<FailureError | undefined> {
-    const found = await entered(context, host, { name: id }).catch((error: unknown) => {
-        const refusal = held(error);
-        if (refusal?.mode === noMemory || refusal?.mode === twoMacs) {
-            return refusal;
-        }
-        throw error;
-    });
+    const found = await entered(context, { host }, { name: id, unwatched: true }).catch(
+        (error: unknown) => {
+            const refusal = held(error);
+            if (refusal?.mode === noMemory || refusal?.mode === twoMacs) {
+                return refusal;
+            }
+            throw error;
+        },
+    );
     if (found instanceof Error) {
         return found;
     }

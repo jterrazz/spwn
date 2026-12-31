@@ -144,6 +144,8 @@ export type Owned = Reads &
         readonly locks?: (context: Context, image: string) => Promise<boolean>;
         // value: the reader and the follow of a Machinefile a create `--from` is an instance of.
         readonly machinefiles?: Machinefiles | undefined;
+        // value: whether the memory of this computer is asked at each start, on a Mac alone.
+        readonly measured?: boolean;
         readonly open: (context: Context) => Promise<Hypervisor>;
         readonly pages?: readonly Page[];
         readonly reach?: (context: Context, address: string, fingerprint: string) => Promise<Shell>;
@@ -201,7 +203,7 @@ function hosted(given: Owned): OwnHost {
         home,
         knows,
         locks,
-        memory: given.mac && memoryOn(given.mac),
+        memory: given.measured === true && given.mac ? memoryOn(given.mac) : undefined,
         ssh: given.ssh,
         unshared,
         ...(key !== undefined &&
@@ -242,6 +244,7 @@ export function own(given: Owned): OwnFleet {
         warn: given.warn,
     });
     const fleet: Fleet = commanding(host, given.pages ?? [], {
+        owed: upholding.owed.bind(upholding),
         said: upholding.said.bind(upholding),
         clock: given.clock,
         booted: {

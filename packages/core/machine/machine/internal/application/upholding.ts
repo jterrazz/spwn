@@ -34,10 +34,11 @@ const at = (moment: number): string => new Date(moment).toISOString();
 // stopped, and its try is due: as the engine opens, and after it stopped by itself. One start is made at a time, each
 // under its machine's own turn, as a person's act is: inside it the record, the switch, the machines, the power and the
 // memory are all read again, so a stop, a delete or a switch turned off since the look is obeyed. A turn that is not
-// free is no try, and nothing waits for it. A start applies nothing else to the machine.
+// free is no try, nothing waits for it, and the machines after it are still started. A start applies nothing else to the machine.
 export class Upholding {
     readonly #given: Upholds;
     readonly #tried = new Map<string, Tried>();
+    #held: ReadonlySet<string> = new Set();
     #looking = false;
     #next = Number.NEGATIVE_INFINITY;
 
@@ -64,8 +65,9 @@ export class Upholding {
 
     async #look(context: Context, asks: Asks, tell: Tell): Promise<void> {
         const wanted = await this.#wanted(context, asks);
+        this.#held = new Set(wanted.map((one) => one.creation));
         for (const creation of this.#tried.keys()) {
-            if (!wanted.some((one) => one.creation === creation)) {
+            if (!this.#held.has(creation)) {
                 this.#tried.delete(creation);
             }
         }
@@ -88,9 +90,10 @@ export class Upholding {
             }
         }
         for (const one of down) {
-            if (context.signal.aborted || !(await this.#turned(context, one, { asks, tell }))) {
+            if (context.signal.aborted) {
                 return;
             }
+            await this.#turned(context, one, { asks, tell });
         }
     }
 
@@ -106,20 +109,29 @@ export class Upholding {
         return kept;
     }
 
-    // value: one machine started under its own turn, or left; false when the turn was not free, so the next look, a
-    // minute later, asks for it again.
+    // value: the machines the last look found kept, those whose owner stopped them since left out.
+    async owed(context: Context): Promise<ReadonlySet<string>> {
+        const records = this.#held.size === 0 ? [] : await this.#given.asked(context);
+        return new Set(
+            records
+                .filter((one) => one.word === 'running' && this.#held.has(one.creation))
+                .map((one) => one.id),
+        );
+    }
+
+    // value: one machine started under its own turn, or left when that is not free: the next look, a minute later, asks
+    // for it again.
     async #turned(
         context: Context,
         one: Asked,
         given: { readonly asks: Asks; readonly tell: Tell },
-    ): Promise<boolean> {
+    ): Promise<void> {
         const turned = machineTurn(context, one.id, `the start of ${one.name}, kept running,`);
         if (turned === undefined) {
-            return false;
+            return;
         }
         try {
             await this.#started(turned.context, one, given);
-            return true;
         } finally {
             turned.release();
         }

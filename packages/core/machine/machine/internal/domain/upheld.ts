@@ -78,7 +78,8 @@ export type Ground = {
 const lowest = 20;
 
 // invariant: a start nobody watches waits while the Mac runs on a low battery, while the machines that run and this one
-// would leave the Mac less than its own share of memory, and while either could not be read. A wait is no try.
+// would leave the Mac less than its own share of memory, and while either could not be read. A wait is no try. With no
+// other machine that runs it starts whatever its size, as one its owner starts does.
 export function waitsFor(
     ground: Ground,
     given: {
@@ -92,6 +93,9 @@ export function waitsFor(
     }
     if (power.battery && power.percent <= lowest) {
         return `this Mac is on its battery, at ${String(lowest)}% or less`;
+    }
+    if (given.running.length === 0) {
+        return undefined;
     }
     const sizes = [...given.running.map((one) => one.size), given.wanted];
     if (memory === undefined || sizes.includes(undefined)) {

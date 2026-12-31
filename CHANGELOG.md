@@ -11,7 +11,7 @@ What changes for you in each version of Spwn, newest first. The page of each
 
 ### Changes
 
-- A machine starts only when the memory of the Mac has room for it. If not, Spwn names the machines that hold the memory. Add `--wait` to `spwn machines start` to start it once there is room, or `--last` to let every other one go first.
+- A machine starts only when the memory of the Mac has room for it. If not, Spwn names the machines that hold the memory. Add `--wait` to `spwn machines start` to start it once there is room, or `--anyway` to start it now.
 - A server that Spwn brings back waits while there is no room, and `spwn needs list` says which machines hold it.
 - The retired support setup leaves existing machines intact. Remove its sample and skills from custom Machinefiles before planning again.
 - A Mac new to Spwn gets Tart 2.43.0, which refuses an image damaged during its download. A Mac that already has Tart from Spwn keeps its copy.

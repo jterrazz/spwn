@@ -19,7 +19,7 @@ export function limited(
     );
     small.sizes = new Map([
         ['lab', { memory: 8192 }],
-        ['web', { memory: 8192 }],
+        ['web', { memory: 12_288 }],
     ]);
     return { onMacs: over(macs, pages).calls, onSmall: over(small, pages).calls };
 }

@@ -35,6 +35,7 @@ import { closed, retain } from './rebuild.ts';
 import { upkept } from './running.ts';
 import type { Said } from './running.ts';
 import { silenced } from './silenced.ts';
+import type { Owed } from './starting.ts';
 import type { Keep } from './unkept.ts';
 import type { Unplaced } from './unplaced.ts';
 
@@ -57,6 +58,8 @@ export type Given = Making & {
     readonly reaching?: Reaching;
     // value: what keeps the last word a machine's owner said of it; none keeps none.
     readonly said?: Said;
+    // value: the machines kept running that should run, which hold their room; none keeps none.
+    readonly owed?: Owed;
     // value: what follows a machine that runs whole after a start, answering what whoever asked it should know; it never
     // fails the start.
     readonly started?: ((context: Context, id: string) => Promise<string | undefined>) | undefined;
@@ -207,6 +210,7 @@ function fleetOf(
     const keep = followed(proved ?? keeping(given, () => machines), given.started);
     const machines: Machines = new Machines({
         host,
+        owed: given.owed,
         pages,
         unplaced: given.unplaced,
         unshared,

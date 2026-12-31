@@ -49,7 +49,7 @@ export async function starting(
     context: Context,
     input: Starting,
 ): Promise<Plan> {
-    const { lacks, machine } = await candidate(context, machines.host, input.name);
+    const { lacks, machine } = await candidate(context, machines, input);
     const { id, name } = machine;
     if (lacks !== undefined && !waits(input)) {
         throw lacks;

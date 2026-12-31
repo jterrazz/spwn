@@ -127,17 +127,24 @@ creation. Resizing can succeed before a rename fails.
 ### Is there room for one more machine?
 
 [The rule](internal/domain/holders.ts) adds the memory of the machines that run
-or start, the memory of this one and 4 GB for the Mac. The start goes on when
-the total fits in the memory of the Mac. On a Mac with 64 GB, a machine of 24 GB
-starts beside one of 32 GB, and one of 32 GB does not. A machine alone always
-starts. A size that cannot be read refuses no start you ask for.
+or start and the memory of this one. A start you ask for goes on when the total
+fits in the memory of the Mac. On a Mac with 16 GB, a machine of 8 GB starts
+beside another one of 8 GB. A machine alone always starts, and a size that
+cannot be read refuses nothing.
 
 Without room, `spwn machines start` changes nothing and names the machines that
-hold the memory. With `--wait` it starts the machine once there is room, in the
-order the starts were asked. With `--last` it waits after every other one.
-Closing the command leaves the line. The same line serves the third macOS guest.
-`spwn machines restart` checks a stopped machine only, because one that runs
-keeps its room until it is back.
+hold the memory. You have two ways on:
+
+- `--wait` starts the machine once there is room, in the order the starts were
+  asked. It keeps 4 GB for the Mac. Closing the command leaves the line. The same
+  line serves the third macOS guest.
+- `--anyway` starts it now, though the Mac may slow down. It never starts a third
+  macOS guest.
+
+A [kept machine](#what-keeps-a-machine-running) that stopped by itself holds its
+room against a start that waits, so it can come back. It does not hold it against
+a start without `--wait`. `spwn machines restart` checks a stopped machine only,
+because one that runs keeps its room until it is back.
 
 Spwn counts its own machines and no virtual machine of another app or account.
 It never stops a machine to make room.
@@ -169,7 +176,9 @@ starts each kept machine whose word is `running` and that is stopped. It makes o
 a time, under the same turn as an owner's act, and applies nothing else.
 [The rule](internal/domain/upheld.ts) waits, and spends no try, while the Mac
 is on its battery at 20% or less, or while [there is no room](#is-there-room-for-one-more-machine)
-for the machine. It looks again every minute. Each start is a line of the
+for the machine and 4 GB for the Mac. A kept machine starts whatever its size when
+no other one runs. The engine looks again every minute, and a machine it cannot
+start now does not hold back the others. Each start is a line of the
 journal with `upkeep` as its author. `spwn needs list` names a kept machine
 that waits or does not stay up.
 

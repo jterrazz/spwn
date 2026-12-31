@@ -146,11 +146,7 @@ describe('lent', () => {
         ]);
     });
 
-    test.each([
-        ['wait', ['stopped dev', 'started web']],
-        ['last', ['stopped dev', 'started web']],
-        ['', ['started web', 'stopped dev']],
-    ])('a start told `%s` lends the turn while it waits for room', async (told, expected) => {
+    test('a start told to wait lends the turn while it waits for room', async () => {
         // Given - a start of web, held where it waits for room
         const room = gate();
         const ran: string[] = [];
@@ -159,7 +155,7 @@ describe('lent', () => {
             {
                 ...lasts,
                 example: 'machines start',
-                inputs: { last: input, name: input, wait: input },
+                inputs: { name: input, wait: input },
                 name: 'machines.start',
                 summary: 'Start.',
             },
@@ -174,22 +170,18 @@ describe('lent', () => {
         const calls = engine([starting], new Operations({ now: () => 0 }));
         const started = found(calls, 'machines.start').invoke(
             asker([], reading),
-            JSON.stringify({ name: 'web', ...(told !== '' && { [told]: 'true' }) }),
+            '{"name":"web","wait":"true"}',
         );
         await room.reached;
 
         // When - the machine that holds the room is stopped, then there is room
-        const stopping = async (): Promise<void> => {
-            await found(calls, 'machines.stop').invoke(asker([], reading), '{"machine":"dev"}');
-            ran.push('stopped dev');
-        };
-        const stopped = stopping();
-        await Bun.sleep(20);
+        await found(calls, 'machines.stop').invoke(asker([], reading), '{"machine":"dev"}');
+        ran.push('stopped dev');
         room.letGo();
-        await Promise.all([started, stopped]);
+        await started;
 
         // Then - the stop ran while the start waited, and only then
-        expect(ran).toStrictEqual(expected);
+        expect(ran).toStrictEqual(['stopped dev', 'started web']);
     });
 
     test('a make waits for what an apply on another machine writes, and names the apply it waits for', async () => {
