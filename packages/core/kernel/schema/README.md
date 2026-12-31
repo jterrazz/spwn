@@ -61,14 +61,15 @@ holds the old values with that one change. A document that already says so
 comes back as it was. For several items, call it again on each result.
 
 - An added item takes the place after the last one, with its indentation
-  and quotes. Comments below the list stay below.
+  and quotes. Comments below the list stay below. One indented deeper than the dash
+  belongs to the last item, so the new item goes after it.
 - A dropped item takes the comment on its own line with it. A comment above
   it stays. The last item leaves `[]`.
 - A missing key is written at the end of the document.
 
 An `invalid` refusal means the document does not read. A `by-hand` refusal
 leaves the change to a person. Examples are an item written twice, a comment
-between the lines of a dropped item or two items on one line. The
+between or under the lines of a dropped item or two items on one line. The
 [cases](__tests__/amend.test.ts) show each shape.
 
 Decode the file as strict UTF-8 and keep its byte order mark in the text.

@@ -40,7 +40,7 @@ export type Edit = { readonly from: number; readonly put: string; readonly to: n
 
 // value: the end of a line: where its break stands, the break itself, and where the next line begins. The last line of
 // a text may have no break.
-type LineEnd = { readonly at: number; readonly eol: string; readonly next: number };
+export type LineEnd = { readonly at: number; readonly eol: string; readonly next: number };
 
 function keyOf(line: number, column: number): number {
     return line * (largest + 1) + column;
@@ -146,11 +146,41 @@ export function lineEnd(places: Places, mark: Mark): LineEnd {
     if (first !== undefined && first !== '#' && !breaks.has(first)) {
         throw new ByHandError(mark.line + 1, 'something else is written on the same line');
     }
-    while (at < characters.length && !breaks.has(characters[at] ?? '')) {
+    return endFrom(places, at);
+}
+
+function endFrom(places: Places, from: number): LineEnd {
+    let at = from;
+    while (at < places.characters.length && !breaks.has(places.characters[at] ?? '')) {
         at++;
     }
     const eol = breakAt(places, at);
     return { at, eol, next: at + eol.length };
+}
+
+// invariant: a comment indented deeper than the dash of an item or than the keys of a map, below the last line of it,
+// is written for it: the second line of the comment beside it, or a note under it. This is the end of the last one.
+export function ownEnd(places: Places, end: LineEnd, column: number, line: number): LineEnd {
+    let [own, from, strayed] = [end, end.next, false];
+    while (from < places.characters.length) {
+        const here = endFrom(places, from);
+        const written = between(places, from, here.at);
+        const said = written.trimStart();
+        if (said !== '' && !said.startsWith('#')) {
+            break;
+        }
+        const lead = written.slice(0, written.length - said.length);
+        const deeper = lead.length > column || lead.includes('\t');
+        if (said !== '' && deeper && strayed) {
+            throw new ByHandError(line, 'whose comment stands below it is not certain');
+        }
+        if (said !== '') {
+            own = deeper ? here : own;
+            strayed ||= !deeper;
+        }
+        from = here.next;
+    }
+    return own;
 }
 
 export function firstBreak(places: Places): string {
@@ -178,6 +208,19 @@ export function commentedBetween(places: Places, first: number, last: number): b
         }
     }
     return false;
+}
+
+// value: where the last line that says something ends, going back from the start of a line.
+export function withoutBlanks(places: Places, next: number): number {
+    const { characters } = places;
+    let [at, kept] = [next, next];
+    while (at > 0 && /\s/u.test(characters[at - 1] ?? '')) {
+        at--;
+        if (breaks.has(characters[at] ?? '')) {
+            kept = at + breakAt(places, at).length;
+        }
+    }
+    return kept;
 }
 
 export function styleOf(places: Places, node: Node | null): Style {

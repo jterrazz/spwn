@@ -28,14 +28,23 @@ export type Put = {
 
 export type Change = Add | Drop | Put;
 
-function nameOf(node: Node, by: string): string | undefined {
+function nameOf(node: Node, by: string): Node | undefined {
     const [, named] = node.key(by);
     const said = node.form === mapping ? named : node;
-    return said === null || said.form === sequence || said.form === mapping ? undefined : said.text;
+    return said === null || said.form === sequence || said.form === mapping ? undefined : said;
 }
 
 export function matches(list: Node, change: Add | Drop): number[] {
-    return list.items.flatMap((one, at) => (nameOf(one, change.by) === change.item ? [at] : []));
+    return list.items.flatMap((one, at) => {
+        const said = nameOf(one, change.by);
+        if (said?.text !== change.item) {
+            return [];
+        }
+        if (said.form !== text) {
+            throw new ByHandError(said.line, `it holds ${said.is()} where a name goes`);
+        }
+        return [at];
+    });
 }
 
 function copied(node: Node): Node {
@@ -83,7 +92,7 @@ export function wanted(root: Node, change: Change): Node {
     const list = new Node(sequence, 1, 1);
     list.items = [...(old?.items ?? [])];
     if (change.does === 'drop') {
-        list.items = list.items.filter((one) => nameOf(one, change.by) !== change.item);
+        list.items = list.items.filter((one) => nameOf(one, change.by)?.text !== change.item);
     } else if (change.beside === undefined) {
         list.items.push(scalarOf(change.item));
     } else {
@@ -110,8 +119,7 @@ export function alike(a: Node, b: Node): boolean {
 function saysAlready(root: Node, change: Put): boolean {
     const [, inner] = change.within === undefined ? [null, root] : root.key(change.within);
     const [, old] = inner?.key(change.key) ?? [null, null];
-    const scalar = old !== null && old.form !== sequence && old.form !== mapping;
-    return scalar && old.form !== nothing && old.text === String(change.value);
+    return old !== null && alike(old, scalarOf(change.value));
 }
 
 // value: whether the document needs no change: it lists what is added, lacks what is dropped, or says the value.

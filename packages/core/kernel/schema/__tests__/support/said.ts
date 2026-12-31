@@ -110,13 +110,49 @@ function linesOf(raw: string): readonly string[] {
     return raw.replace('\u{FEFF}', '').split(/\r?\n/u);
 }
 
+// value: how far a line of content stands from the margin.
+function columnOf(line: string): number {
+    return line.length - line.trimStart().length;
+}
+
+// value: the name of what a line is written for: the key at the margin it is under, and the item of its list.
+function ownerAt(lines: readonly string[], at: number): string {
+    const key = lines.findLastIndex((line, place) => place <= at && /^[a-z]/u.test(line));
+    const item = lines.findLastIndex((line, place) => place <= at && /^ *- /u.test(line));
+    const name = item > key ? /\bi\d|\bnew\b|@new\/one/u.exec(blockAt(lines, item))?.[0] : '';
+    return `${/^\w+/u.exec(lines[key] ?? '')?.[0] ?? ''} ${name ?? ''}`;
+}
+
+// value: whom each comment on a line of its own belongs to, by its column alone: the nearest line above it that begins
+// further left. One at the margin belongs to nobody.
+export function ownersOf(raw: string): Map<string, string> {
+    const lines = linesOf(raw);
+    const found = new Map<string, string>();
+    for (const [at, line] of lines.entries()) {
+        if (commented(line)) {
+            const owner = lines.findLastIndex(
+                (one, place) =>
+                    place < at &&
+                    one.trim() !== '' &&
+                    !commented(one) &&
+                    columnOf(one) < columnOf(line),
+            );
+            found.set(line, owner === -1 ? '' : ownerAt(lines, owner));
+        }
+    }
+    return found;
+}
+
 // value: the comments of a document that are lost or speak of something else once it is changed. One above a dropped
-// item stays where it is, above what was already there.
+// item stays where it is, above what was already there. One that belongs to an item speaks of nothing below it.
 export function moved(raw: string, changed: string, change: Change): readonly string[] {
     const [before, now] = [linesOf(raw), above(linesOf(changed))];
     const stood = new Set(before.map((_, at) => blockAt(before, at)));
-    const list = 'tools:';
-    return [...above(before)].flatMap(([comment, was]) => {
+    const [list, owners] = ['tools:', ownersOf(raw)];
+    const free = [...above(before)].filter(
+        ([comment]) => !now.has(comment) || !/\S \S/u.test(owners.get(comment) ?? ''),
+    );
+    return free.flatMap(([comment, was]) => {
         const is = now.get(comment);
         const same = is === was || (was.startsWith(list) && is?.startsWith(list) === true);
         const known = is !== undefined && (is === '' || stood.has(is));

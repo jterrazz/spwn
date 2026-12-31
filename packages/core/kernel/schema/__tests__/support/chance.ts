@@ -40,7 +40,9 @@ function itemLines(chance: Chance, name: string, lead: string): readonly string[
     ]);
 }
 
-function comment(chance: Chance, indent: string, id: string): readonly string[] {
+// value: comments between two lines, at any column under `most`: deeper, they would be the text of a `|` above them.
+function comment(chance: Chance, indent: string, id: string, most = 12): readonly string[] {
+    const [one, two] = [' '.repeat(chance(most)), ' '.repeat(chance(most))];
     return among<readonly string[]>(chance, [
         [],
         [],
@@ -49,20 +51,28 @@ function comment(chance: Chance, indent: string, id: string): readonly string[] 
         [`${indent}# note ${id}`, `${indent}# - 'x${id}'`],
         ['', `${indent}# é😀 ${id}`],
         [`# margin ${id}`],
+        [`${one}# any ${id}`],
+        [`${one}# any ${id}`, `${two}# more ${id}`],
+        ['', `${one}# apart ${id}`, ''],
         [''],
     ]);
 }
 
 function blockList(chance: Chance, names: readonly string[], indent: string): readonly string[] {
     const dash = `${indent}-${' '.repeat(1 + chance(3))}`;
-    return names.flatMap((name, at) => {
+    let most: number | undefined;
+    const all = names.flatMap((name, at) => {
+        const above = comment(chance, indent, `${name}-${String(at)}`, most);
         const lines = [...itemLines(chance, name, dash)];
+        const barred = lines.some((line) => /\||>-/u.test(line));
+        most = barred ? dash.length : undefined;
         const last = lines.length - 1;
-        if (chance(4) === 0 && !lines.some((line) => /\||>-/u.test(line))) {
+        if (chance(4) === 0 && !barred) {
             lines[last] = `${lines[last] ?? ''} # beside ${name}`;
         }
-        return [...comment(chance, indent, `${name}-${String(at)}`), ...lines];
+        return [...above, ...lines];
     });
+    return [...all, ...comment(chance, indent, 'end', most)];
 }
 
 function flowList(chance: Chance, names: readonly string[]): string {
@@ -90,12 +100,11 @@ export function madeOf(chance: Chance): Made {
     const beside = among(chance, ['', '', ' # beside the key']);
     const flow = chance(4) === 0 || (names.length === 0 && chance(2) === 0);
     const list = flow
-        ? [`tools: ${flowList(chance, names)}${beside}`]
+        ? [`tools: ${flowList(chance, names)}${beside}`, ...comment(chance, indent, 'end')]
         : [`tools:${beside}`, ...blockList(chance, names, indent)];
     const lines = [
         among(chance, before),
         ...list,
-        ...comment(chance, indent, 'end'),
         ...(chance(2) === 0 ? ['after: 1', ...comment(chance, '', 'last')] : []),
     ];
     const text = lines.join('\n') + among(chance, ['', '\n', '\n', '\n\n']);

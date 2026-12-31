@@ -11,6 +11,7 @@ import {
     lineAfter,
     lineEnd,
     lineStart,
+    ownEnd,
     scalarAt,
     tokenAt,
 } from './places.ts';
@@ -25,7 +26,8 @@ function entered(places: Places, map: Node, change: Put): Edit[] {
     if (places.tokens[opened]?.kind === 'block-mapping-start') {
         const first = tokenAt(places, opened, map.line);
         const lead = between(places, lineStart(places, first), first.start.index);
-        return [lineAfter(places, lineEnd(places, last.end), lead + pair)];
+        const own = ownEnd(places, lineEnd(places, last.end), lead.length, map.line);
+        return [lineAfter(places, own, lead + pair)];
     }
     const closed = oneLine(places, opened, map.line);
     const held = map.items.at(-1);

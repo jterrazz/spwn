@@ -13,13 +13,23 @@ import {
     lineAfter,
     lineEnd,
     lineStart,
+    ownEnd,
     scalarAt,
     styleOf,
     tokenAt,
+    withoutBlanks,
 } from './places.ts';
-import type { Edit, Places } from './places.ts';
+import type { Edit, LineEnd, Places } from './places.ts';
 import type { Style } from './scan.ts';
 import { pairs, sayable } from './written.ts';
+
+// value: an item written on the line after one that ends, where no comment below would read as its own.
+function firstItem({ indent, places }: Held, end: LineEnd, item: string, line: number): Edit {
+    if (ownEnd(places, end, indent.length, line) !== end) {
+        throw new ByHandError(line, 'a comment below it would read as the comment of the item');
+    }
+    return lineAfter(places, end, `${indent}- ${item}`);
+}
 
 function itemOf(change: Add, style: Style, line: number): string {
     return change.beside === undefined
@@ -29,9 +39,9 @@ function itemOf(change: Add, style: Style, line: number): string {
 
 // value: an empty list becomes a list of one item a line, its brackets taken away.
 function begun(held: Held, key: Node, list: Node, change: Add): Edit[] {
-    const { indent, places } = held;
+    const { places } = held;
     const colon = tokenAt(places, colonOf(places, key), key.line);
-    const line = `${indent}- ${itemOf(change, 'plain', key.line)}`;
+    const item = itemOf(change, 'plain', key.line);
     if (list.form === nothing) {
         if (scalarAt(places, list) !== undefined) {
             throw new ByHandError(
@@ -39,7 +49,7 @@ function begun(held: Held, key: Node, list: Node, change: Add): Edit[] {
                 'a word that means nothing stands where the list goes',
             );
         }
-        return [lineAfter(places, lineEnd(places, colon.end), line)];
+        return [firstItem(held, lineEnd(places, colon.end), item, key.line)];
     }
     const closed = tokenAt(places, oneLine(places, beginning(places, list), list.line), list.line);
     if (closed.end.line !== colon.end.line) {
@@ -47,7 +57,7 @@ function begun(held: Held, key: Node, list: Node, change: Add): Edit[] {
     }
     return [
         { from: colon.end.index, put: '', to: closed.end.index },
-        lineAfter(places, lineEnd(places, closed.end), line),
+        firstItem(held, lineEnd(places, closed.end), item, key.line),
     ];
 }
 
@@ -80,7 +90,8 @@ export function added(held: Held, change: Add): Edit[] {
     const lead = beside
         ? between(places, from, first.start.index)
         : `${between(places, from, dash.end.index)} `;
-    return [lineAfter(places, lineEnd(places, end), lead + item)];
+    const own = ownEnd(places, lineEnd(places, end), dash.start.column, last.line);
+    return [lineAfter(places, own, lead + item)];
 }
 
 function droppedInline(places: Places, list: Node, at: number): Edit[] {
@@ -108,8 +119,12 @@ function linesOf(places: Places, item: Node): Edit {
     if (commentedBetween(places, first - 1, last)) {
         throw new ByHandError(item.line, 'a comment stands inside it');
     }
-    const from = lineStart(places, tokenAt(places, first - 1, item.line));
-    return { from, put: '', to: lineEnd(places, tokenAt(places, last, item.line).end).next };
+    const dash = tokenAt(places, first - 1, item.line);
+    const end = lineEnd(places, tokenAt(places, last, item.line).end);
+    if (ownEnd(places, end, dash.start.column, item.line) !== end) {
+        throw new ByHandError(item.line, 'a comment stands under it');
+    }
+    return { from: lineStart(places, dash), put: '', to: withoutBlanks(places, end.next) };
 }
 
 export function removed({ places, root }: Held, change: Drop): Edit[] {
