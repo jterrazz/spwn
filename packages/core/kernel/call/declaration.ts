@@ -85,21 +85,24 @@ export type Confirms<I extends Inputs, Out> = Lasting &
         readonly yesFor?: readonly string[];
     };
 // value: a call that `judges` holds the word to its plan itself, on the very plan it then runs (`judged`); one that
-// `halts` stops when the person who asked goes, and answers what stayed.
-export type Plans<I extends Inputs, Out> = Lasting &
+// `halts` stops when the person who asked goes, and answers what stayed: always, or for the inputs it says.
+type Halting<I extends Inputs> = {
+    readonly halts?: ((input: InputOf<I>) => boolean) | true;
+};
+export type Plans<I extends Inputs, Out> = Halting<I> &
+    Lasting &
     Stated<I, Out> &
     Worded & {
         readonly confirm?: Destroys<I>;
-        readonly halts?: true;
         readonly judges?: true;
         readonly mark: 'plans';
     };
 // value: an act may keep the options it no longer reads as `former`, each refused by its own sentence.
-export type Acts<I extends Inputs, Out> = Lasting &
+export type Acts<I extends Inputs, Out> = Halting<I> &
+    Lasting &
     NoWord &
     Stated<I, Out> & {
         readonly former?: Readonly<Record<string, string>>;
-        readonly halts?: true;
         readonly mark: 'acts';
     };
 

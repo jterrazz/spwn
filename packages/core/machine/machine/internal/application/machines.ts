@@ -21,10 +21,10 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
-import { cleanup, create, restart, start as startCall, stop } from '../../contract/machines.ts';
+import { cleanup, create, restart, stop } from '../../contract/machines.ts';
 import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
-import { clean, disk, find, lines, room, start } from '../domain/machine.ts';
+import { clean, disk, find, lines, start } from '../domain/machine.ts';
 import type { Cleanup, Machine, Order } from '../domain/machine.ts';
 import { runs, whole } from '../domain/made.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
@@ -36,10 +36,12 @@ import { measured } from './measured.ts';
 import { Names, renamed } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { booted, ended, restarted, unsaid } from './running.ts';
+import { ended, restarted, shownUp, unsaid } from './running.ts';
 import type { Said } from './running.ts';
 import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 import type { Editing } from './shown.ts';
+import { entered } from './starting.ts';
+import type { Owed, Starting } from './starting.ts';
 import type { Keep } from './unkept.ts';
 import { listed } from './unplaced.ts';
 import type { Unplaced } from './unplaced.ts';
@@ -51,6 +53,7 @@ export class Machines {
     // value: the folders of a home no machine shares, nor one above them.
     readonly unshared: readonly string[];
     readonly keep: Keep | undefined;
+    readonly owed: Owed | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
     readonly #said: Said;
@@ -60,6 +63,7 @@ export class Machines {
     constructor(given: {
         readonly host: Host;
         readonly keep?: Keep;
+        readonly owed?: Owed | undefined;
         readonly pages: readonly Page[];
         readonly reaching?: Reaching;
         readonly said?: Said;
@@ -68,6 +72,7 @@ export class Machines {
     }) {
         this.host = given.host;
         this.keep = given.keep;
+        this.owed = given.owed;
         this.pages = given.pages;
         this.reaching = given.reaching ?? unreachable;
         this.#said = given.said ?? unsaid;
@@ -156,16 +161,20 @@ export class Machines {
         return shown(edited);
     }
 
-    // invariant: a restart is a stop by the machine's own shutdown, then a start, with the start's rule of room; a
-    // machine that does not run is only started. Its owner asks it to run, and that word stands through the stop, so a
+    // invariant: a restart is a stop by the machine's own shutdown, then a start; one that runs keeps its room between
+    // the two, so it is never left off for want of it. A machine that does not run is only started, as a start does it. Its owner asks it to run, and that word stands through the stop, so a
     // restart cut between the two leaves a machine kept running to be started again.
     async restart(context: Context, input: MachineInput): Promise<Shown> {
         const machine = await this.target(context, restart.name, input.machine);
-        if (machine.state === 'running') {
-            await this.#said(context, machine.id, 'running');
+        if (machine.state !== 'running') {
+            await ended(context, this.host, machine);
+            return await this.start(context, { name: machine.id });
         }
-        const again = async (): Promise<Shown> => await this.start(context, { name: machine.id });
-        return await restarted(context, this.host, machine, again);
+        await this.#said(context, machine.id, 'running');
+        return await restarted(context, this.host, machine, async () => {
+            const stopped = await this.machine(context, machine.id);
+            return await shownUp(context, this, start(stopped));
+        });
     }
 
     // invariant: a cleanup deletes the stopped throwaways alone, in the order of their names, until the host refuses one.
@@ -188,24 +197,15 @@ export class Machines {
         return [fleet, clean(fleet, only === undefined ? [] : [only.id])];
     }
 
-    async starting(context: Context, input: NameInput): Promise<Machine> {
-        const wanted = called(input.name);
-        const fleet = await hosting(wanted, this.host.machines(context));
-        const machine = acted(fleet, wanted);
-        recordTarget(context, startCall.name, machine.name);
-        const started = start(machine);
-        room(fleet, machine, (id) => this.host.moves?.has(id) === true);
-        return started;
-    }
-
     // invariant: a start says its owner asks the machine to run, once nothing refuses it and before it boots.
-    async start(context: Context, input: NameInput): Promise<Shown> {
-        const started = await this.starting(context, input);
-        await this.#said(context, started.id, 'running');
-        const note = await booted(context, this.host, started, this.keep);
-        const answer = shown({ id: started.id, name: started.name, state: started.state });
-        const notes = [this.host.told?.(started.id), note].filter((one) => one !== undefined);
-        return notes.length === 0 ? answer : { ...answer, note: notes.join(' ') };
+    async start(context: Context, input: Starting): Promise<Shown> {
+        const { over, started } = await entered(context, this, input);
+        try {
+            await this.#said(context, started.id, 'running');
+            return await shownUp(context, this, started);
+        } finally {
+            over();
+        }
     }
 
     // invariant: a stop says its owner asks the machine to be stopped before anything stops, whatever the stop does; a

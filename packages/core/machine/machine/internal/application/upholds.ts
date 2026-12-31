@@ -1,4 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Machine } from '../domain/machine.ts';
 import type { Ground, Word } from '../domain/upheld.ts';
 
@@ -28,12 +29,13 @@ export type Upholds = {
     readonly machines: (context: Context) => Promise<readonly Machine[]>;
     readonly say: (context: Context, id: string, word: Word) => Promise<void>;
     readonly sized: (context: Context, id: string) => Promise<number | undefined>;
-    // value: a machine started, and what hears what that start has to tell its owner, if anything.
+    // value: a machine started, and what hears what that start has to tell its owner, if anything; it answers why there
+    // was no room for it when it was not started.
     readonly start: (
         context: Context,
         id: string,
         heard: (note: string) => void,
-    ) => Promise<unknown>;
+    ) => Promise<FailureError | undefined>;
     readonly warn?: ((title: string, body: string) => void) | undefined;
 };
 

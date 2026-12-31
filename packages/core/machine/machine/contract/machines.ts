@@ -1,54 +1,30 @@
-import type { Acts, Plans, Reads } from '../../../kernel/call/call.ts';
+import type { Plans, Reads } from '../../../kernel/call/call.ts';
 import { undoneIn } from '../../../kernel/call/undone.ts';
 import { changed, untold } from '../../../kernel/confirmation/known.ts';
-import { uncopied } from './cancelled.ts';
-import {
-    cleaned,
-    copied,
-    deleted,
-    detail,
-    fleet,
-    machine,
-    reached,
-    screened,
-} from './documents.ts';
-import type {
-    Cleaned,
-    Console,
-    Copied,
-    Deleted,
-    Detail,
-    Fleet,
-    Machine,
-    Reached,
-} from './documents.ts';
-import { ofThisMac } from './ends.ts';
+import { cleaned, deleted, detail, fleet, machine, screened } from './documents.ts';
+import type { Cleaned, Console, Deleted, Detail, Fleet, Machine } from './documents.ts';
 import { fresh } from './fresh.ts';
 import { moved, strange, unproved } from './guests.ts';
 import {
     cleanupInput,
-    copyInput,
     createInput,
     editInput,
-    execInput,
     fleetInput,
     logsInput,
     machineInput,
     nameInput,
+    startInput,
+    waits,
 } from './inputs.ts';
 import {
     alreadyRunning,
-    badCommand,
     badLines,
     badMachinefile,
     badMount,
     badName,
     badNetwork,
-    badPath,
     badSize,
     crowded,
-    elsewhere,
-    exists,
     hostFailed,
     interrupted,
     kept,
@@ -56,6 +32,7 @@ import {
     noImage,
     noKey,
     noMachine,
+    noMemory,
     pressNeeded,
     previewUncoverable,
     previewUnread,
@@ -72,7 +49,9 @@ import {
     unreached,
     unready,
 } from './modes.ts';
-import { idle, unmade } from './resting.ts';
+import { unmade } from './resting.ts';
+
+export { copy, exec, ssh } from './reaching.ts';
 
 export const read: Reads<typeof nameInput, Detail> = {
     answers: detail,
@@ -97,7 +76,7 @@ export const list: Reads<typeof fleetInput, Fleet> = {
     summary: 'List the machines of this host, and the state of each.',
 };
 
-export const start: Plans<typeof nameInput, Machine> = {
+export const start: Plans<typeof startInput, Machine> = {
     answers: machine,
     errors: [
         badName,
@@ -105,6 +84,7 @@ export const start: Plans<typeof nameInput, Machine> = {
         unmade,
         alreadyRunning,
         twoMacs,
+        noMemory,
         crowded,
         badMount,
         unlocked,
@@ -117,11 +97,27 @@ export const start: Plans<typeof nameInput, Machine> = {
     ],
     example: 'machines start dev',
     far: true,
-    inputs: nameInput,
+    halts: waits,
+    inputs: startInput,
     lasts: 'operation',
     mark: 'plans',
     name: 'machines.start',
-    summary: 'Start a machine that is stopped.',
+    summary:
+        'Start a machine that is stopped, once this Mac has room for it beside those that run.',
+};
+
+export const restart: Plans<typeof machineInput, Machine> = {
+    answers: machine,
+    confirm: (input) => ({
+        consequence: `what runs on the machine ${input.machine} and was not saved`,
+    }),
+    errors: [badName, noMachine, unmade, twoMacs, noMemory, hostFailed],
+    example: 'machines restart dev --yes',
+    inputs: machineInput,
+    lasts: 'operation',
+    mark: 'plans',
+    name: 'machines.restart',
+    summary: 'Stop a machine by its own shutdown, then start it again.',
 };
 
 export const create: Plans<typeof createInput, Machine> = {
@@ -174,20 +170,6 @@ export const edit: Plans<typeof editInput, Machine> = {
     name: 'machines.edit',
     summary:
         'Rename a machine, its id kept, or resize a stopped one: its processors, its memory, its disk, which only grows.',
-};
-
-export const restart: Plans<typeof machineInput, Machine> = {
-    answers: machine,
-    confirm: (input) => ({
-        consequence: `what runs on the machine ${input.machine} and was not saved`,
-    }),
-    errors: [badName, noMachine, unmade, twoMacs, hostFailed],
-    example: 'machines restart dev --yes',
-    inputs: machineInput,
-    lasts: 'operation',
-    mark: 'plans',
-    name: 'machines.restart',
-    summary: 'Stop a machine by its own shutdown, then start it again.',
 };
 
 export const cleanup: Plans<typeof cleanupInput, Cleaned> = {
@@ -250,42 +232,6 @@ export const logs: Reads<typeof logsInput, Console> = {
     name: 'machines.logs',
     summary:
         "Read what a machine's last run wrote on its console, then what ran it said of that run; it changes nothing.",
-};
-
-export const copy: Plans<typeof copyInput, Copied> = {
-    answers: copied,
-    errors: [badPath, badName, noMachine, ...idle, exists, unpinned, ...uncopied, hostFailed],
-    example: 'machines cp ./report.pdf build:~/Documents/',
-    far: true,
-    halts: true,
-    here: (input) => ofThisMac(input.source) || ofThisMac(input.destination),
-    inputs: copyInput,
-    mark: 'plans',
-    name: 'machines.cp',
-    summary:
-        'Copy a file or a folder between this Mac and a machine, or between two machines; what is there is replaced whole only when it is asked.',
-};
-
-export const ssh: Acts<typeof machineInput, Reached> = {
-    answers: reached,
-    errors: [badName, noMachine, elsewhere, ...idle, unpinned, hostFailed],
-    example: 'machines ssh dev',
-    inputs: machineInput,
-    mark: 'acts',
-    name: 'machines.ssh',
-    summary:
-        'Open a terminal session in a machine of this Mac, as its user, through your own ssh and the host key pinned for it.',
-};
-
-export const exec: Acts<typeof execInput, Reached> = {
-    answers: reached,
-    errors: [badName, badCommand, noMachine, elsewhere, ...idle, unpinned, hostFailed],
-    example: 'machines exec dev -- uname -a',
-    inputs: execInput,
-    mark: 'acts',
-    name: 'machines.exec',
-    summary:
-        "Run one command in a machine of this Mac and print its output; the exit code is the command's.",
 };
 
 export const watch: Reads<typeof fleetInput, Fleet> = {

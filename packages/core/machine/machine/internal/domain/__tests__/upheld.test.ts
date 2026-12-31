@@ -63,19 +63,22 @@ describe('upheld', () => {
             [{ memory: 16_384, power: { ...low, percent: 21 } }, []],
             [{ memory: 16_384, power: low }, []],
             [{ memory: 16_384 }, []],
-            [{ power: plugged }, []],
+            [{ power: plugged }, [4096]],
             [{ memory: 16_384, power: plugged }, [undefined]],
         ] as const;
 
         // When - a start nobody watches is judged on each
         const waits = grounds.map(([ground, running]) =>
-            waitsFor(ground, { running, wanted: 4096 }),
+            waitsFor(ground, {
+                running: running.map((size) => ({ id: 'dev', name: 'dev', size })),
+                wanted: 4096,
+            }),
         );
 
         // Then - the last megabyte and 21% are enough, and each other ground says its own reason
         const [room, exact, short, enough, battery, power, memory, machine] = waits;
         expect([room, exact, enough]).toStrictEqual([undefined, undefined, undefined]);
-        expect(short).toStartWith('too little memory');
+        expect(short).toMatch(/^too little memory.*; dev holds 4 GB$/u);
         expect(battery).toStartWith('this Mac is on its battery, at 20% or less');
         expect(power).toStartWith('whether this Mac is plugged in');
         expect([memory, machine]).toStrictEqual([

@@ -28,7 +28,7 @@ export type Meta = {
     readonly former?: Readonly<Record<string, string>>;
     // value: how long its last answer is worth showing (declaration.ts, `Fresh`); absent for a call nothing keeps.
     readonly fresh?: Fresh;
-    readonly halts?: true | undefined;
+    readonly halts?: ((raw: string) => boolean) | true | undefined;
     // value: whether the input, as it is sent, names a path of the Mac that answers; an input that does not read as the
     // call's document is said to. Undefined for a call that never names one.
     readonly here: ((raw: string) => boolean) | undefined;

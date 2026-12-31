@@ -9,7 +9,7 @@ import {
     twoMacs,
     unmade,
 } from '../../../contract/modes.ts';
-import { deletable, find, macOS, room, start } from '../machine.ts';
+import { deletable, find, macOS, roomless, start } from '../machine.ts';
 import type { Machine } from '../machine.ts';
 import { runs } from '../made.ts';
 import { free, idFor, idOf, named, unheld } from '../name.ts';
@@ -178,26 +178,18 @@ describe('machine', () => {
         ];
 
         // When - the third macOS and the Linux machine ask for room, then the third as one macOS starts, then stops
-        const refusal = said(() => {
-            room(fleet, third);
-        });
-        const beside = code(() => {
-            room(fleet, linux);
-        });
+        const refusal = roomless(fleet, third)?.message;
+        const beside = roomless(fleet, linux);
         fleet[1] = { id: 'two', name: 'Two', state: 'stopped', system: macOS };
-        const starting = said(() => {
-            room(fleet, third, (id) => id === 'two');
-        });
-        const second = code(() => {
-            room(fleet, third);
-        });
+        const starting = roomless(fleet, third, (id) => id === 'two')?.message;
+        const second = roomless(fleet, third);
 
         // Then - the third macOS is refused naming the two that run, and every other has room
         expect([refusal, beside, starting, second]).toStrictEqual([
             `${twoMacs.code}: Three: One and Two run`,
-            '',
+            undefined,
             `${twoMacs.code}: Three: One and Two run`,
-            '',
+            undefined,
         ]);
     });
 

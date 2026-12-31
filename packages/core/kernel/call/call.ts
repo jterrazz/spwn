@@ -134,21 +134,27 @@ type How = {
     readonly watch: boolean;
 };
 
-function hereOf<I extends Inputs>(
+// value: what a declaration says of an input as it is sent, and `unread` for one that does not read as its document.
+function saysOf<I extends Inputs>(
     d: Declaration<I, unknown>,
-): ((raw: string) => boolean) | undefined {
-    const { here } = d;
-    if (here === undefined) {
-        return undefined;
-    }
+    says: (input: InputOf<I>) => boolean,
+    unread: boolean,
+): (raw: string) => boolean {
     const [inputs] = inputsOf(d.inputs);
     return (raw) => {
         try {
-            return here(input(d, decode(inputs, d.inputs, raw)));
+            return says(input(d, decode(inputs, d.inputs, raw)));
         } catch {
-            return true;
+            return unread;
         }
     };
+}
+
+function haltsOf<I extends Inputs>(d: Declaration<I, unknown>): Pick<Meta, 'halts'> {
+    if (!('halts' in d) || d.halts === undefined) {
+        return {};
+    }
+    return { halts: d.halts === true ? true : saysOf(d, d.halts, false) };
 }
 
 function composed<I extends Inputs>(
@@ -160,7 +166,7 @@ function composed<I extends Inputs>(
     const { confirm } = d;
     const meta = metaOf(
         { ...d, confirms: confirm !== undefined, here: d.here !== undefined },
-        { here: hereOf(d), plans: how.plans, watch: how.watch },
+        { here: d.here && saysOf(d, d.here, true), plans: how.plans, watch: how.watch },
     );
     return handler({
         confirm: confirm === undefined ? undefined : (document) => confirm(input(d, document)),
@@ -169,7 +175,7 @@ function composed<I extends Inputs>(
             follows: how.follows,
             ...('confirmationHelp' in d ? { confirmationHelp: d.confirmationHelp } : {}),
             ...('former' in d ? { former: d.former } : {}),
-            ...('halts' in d ? { halts: d.halts } : {}),
+            ...haltsOf(d),
             ...(confirm === undefined
                 ? {}
                 : { shows: () => confirm(input(d, decoded(meta, '{}'))).shows === true }),

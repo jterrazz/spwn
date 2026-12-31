@@ -17,6 +17,8 @@ What changes for you in each version of Spwn, newest first. The page of each
 - A file with a fault is listed with what is wrong, and no longer hides the others.
 - `spwn library new` and `spwn library copy` can write in an open folder, such as `@fleet/tools`.
 - `spwn sources remove` also names the machines that still use the source.
+- A machine starts only when the memory of the Mac has room for it. If not, Spwn names the machines that hold the memory. Add `--wait` to `spwn machines start` to start it once there is room, or `--anyway` to start it now.
+- A server that Spwn brings back waits while there is no room, and `spwn needs list` says which machines hold it.
 - The retired support setup leaves existing machines intact. Remove its sample and skills from custom Machinefiles before planning again.
 - A Mac new to Spwn gets Tart 2.43.0, which refuses an image damaged during its download. A Mac that already has Tart from Spwn keeps its copy.
 - **A machine changes only when you apply its file.** The nightly update is gone, and an hour you had set no longer runs. When a file changes, `spwn machinefile list` shows the machine as behind until you apply it.
