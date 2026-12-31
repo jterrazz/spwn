@@ -1,0 +1,20 @@
+# invariant: the pantry is shared by both floors
+kind: pantry
+summary: Dry goods.
+managers:
+  prefer: [crate, 'sack', "jar"]
+tools:
+- flour
+-   rice
+# value: sweet
+- { name: honey, via: jar }
+- |
+  salt
+- >-
+  brown
+  sugar
+packs: []
+size:
+  shelf: 10L
+  # value: cold
+  water: 3L # and ice
