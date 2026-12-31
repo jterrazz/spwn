@@ -4,6 +4,7 @@ import { Restated } from '../../../kernel/failure/restated.ts';
 import { CpuCount } from './count.ts';
 
 export { notRunning, unmade } from './resting.ts';
+export { noMemory, twoMacs } from './room.ts';
 
 export const badPath = new Mode({
     code: 'machine.bad-path',
@@ -45,13 +46,6 @@ export const alreadyRunning = new Mode({
     repair: 'nothing to do: it is up, and `spwn machines list` shows it',
     type: refused,
     when: 'the machine is running, and a running machine cannot be started',
-});
-
-export const twoMacs = new Mode({
-    code: 'machine.two-macs',
-    repair: 'save your work in a macOS guest that runs on this Mac, stop it in Spwn or in the app or account that started it, then start this one again',
-    type: refused,
-    when: 'two macOS guests already run on this Mac, whoever started them, and macOS runs two at most',
 });
 
 export const running = new Mode({

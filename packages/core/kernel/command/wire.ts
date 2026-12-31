@@ -1,5 +1,6 @@
 import { badInput, isPanic, isPlanning, planning, unknown, writtenOnce } from '../call/call.ts';
 import type { Handler, Meta } from '../call/call.ts';
+import { halts } from '../call/halts.ts';
 import { marshal } from '../call/json.ts';
 import { spelledOf } from '../call/spelled.ts';
 import { isGiven, namedOf, typedOf } from '../confirmation/confirmation.ts';
@@ -140,6 +141,7 @@ export async function serve(
     const meta = handler.meta();
     const [watching, gone] = leaving(drainingOn(context, connection.drained), reading, {
         attended: asked.attended === true,
+        input: asked.input,
         meta,
     });
     const asking =
@@ -208,7 +210,7 @@ async function remotely(
     asking: { readonly each: ((document: unknown) => void) | undefined; readonly input: string },
 ): Promise<unknown> {
     const line = askedLine({
-        attended: meta.halts === true,
+        attended: halts(meta, asking.input),
         call: meta.name,
         confirmed: isGiven(context),
         input: asking.input,
@@ -271,7 +273,7 @@ export function remote(meta: Meta, dial: () => Promise<Dialled>): Handler {
                 halted(context, meta);
             });
             const leave = (): void => {
-                cancelling = meta.halts === true;
+                cancelling = halts(meta, input);
                 (cancelling ? cancel : close)();
             };
             context.signal.addEventListener('abort', leave, { once: true });

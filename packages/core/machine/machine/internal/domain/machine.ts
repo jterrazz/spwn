@@ -272,21 +272,21 @@ export function start(machine: Machine): Machine {
 
 // invariant: a machine running macOS is not started while two others run on this Mac, since macOS runs two at most;
 // the refusal names the two that run. One that moves, being started or not stopped yet, runs as far as macOS counts.
-export function room(
+export function roomless(
     fleet: readonly Machine[],
-    machine: Machine,
+    machine: Pick<Machine, 'id' | 'name' | 'system'>,
     moves: (id: string) => boolean = () => false,
-): void {
+): FailureError | undefined {
     if (machine.system !== macOS) {
-        return;
+        return undefined;
     }
     const others = fleet
         .filter((one) => one.id !== machine.id && one.system === macOS)
         .filter((one) => one.state === 'running' || moves(one.id))
         .map((one) => one.name);
-    if (others.length >= mostMacs) {
-        throw twoMacs.of(`${machine.name}: ${others.join(' and ')} run`);
-    }
+    return others.length < mostMacs
+        ? undefined
+        : twoMacs.of(`${machine.name}: ${others.join(' and ')} run`);
 }
 
 // invariant: a running machine is not deleted: what it holds in memory would be lost with its disk, so it is stopped

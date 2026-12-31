@@ -8,6 +8,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../../../kernel/confirmation/known.ts';
 import { cleaned, copying } from '../../../__tests__/machine/copying.ts';
 import { Host } from '../../../__tests__/machine/host.adapter.ts';
+import { limited } from '../../../__tests__/machine/limited.ts';
 import { altered, pastFull, reachLines } from '../../../__tests__/machine/machines/reached.ts';
 import { outcomesOf, told, unproved } from '../../../__tests__/machine/outcomes.ts';
 import { rebuilding } from '../../../__tests__/machine/rebuilding.ts';
@@ -69,7 +70,7 @@ const pages: readonly Page[] = [
 
 // value: the calls of the hosts the outcomes are asked of: one held in memory that the outcomes change in order, whose
 // watch ticks once more with nothing changed, which a watch tells nothing of, one unplugged, two macOS running beside a
-// third, one whose machine made cannot follow its Machinefile, one whose Machinefile is refused when read, a Mac whose
+// third, one with no room beside the machine that runs, one whose machine made cannot follow its Machinefile, one whose Machinefile is refused when read, a Mac whose
 // start is not read locked down, machines whose delete is refused for their guest, and machines whose start fails
 // unpinned, unreached, crowded or on a shared folder swapped, and one whose make finds its record taken by another
 // before its guest.
@@ -82,11 +83,6 @@ function hosts() {
     host.images = ['base'];
     host.disk = 50;
     host.consoles = new Map([['dev', ['boot 1', 'boot 2', 'login: ready']]]);
-    const macs = new Host(
-        { name: 'one', state: 'running', system: macOS },
-        { name: 'two', state: 'running', system: macOS },
-        { name: 'three', state: 'stopped', system: macOS },
-    );
     const locked = new Host({ name: 'mac-1', state: 'stopped', system: macOS });
     locked.unlocked = ['mac-1'];
     const unkept = new Host(
@@ -142,7 +138,7 @@ function hosts() {
         onFull: over(full, pages).calls,
         onLost: over(lost, pages).calls,
         onKeyless: over(locking, pages).calls,
-        onMacs: over(macs, pages).calls,
+        ...limited(pages),
         onUnkept: over(unkept, pages).calls,
         onUnfollowed: over(unfollowing, pages, { machinefiles }).calls,
         onUnread: over(unfollowing, pages, {
@@ -194,6 +190,7 @@ const lines = [
     'machines.watch | done | onHost | machines watch | 0 | {"machines":[{"id":"dev","name":"dev","state":"running"},{"id":"lab","name":"lab","state":"running"}]}\n{"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.watch | machine.host-failed | offHost | machines watch | 1 |  | machine.host-failed: the host is unplugged',
     'machines.start | machine.two-macs | onMacs | machines start three | 2 |  | machine.two-macs: three: one and two run',
+    'machines.start | machine.no-memory | onSmall | machines start web | 2 |  | machine.no-memory: web: needs 12 GB, 8 GB are free; lab holds 8 GB',
     'machines.start | machine.unlocked | onUnlocked | machines start mac-1 | 1 |  | machine.unlocked: mac-1',
     'machines.start | machine.unpinned | onUnkept | machines start pinless | 2 |  | machine.unpinned: pinless',
     'machines.start | machine.unreached | onUnkept | machines start keyless | 1 |  | machine.unreached: keyless',
@@ -260,6 +257,7 @@ const lines = [
     `machines.restart | machine.bad-name | onHost | machines restart ${long} --yes | 2 |  | machine.bad-name: ${long}`,
     'machines.restart | machine.host-failed | offHost | machines restart dev --yes | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.restart | machine.two-macs | onMacs | machines restart three --yes | 2 |  | machine.two-macs: three: one and two run',
+    'machines.restart | machine.no-memory | onSmall | machines restart web --yes | 2 |  | machine.no-memory: web: needs 12 GB, 8 GB are free; lab holds 8 GB',
     'machines.cleanup | confirmation.needed | onHost | machines cleanup | 2 |  | confirmation.needed: every throwaway machine that is stopped, its disk and everything on it',
     'machines.cleanup | machine.kept | onHost | machines cleanup dev --yes | 2 |  | machine.kept: dev',
     'machines.cleanup | machine.no-machine | onHost | machines cleanup ghost --yes | 2 |  | machine.no-machine: ghost',

@@ -1,4 +1,5 @@
 import { background, withTurns } from '../../../../../kernel/confirmation/context.ts';
+import { noMemory } from '../../../contract/modes.ts';
 import { Upholding } from '../../../internal/application/upholding.ts';
 import type { Asked, Upholds } from '../../../internal/application/upholds.ts';
 import type { Word } from '../../../internal/domain/upheld.ts';
@@ -12,9 +13,13 @@ type Guest = { asked: boolean; id: string; memory: number; runs: boolean; word?:
 class Bench {
     at = Date.parse('2026-12-22T12:00:00Z');
     busy = false;
+    // value: a machine an act of its owner holds, as a start told to wait does.
+    held = '';
     memory = 16_384;
     percent = 100;
     fails = false;
+    // value: whether the room a start needs was taken since it was looked at.
+    full = false;
     // value: what the last start has to tell the owner of the machine.
     note?: string;
     readonly events: string[] = [];
@@ -71,10 +76,14 @@ class Bench {
                 if (this.fails) {
                     throw new Error('no boot');
                 }
+                if (this.full) {
+                    return noMemory.of(`${id}: needs 4 GB, 0 GB are free; dev holds 12 GB`);
+                }
                 this.guest(id).runs = true;
                 if (this.note !== undefined) {
                     heard(this.note);
                 }
+                return;
             },
             warn: (title) => {
                 this.events.push(`told: ${title}`);
@@ -96,7 +105,7 @@ class Bench {
         this.at += minutes * minute;
         const before = this.events.length;
         const context = withTurns(background(), (taking, id, work) => {
-            if (this.busy) {
+            if (this.busy || this.held === id) {
                 return;
             }
             this.events.push(`turn of ${id} ${String(work.includes('kept running'))}`);
@@ -225,6 +234,36 @@ describe('upholding', () => {
         expect(got).toStrictEqual(started('web'));
     });
 
+    test('a kept machine whose turn is held stops no other one, and is started once it is free', async () => {
+        // Given - two machines kept running, the first held by a start that waits
+        const bench = new Bench({ id: 'a' }, { id: 'b' });
+        bench.held = 'a';
+
+        // When - the engine looks, then the first is free
+        const during = await bench.tick();
+        bench.held = '';
+        const after = await bench.tick(1);
+
+        // Then - the second is started at once, and the first at the next look
+        expect([during, after]).toStrictEqual([started('b'), started('a')]);
+    });
+
+    test('the machines owed their room are those kept that should run, and none its owner stopped', async () => {
+        // Given - a kept machine that runs, and one nothing keeps, once they were looked at
+        const bench = new Bench({ id: 'dev', runs: true }, { asked: false, id: 'web' });
+        await bench.tick();
+        const before = await bench.upholding.owed(background());
+
+        // When - its owner stops it
+        await bench.upholding.said(background(), 'dev', 'stopped');
+
+        // Then - it is owed its room before, and none is after, with no look between the two
+        expect([[...before], [...(await bench.upholding.owed(background()))]]).toStrictEqual([
+            ['dev'],
+            [],
+        ]);
+    });
+
     test('testAMachineThatDoesNotStayUpIsToldOnceThenTriedEveryHour: five tries close together, one notice, one try an hour', async () => {
         // Given - a machine whose every start fails
         const bench = new Bench({ id: 'web' });
@@ -235,15 +274,16 @@ describe('upholding', () => {
         const close = await bench.starts(51);
         const told = bench.events.filter((one) => one.startsWith('told'));
         const needed = await bench.upholding.down(background(), 'web');
+        const owed = await bench.upholding.owed(background());
         const day = await bench.starts(24 * 60);
 
-        // Then - five tries were made and one notice told, then one try an hour with no other notice, the need standing
+        // Then - five tries and one notice, then one try an hour with no other, the need standing and no room held
         expect([
             close,
             told,
             needed.map((one) => one.says.includes('does not stay up')),
             day,
-            bench.events.filter((one) => one.startsWith('told')).length,
+            bench.events.filter((one) => one.startsWith('told')).length + owed.size,
         ]).toStrictEqual([4, ['told: web does not stay up'], [true], 24, 1]);
     });
 
@@ -297,6 +337,34 @@ describe('upholding', () => {
             true,
             true,
             started('c'),
+        ]);
+    });
+
+    test('a kept machine alone starts, though it is as big as the Mac', async () => {
+        // Given - a machine of 16 GB on a Mac of 16 GB
+        const bench = new Bench({ id: 'web', memory: 16_384 });
+
+        // Then - it is started
+        await expect(bench.tick()).resolves.toStrictEqual(started('web'));
+    });
+
+    test('a machine whose room was taken as it was started waits for it, with no try spent and nothing told', async () => {
+        // Given - a kept machine that finds its room taken at each start
+        const bench = new Bench({ id: 'web' });
+        bench.full = true;
+
+        // When - a day passes, then there is room
+        await bench.starts(24 * 60);
+        const [need] = await bench.upholding.down(background(), 'web');
+        const told = bench.events.filter((one) => /^(?:told|upkeep)/v.test(one));
+        bench.full = false;
+        const room = await bench.tick(1);
+
+        // Then - it said who holds the room, and started at the next look
+        expect([need?.says.includes('dev holds 12 GB'), told, room]).toStrictEqual([
+            true,
+            [],
+            started('web'),
         ]);
     });
 

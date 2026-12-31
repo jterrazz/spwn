@@ -1,5 +1,6 @@
 import { asksFor, isPlanning } from '../call/call.ts';
 import type { Meta } from '../call/call.ts';
+import { halts } from '../call/halts.ts';
 import { worded } from '../call/meta.ts';
 import { isGiven, namedOf, typedOf } from '../confirmation/confirmation.ts';
 import { withCancel } from '../confirmation/context.ts';
@@ -23,7 +24,8 @@ export class GoesOnError extends Error {
 // value: whether what was asked goes on once its asker went: an act, neither its plan, nor one that halts, nor one
 // that waits for a word it was not given.
 export function goesOn(meta: Meta, context: Context, input: string): boolean {
-    if (!(meta.acts || meta.confirms || meta.plans) || meta.halts === true || isPlanning(context)) {
+    const acts = meta.acts || meta.confirms || meta.plans;
+    if (!acts || halts(meta, input) || isPlanning(context)) {
         return false;
     }
     const asks = meta.confirms && (meta.when === '' || worded(meta, input)) && asksFor(meta, input);
@@ -88,15 +90,15 @@ async function unwatched(): Promise<void> {
 export function leaving(
     context: Context,
     reading: Lines,
-    asked: { readonly attended: boolean; readonly meta: Meta },
+    asked: { readonly attended: boolean; readonly input: string; readonly meta: Meta },
 ): readonly [Context, () => Promise<void>] {
-    const { attended, meta } = asked;
+    const { attended, input, meta } = asked;
     if (meta.watch || meta.follows) {
         return until(context, async () => {
             await reading.drain();
         });
     }
-    if (meta.halts === true && attended) {
+    if (attended && halts(meta, input)) {
         return until(context, async () => await reading.next());
     }
     return [context, unwatched];

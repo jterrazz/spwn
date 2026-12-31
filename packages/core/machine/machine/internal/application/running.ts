@@ -1,9 +1,14 @@
 import { steppingOf } from '../../../../kernel/call/stepping.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
+import type { Machine as Shown } from '../../contract/documents.ts';
+import { noMemory, twoMacs } from '../../contract/modes.ts';
 import type { Machine } from '../domain/machine.ts';
 import type { Word } from '../domain/upheld.ts';
 import type { Host } from './gateway/host.ts';
-import { hosting } from './shown.ts';
+import { hosting, shown } from './shown.ts';
+import { entered, placeOf } from './starting.ts';
 import { unkept } from './unkept.ts';
 import type { Keep } from './unkept.ts';
 
@@ -39,15 +44,27 @@ export async function booted(
     }
 }
 
-// invariant: a machine restarted counts among those that run from its stop to the end of its start, so none started
-// meanwhile takes its place and leaves it off.
+// value: a machine booted as its owner asked, shown with what its start has to tell him.
+export async function shownUp(
+    context: Context,
+    { host, keep }: { readonly host: Host; readonly keep: Keep | undefined },
+    started: Machine,
+): Promise<Shown> {
+    const note = await booted(context, host, started, keep);
+    const answer = shown({ id: started.id, name: started.name, state: started.state });
+    const notes = [host.told?.(started.id), note].filter((one) => one !== undefined);
+    return notes.length === 0 ? answer : { ...answer, note: notes.join(' ') };
+}
+
+// invariant: a machine restarted holds its room and counts among those that run from its stop to the end of its start,
+// so none started meanwhile takes its place and leaves it off.
 export async function restarted<Answer>(
     context: Context,
     host: Host,
     machine: Machine,
     start: () => Promise<Answer>,
 ): Promise<Answer> {
-    const up = host.moves?.begin(machine.id);
+    const up = host.moves?.hold(await placeOf(context, host, machine));
     try {
         await ended(context, host, machine);
         return await start();
@@ -69,4 +86,38 @@ export async function ended(context: Context, host: Host, machine: Machine): Pro
         await hosting(machine.name, host.stop(inside, machine.id));
         return true;
     });
+}
+
+// invariant: a machine the engine starts by itself holds its room as any other does, and without room is not started and
+// says why, which is no failed start. What its boot has to tell its owner is heard before what is told of its program.
+export async function upkept(
+    { host, keep }: { readonly host: Host; readonly keep: Keep | undefined },
+    context: Context,
+    id: string,
+    heard: (note: string) => void,
+): Promise<FailureError | undefined> {
+    const found = await entered(context, { host }, { name: id, unwatched: true }).catch(
+        (error: unknown) => {
+            const refusal = held(error);
+            if (refusal?.mode === noMemory || refusal?.mode === twoMacs) {
+                return refusal;
+            }
+            throw error;
+        },
+    );
+    if (found instanceof Error) {
+        return found;
+    }
+    try {
+        await booted(context, host, found.started, async (...given) => {
+            const note = host.told?.(id);
+            if (note !== undefined) {
+                heard(note);
+            }
+            return await keep?.(...given);
+        });
+        return undefined;
+    } finally {
+        found.over();
+    }
 }

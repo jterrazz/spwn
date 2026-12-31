@@ -24,7 +24,7 @@ runs:
             machines create: Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.
             machines keep: Keep a throwaway machine through cleanups.
             machines rebuild: Not available yet, even with --confirm: make a new machine from the same Machinefile instead.
-            machines start: Start a machine that is stopped.
+            machines start: Start a machine that is stopped, once this Mac has room for it beside those that run.
             machines stop: Stop a machine that runs, its disk kept.
             machines delete: Delete a machine and its disk, for good.
             machines edit: Rename a machine, its id kept, or resize a stopped one: its processors, its memory, its disk, which only grows.
