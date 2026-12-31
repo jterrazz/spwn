@@ -70,13 +70,20 @@ export const directives: Shape = (times) => directed(25_000 * times);
 // value: 50,000 lines that write the same key, or 200,000, 1 MB, at four times.
 export const rewritten: Shape = (times) => `${head}${steps}${'a: 1\n'.repeat(50_000 * times)}`;
 
-// value: what a reading of the document costs the thread that reads it, in milliseconds of that thread's processor
+// value: what is done with a document, answering the words it is refused with.
+type Work = (raw: string) => readonly string[];
+
+function parsed(raw: string): readonly string[] {
+    return recipes.parse('hostile.yaml', raw)[2].sentences();
+}
+
+// value: what a work on the document costs the thread that does it, in milliseconds of that thread's processor
 // time, with the words it refused: the other programs of a loaded host do not lengthen it, as they do the wall clock.
-function timed(raw: string): readonly [number, readonly string[]] {
+function timed(raw: string, work: Work): readonly [number, readonly string[]] {
     const start = process.threadCpuUsage();
-    const refusals = recipes.parse('hostile.yaml', raw)[2];
+    const refused = work(raw);
     const spent = process.threadCpuUsage(start);
-    return [(spent.user + spent.system) / 1000, refusals.sentences()];
+    return [(spent.user + spent.system) / 1000, refused];
 }
 
 // value: under it a cost is mostly the grain of the clock, so a size that costs less counts as this much.
@@ -89,14 +96,14 @@ const rounds = { least: 2, most: 4 };
 // invariant: a larger reading is compared with the two smaller ones beside it, the least of them, never with one of
 // another moment: a host busy for a while slows both. The first round is never alone, so a parser still cold flatters
 // none, and the least round is kept, since a collection of memory falls on some and a quadratic reading shows in all.
-export function growth(shape: Shape): readonly [number, readonly string[]] {
+export function growth(shape: Shape, work: Work = parsed): readonly [number, readonly string[]] {
     const [one, four] = [shape(1), shape(4)];
-    let [before] = timed(one);
+    let [before] = timed(one, work);
     let grown = Number.POSITIVE_INFINITY;
     let said: readonly string[] = [];
     for (let round = 0; round < rounds.most && (round < rounds.least || grown > linear); round++) {
-        const [took, refused] = timed(four);
-        const [after] = timed(one);
+        const [took, refused] = timed(four, work);
+        const [after] = timed(one, work);
         grown = Math.min(grown, took / Math.max(Math.min(before, after), grain));
         before = after;
         said = refused;
@@ -112,7 +119,7 @@ const batch = 20;
 export function besideJson(raw: string): number {
     let [ours, theirs] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
     for (let round = 0; round < 5; round++) {
-        ours = Math.min(ours, timed(raw)[0]);
+        ours = Math.min(ours, timed(raw, parsed)[0]);
         const start = process.threadCpuUsage();
         for (let again = 0; again < batch; again++) {
             JSON.parse(raw);

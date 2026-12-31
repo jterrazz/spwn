@@ -1,0 +1,29 @@
+kind: kitchen
+summary: 'Kept: the kitchen of the café, open every day'
+extends: '@house/base'
+# value: gas, for the big pots
+stove: '@maker/gas-4'
+size: { burners: 4, water: 32L, shelf: 256L } # measured
+packs:
+    - '@house/knives'
+    - '@house/pots'
+tools:
+    # value: cutting: what every cook asks for
+    # and sharpens
+    - '@maker/board'
+    - '@house/peeler' # é left-handed
+    - { name: '@maker/whisk', via: hand }
+    - {name: "@maker/ladle",via: hook}
+
+    # value: baking
+    - name: '@maker/oven' # the old one
+      via: gas
+    - "@maker/tray"
+    - scale
+    # - '@maker/blender'
+    # value: retired, kept for the holidays
+    # - '@maker/spit'
+settings:
+    light: 'on'
+    hours: europe/paris
+update-at: never
