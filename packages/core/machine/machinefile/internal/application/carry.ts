@@ -175,10 +175,6 @@ async function stepped(context: Context, given: Given, p: Planned): Promise<void
         return;
     }
     carrying.done.push({ key: p.key, does: p.step.does(), output: kept(ran.output.trim()) });
-    const says = given.keys.find((k) => k.key === p.key)?.left?.(ran.output);
-    if (says !== undefined) {
-        carrying.left.push({ key: p.key, says });
-    }
 }
 
 // invariant: the steps of the keys run in their order, each through the handle or, an admin step, through the one

@@ -15,7 +15,7 @@ import type { Keyed } from './planning.ts';
 const keyRow = 'key';
 
 // invariant: the keys whose plan would change the machine, and why a person would be refused that plan: a line that
-// cannot be read is said, and the keys beside it are read as a night reads them.
+// cannot be read is said, and the keys beside it are read all the same.
 export async function changingOf(
     context: Context,
     planned: (context: Context) => Promise<readonly Keyed[]>,

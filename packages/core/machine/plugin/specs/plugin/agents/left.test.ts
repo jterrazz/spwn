@@ -62,7 +62,7 @@ describe('left', () => {
             jsonAt(machine, '.claude.json', 'mcpServers', 'lore'),
             machine.homeFiles.get('.codex/config.toml')?.includes('lore-mcp@1.2.3'),
         ]).toStrictEqual([
-            "plugins.source-changed: @fleet/lore: it changed since its install, and its new steps run only on the word given to the day's apply of the plan that shows it, which the night never gives",
+            'plugins.source-changed: @fleet/lore: it changed since its install, and its new steps run only on the word given to an apply of the plan that shows it',
             [],
             undefined,
             `https://github.com/someone/lore.git skills/lore ${commit} @fleet/lore ${sumOf(both)}\n`,
@@ -129,7 +129,7 @@ describe('left', () => {
                 machine.homeFiles.get('.claude/skills/more/.spwn-skill') ?? '',
                 await loreSteps(machine, documents),
             ]).toStrictEqual([
-                "plugins.source-changed: @fleet/lore: it changed since its install, and its new steps run only on the word given to the day's apply of the plan that shows it, which the night never gives",
+                'plugins.source-changed: @fleet/lore: it changed since its install, and its new steps run only on the word given to an apply of the plan that shows it',
                 [],
                 true,
                 undefined,
@@ -299,7 +299,7 @@ describe('left', () => {
                 '@fleet/lore: take back the skill lore of codex from ~/.agents/skills/lore, where Spwn placed it',
                 '@fleet/lore: take back the block of the MCP server lore from ~/.codex/config.toml of codex',
             ],
-            "plugins.source-changed: @fleet/lore: it changed since its install, and its new steps run only on the word given to the day's apply of the plan that shows it, which the night never gives",
+            'plugins.source-changed: @fleet/lore: it changed since its install, and its new steps run only on the word given to an apply of the plan that shows it',
             [],
             true,
             undefined,

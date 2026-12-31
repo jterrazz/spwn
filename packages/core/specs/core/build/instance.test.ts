@@ -68,7 +68,7 @@ describe('instance', () => {
 
     // invariant: a machine made `--from` a Machinefile through the composed program is an instance of it: made from the
     // image the file names, at the file's size, a flag typed winning over its default alone, and following the file
-    // once made, with no hour of nightly update and nothing applied.
+    // once made, with nothing applied.
     test('machines create --from makes the machine from the image and size of the file, a typed --memory wins, and the machine follows the file', async () => {
         // Given - the composed core, and a project file naming the image and a size
         const on = await imaged();

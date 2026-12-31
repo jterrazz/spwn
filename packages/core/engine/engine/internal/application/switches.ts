@@ -283,8 +283,8 @@ export class Switches {
 
     // invariant: the key `extensions` is planned like every key of a file, and its plan runs nothing on the machine: a
     // machine that follows the file is switched by reading it. A line that cannot be read is refused at the plan and at
-    // the apply of a person, who is there to correct it. A run nobody watches, as the night's, and a listing leave the
-    // line unread, as the engine that runs does, and read every other key: its need alone says it (`linesCheck`).
+    // the apply of a person, who is there to correct it. A listing leaves the line unread, as the engine that runs
+    // does, and reads every other key: its need alone says it (`linesCheck`).
     key(): Key {
         return new Key({
             name: switchesKey,

@@ -120,7 +120,7 @@ function policyKey(): Key {
 // `plugins`, the record of each keeping its plugins until they are taken back, which `recordedPlugins` reads back
 // (`keeps`, a seam of the core off the API); and `managers`, the chain's policy over managers both read. A document of
 // `plugins` is accepted only once each entry reads as a name or a pin. `plugins` carries out the update of every
-// record of the file's plugins, of both keys (`moving`, the same seam), as `machinefile update` and the night ask it.
+// record of the file's plugins, of both keys (`moving`, the same seam), as `machinefile update` asks it.
 function keysOf(handed: Handed): readonly Key[] {
     const plugins = defineKey({
         name: pluginsKey,

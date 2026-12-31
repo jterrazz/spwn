@@ -14,7 +14,7 @@ runs:
       stdout: |
           {"data":{"machine":"dev","plugins":[{"added":["git"],"names":["git"],"plugin":"@spwn/git","way":"apt"},{"added":["jq"],"names":["jq"],"plugin":"@spwn/jq","way":"brew"}]},"citation":null,"machine":"dev"}
       stderr: ''
-    - command: machinefile follow policy.yaml --on dev --no-nightly
+    - command: machinefile follow policy.yaml --on dev
       exit: 0
       stdout: |
           machine	dev

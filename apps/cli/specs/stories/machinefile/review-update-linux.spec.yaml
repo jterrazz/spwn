@@ -1,21 +1,13 @@
-description: turning off a nightly schedule does not authorize an update with a stale digest
+description: following a file does not authorize an update with a stale digest
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
 
 runs:
-    - command: machinefile follow first.yaml --on dev --nightly 03:00
+    - command: machinefile follow first.yaml --on dev
       exit: 0
       stdout: |
           machine	dev
           file	$PROJECT/first.yaml
-          nightly	03:00
-      stderr: ''
-    - command: machinefile follow first.yaml --on dev --no-nightly
-      exit: 0
-      stdout: |
-          machine	dev
-          file	$PROJECT/first.yaml
-          was	$PROJECT/first.yaml
       stderr: ''
     - command: machinefile update --on dev --seen 56f8546ff48a3ae7 --yes
       exit: 2

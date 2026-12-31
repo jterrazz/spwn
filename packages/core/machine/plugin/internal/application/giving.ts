@@ -66,7 +66,7 @@ async function providedOf(
 
 // value: what a plugin's steps give a plan: a line that only says is a notice of the plugin, which no carry runs and
 // no plan counts as a step; every other step is an act, and one that writes again what Spwn placed before is marked
-// with what it writes now, which runs only on the word given to the day's apply (`consented`); one whose last word is
+// with what it writes now, which runs only on the word given to the apply (`consented`); one whose last word is
 // the text of a file it places keeps saying so (`data`).
 export function acted(plugin: string, steps: readonly Given[]): Gave {
     return {

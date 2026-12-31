@@ -267,7 +267,7 @@ export function planOf(entry: LibraryEntry, device: string, count: number): read
             title: `Creates ${count === 1 ? 'a stopped machine' : `${String(count)} stopped machines`} on ${device}`,
             items: [
                 fromFile
-                    ? 'Follows this Machinefile. Its schedule may run later.'
+                    ? 'Follows this Machinefile. Nothing runs by itself.'
                     : 'Keeps the disk until you delete the machine.',
             ],
         },

@@ -15,7 +15,6 @@ needs:
     - packages/core/machine/overview
 handed:
     - folder
-    - journal
     - judges
     - keys
     - library
@@ -83,8 +82,6 @@ publishes:
             - { name: files, as: switch }
         machinefile.follow:
             - { name: machinefile, as: argument, of: machinefile, required: true }
-            - { name: nightly, as: option, takes: time }
-            - { name: no-nightly, as: switch }
         machinefile.unfollow: []
         machinefile.list: []
         machinefile.preview:
@@ -214,7 +211,6 @@ publishes:
                 machinefile.bad-file,
                 machinefile.unreadable,
                 machinefile.unknown-key,
-                machinefile.bad-nightly,
                 machinefile.bad-extends,
                 extension.no-machine,
                 extension.machine-unreachable,

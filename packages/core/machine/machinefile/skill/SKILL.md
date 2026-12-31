@@ -130,7 +130,7 @@ When it fails:
 - `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `spwn machinefile validate <file> --on <machine>` to check the spelling. `spwn extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
 - `machinefile.key-refused` (refused, exit 2): what the file asks under a key could not be planned. Repair: read the reason it gives, put it right in the file or on the machine, then run `spwn machinefile validate <file> --on <machine>`.
 - `machinefile.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps of its key after it, and of every key that waits on it, were not run, and every other key's steps were. Repair: read what the step answered, repair it on the machine, then plan again: the plan holds only what is left.
-- `machinefile.follows-another` (refused, exit 2): the machine follows another file, and only the file it follows is applied to it. Repair: use the followed file or review the new file and its schedule before switching with `spwn machinefile follow <file> --on <machine>`.
+- `machinefile.follows-another` (refused, exit 2): the machine follows another file, and only the file it follows is applied to it. Repair: use the followed file or review the new file before switching with `spwn machinefile follow <file> --on <machine>`.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
 - `machinefile.preview-too-large` (refused, exit 2): the removal preview is too long to show in full, so nothing ran. Repair: narrow the work with --only or reduce the changes, then request a new preview.
 - `machinefile.unseen` (needs-confirmation, exit 2): nothing ran: the apply names no plan that was read, and here is the plan it would run, after its digest. Repair: read the plan, then run the same command again with `--seen` and its digest: only that plan runs.
@@ -138,7 +138,7 @@ When it fails:
 - `machinefile.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then apply again and give the rights when the plan asks for them, or remove the admin steps from the file.
 - `machinefile.root-kept` (failed, exit 1): every step ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: clear every sudo ticket of your account with `sudo -K` in a terminal on the machine, or wait five minutes.
 - `machinefile.root-unsupervised` (failed, exit 1): the guard of an admin step was killed before it ended what the step started, so some of it may still run as root; no step of the plan ran after it, and the rights were given back. Repair: look for what the step started with `ps -U 0` in a terminal on the machine, end it with `sudo kill`, then plan again: the plan holds only what is left.
-- `machinefile.applying` (refused, exit 2): another apply, an update or the night acts on the machine now, and a machine takes one at a time, so nothing was read or run. Repair: wait for it to end, then run it again: `spwn machinefile list` says what the night left.
+- `machinefile.applying` (refused, exit 2): another apply or an update acts on the machine now, and a machine takes one at a time, so nothing was read or run. Repair: wait for it to end, then run it again.
 - `machinefile.bad-phase` (refused, exit 2): the phase named is no part of a machine's life. Repair: name image, boot or apply, or leave --phase out for apply.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
@@ -175,14 +175,14 @@ When it fails:
 - `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `spwn machinefile validate <file> --on <machine>` to check the spelling. `spwn extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
 - `machinefile.key-refused` (refused, exit 2): what the file asks under a key could not be planned. Repair: read the reason it gives, put it right in the file or on the machine, then run `spwn machinefile validate <file> --on <machine>`.
 - `machinefile.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps of its key after it, and of every key that waits on it, were not run, and every other key's steps were. Repair: read what the step answered, repair it on the machine, then plan again: the plan holds only what is left.
-- `machinefile.follows-another` (refused, exit 2): the machine follows another file, and only the file it follows is applied to it. Repair: use the followed file or review the new file and its schedule before switching with `spwn machinefile follow <file> --on <machine>`.
+- `machinefile.follows-another` (refused, exit 2): the machine follows another file, and only the file it follows is applied to it. Repair: use the followed file or review the new file before switching with `spwn machinefile follow <file> --on <machine>`.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
 - `machinefile.unseen` (needs-confirmation, exit 2): nothing ran: the apply names no plan that was read, and here is the plan it would run, after its digest. Repair: read the plan, then run the same command again with `--seen` and its digest: only that plan runs.
 - `machinefile.plan-changed` (refused, exit 2): the plan is no longer the one you read: the file or the machine changed since, so nothing ran. Repair: run `spwn machinefile update` again on the same machine and file without --seen to review the update. If you approve it, repeat with --seen <update digest> and --yes.
 - `machinefile.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then apply again and give the rights when the plan asks for them, or remove the admin steps from the file.
 - `machinefile.root-kept` (failed, exit 1): every step ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: clear every sudo ticket of your account with `sudo -K` in a terminal on the machine, or wait five minutes.
 - `machinefile.root-unsupervised` (failed, exit 1): the guard of an admin step was killed before it ended what the step started, so some of it may still run as root; no step of the plan ran after it, and the rights were given back. Repair: look for what the step started with `ps -U 0` in a terminal on the machine, end it with `sudo kill`, then plan again: the plan holds only what is left.
-- `machinefile.applying` (refused, exit 2): another apply, an update or the night acts on the machine now, and a machine takes one at a time, so nothing was read or run. Repair: wait for it to end, then run it again: `spwn machinefile list` says what the night left.
+- `machinefile.applying` (refused, exit 2): another apply or an update acts on the machine now, and a machine takes one at a time, so nothing was read or run. Repair: wait for it to end, then run it again.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
 - `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
@@ -228,15 +228,13 @@ When it fails:
 Make a machine follow a file from now on, and apply nothing.
 
 ```sh
-spwn-next machinefile follow --on dev machines/dev.yaml --nightly 03:00
+spwn-next machinefile follow --on dev machines/dev.yaml
 ```
 
-Usage: `spwn-next machinefile follow <machinefile> [--on <machine>] [--nightly <nightly>] [--no-nightly] [--plan] [--json]`
+Usage: `spwn-next machinefile follow <machinefile> [--on <machine>] [--plan] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project, remembered by its path and never copied
-- `--nightly`: update the machine from its file every night at that time, HH:MM, while the engine runs
-- `--no-nightly`: stop the nightly update
 - `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
@@ -245,7 +243,6 @@ When it fails:
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
 - `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `spwn machinefile validate <file> --on <machine>` to check the spelling. `spwn extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
-- `machinefile.bad-nightly` (refused, exit 2): the hour of the nightly update was not taken. Repair: give --nightly an hour as 03:00, or --no-nightly alone to stop it; for a file that declares update-at, change update-at instead.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
 - `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.

@@ -103,7 +103,7 @@ function fits(given: Default, held: Held, text: string): boolean {
     }
 }
 
-// value: the step that restarts a process once a default is written or given back, which runs only by day.
+// value: the step that restarts a process once a default is written or given back, which runs only on a word.
 function restarted(named: Restart): Given {
     return { daytime: `it restarts ${named}`, step: restarts(named) };
 }
@@ -188,7 +188,7 @@ function oneDefault(
 // set since is his, and left. A key another plugin's mark names is that plugin's, and so is a key a plugin earlier in
 // the plan writes (`claimed`): the later plugin is told, and writes nothing. A default Spwn wrote that the plugin no
 // longer gives is given back the value it held before. Each restart a write asks follows it, a step of the plan shown
-// and run by day alone; a machine with no `defaults` is no Mac, and the plan says so.
+// and run on a word alone; a machine with no `defaults` is no Mac, and the plan says so.
 export function defaultSteps(
     owner: Owner,
     manifest: Pick<Manifest, 'defaults'>,
@@ -250,7 +250,7 @@ function givenBack(plugin: string, marks: readonly Mark[]): readonly Step[] {
 }
 
 // invariant: a plugin taken back gives back each default the marks say Spwn wrote for it, then restarts, once each, the
-// processes those marks record, as the write restarted them: a step run by day alone, read from the mark so that a
+// processes those marks record, as the write restarted them: a step run on a word alone, read from the mark so that a
 // plugin the Library no longer gives restarts them too.
 export function defaultTakings(plugin: string, marks: readonly Mark[]): readonly Given[] {
     const mine = marks.filter((one) => one.kind === 'default' && one.plugin === plugin);

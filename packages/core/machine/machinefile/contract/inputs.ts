@@ -64,13 +64,6 @@ export const followInput = {
         how: 'argument',
         path: true,
     },
-    // value: the hour of the nightly update, HH:MM; null leaves the hour the machine had.
-    nightly: {
-        held: 'optional',
-        help: 'update the machine from its file every night at that time, HH:MM, while the engine runs',
-        how: 'flag',
-    },
-    'no-nightly': { help: 'stop the nightly update', how: 'switch' },
 } as const;
 
 export const unfollowInput = {} as const;

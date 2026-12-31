@@ -101,18 +101,18 @@ export async function treeOf(sources: Sources, context: Context, name: Name): Pr
     return tree;
 }
 
-// value: the tree a name is read in, and for a shared source the commit its record holds and where it comes from, its
-// address then its folder; none of the two otherwise.
+// value: the tree a name is read in, and for a shared source the commit its record holds; none
+// otherwise.
 async function pinnedOf(
     sources: Sources,
     context: Context,
     name: Name,
-): Promise<readonly [tree: Filesystem, commit: string, origin: string]> {
+): Promise<readonly [tree: Filesystem, commit: string]> {
     if (name.source === '') {
-        return [sources.yours.tree(), '', ''];
+        return [sources.yours.tree(), ''];
     }
     if (name.source === shipped) {
-        return [sources.shipped, '', ''];
+        return [sources.shipped, ''];
     }
     let kept: readonly [Source, boolean];
     try {
@@ -125,8 +125,7 @@ async function pinnedOf(
         throw noSource.of(name.source);
     }
     try {
-        const origin = [followed.address, followed.folder].filter((one) => one !== '').join(' ');
-        return [await copyOf(sources, context, followed), followed.commit, origin];
+        return [await copyOf(sources, context, followed), followed.commit];
     } catch (error) {
         throw readFailure(name.source, error);
     }

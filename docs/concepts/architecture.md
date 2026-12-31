@@ -38,7 +38,7 @@ You type `spwn machinefile plan --on dev`.
 4. **Each key of the file has an owner.** The [Machinefile brick](../../packages/core/machine/machinefile/README.md)
    reads the file and asks the owner of each key for its steps. It changes nothing.
 5. **The plan comes back with a digest.** `apply` is a second call, and it carries that digest.
-   A [nightly run](../guides/approve-a-change.md#check-the-schedule) computes its own.
+   [Nothing applies a file by itself](../guides/approve-a-change.md#know-when-a-machine-changes).
 
 A few commands end in the terminal itself. `spwn open` asks macOS to launch the app, for example. The
 [command reference](../reference/commands.md) lists every call, and says which ones the link

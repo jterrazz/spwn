@@ -8,7 +8,6 @@ function runner() {
         await rules.actions.night(context, {
             at,
             host: true,
-            hour: async () => undefined,
             creation: async () => await Promise.resolve('this-mac'),
             differs: async () => false,
             security: async () => undefined,

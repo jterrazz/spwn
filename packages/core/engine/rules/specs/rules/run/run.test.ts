@@ -16,6 +16,7 @@ function night() {
     const ran: string[] = [];
     const enable = async (rule: string) =>
         await call('rules.enable', { rule }, rule === 'old-benches' || rule === 'images');
+    const moved = async (at: string) => await call('upkeep.set', { at });
     const aged = {
         made: '2020-01-01T00:00:00Z',
         completed: '2020-01-01T00:00:00.001Z',
@@ -25,7 +26,6 @@ function night() {
         creation: async () => await Promise.resolve('this-mac'),
         host: true,
         at: new Date(2026, 11, 13, 3),
-        hour: async (): Promise<string | undefined> => undefined,
         differs: async () => await Promise.resolve(true),
         security: async () => {
             ran.push('secure');
@@ -57,21 +57,22 @@ function night() {
             ran.push(id);
         },
     };
-    return { actions, enable, lines, ran, target };
+    return { actions, enable, lines, moved, ran, target };
 }
 
 async function first(): Promise<void> {
     // Given - a host with a Machinefile difference, an old bench and an idle image
-    const { actions, enable, lines, ran, target } = night();
+    const { actions, enable, lines, moved, ran, target } = night();
 
-    // When - try the disabled rules, alternate hours and two eligible ticks
+    // When - try the disabled rules, another hour and two eligible ticks
     await actions.night(context, target);
     const disabled = [[...lines], [...ran]];
     for (const id of ['security', 'old-benches', 'images', 'difference']) {
         await enable(id);
     }
-    await actions.night(context, { ...target, hour: async () => await Promise.resolve('04:00') });
-    await actions.night(context, { ...target, hour: async () => await Promise.resolve('never') });
+    await moved('04:00');
+    await actions.night(context, target);
+    await moved('03:00');
     await actions.night(context, { ...target, at: new Date(2026, 11, 13, 4) });
     const outside = [[...lines], [...ran]];
     await actions.night(context, target);
@@ -185,19 +186,18 @@ async function failures(): Promise<void> {
     ]);
 }
 
-const hour = async () => await Promise.resolve('23:59');
-
 async function midnight() {
     // Given - Sunday cleanup is scheduled for 23:59
-    const { actions, enable, ran, target } = night();
+    const { actions, enable, moved, ran, target } = night();
+    await moved('23:59');
     await enable('images');
 
     // When - visit both sides of the midnight cutoff and revisit Sunday
-    await actions.night(context, { ...target, hour, at: new Date(2026, 11, 14, 0, 4) });
+    await actions.night(context, { ...target, at: new Date(2026, 11, 14, 0, 4) });
     const late = [...ran];
-    await actions.night(context, { ...target, hour, at: new Date(2026, 11, 14, 0, 3) });
+    await actions.night(context, { ...target, at: new Date(2026, 11, 14, 0, 3) });
     const lastMinute = [...ran];
-    await actions.night(context, { ...target, hour, at: new Date(2026, 11, 13, 23, 59) });
+    await actions.night(context, { ...target, at: new Date(2026, 11, 13, 23, 59) });
 
     // Then - 00:03 belongs to Sunday, 00:04 is too late and a repeated claim does nothing
     expect([late, lastMinute, ran]).toStrictEqual([[], ['idle'], ['idle']]);
@@ -222,7 +222,10 @@ describe('run', () => {
 
     test('a failed attempt in the window is recorded once', failures);
 
-    test('nothing runs while off or before the overriding hour, and a night is taken once', first);
+    test(
+        'nothing runs while off or before the hour of the upkeep, and a night is taken once',
+        first,
+    );
 
     test('only Sunday and only a host holding the turn can reclaim images', second);
 

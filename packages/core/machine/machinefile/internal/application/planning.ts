@@ -10,8 +10,8 @@ import type { Notice, Step as Shown } from '../../contract/documents.ts';
 import { keyRefused } from '../../contract/modes.ts';
 import { gone, inPhase, ordered, waiting } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
-import { updateAt } from './night.ts';
 import { remarked } from './remarks.ts';
+import { retiredKeys } from './retired.ts';
 import { unplanned } from './unplanned.ts';
 
 // value: one step of a plan, with the key that asked for it, and whether it takes back what the key installed.
@@ -28,7 +28,6 @@ export type Keyed = {
     readonly removes: readonly Step[];
     readonly notices?: readonly string[];
     readonly carry?: Prepared['carry'];
-    readonly left?: Key['left'];
     readonly recorded?: string;
 };
 
@@ -163,10 +162,10 @@ export type Owners = {
     readonly leafed: ReadonlySet<string>;
 };
 
-// invariant: the keys a file may hold are read here alone, those the program was given and the brick's own `update-at`,
+// invariant: the keys a file may hold are read here alone, those the program was given and the retired ones,
 // so a preview, a plan and a create own the same ones.
 export function ownersOf(given: readonly Key[]): Owners {
-    const keys = [...given, ...updateAt(given)];
+    const keys = [...given, ...retiredKeys(given)];
     const byName = new Map(keys.map((key) => [key.name, key]));
     return {
         keys,
@@ -227,7 +226,7 @@ function planning(read: Keyed, record: ReadonlyMap<string, string>): boolean {
 }
 
 // invariant: a plan refuses what a validation refuses: every key the file declares whose owner does not accept its
-// document is refused before any key is planned, whatever phase is planned (`update-at: 25:99`).
+// document is refused before any key is planned, whatever phase is planned.
 function accepted(declared: Declared, owners: Owners): void {
     for (const [name, wanted] of declared) {
         const said = owners.owner(name)?.accepts?.(wanted);

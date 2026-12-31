@@ -1,6 +1,5 @@
 import type { AsRoot, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
-import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { newer } from '../domain/ordering.ts';
@@ -35,35 +34,28 @@ type Sorted = {
     readonly records: readonly Install[];
 };
 
-// value: the words that close a sentence of what the night leaves for a person: the item is behind, and needs you.
-const needsYou = 'it is behind, and needs you by day';
-
 // value: why an update leaves a record of a plugin the file names, none for one it moves.
 function stays(
     { plugin, way }: Install,
     at: {
         readonly changed: boolean;
         readonly forbidden: string | undefined;
-        readonly night: boolean;
     },
 ): string | undefined {
     if (at.changed) {
-        return `${plugin}: it changed since its install, so it moves only by the day's apply of the plan that shows it, and nothing of it is fetched`;
+        return `${plugin}: it changed since its install, so it moves only by an apply of the plan that shows it, and nothing of it is fetched`;
     }
     if (at.forbidden !== undefined) {
         return `${plugin}: held by ${way}; ${at.forbidden}, and an update never runs it: remove it, then apply`;
     }
-    return at.night && way === 'script'
-        ? `${plugin}: its script is fetched and run again only on a person's word, which the night never gives; ${needsYou}`
-        : undefined;
+    return undefined;
 }
 
 // invariant: an update moves only what Spwn recorded of the plugins the file the machine follows names, under
 // `plugins` or in its packs, with what they require, and never a record begun, which an apply finishes. A plugin
-// whose file changed since its install is left: its new steps are consented to by the day's apply of the plan that
+// whose file changed since its install is left: its new steps are consented to by the apply of the plan that
 // shows them (ADR-032), and nothing of it is fetched; a record whose manager the file forbids for it is left (an item
-// moves only once removed). At night, with the word withheld, a script fetched from its address is left too:
-// what it serves now runs only on a person's word, as `plugins update` asks the name typed again.
+// moves only once removed).
 async function sorted(context: Context, handed: PlanSources, machine: Machine): Promise<Sorted> {
     const records = await recordsOf(context, handed, machine);
     const policies = await followedPolicies(context, handed, machine);
@@ -72,7 +64,6 @@ async function sorted(context: Context, handed: PlanSources, machine: Machine): 
         wanted.length === 0
             ? []
             : await read(context, handed, machine, { policies, requiring: true, wanted });
-    const night = isWithheld(context);
     const moving: Install[] = [];
     const left: Left[] = [];
     for (const record of records) {
@@ -82,7 +73,7 @@ async function sorted(context: Context, handed: PlanSources, machine: Machine): 
             continue;
         }
         const gone = record.way === 'script' ? await goneOf(context, machine, one) : undefined;
-        const says = gone ?? stays(record, { changed: !same(record, one), forbidden, night });
+        const says = gone ?? stays(record, { changed: !same(record, one), forbidden });
         if (says === undefined) {
             moving.push(record);
         } else {
@@ -110,33 +101,18 @@ function behind(records: readonly Install[], act: Act): boolean {
     return newer(exact.way, held, exact.version);
 }
 
-// value: the updates left to run: those a record is behind of, whose copies are still Spwn's, and at night those of no
-// plugin with an admin step, each such plugin kept in `rooted`.
-function sifting(
-    context: Context,
-    at: Inventory,
-    given: { readonly moving: readonly Install[]; readonly rooted: Set<string> },
-) {
-    const { moving, rooted } = given;
+// value: the updates left to run: those a record is behind of, whose copies are still Spwn's.
+function sifting(context: Context, at: Inventory, moving: readonly Install[]) {
     return async (updates: readonly Act[]) => {
         const later = updates.filter((act) => behind(moving, act));
-        const mine = await rightful(context, at, moving, later);
-        for (const { plugin, step } of mine.acts) {
-            if (isWithheld(context) && step.root()) {
-                rooted.add(plugin);
-            }
-        }
-        return { ...mine, acts: mine.acts.filter((act) => !rooted.has(act.plugin)) };
+        return await rightful(context, at, moving, later);
     };
 }
 
 // invariant: the update of the key `plugins` of a Machinefile moves what Spwn recorded of the plugins the file names,
 // each by the manager it was installed by, to the version that manager names now, and refreshes matching receipts
-// as `plugins update` does. At night, with the word withheld, it moves only what
-// needs no admin: a plugin one of whose updates is an admin step is left whole, with every record it leaves said as a
-// notice, never a step, so the night carries no admin step and fetches nothing it would not run. By day
-// its admin steps run through the one authorization of the plan. A Node older than one of the plugins it moves needs is
-// said, and stops nothing, as by day. Each manager is asked again, at the version the plan
+// as `plugins update` does. Its admin steps run through the one authorization of the plan. A Node older than one of the
+// plugins it moves needs is said, and stops nothing. Each manager is asked again, at the version the plan
 // named, before any step runs.
 export async function prepareUpdate(
     context: Context,
@@ -145,8 +121,7 @@ export async function prepareUpdate(
 ): Promise<Prepared> {
     const at = { asker: 'file' as const, handed, machine };
     const { left, moving, policies, records: kept, seen } = await sorted(context, handed, machine);
-    const rooted = new Set<string>();
-    const sift = sifting(context, at, { moving, rooted });
+    const sift = sifting(context, at, moving);
     const { acts: all, besides, left: others } = await updatedAll(context, at, moving, sift);
     const acts = refreshed(all);
     const older = await onOldNode(context, at, { acts, policies, records: kept });
@@ -161,10 +136,6 @@ export async function prepareUpdate(
             ...others.filter((one) => one.why !== 'unsure'),
             ...seen,
         ])),
-        ...[...rooted].map(
-            (plugin) =>
-                `${plugin}: its update is an admin step, which the night never takes; ${needsYou}`,
-        ),
     ];
     const late = async (carrying: Context, carried: Carried) =>
         await saidLeft(carrying, machine, carried.left.slice(others.length));

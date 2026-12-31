@@ -173,7 +173,7 @@ When two plugins [give the same command](internal/application/rivals.ts), such
 as `rg`, the plan names both. A terminal runs the one it finds first. Nothing is
 refused.
 
-An update, asked for or run at night, says when Node is [older](internal/application/oldest.ts)
+An update says when Node is [older](internal/application/oldest.ts)
 than a plugin it moves needs. It still runs.
 An update has no step for a package already at the version its manager gives.
 With no name typed, it also leaves the plugins of a Bun, a uv, a mise or an App
@@ -206,8 +206,7 @@ What a publisher's script or a package manager downloads follows its own limits.
 
 A [Machinefile plan](internal/application/key.ts) can download a script
 even during inspection. Its [digest](../machinefile/internal/application/planning.ts)
-includes the text of a script. The schedule can approve a fresh plan
-itself. The text of a script, a placed file, a block, a merge and an MCP
+includes the text of a script. The text of a script, a placed file, a block, a merge and an MCP
 server travels on the input of its step, so no process list holds it.
 Keep secrets out of them all the same: a plan shows what it writes. What
 a script passes to its own programs is its own.
@@ -400,7 +399,7 @@ fail authorization because its approved words lacked that version.
   from `mas account` stops the plan. No answer can defer failure to
   installation. An app `mas list` names is not planned again. If the list
   fails, the plan asks for the app and mas leaves a present one alone. Updates belong to the
-  App Store. Neither the plugin updater nor a scheduled update moves it.
+  App Store. Neither the plugin updater nor a Machinefile's update moves it.
 
 ### Where does a terminal find a command?
 
@@ -419,8 +418,8 @@ elsewhere. Bun itself has [a link](internal/domain/bunned.ts) to
 A name already in the folder stays its owner's, and the plan says so.
 A removal takes back only what is still as Spwn placed it, and names
 what it leaves. A tool
-installed before these links gets them from the next apply by day, as one
-step. Listings do not count that step, and a night leaves it.
+installed before these links gets them from the next apply, as one
+step. Listings do not count that step.
 
 On Linux `cargo` and `rustc` answer only once rustup has a toolchain.
 Where none is chosen, `@spwn/rustup` [fetches the stable one](internal/domain/rusted.ts)
@@ -474,7 +473,7 @@ database macOS keeps them in.
    opens the place for a person at a terminal of that Mac.
 
 Nothing opens for a script or an agent (no terminal, `--json`, or a word given by
-`--confirm`), by a Machinefile's apply or by the night. The
+`--confirm`), or by a Machinefile's apply. The
 [command line](../../../../apps/cli/application/command/attending.ts) alone says that a person is there.
 Nothing opens in a guest nor on another Mac either: you get the words, and
 the command to type at that screen.
@@ -610,7 +609,7 @@ names it.
   gives it to Spwn, and no receipt is written. When its last plugin goes, the
   version stays and Spwn's own file of mise pins it no longer.
 - A tool uv, Bun or mise already holds with no record is [left as it is](internal/application/sighted.ts).
-  The plan, `spwn plugins list`, an update, a removal and the night say so, with the
+  The plan, `spwn plugins list`, an update and a removal say so, with the
   command to update it and the one to give it to Spwn. Nothing is recorded.
   Spwn never passes `--force` to uv: a command of that name already there refuses
   the install, which names it.
@@ -618,7 +617,7 @@ names it.
   names it, now or in a later apply: no step, and a record of its own. Only a
   copy that still matches its receipt is shared.
 - Spwn checks each receipt again just before the removal command, and just
-  before [each update command](internal/application/sharing.ts), by hand or by night.
+  before [each update command](internal/application/sharing.ts).
   A missing, changed or unreadable receipt leaves the package in place. An
   update says so in one line and goes on with the others. To give a package to
   Spwn, remove it yourself, then apply. The command Spwn gives for that names
@@ -631,10 +630,10 @@ names it.
   reading of its receipt.
 - A record from before receipts says that Spwn installed a package, and cannot
   say that the copy there now is that one. An update leaves it. The next apply
-  by day shows [one step](internal/application/confirming.ts) that names every
+  shows [one step](internal/application/confirming.ts) that names every
   such package with its version. Your yes gives each a receipt for updates
-  alone: Spwn never removes a copy that was only confirmed. A night, or a plan
-  you did not see, confirms nothing. `spwn plugins install` asks the same when given
+  alone: Spwn never removes a copy that was only confirmed. A plan
+  you did not see confirms nothing. `spwn plugins install` asks the same when given
   the digest of its plan.
 - If you remove a plugin while another still needs its package, the plugin
   leaves the list at once and its [receipt passes on](internal/application/inheriting.ts)
@@ -697,8 +696,8 @@ A [build](../image/composition.ts) uses `vm.image.bake` through the plugins
 key. Merely listing a pack for apply does not bake its plugins.
 
 - A plugin's `title`, its comments, each `summary` and the `fix` of a check
-  run nothing, so a change of those alone installs nothing again and keeps
-  no night. A record an earlier engine made takes any byte as a change until
+  run nothing, so a change of those alone installs nothing
+  again. A record an earlier engine made takes any byte as a change until
   the next install.
 - A changed source blocks a direct update that names the plugin, and an install
   that reaches it without its name. An update of everything leaves it, says so
@@ -707,18 +706,15 @@ key. Merely listing a pack for apply does not bake its plugins.
   first. A [prepared key](internal/application/key.ts) can mark changed
   steps with the new sum. Approving the current plan with `--seen` and
   `--yes` can authorize them. Consent from an agent counts the same.
-- The [scheduled run](../machinefile/README.md#what-can-run-without-you)
-  withholds consent. A changed plugin can block its key with
+- An apply given no word can block the key of a changed plugin with
   `plugins.source-changed` while independent keys run.
   [Plugin updates](internal/application/moving.ts) depend on the followed
   file, completed records and a declared `plugins` key. For APT they ask whether the archive's version [orders after](internal/domain/ordering.ts) the recorded one, as dpkg does. Homebrew's differing version counts as newer. An unknown version never does.
-  Changed or forbidden installs can be skipped with notices. At night
-  a script update and a plugin update with any admin step are left out.
+  Changed or forbidden installs can be skipped with notices.
 - The [record of each key](internal/application/packs.ts) keeps a plugin
   whose line left the file until an apply with `--remove` takes it back.
   Until then a plan says in one line that it stays installed, with the
-  command that shows its removal. It is no need, and the night neither
-  says it nor removes anything.
+  command that shows its removal. It is no need.
 - With `--remove` the keys preserve packages required by incoming
   plugins and packs, including their dependencies. A shared record can leave removal to
   `plugins`. Dropping a plugin does not automatically remove everything
@@ -799,8 +795,8 @@ Spwn wrote it can leave it untouched. A mark can hold the earlier value.
 Taking it back can restore that value or delete the key if absent before,
 provided the current value still matches. Both writing and taking back
 can request a restart of Control Center, Dock, Finder or SystemUIServer.
-A restart that needs daytime consent can give `plugins.source-changed`
-at night.
+A restart asks for the word of the apply that shows it: with none, the
+apply gives `plugins.source-changed`.
 
 ## What does import write?
 

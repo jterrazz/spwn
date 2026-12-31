@@ -147,9 +147,8 @@ Deletion tries to forget those values. Cleanup can fail.
 Use a [Machinefile](../machinefile/README.md) for the firewall,
 never-sleep and restart-after-power-cut effects. Direct set or unset
 without plan rights can give `settings.admin-step`. The plan shows
-the admin commands and requests authorization together. A scheduled
-apply refuses admin work. A [settings plan](internal/application/key.ts)
-can also show a restart. A required restart without daytime consent
+the admin commands and requests authorization together. A [settings plan](internal/application/key.ts)
+can also show a restart. A required restart the apply was given no word for
 can stop the key with `settings.not-applied`.
 
 Root keeps the original values under `/var/db/spwn/settings/`.

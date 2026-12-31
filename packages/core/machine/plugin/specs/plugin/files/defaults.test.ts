@@ -268,7 +268,7 @@ describe('defaults', () => {
 
         // Then - refused before anything runs, naming the restart, with the repair of a changed plugin: apply it by day
         expect(refused).toBe(
-            `plugins.source-changed: ${plugin}: it restarts Dock, a step that runs only on the word given to the day's apply of the plan that shows it, which the night never gives`,
+            `plugins.source-changed: ${plugin}: it restarts Dock, a step that runs only on the word given to an apply of the plan that shows it`,
         );
     });
 

@@ -13,8 +13,8 @@ import {
 import type { Outcome } from '../../../__tests__/machinefile/outcomes.ts';
 import { digest, named } from '../../../__tests__/machinefile/proofs.ts';
 
-function was(file: string, nightly: string): string {
-    return `{"machine":"fen","file":"Machinefile","was":"${file}"${nightly}}`;
+function was(file: string): string {
+    return `{"machine":"fen","file":"Machinefile","was":"${file}"}`;
 }
 
 function following(): readonly Outcome[] {
@@ -43,32 +43,8 @@ function following(): readonly Outcome[] {
             '{"machine":"lab","files":[{"file":"Machinefile","source":"project","matches":false}]}',
         ),
         done('done, following none', 'list --on dev', '{"machine":"dev","files":[]}'),
-        done('done, from another file', 'follow --on fen Machinefile', was('quiet.yaml', '')),
-        no(
-            'machinefile.bad-nightly',
-            'follow --on fen Machinefile --nightly 25:00',
-            'machinefile.bad-nightly: 25:00 is no time of day as HH:MM',
-        ),
-        no(
-            'machinefile.bad-nightly, both',
-            'follow --on fen Machinefile --nightly 03:00 --no-nightly',
-            'machinefile.bad-nightly: --nightly 03:00 and --no-nightly were both given',
-        ),
-        done(
-            'done, nightly',
-            'follow --on fen Machinefile --nightly 03:00',
-            was('Machinefile', ',"nightly":"03:00"'),
-        ),
-        done(
-            'done, the hour unchanged',
-            'follow --on fen Machinefile',
-            was('Machinefile', ',"nightly":"03:00"'),
-        ),
-        done(
-            'done, no nightly',
-            'follow --on fen Machinefile --no-nightly',
-            was('Machinefile', ''),
-        ),
+        done('done, from another file', 'follow --on fen Machinefile', was('quiet.yaml')),
+        done('done, the same file again', 'follow --on fen Machinefile', was('Machinefile')),
         done(
             'done, of the file followed',
             'plan --on fen',

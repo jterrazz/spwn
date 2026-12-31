@@ -114,9 +114,9 @@ are a need of the machine that names the ways back: correct the line, or
 
 A plan and an apply by hand refuse both, since a misspelt name would leave
 running what its writer wanted off. The refusal names the nearest extension
-this build has. A nightly run has nobody to read it: it leaves the line unread,
-applies every other key, and the need of the line says it in the morning. A key
-`extensions` that is a list, or holds no names, is one such line.
+this build has. A listing leaves the
+line unread and reads every other key. A key `extensions` that is a list, or
+holds no names, is one such line.
 
 The jobs and checks of an extension whose line cannot be read wait in silence,
 since the need of the line already says it.
@@ -125,7 +125,7 @@ since the need of the line already says it.
 
 The switch wins. The key is kept and not applied, nothing it installed is taken
 back, and the plan says so in one line: "kept, not applied while poem is off".
-Once the file turns the extension on, the next apply or night applies the key. A switch turned with `spwn extensions off` is no word
+Once the file turns the extension on, the next apply applies the key. A switch turned with `spwn extensions off` is no word
 of the file, and stops no key of it.
 
 The program lists the few jobs that only let a hold go (`World.releasing`).

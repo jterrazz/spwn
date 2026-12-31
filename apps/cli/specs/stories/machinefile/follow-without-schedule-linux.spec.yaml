@@ -1,4 +1,4 @@
-description: following without a schedule allows a file diff and unfollow still requires consent
+description: a followed file can be compared and unfollow still requires consent
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/identity/]
 
@@ -10,7 +10,7 @@ runs:
           files
           none
       stderr: ''
-    - command: machinefile follow identity.yaml --on dev --no-nightly
+    - command: machinefile follow identity.yaml --on dev
       exit: 0
       stdout: |
           machine	dev

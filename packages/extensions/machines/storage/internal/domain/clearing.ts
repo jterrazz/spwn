@@ -1,7 +1,7 @@
 import { mountedIn, mounts, mountsUnread } from '@spwn/core/extension';
 
 import { cacheFolder, rebuilt } from '../../contract/acts.ts';
-import { leaveUsed, look, tell } from './using.ts';
+import { look, tell } from './using.ts';
 
 // value: how a clearing ends when a link stands at the folder or on its way: nothing was removed.
 const throughLink = 3;
@@ -46,11 +46,6 @@ function run(lines: readonly string[], home: string, folder: string): readonly s
 // value: the command that clears one folder of a home, the same for a free and for a step of a Machinefile.
 export function clearing(home: string, folder: string): readonly string[] {
     return run([...reach, ...empty], home, folder);
-}
-
-// value: the same with nobody there: a folder in use, or of which it cannot tell, is left whole, said, and ends well.
-export function clearingUnused(home: string, folder: string): readonly string[] {
-    return run([...reach, ...look, leaveUsed, whole, ...empty], home, folder);
 }
 
 // value: the look alone, which removes nothing.

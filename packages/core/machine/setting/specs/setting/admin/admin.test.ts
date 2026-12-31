@@ -79,7 +79,7 @@ describe('admin', () => {
         expect([night, day]).toStrictEqual([
             [
                 [],
-                "settings.not-applied: keep the Mac awake: an admin step runs only on the word given to the day's apply of the plan that names it, which the night never gives",
+                'settings.not-applied: keep the Mac awake: an admin step runs only on the word given to an apply of the plan that names it',
                 [],
             ],
             [['set awake to on', 'keep the Mac awake'], '', ['root: /usr/bin/pmset -a sleep 0']],

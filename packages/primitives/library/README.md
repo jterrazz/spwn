@@ -146,7 +146,7 @@ forgets the source and reports references it found in the owner's
 entries. It does not delete the checkout or repair those references.
 
 Advancing a source does
-not apply a machine's file. It can invalidate an earlier manual plan and
-change what the [next scheduled run](../../core/machine/machinefile/README.md#when-is-a-file-followed)
-applies. Review any [downloaded scripts](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover)
+not apply a machine's file. It can invalidate an earlier plan and
+change what the [next plan of a followed file](../../core/machine/machinefile/README.md#when-is-a-file-followed)
+shows. Review any [downloaded scripts](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover)
 before trusting the new revision.

@@ -53,7 +53,7 @@ function brought({ chosen, records }: Given, brings: Brings): boolean {
 
 // invariant: a tool that drives a browser installs on a machine with none, and says so with the command that adds one:
 // it never installs one nobody asked for. Only a machine that answers that none is there is said to have none, and a
-// listing and the night, which read no such sentence, ask it nothing.
+// listing, which reads no such sentence, asks it nothing.
 export async function browsing(
     context: Context,
     machine: Machine,

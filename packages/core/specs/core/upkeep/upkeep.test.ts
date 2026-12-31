@@ -1,6 +1,4 @@
 import { settled } from '@spwn/test/double';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { Upkeep } from '../../../engine/rules/composition.ts';
 import { remember } from '../../../extension/bind.ts';
@@ -10,7 +8,7 @@ import { background, withMaintenance } from '../../../kernel/confirmation/contex
 import { inProcess } from '../../../kernel/record/process.ts';
 import type { Shelf } from '../../../kernel/record/record.ts';
 import { machineOf, projectOf } from '../../../machine/machinefile/__tests__/machinefile/proofs.ts';
-import { compose, declared } from '../../../machine/machinefile/composition.ts';
+import { compose } from '../../../machine/machinefile/composition.ts';
 import { follows } from '../../../machine/machinefile/contract/documents.ts';
 import { list } from '../../../machine/machinefile/contract/machinefile.ts';
 import { fleet, released } from '../__setup__/machines.ts';
@@ -26,8 +24,6 @@ async function extension(
 ) {
     const project = await projectOf({
         Machinefile: source,
-        'base.yaml': 'update-at: "02:60"\n',
-        'night.yaml': 'update-at: "03:00"\n',
     });
     const files = compose(project.files, [], undefined);
     const machine = machineOf(thisMac, files);
@@ -62,10 +58,7 @@ async function extension(
             throw new Error('unexpected removal');
         },
     });
-    const part = upkeep.maintain(
-        files,
-        declared(project.files, async () => await Promise.resolve(machine)),
-    );
+    const part = upkeep.maintain(files);
     const job = part.jobs?.find((one) => one.name === 'upkeep');
     if (!job) {
         throw new Error('missing job');
@@ -91,46 +84,25 @@ async function message(run: () => Promise<void>): Promise<string> {
     }
 }
 
-async function invalid() {
-    // Given - a schedule can specify an invalid hour directly or through a parent
+async function ignored() {
+    // Given - a followed file that says nothing of an hour, then one of each word the key once took
     const results = [];
-    for (const source of [
-        'update-at: false',
-        'update-at: "3:00"',
-        'update-at: "02:60"',
-        'extends: base.yaml',
-    ]) {
-        const { run, claims, freed } = await extension(source);
-        results.push([await message(run), await claims(), freed]);
-    }
-    const skipped = ['Invalid update-at. Use HH:MM or never.', 0, []];
-
-    // Then - each refusal explains the valid forms and leaves claims and images alone
-    expect(results).toStrictEqual([skipped, skipped, skipped, skipped]);
-}
-
-async function valid() {
-    // Given - an absent, null, disabled or overridden update hour
-    const results = [];
-    for (const source of [
-        '{}',
-        'update-at: null',
-        'extends: base.yaml\nupdate-at: "03:00"',
-        'update-at: never',
-    ]) {
+    for (const source of ['{}', 'update-at: null', 'update-at: "04:00"', 'update-at: never']) {
         const { run, freed, claims } = await extension(source);
+
+        // When - the hour of the upkeep comes
         await run();
         results.push([freed, await claims()]);
     }
-    const once = [['idle'], 1];
 
-    // Then - the default runs once, "never" skips cleanup and a local hour takes precedence
-    expect(results).toStrictEqual([once, once, once, [[], 0]]);
+    // Then - the rule its owner turned on ran once at that hour, whatever the file says
+    const once = [['idle'], 1];
+    expect(results).toStrictEqual([once, once, once, once]);
 }
 
 async function failure() {
     // Given - the journal cannot record a completed cleanup
-    const { run, claims, freed } = await extension('update-at: "03:00"', true);
+    const { run, claims, freed } = await extension('{}', true);
 
     // When - run the cleanup and repeat it for the same night
     const text = await message(run);
@@ -176,29 +148,6 @@ async function rollback() {
     ]);
 }
 
-async function beat() {
-    // Given - the guest follows a valid Machinefile and has security upkeep enabled
-    const on = await fleet([{ name: 'dev', running: true }]);
-    const file = join(on.project, 'Machinefile');
-    writeFileSync(file, 'update-at: "03:00"\n');
-    const [follow] = await on.run('machinefile', 'follow', '--on', 'dev', 'Machinefile');
-    const [enabled] = await on.run('rules', 'enable', 'security');
-
-    // When - replace the schedule with an invalid inherited time and run the beat
-    writeFileSync(file, 'extends: base.yaml\n');
-    writeFileSync(join(on.project, 'base.yaml'), 'update-at: false\n');
-    const result = await on.run('engine', 'beat', 'dev');
-    const rows = await on.shelf.list(context, 'rules.nights');
-
-    // Then - the engine reports the invalid hour and records no night claim
-    expect([follow, enabled, result, rows]).toStrictEqual([
-        0,
-        0,
-        [1, '', 'engine.job-failed: machinefile.upkeep: Invalid update-at. Use HH:MM or never.'],
-        [],
-    ]);
-}
-
 // value: the needs an upkeep told of one guest an image build left says of This Mac, then of a machine.
 async function leftover() {
     // Given - an interrupted build left a guest on the host
@@ -218,8 +167,7 @@ async function leftover() {
         async (_context, machine) => await Promise.resolve(machine),
     );
     const mac = machineOf(thisMac, files);
-    const on = declared(project.files, async () => await Promise.resolve(mac));
-    const check = upkeep.maintain(files, on).checks?.find((one) => one.name === 'builds');
+    const check = upkeep.maintain(files).checks?.find((one) => one.name === 'builds');
 
     // When - read the host and guest needs
     const read = [
@@ -236,7 +184,7 @@ afterEach(settled);
 describe('upkeep', () => {
     afterEach(released);
 
-    test.each(['{}', 'update-at: "03:00"', 'extends: night.yaml'])(
+    test.each(['{}', 'update-at: "03:00"'])(
         'the Sunday schedule from %s cannot switch on automatic deletion',
         async (source) => {
             // Given - a followed Machinefile and just the difference check enabled
@@ -249,7 +197,7 @@ describe('upkeep', () => {
             );
             const before = await listing();
 
-            // When - a host beat reaches the default, direct or inherited upkeep hour
+            // When - a host beat reaches the hour of the upkeep
             await run();
             const after = await listing();
             const choices = await shelf.list(context, 'rules.switches');
@@ -265,13 +213,9 @@ describe('upkeep', () => {
         },
     );
 
-    test('a composed beat surfaces an inherited invalid hour before recording a claim', beat);
-
     test('what an interrupted image build left is a need of This Mac alone', leftover);
 
-    test('direct and inherited invalid hours surface before any claim', invalid);
-
-    test('absent and null use the default, never suppresses it and a direct hour wins', valid);
+    test('a rule runs at the hour of the upkeep, whatever `update-at` a file still says', ignored);
 
     test('journal failure surfaces without its cause or a second deletion', failure);
 

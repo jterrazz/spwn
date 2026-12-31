@@ -5,7 +5,7 @@ import type { ApplyInput, FollowInput, UpdateInput } from '../../contract/inputs
 import { planChanged } from '../../contract/modes.ts';
 import { ordered, phaseOf } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
-import { declaredOf, pinned, tracked } from './chain.ts';
+import { declaredOf, pinned } from './chain.ts';
 import type { Files } from './gateway/files.ts';
 import { followedOnly, recordOf } from './history.ts';
 import { moves } from './moving.ts';
@@ -65,7 +65,7 @@ export async function planKeys(
 }
 
 // value: the keys of an update of a file with the steps that move its items, and the commits its chain read.
-export async function movingKeys(
+async function movingKeys(
     context: Context,
     { files, machine, owners }: At,
     file: string,
@@ -107,11 +107,9 @@ export function foreseeing(at: At): Foresees {
         apply: async (context, input) =>
             foretold(machine, await selected(context, at, input), input.seen, 'plan'),
         follow: async (context, input) => {
-            const source = tracked(files);
-            const declared = await declaredOf(source, context, input.machinefile, owners);
+            const declared = await declaredOf(files, context, input.machinefile, owners);
             ordered([...declared.keys()], owners.owned);
-            const shared = source.shared() ? Object.keys(source.sources()) : [];
-            return await previewOf(context, machine, input, { declared, shared });
+            return await previewOf(context, machine, input);
         },
         update: async (context, input) =>
             foretold(machine, await moved(context, at, input), input.seen, 'update'),

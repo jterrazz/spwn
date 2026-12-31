@@ -134,7 +134,7 @@ documents and is unsuitable for sharing unreviewed.
   the journal and rule switches remain. So does the **last word** on
   something that still stands: any [extension history](../engine/internal/infrastructure/books/histories.ts)
   that keeps one document. That covers the file a machine follows, what was
-  applied to it, its shares and a held lid.
+  applied to it and a held lid.
 - **`--fresh` also clears kept and unrecognized stores**, including machine
   records, grants and pairings. [Fresh reset](internal/application/memory.ts)
   asks the configured vault to forget the channel's keychain items first.

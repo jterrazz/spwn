@@ -172,7 +172,7 @@ describe('released', () => {
         // Then - the machine, the secret, the source, the setting, the follow and the apps are there
         expect(outcome(started)).toStrictEqual([0, '']);
         expect({ follows, machines, plugins, secrets, sources, zone }).toMatchObject({
-            follows: [{ file: '@own/first', nightly: '03:00' }],
+            follows: [{ file: '@own/first' }],
             machines: [
                 ...thisMacHere,
                 { id: 'dev', name: 'dev', state: 'running', system: 'linux' },

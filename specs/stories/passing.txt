@@ -85,7 +85,6 @@ apps/cli/specs/stories/machinefile/foresee-asked-linux.spec.yaml
 apps/cli/specs/stories/machinefile/foresee-assumed-linux.spec.yaml
 apps/cli/specs/stories/machinefile/foresee-the-image-linux.spec.yaml
 apps/cli/specs/stories/machinefile/foresee-the-system-linux.spec.yaml
-apps/cli/specs/stories/machinefile/follow-at-a-nightly-hour.spec.yaml
 apps/cli/specs/stories/machinefile/follow-without-schedule-linux.spec.yaml
 apps/cli/specs/stories/machinefile/invalid-linux.spec.yaml
 apps/cli/specs/stories/machinefile/misplaced-linux.spec.yaml
@@ -93,6 +92,7 @@ apps/cli/specs/stories/machinefile/plan-of-no-phase.spec.yaml
 apps/cli/specs/stories/machinefile/plan-outside-its-project.spec.yaml
 apps/cli/specs/stories/machinefile/plans-linux.spec.yaml
 apps/cli/specs/stories/machinefile/refuse-a-file-linux.spec.yaml
+apps/cli/specs/stories/machinefile/retired-key-linux.spec.yaml
 apps/cli/specs/stories/machinefile/review-update-linux.spec.yaml
 apps/cli/specs/stories/machinefile/selection-linux.spec.yaml
 apps/cli/specs/stories/machines/absent-target-linux.spec.yaml

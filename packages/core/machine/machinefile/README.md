@@ -2,23 +2,24 @@
 
 The file that declares a machine, read key by key, planned, compared, followed and applied.
 
-| To trace                  | Start with                                                                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------------- |
-| Where a value came from   | [File chain](internal/application/chain.ts) and [resolved leaves](internal/domain/leaves.ts)      |
-| The order of work         | [Planning](internal/application/planning.ts) and [selection](internal/application/picking.ts)     |
-| What a person approved    | [The plan shown](internal/application/shown.ts) and [admin steps](internal/application/rights.ts) |
-| What ran and what remains | [Execution](internal/application/carry.ts) and [history](internal/application/history.ts)         |
-| When a machine updates    | [The schedule](internal/application/night.ts) and [nightly work](internal/application/nightly.ts) |
+| To trace                           | Start with                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Where a value came from            | [File chain](internal/application/chain.ts) and [resolved leaves](internal/domain/leaves.ts)      |
+| The order of work                  | [Planning](internal/application/planning.ts) and [selection](internal/application/picking.ts)     |
+| What a person approved             | [The plan shown](internal/application/shown.ts) and [admin steps](internal/application/rights.ts) |
+| What ran and what remains          | [Execution](internal/application/carry.ts) and [history](internal/application/history.ts)         |
+| What a file still says for nothing | [Retired keys](internal/application/retired.ts)                                                   |
 
 ## Owns
 
 - [Calls](contract/machinefile.ts) to inspect, plan, compare, apply, update and follow a file.
 - The order in which the owners of its keys contribute steps, including dependencies,
   notices and any work to take items back.
-- Exclusion between apply, update and nightly work on the same machine in one engine.
+- Exclusion between apply and update on the same machine in one engine.
 
 ## Never
 
+- Applies or updates a file by itself. A machine changes only when a person, or something they ran, asks.
 - Rewrites or copies the owner's Machinefile. Edit it yourself.
 - Installs something just because the machine starts following a file.
 - Takes an item back merely because the machine stops following a file.
@@ -141,12 +142,12 @@ package source that is slow or silent.
 
 A preview grants nothing. `spwn machinefile apply` still takes the digest of
 the plan and the word it asks. A paired Mac can ask neither call. An
-agent's or a night's apply keeps its rules. Coverage compares what the
+agent's apply keeps its rules. Coverage compares what the
 machine's own commands answer. It cannot see a guest replaced by another
 program under the same record.
 
 [Listing](internal/application/rowed.ts) shows the followed path, source
-label, schedule and matching status. A bare Library name can have the
+label and matching status. A bare Library name can have the
 project label. No steps are run. A refused plan can appear in the row,
 and available [overview rows](../overview/README.md) can report differences
 even with no steps. A missing overview can leave only the plan verdict.
@@ -204,7 +205,7 @@ the address, never the text, and the digest covers the bytes.
 
 `spwn sources update` can change a followed file's pin and invalidate a
 preview even when the steps look identical. A [clone](../../../primitives/library/README.md)
-whose HEAD has moved can block planning, applying and nightly work
+whose HEAD has moved can block planning and applying
 until you reconcile the source.
 
 ### What can a key contribute?
@@ -214,7 +215,7 @@ before asking for steps. With no `accepts` check a key adds no such
 validation. Planning can inspect the machine. Leave changes for execution.
 The image phase describes what to bake, boot describes first-start work
 and apply describes changes on a running machine. The phase name alone
-does not schedule a run.
+starts nothing.
 
 The [planner](internal/application/planning.ts) orders present dependencies
 before the keys that need them. A missing dependency key contributes no
@@ -325,81 +326,21 @@ Apply and update refuse a different path with `machinefile.follows-another`.
 Follow the new file first. `spwn machinefile unfollow --on dev --yes`
 clears the association without uninstalling anything.
 
-Add `--plan` to follow to see the machine, previous file, new file and
-effective nightly hour without saving the association.
+Add `--plan` to follow to see the machine, previous file and new file
+without saving the association.
 
-A chain's `update-at` sets a local hour or `never`
-and conflicts with either explicit schedule flag. Without a declaration,
-`--nightly 03:00` sets an hour and `--no-nightly` clears it on follow.
-Passing neither keeps the saved hour. An hour in the file takes precedence
-over that saved hour. Removing the declaration can reveal the old hour.
-Use `HH:MM`. An invalid hour or both flags can give `machinefile.bad-nightly`.
-The scheduled hour lookup falls back to the saved hour if reading the
-chain or its declaration fails. A later plan can still fail.
+### Does a followed file run by itself?
 
-### What can run without you?
+No. Following runs nothing, now or later. When the file changes, the machine
+is behind, and `spwn machinefile list --on dev` says so. It stays as it is until
+you [approve a plan](../../../../docs/guides/approve-a-change.md).
 
-**A project night updates installed items only.** New work waits for a
-reviewed apply. The night asks the [plugin updater](../plugin/internal/application/moving.ts)
-for completed installations. Ordinary extension update callbacks wait
-for daytime. A bare name, an unpinned Library entry and a project that
-extends a shared file all have this limit.
+**`update-at` does nothing now.** Earlier versions updated a machine at that hour.
+A file that still has the key is valid, whatever its value, and
+`spwn machinefile validate` says you can delete it. An hour saved by an earlier
+version is [read and ignored](specs/machinefile/unscheduled/), and old lines of the journal can still be read.
 
-**A shared night applies the whole file.** Following the file is your
-word for it, and `follow --plan` says so first. Each file in the chain
-must come from a shared source you added, at a full revision the Library
-verifies when you follow it and again during the night. The word covers
-the [sources](internal/application/sharing.ts) the chain had then, each
-at its address. A source that joins later, or a name that now leads to
-another address, waits until you follow the file again. A source update
-between nights can change the work, including keys skipped in a daytime
-selection. A revision change during the job stops it. The
-job never runs `spwn sources update` or requests removals.
+**An earlier version of Spwn can still use that hour.** If you go back to one,
+write `update-at: never` in the file first.
 
-An engine beat gives the job up to three hours. It withholds consent
-even on `spwn engine beat <machine> --yes`. Admin work waits for daytime. An update
-failure stops the night before apply. Right before each act the night
-reads the association again. Following another file, changing the hour,
-unfollowing or recreating the machine stops it there, and leaves you
-nothing to do. A plan that has begun its steps finishes them.
-
-### What did last night leave for me?
-
-`spwn machinefile list --on dev` gives the reason and the command to run.
-
-| What it says                       | What to do                                                                   |
-| ---------------------------------- | ---------------------------------------------------------------------------- |
-| Spwn added nothing new             | Follow the same file again. It keeps its hour and allows what the file reads |
-| New work from your project waits   | Review and apply it by day. A project file always waits                      |
-| The update failed, or Spwn stopped | Read why, then the plan                                                      |
-| Spwn was interrupted twice         | Read the plan. Spwn does not try that night a third time                     |
-| A step needs an administrator      | Apply it by day and give the rights                                          |
-| Spwn went on applying everything   | Nothing. It is said once, after an upgrade                                   |
-
-The [reasons](internal/application/reasons.ts) also appear in what needs
-you, except admin steps and what asks nothing of you. Each failed or interrupted attempt adds a
-`machinefile.nightly` line to the journal. A waiting notice adds one
-line when it first appears. A later night replaces the reason.
-
-A machine that followed a shared file under an earlier version keeps its
-whole night. The first one gives your word for the sources the file has
-then, sources added since the upgrade included. The list and the
-journal say so once. A word that is lost, damaged or of another form
-allows nothing until you follow the file again. After a rollback, the earlier engine
-reads the same association and ignores the word. It then applies new
-work at night under its own rule, project files included. Use
-`--no-nightly` before a rollback to prevent it, or `update-at: never`
-when the file sets the hour.
-
-The [first observation](internal/application/night.ts) of a new hour records
-the latest occurrence as passed. It runs nothing. Subsequent missed nights
-count as one run at the next eligible beat, even if you reopen the app during
-the day. An [interrupted run](internal/application/nightly.ts) can retry once
-before the next scheduled occurrence. The list shows unfinished work
-and calls for daytime review if a second attempt has started without
-a recorded finish. It may still be running. A completed failure or
-refusal ends that night.
-
-Set `update-at: never` to turn the schedule off in the file. The
-[nightly cases](specs/machinefile/nightly/) cover timing and refusals.
 [Automatic disk deletion](../../engine/rules/README.md) has its own switches.

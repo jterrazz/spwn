@@ -59,10 +59,10 @@ function standing(one: Follow, plugin: string, state: State, coming: boolean): F
     };
 }
 
-// invariant: what a tool needs beside its package to answer by its name comes with its install, and once, by day, to a
+// invariant: what a tool needs beside its package to answer by its name comes with its install, and once to a
 // tool Spwn installed before or one that is there and that the person names. A machine that does not say how it stands
-// gets the step of a new install alone, which looks again before it changes anything. A listing counts no such step and
-// the night takes none, as for the links of a manager's commands (`linked`).
+// gets the step of a new install alone, which looks again before it changes anything. A listing counts no such step,
+// as for the links of a manager's commands (`linked`).
 export async function followed(
     context: Context,
     machine: Machine,

@@ -95,7 +95,7 @@ export function applied(document: unknown): View {
 }
 
 // invariant: a validation says whether every file is valid, then one row per thing a file refuses, as one sentence: the
-// key, or the file when none is named, what is wrong, then the repair; a file that refuses nothing says so on its row.
+// key, or the file when none is named, what is wrong, then the repair; a file that refuses nothing says so on its row. What a file holds that does nothing has a table of its own.
 export function validated(document: unknown): View {
     const rows = list(document, 'files').flatMap((file) => {
         const named = cell(text(file, 'file'), 'strong');
@@ -112,6 +112,12 @@ export function validated(document: unknown): View {
                   ];
               });
     });
+    const notices = list(document, 'files').flatMap((file) =>
+        list(file, 'notices').map((said) => [
+            cell(text(file, 'file'), 'strong'),
+            plain(String(said)),
+        ]),
+    );
     const valid = held(document, 'valid') === true;
     return {
         blocks: [
@@ -127,6 +133,9 @@ export function validated(document: unknown): View {
             ...(rows.length === 0
                 ? []
                 : [{ columns: ['file', 'refused'], kind: 'table' as const, rows }]),
+            ...(notices.length === 0
+                ? []
+                : [{ columns: ['file', 'notice'], kind: 'table' as const, rows: notices }]),
         ],
     };
 }

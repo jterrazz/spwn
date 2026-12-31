@@ -271,7 +271,7 @@ describe('entry', () => {
         }
     });
 
-    test('a file of a shared source is answered with its commit and where the source comes from', async () => {
+    test('a file of a shared source is answered with its commit', async () => {
         // Given - a source kept in the record, whose copy stands at its commit
         const root = mkdtempSync(join(tmpdir(), 'spwn-origin-'));
         const commit = 'a'.repeat(40);
@@ -297,15 +297,12 @@ describe('entry', () => {
                     get: async () => await Promise.resolve([{ ...kept, folder }, true] as const),
                 },
             });
-            const [, ...pinned] = await library.pinned(context, '@studio/lint');
+            const [, pinned] = await library.pinned(context, '@studio/lint');
             answers.push(pinned);
         }
         rmSync(root, { force: true, recursive: true });
 
-        // Then - another address or another folder of it is another origin
-        expect(answers).toStrictEqual([
-            [commit, 'https://git.test/studio.git'],
-            [commit, 'https://git.test/studio.git fleet'],
-        ]);
+        // Then - the commit is the one the record holds, whatever folder of the source is followed
+        expect(answers).toStrictEqual([commit, commit]);
     });
 });

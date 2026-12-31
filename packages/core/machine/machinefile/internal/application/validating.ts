@@ -7,6 +7,7 @@ import { badFile, invalid, keyRefused, unknownKey } from '../../contract/modes.t
 import type { Declared } from '../domain/machinefile.ts';
 import { errorOf } from './planning.ts';
 import type { Owners } from './planning.ts';
+import { retiredOf } from './retired.ts';
 
 // value: a failure as a person reads it in a validation: its sentence, then what it is about, never its code; an error
 // that is no failure by its own words.
@@ -26,8 +27,24 @@ function stranger(key: string, owned: readonly string[]): string {
         : `${unknownKey.when}; the nearest key it owns is \`${near}\``;
 }
 
+// value: what is wrong with one key of a file: nothing owns it, or its owner does not read its document.
+function keyRefusal(
+    key: string,
+    text: string,
+    owners: Pick<Owners, 'owned' | 'owner'>,
+): readonly Refusal[] {
+    const owner = owners.owner(key);
+    if (owner === undefined) {
+        return [{ place: key, says: stranger(key, owners.owned), write: unknownKey.repair }];
+    }
+    const said = owner.accepts?.(text);
+    return said === undefined
+        ? []
+        : [{ place: key, says: worded(said), write: held(said)?.mode.repair ?? keyRefused.repair }];
+}
+
 // value: what a validation says of one file: the file that cannot be read, as one refusal of the whole, then each key
-// nothing owns and each document its owner does not read, with what to write instead.
+// nothing owns and each document its owner does not read, with what to write instead; and what it holds that does nothing.
 async function validated(
     file: string,
     read: (file: string) => Promise<Declared>,
@@ -45,23 +62,10 @@ async function validated(
         });
     }
     for (const key of [...declared.keys()].toSorted(byBytes)) {
-        const owner = owners.owner(key);
-        const said = owner?.accepts?.(declared.get(key) ?? '');
-        if (owner === undefined) {
-            refused.push({
-                place: key,
-                says: stranger(key, owners.owned),
-                write: unknownKey.repair,
-            });
-        } else if (said !== undefined) {
-            refused.push({
-                place: key,
-                says: worded(said),
-                write: held(said)?.mode.repair ?? keyRefused.repair,
-            });
-        }
+        refused.push(...keyRefusal(key, declared.get(key) ?? '', owners));
     }
-    return { file, refused };
+    const notices = retiredOf(declared);
+    return { file, refused, ...(notices.length === 0 ? {} : { notices }) };
 }
 
 // value: the refusal of the key whose owner refuses the plan of a file; none when it plans, or when the plan is refused
@@ -106,7 +110,9 @@ export async function validation(
     for (const file of words ?? []) {
         const one = await validated(file, asked.read, owners);
         const planning = async (): Promise<unknown> => await asked.plan(file);
-        files.push(one.refused.length === 0 ? { file, refused: await planRefused(planning) } : one);
+        files.push(
+            one.refused.length === 0 ? { ...one, refused: await planRefused(planning) } : one,
+        );
     }
     const said = files.flatMap((one) =>
         one.refused.map((no) => `${one.file}${no.place === '' ? '' : `: ${no.place}`}: ${no.says}`),

@@ -211,11 +211,11 @@ function handed(grounds: Grounds, clock: World['clock']): Machinery {
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
             const seer = foreseeing({ ...blanks, known: knowing(given.shelf).system }, born, given);
-            const files = machinefile({ journal, judges, keys, library, project, root, seer });
+            const files = machinefile({ judges, keys, library, project, root, seer });
             builds.by = forFleet({ folder, keys, library, open: open(files), project, root, seer });
             const inspect = judging({ ...besides(given), ...held, declared, clock: given.now });
             const checks = run({ ...observing(given), judges: inspect });
-            return [read, prefs, upkeep.maintain(files, declared), plugins, checks];
+            return [read, prefs, upkeep.maintain(files), plugins, checks];
         },
         root: port,
         stores: [...stores, ...(grounds.stores ?? [])],

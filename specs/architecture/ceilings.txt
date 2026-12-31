@@ -1,4 +1,4 @@
-apps/cli/specs/stories/pending.txt ceiling 96
+apps/cli/specs/stories/pending.txt ceiling 95
 packages/core/plugin/specs/schema/pending.txt ceiling 0
 packages/extensions/machines/accounts/specs/stories/pending.txt ceiling 0
 packages/extensions/machines/activity/specs/stories/pending.txt ceiling 0

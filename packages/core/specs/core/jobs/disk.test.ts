@@ -134,27 +134,6 @@ describe('disk', () => {
         expect(told).toStrictEqual([[], ['images.list', 'storage.show'], []]);
     });
 
-    test('the night of a followed Machinefile reaches an open watch of the images and of the disk', async () => {
-        // Given - dev, which follows a file by night and had its first beats, both reads watched, then the same changes
-        const { changes, on } = await disked({});
-        await ask(on, 'machinefile', 'follow', '--on', 'dev', followed, '--nightly', '03:00');
-        await beaten(on, undefined, '26T12:00');
-        await beaten(on, undefined, '26T12:01');
-        const watch = await open(on);
-        changes();
-
-        // When - a beat comes in the day, one at that hour, and one after it
-        const told = [
-            await beaten(on, watch, '26T12:02'),
-            await beaten(on, watch, '27T03:00'),
-            await beaten(on, watch, '27T03:01'),
-        ];
-        await watch.left();
-
-        // Then - the night told both, and no other beat told a thing
-        expect(told).toStrictEqual([[], ['images.list', 'storage.show'], []]);
-    });
-
     // invariant: a fetch lasts minutes, so whoever watches the images is told that it runs, not only that it ended.
     test('an image on its way is said to be fetched on an open watch while it is, and no longer once it stopped', async () => {
         // Given - an image of the Library whose build holds at the first command of its guest, and the images watched

@@ -85,7 +85,7 @@ function firstIn({ acts, provides, records }: Given['planned']): string | undefi
 }
 
 // invariant: a command that installs and that a terminal does not find is said with its way out, in the plan and in its
-// answer. The shell is asked once, by day, within the time of a probe; one that does not answer says nothing.
+// answer. The shell is asked once, within the time of a probe; one that does not answer says nothing.
 export async function unlooked(
     context: Context,
     machine: Machine,

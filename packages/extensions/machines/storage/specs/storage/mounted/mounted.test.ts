@@ -7,10 +7,10 @@ import { join } from 'node:path';
 
 import { laid } from '../../../__tests__/storage/homes.ts';
 import { context } from '../../../__tests__/storage/said.ts';
-import { alone, shellOf, unlocked } from '../../../__tests__/storage/shell.adapter.ts';
+import { shellOf, unlocked } from '../../../__tests__/storage/shell.adapter.ts';
 import { storage } from '../../../extension.ts';
 import { free } from '../../../internal/application/free.ts';
-import { clearing, clearingUnused } from '../../../internal/domain/clearing.ts';
+import { clearing } from '../../../internal/domain/clearing.ts';
 
 // value: the list with a mount in the folder, and the one with a mount beside it alone.
 function inside(cache: string): string {
@@ -83,27 +83,6 @@ describe('mounted', () => {
 
         // Then - it is gone
         expect([exit, existsSync(join(home, '.cache'))]).toStrictEqual([0, false]);
-    });
-
-    test('something mounted while a night looks who uses the folder leaves it whole', () => {
-        // Given - a home whose .cache gets a mount as the look at the programs begins
-        const home = laid({ '.cache/mnt/a': 'a' });
-        const lines = join(laid({}), 'mounts');
-        writeFileSync(lines, systemDisk);
-        const mount = mountedAt(join(home, '.cache/mnt')).trim();
-        const look = 'used=$(look)';
-        const command = clearingUnused(home, '.cache').map((word) =>
-            readingMounts(word, lines).replace(
-                look,
-                () => `echo '${mount}' >> '${lines}'; ${look}`,
-            ),
-        );
-
-        // When - the night empties it
-        const { exit } = shellOf(home, undefined, alone()).boot().run(command);
-
-        // Then - it is left for the mount, whole
-        expect([exit, existsSync(join(home, '.cache/mnt/a'))]).toStrictEqual([mountedIn, true]);
     });
 
     test('a list of mounts that is empty, cut or not understood leaves the folder whole', () => {

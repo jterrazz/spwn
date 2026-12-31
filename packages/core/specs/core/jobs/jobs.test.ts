@@ -16,8 +16,8 @@ import { fleet, released } from '../__setup__/machines.ts';
 import { devAndLab } from '../__setup__/steps.ts';
 import { journal, watched } from './__setup__/watched.ts';
 
-// value: the jobs that change what a read says, which end as acts do: each is proved below, or in the proofs of its part.
-const ending = ['machinefile.nightly', 'machinefile.upkeep'];
+// value: the jobs that change what a read says, which end as acts do: each is proved below.
+const ending = ['machinefile.upkeep'];
 
 // value: the jobs that end as no act, each with its reason: what they change is read again by its age soon enough, since
 // a job that ran every minute would else have each read of its part made again every minute.

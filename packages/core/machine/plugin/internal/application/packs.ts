@@ -66,7 +66,7 @@ type Leaving = {
 };
 
 // invariant: what stays once its line left the file is said in one quiet sentence, of the plugins an apply asked to take
-// back would take now and of no other. It is no need: the night says nothing of it, and where it cannot be read nothing
+// back would take now and of no other. It is no need: where it cannot be read nothing
 // is said and the plan stands.
 async function staying(
     context: Context,

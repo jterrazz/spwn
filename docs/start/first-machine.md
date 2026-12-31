@@ -95,5 +95,5 @@ The image stays, so the next machine starts without that download.
 
 ## Next
 
-- [Approve a change](../guides/approve-a-change.md) covers partial plans, nightly runs and removals.
+- [Approve a change](../guides/approve-a-change.md) covers partial plans and removals.
 - [Pick another job](../../store/machines/machinefiles/README.md#pick-a-computer) lists the five, and what each needs from you.

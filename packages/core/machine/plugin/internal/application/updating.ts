@@ -117,7 +117,7 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
     });
 }
 
-// value: whether a manager asks its index over the network, so one night it may not be heard.
+// value: whether a manager asks its index over the network, so once it may not be heard.
 function distant(one: Install): boolean {
     return providerOf(one.way)?.globals !== undefined;
 }
@@ -203,7 +203,7 @@ async function fixed(
 
 // value: the steps of each record, what is said of the plugins left, and the copies left. An update that names its
 // plugins stops at the first that cannot move; any other leaves that one, says why, and the others go on. The file's
-// looks at the copies of a plugin only then: a night with nothing newer says nothing.
+// looks at the copies of a plugin only then: one with nothing newer says nothing.
 async function each(
     context: Context,
     at: At & { readonly asker: Asker },

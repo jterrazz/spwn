@@ -120,7 +120,7 @@ export async function prepare(
                 return [
                     [],
                     notApplied.of(
-                        `${byDay.does()}: ${what} runs only on the word given to the day's apply of the plan that ${how} it, which the night never gives`,
+                        `${byDay.does()}: ${what} runs only on the word given to an apply of the plan that ${how} it`,
                     ),
                 ];
             }

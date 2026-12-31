@@ -66,25 +66,6 @@ describe('created', () => {
         },
     );
 
-    test('the nightly hour belongs to the file the new machine follows', async () => {
-        // Given - a file updated at 03:00
-        const { on } = await pressing();
-        lay(join(on.project, 'night.yaml'), files['update-at']);
-
-        // When - a machine is made from it
-        const made = await on.run('machines', 'create', 'dev', '--from', 'night.yaml');
-        const [exit, out, error] = await on.run('machinefile', 'list', '--on', 'dev');
-
-        // Then - the named file on dev carries the requested hour
-        expect([made[0], exit]).toStrictEqual([0, 0]);
-        expect([made[2], error]).toStrictEqual(['', '']);
-        const listed: unknown = JSON.parse(out);
-        expect(listed).toMatchObject({
-            files: [{ file: 'night.yaml', nightly: '03:00', source: 'project' }],
-            machine: 'dev',
-        });
-    });
-
     // invariant: a macOS disk under 256G is refused with that floor before any machine is made: a validation refuses
     // the file, a preview and the plan of a machine say it, and a create refuses it, each naming the same least.
     test('a macOS disk no machine could have is told its one floor by every read of the file', async () => {

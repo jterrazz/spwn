@@ -239,8 +239,7 @@ export async function signIn(
 }
 
 // value: the key `signins` of a Machinefile: the providers a machine should be signed in to. The plan is one step per
-// provider it is not signed in to; the core runs them. A sign-in held at a terminal is no step: an apply, by night among
-// them, has nobody to answer it.
+// provider it is not signed in to; the core runs them. A sign-in held at a terminal is no step: an apply may have nobody to answer it.
 export async function plan(
     context: Context,
     machine: Machine,

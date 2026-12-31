@@ -8,7 +8,7 @@ import { marshal } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { Mark } from '../../../../kernel/secret/mark.ts';
-import { applies, nights } from '../../contract/documents.ts';
+import { applies } from '../../contract/documents.ts';
 import type { Plan } from '../../contract/documents.ts';
 import { keyRefused } from '../../contract/modes.ts';
 import { chosen } from '../../contract/preview.ts';
@@ -270,7 +270,6 @@ export class Foreseeing {
         }
         const followed = await lastFollowed(context, machine);
         const applied = await machine.history(context, applies);
-        const slept = await machine.history(context, nights);
         return [
             ...(press.preview === of.preview ? [] : [`${name} was created with another preview`]),
             ...(press.word === of.word ? [] : [`${name} was created by another press`]),
@@ -280,9 +279,7 @@ export class Foreseeing {
             ...(now().getTime() - press.made <= lasting
                 ? []
                 : [`${name} was created more than an hour ago`]),
-            ...(applied.length + slept.length === 0
-                ? []
-                : [`something was already applied to ${name}`]),
+            ...(applied.length === 0 ? [] : [`something was already applied to ${name}`]),
         ].flatMap((says) => changedOf('press', name, says));
     }
 }

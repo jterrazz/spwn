@@ -1,13 +1,8 @@
-description: a refused schedule leaves no file selected and an explicit file still needs a valid key and plan
+description: a machine that follows no file has none to plan, and a file named still needs a valid key
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
 
 runs:
-    - command: machinefile follow --on dev first.yaml --nightly 24:00 --json
-      exit: 2
-      stdout: |
-          {"error":{"code":"machinefile.bad-nightly","type":"refused","subject":"24:00 is no time of day as HH:MM","when":"the hour of the nightly update was not taken","repair":"give --nightly an hour as 03:00, or --no-nightly alone to stop it; for a file that declares update-at, change update-at instead"}}
-      stderr: ''
     - command: machinefile plan --on dev --json
       exit: 2
       stdout: |

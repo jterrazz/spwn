@@ -102,12 +102,11 @@ export function projectOf(door: Door): Files {
 }
 
 // value: a Machinefile of the Library by its name, as the program reads it: its bytes, whether its source holds it,
-// the commit a shared source's record holds, the one it was read at, and where that source comes from, none for a source
-// that is not shared.
+// the commit a shared source's record holds, the one it was read at, none for a source that is not shared.
 export type Library = (
     context: Context,
     name: string,
-) => Promise<readonly [raw: Uint8Array, found: boolean, commit?: string, origin?: string]>;
+) => Promise<readonly [raw: Uint8Array, found: boolean, commit?: string]>;
 
 // value: the folder of the project a Machinefile named by its path is read below, when it is read for an image.
 const machines = 'machines';
@@ -257,7 +256,7 @@ export function sourced(project: Files, library: Library | undefined): Files {
             if (library === undefined) {
                 return [new Map(), false];
             }
-            const [raw, found, commit = '', origin = ''] = await library(context, name);
+            const [raw, found, commit = ''] = await library(context, name);
             if (!found) {
                 return [new Map(), false];
             }
@@ -265,7 +264,7 @@ export function sourced(project: Files, library: Library | undefined): Files {
             const keys = new Map(keyed(raw));
             const kind = keys.get('kind') ?? '';
             if (kind === '"image"') {
-                return [imaged(name, keys), true, commit, origin];
+                return [imaged(name, keys), true, commit];
             }
             if (kind !== '"machinefile"') {
                 throw new Error(
@@ -275,7 +274,7 @@ export function sourced(project: Files, library: Library | undefined): Files {
             keys.delete('kind');
             keys.delete('summary');
             keys.delete('title');
-            return [keys, true, commit, origin];
+            return [keys, true, commit];
         },
     };
 }

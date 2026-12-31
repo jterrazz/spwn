@@ -400,7 +400,7 @@
                         "x-spwn-role": "effect"
                     },
                     "restarts": {
-                        "description": "The process restarted once it is written, a step the plan shows and the night never runs: `Dock`, `Finder`, `SystemUIServer` or `ControlCenter`.",
+                        "description": "The process restarted once it is written, a step the plan shows: `Dock`, `Finder`, `SystemUIServer` or `ControlCenter`.",
                         "enum": ["Dock", "Finder", "SystemUIServer", "ControlCenter"],
                         "type": "string",
                         "x-spwn-role": "effect"
@@ -672,7 +672,7 @@
                         "x-spwn-role": "label"
                     },
                     "sudo": {
-                        "description": "Whether its procedure runs as an administrator, said where the owner reads the plugin: each step of its effect an admin step a Machinefile plan names before the one authorization, by day. Its effect says the same, and the two are held equal.",
+                        "description": "Whether its procedure runs as an administrator, said where the owner reads the plugin: each step of its effect an admin step a Machinefile plan names before the one authorization. Its effect says the same, and the two are held equal.",
                         "type": "boolean",
                         "x-spwn-role": "label"
                     },
