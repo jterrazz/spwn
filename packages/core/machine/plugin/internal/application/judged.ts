@@ -79,8 +79,7 @@ export function consented(
     }
 }
 
-// invariant: a plan read with nobody there, whose apply `consented` would refuse a changed plugin, fetches no script
-// of it.
+// invariant: a plan read with nobody there fetches no script of a changed plugin.
 export function fetchable(context: Context, changed: string | undefined): boolean {
     return changed === undefined || !isWithheld(context);
 }

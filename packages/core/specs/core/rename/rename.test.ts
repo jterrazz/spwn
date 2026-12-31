@@ -189,11 +189,7 @@ describe('rename', () => {
         expect([off[0], back[0], beat, written]).toStrictEqual([
             0,
             0,
-            [
-                0,
-                '{"machine":"dev","jobs":["machinefile.upkeep","example.greet"]}',
-                '',
-            ],
+            [0, '{"machine":"dev","jobs":["machinefile.upkeep","example.greet"]}', ''],
             [
                 'example.greetings/dev@20261130T000000Z',
                 'extensions.switches/dev@20261130T000000Z/example',

@@ -4,7 +4,12 @@ import { moving } from '../../../../../extension/filed.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
-import { machineOf, projectOf, refusedOf, shownDigest } from '../../../__tests__/machinefile/proofs.ts';
+import {
+    machineOf,
+    projectOf,
+    refusedOf,
+    shownDigest,
+} from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
 
 const owner = defineKey({
@@ -54,7 +59,8 @@ describe('overlap', () => {
         const seen = [];
         for (const machine of [dev, lab]) {
             await machine.command('machinefile', 'follow', '--on', machine.name(), 'Machinefile');
-            seen.push(shownDigest(refusedOf(await update(machine))));
+            const refused = refusedOf(await update(machine));
+            seen.push(shownDigest(refused));
         }
         const [ofDev = '', ofLab = ''] = seen;
 
@@ -69,11 +75,6 @@ describe('overlap', () => {
 
         // Then - lab finished before dev, whose second update was refused, and nobody ran twice
         expect(second).toBe('machinefile.applying: dev: an update runs on it now');
-        expect([other, ended, during, ran]).toStrictEqual([
-            0,
-            0,
-            ['dev', 'lab'],
-            ['dev', 'lab'],
-        ]);
+        expect([other, ended, during, ran]).toStrictEqual([0, 0, ['dev', 'lab'], ['dev', 'lab']]);
     });
 });

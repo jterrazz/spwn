@@ -13,6 +13,7 @@ import type {
     Plan,
     Validation,
 } from '../../contract/documents.ts';
+import { follows } from '../../contract/documents.ts';
 import type {
     ApplyInput,
     DiffInput,
@@ -22,7 +23,6 @@ import type {
     UpdateInput,
     ValidateInput,
 } from '../../contract/inputs.ts';
-import { follows } from '../../contract/documents.ts';
 import { noKey } from '../../contract/modes.ts';
 import { ordered } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';

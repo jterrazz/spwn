@@ -136,9 +136,7 @@ function Details({ sheet, entry, device, command, known, job, closed }: Detail):
                 {job?.foreseen === undefined ? null : <Unknowns seen={job.foreseen} />}
                 <CommandLine command={command} copy={sheet.copy} />
                 {entry.kind === 'machinefile' ? (
-                    <p className="hint">
-                        The computer follows this file. Nothing runs by itself.
-                    </p>
+                    <p className="hint">The computer follows this file. Nothing runs by itself.</p>
                 ) : null}
                 {job ? (
                     <button

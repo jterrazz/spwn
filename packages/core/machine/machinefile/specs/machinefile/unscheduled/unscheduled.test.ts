@@ -32,34 +32,61 @@ describe('unscheduled', () => {
         'update-at: false',
         'update-at:',
         'extends: base.yaml',
-    ])('a file that still says %s is valid, says so, and plans and applies by hand', async (line) => {
-        // Given - a file that holds the key beside a word
-        const { dev } = await filed(`${line}\nwords: [hello]`);
+    ])(
+        'a file that still says %s is valid, says so, and plans and applies by hand',
+        async (line) => {
+            // Given - a file that holds the key beside a word
+            const { dev } = await filed(`${line}\nwords: [hello]`);
 
-        // When - it is validated, planned, then applied by the plan that was read
-        const [checked, judged] = await dev.command('machinefile', 'validate', '--on', 'dev', 'Machinefile');
-        const [, planned] = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
-        const { digest, steps } = strict(planned, plan);
-        const [exit] = await dev.command(
-            ...['machinefile', 'apply', '--on', 'dev', 'Machinefile'],
-            ...['--seen', digest, '--yes'],
-        );
+            // When - it is validated, planned, then applied by the plan that was read
+            const [checked, judged] = await dev.command(
+                'machinefile',
+                'validate',
+                '--on',
+                'dev',
+                'Machinefile',
+            );
+            const [, planned] = await dev.command(
+                'machinefile',
+                'plan',
+                '--on',
+                'dev',
+                'Machinefile',
+            );
+            const { digest, steps } = strict(planned, plan);
+            const [exit] = await dev.command(
+                'machinefile',
+                'apply',
+                '--on',
+                'dev',
+                'Machinefile',
+                '--seen',
+                digest,
+                '--yes',
+            );
 
-        // Then - one sentence says that the key does nothing, and the word alone was planned and said
-        expect([checked, strict(judged, validation).files]).toStrictEqual([
-            0,
-            [{ file: 'Machinefile', notices: [said], refused: [] }],
-        ]);
-        expect(steps.map((step) => step.does)).toStrictEqual(['say hello']);
-        expect([exit, dev.ran]).toStrictEqual([0, ['say hello']]);
-    });
+            // Then - one sentence says that the key does nothing, and the word alone was planned and said
+            expect([checked, strict(judged, validation).files]).toStrictEqual([
+                0,
+                [{ file: 'Machinefile', notices: [said], refused: [] }],
+            ]);
+            expect(steps.map((step) => step.does)).toStrictEqual(['say hello']);
+            expect([exit, dev.ran]).toStrictEqual([0, ['say hello']]);
+        },
+    );
 
     test('a file without the key says nothing of it', async () => {
         // Given - a file of one word
         const { dev } = await filed('words: [hello]');
 
         // When - it is validated
-        const [, judged] = await dev.command('machinefile', 'validate', '--on', 'dev', 'Machinefile');
+        const [, judged] = await dev.command(
+            'machinefile',
+            'validate',
+            '--on',
+            'dev',
+            'Machinefile',
+        );
 
         // Then - it has no notice
         expect(strict(judged, validation).files).toStrictEqual([
@@ -70,11 +97,7 @@ describe('unscheduled', () => {
     test('an hour an earlier Spwn stored beside a followed file is ignored, and the file is still followed', async () => {
         // Given - a machine whose memory holds a followed file with the hour of its nights
         const { dev, part } = await filed('words: [hello]');
-        await dev.remember(
-            background(),
-            'follows',
-            '{"file":"Machinefile","nightly":"03:00"}',
-        );
+        await dev.remember(background(), 'follows', '{"file":"Machinefile","nightly":"03:00"}');
 
         // When - its files are listed, then the followed file is planned with no name given
         const [listed, answered] = await dev.command('machinefile', 'list', '--on', 'dev');

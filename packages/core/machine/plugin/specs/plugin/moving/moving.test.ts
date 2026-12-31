@@ -166,12 +166,7 @@ describe('moving', () => {
             steps.at(-1),
             steps.every(([, root]) => root),
             notices,
-        ]).toStrictEqual([
-            2,
-            ['update tool (1.1) with apt for @fleet/tool', true],
-            true,
-            [],
-        ]);
+        ]).toStrictEqual([2, ['update tool (1.1) with apt for @fleet/tool', true], true, []]);
     });
 
     // invariant: APT refuses to go back, so an archive older than what is held names no update.
@@ -232,7 +227,7 @@ describe('moving', () => {
         // Then - nothing planned, nothing fetched, and why said
         expect(said(plan)).toStrictEqual({
             notices: [
-                "@fleet/fetched: it changed since its install, so it moves only by an apply of the plan that shows it, and nothing of it is fetched",
+                '@fleet/fetched: it changed since its install, so it moves only by an apply of the plan that shows it, and nothing of it is fetched',
             ],
             steps: [],
         });

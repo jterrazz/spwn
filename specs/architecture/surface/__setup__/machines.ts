@@ -75,8 +75,7 @@ export const machineGuidance = {
         'Installing access for `admin`, connecting with the pinned key or updating the guest program failed. A failed start can leave a running machine.',
     'machine.unverified':
         'The guest program could not be verified against this build. Discarding the staged file can fail.',
-    'machinefile.applying':
-        'A plan holds this machine. Wait for it to finish before retrying.',
+    'machinefile.applying': 'A plan holds this machine. Wait for it to finish before retrying.',
     'machinefile.bad-extends':
         'Check for cycles, depth over 8 files, more than 32 files or conflicting values for one key in independent parents.',
     'machinefile.invalid':

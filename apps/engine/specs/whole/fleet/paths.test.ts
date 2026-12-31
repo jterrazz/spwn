@@ -36,7 +36,13 @@ async function validatePaths(): Promise<void> {
     ]);
     expect([checked.exit, dataOf(checked.stdout, 'files')]).toStrictEqual([
         0,
-        paths.map((file) => ({ file, refused: [] })),
+        paths.map((file) => ({
+            file,
+            notices: [
+                '`update-at` does nothing now, so you can delete it: a machine changes only when you apply its file',
+            ],
+            refused: [],
+        })),
     ]);
 }
 

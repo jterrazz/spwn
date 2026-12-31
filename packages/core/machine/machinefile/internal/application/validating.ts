@@ -27,6 +27,22 @@ function stranger(key: string, owned: readonly string[]): string {
         : `${unknownKey.when}; the nearest key it owns is \`${near}\``;
 }
 
+// value: what is wrong with one key of a file: nothing owns it, or its owner does not read its document.
+function keyRefusal(
+    key: string,
+    text: string,
+    owners: Pick<Owners, 'owned' | 'owner'>,
+): readonly Refusal[] {
+    const owner = owners.owner(key);
+    if (owner === undefined) {
+        return [{ place: key, says: stranger(key, owners.owned), write: unknownKey.repair }];
+    }
+    const said = owner.accepts?.(text);
+    return said === undefined
+        ? []
+        : [{ place: key, says: worded(said), write: held(said)?.mode.repair ?? keyRefused.repair }];
+}
+
 // value: what a validation says of one file: the file that cannot be read, as one refusal of the whole, then each key
 // nothing owns and each document its owner does not read, with what to write instead; and what it holds that does nothing.
 async function validated(
@@ -46,21 +62,7 @@ async function validated(
         });
     }
     for (const key of [...declared.keys()].toSorted(byBytes)) {
-        const owner = owners.owner(key);
-        const said = owner?.accepts?.(declared.get(key) ?? '');
-        if (owner === undefined) {
-            refused.push({
-                place: key,
-                says: stranger(key, owners.owned),
-                write: unknownKey.repair,
-            });
-        } else if (said !== undefined) {
-            refused.push({
-                place: key,
-                says: worded(said),
-                write: held(said)?.mode.repair ?? keyRefused.repair,
-            });
-        }
+        refused.push(...keyRefusal(key, declared.get(key) ?? '', owners));
     }
     const notices = retiredOf(declared);
     return { file, refused, ...(notices.length === 0 ? {} : { notices }) };
@@ -108,7 +110,9 @@ export async function validation(
     for (const file of words ?? []) {
         const one = await validated(file, asked.read, owners);
         const planning = async (): Promise<unknown> => await asked.plan(file);
-        files.push(one.refused.length === 0 ? { ...one, refused: await planRefused(planning) } : one);
+        files.push(
+            one.refused.length === 0 ? { ...one, refused: await planRefused(planning) } : one,
+        );
     }
     const said = files.flatMap((one) =>
         one.refused.map((no) => `${one.file}${no.place === '' ? '' : `: ${no.place}`}: ${no.says}`),

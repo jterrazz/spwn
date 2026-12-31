@@ -144,7 +144,7 @@ describe('key', () => {
             4,
             true,
             false,
-            "plugins.source-changed: tool: it changed since its install, and its new steps run only on the word given to an apply of the plan that shows it",
+            'plugins.source-changed: tool: it changed since its install, and its new steps run only on the word given to an apply of the plan that shows it',
             [],
             0,
             [],

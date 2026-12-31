@@ -10,7 +10,6 @@ import type { Extension } from '../../../../extension/extension.ts';
 import { defineKey, Key } from '../../../../extension/key.ts';
 import type { Removal } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
-import { background } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { writes, writesUnknown } from '../../../../kernel/step/step.ts';

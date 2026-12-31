@@ -222,7 +222,10 @@ describe('run', () => {
 
     test('a failed attempt in the window is recorded once', failures);
 
-    test('nothing runs while off or before the hour of the upkeep, and a night is taken once', first);
+    test(
+        'nothing runs while off or before the hour of the upkeep, and a night is taken once',
+        first,
+    );
 
     test('only Sunday and only a host holding the turn can reclaim images', second);
 

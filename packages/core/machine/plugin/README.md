@@ -206,8 +206,7 @@ What a publisher's script or a package manager downloads follows its own limits.
 
 A [Machinefile plan](internal/application/key.ts) can download a script
 even during inspection. Its [digest](../machinefile/internal/application/planning.ts)
-includes the text of a script. The schedule can approve a fresh plan
-itself. The text of a script, a placed file, a block, a merge and an MCP
+includes the text of a script. The text of a script, a placed file, a block, a merge and an MCP
 server travels on the input of its step, so no process list holds it.
 Keep secrets out of them all the same: a plan shows what it writes. What
 a script passes to its own programs is its own.

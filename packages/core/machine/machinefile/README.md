@@ -2,13 +2,13 @@
 
 The file that declares a machine, read key by key, planned, compared, followed and applied.
 
-| To trace                  | Start with                                                                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------------- |
-| Where a value came from   | [File chain](internal/application/chain.ts) and [resolved leaves](internal/domain/leaves.ts)      |
-| The order of work         | [Planning](internal/application/planning.ts) and [selection](internal/application/picking.ts)     |
-| What a person approved    | [The plan shown](internal/application/shown.ts) and [admin steps](internal/application/rights.ts) |
-| What ran and what remains | [Execution](internal/application/carry.ts) and [history](internal/application/history.ts)         |
-| What a file still says for nothing | [Retired keys](internal/application/retired.ts) |
+| To trace                           | Start with                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Where a value came from            | [File chain](internal/application/chain.ts) and [resolved leaves](internal/domain/leaves.ts)      |
+| The order of work                  | [Planning](internal/application/planning.ts) and [selection](internal/application/picking.ts)     |
+| What a person approved             | [The plan shown](internal/application/shown.ts) and [admin steps](internal/application/rights.ts) |
+| What ran and what remains          | [Execution](internal/application/carry.ts) and [history](internal/application/history.ts)         |
+| What a file still says for nothing | [Retired keys](internal/application/retired.ts)                                                   |
 
 ## Owns
 
@@ -215,7 +215,7 @@ before asking for steps. With no `accepts` check a key adds no such
 validation. Planning can inspect the machine. Leave changes for execution.
 The image phase describes what to bake, boot describes first-start work
 and apply describes changes on a running machine. The phase name alone
-does not schedule a run.
+starts nothing.
 
 The [planner](internal/application/planning.ts) orders present dependencies
 before the keys that need them. A missing dependency key contributes no

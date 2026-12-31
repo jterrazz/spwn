@@ -113,7 +113,10 @@ export function validated(document: unknown): View {
               });
     });
     const notices = list(document, 'files').flatMap((file) =>
-        list(file, 'notices').map((said) => [cell(text(file, 'file'), 'strong'), plain(String(said))]),
+        list(file, 'notices').map((said) => [
+            cell(text(file, 'file'), 'strong'),
+            plain(String(said)),
+        ]),
     );
     const valid = held(document, 'valid') === true;
     return {

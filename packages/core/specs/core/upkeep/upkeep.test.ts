@@ -1,6 +1,4 @@
 import { settled } from '@spwn/test/double';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { Upkeep } from '../../../engine/rules/composition.ts';
 import { remember } from '../../../extension/bind.ts';

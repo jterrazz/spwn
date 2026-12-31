@@ -103,10 +103,7 @@ describe('used', () => {
         const second = await asked(on(worked), ...cache);
 
         // Then - each says what it could tell
-        expect([first, second]).toStrictEqual([
-            unknown,
-            '; sleep is using .cache',
-        ]);
+        expect([first, second]).toStrictEqual([unknown, '; sleep is using .cache']);
     });
 
     // invariant: a disk of a Mac takes one folder by many spellings, and a program in it is told by any of them.

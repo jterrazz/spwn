@@ -113,8 +113,14 @@ describe('unscheduled', () => {
         const planned = await ask(on, 'machinefile', 'plan', '--on', 'dev', file);
         const { digest } = strict(planned, plan);
         const [exit] = await on.run(
-            ...['machinefile', 'apply', '--on', 'dev', file],
-            ...['--seen', digest, '--yes'],
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            file,
+            '--seen',
+            digest,
+            '--yes',
         );
 
         // Then - the plan holds the step, and the apply ran it once

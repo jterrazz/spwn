@@ -1,17 +1,6 @@
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
-import { call } from '../__setup__/life.ts';
-import {
-    cloned,
-    digestOf,
-    doesOf,
-    keptBy,
-    openedOver,
-    outcome,
-    reopened,
-    said,
-    started,
-} from './__setup__/fleet.ts';
+import { cloned, digestOf, doesOf, openedOver, outcome, said, started } from './__setup__/fleet.ts';
 import type { Said } from './__setup__/fleet.ts';
 import { edited } from './__setup__/repairs.ts';
 
@@ -23,15 +12,6 @@ afterAll(async () => {
 // its words, then the mark and the plugin's sum now.
 const changedStep =
     /^install \S+ \(1\.0\) with apt for @fleet\/dev-apt; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
-
-// value: the address the fleet's plugin `@fleet/rtk` fetches its maker's script from.
-const rtkServed = 'https://raw.githubusercontent.com/rtk-ai/rtk/develop/install.sh';
-
-// value: a step of the fleet's plugin `@fleet/rtk` as a plan shows it once its file changed since its install: the
-// script fetched from its address, the shell that runs it now, of the plugin at its sum, then the mark and the plugin's
-// sum now.
-const changedRtk =
-    /^run the install script of @fleet\/rtk, fetched from \S+ as the install runs and run by bash, of the plugin sha256:[0-9a-f]{64}; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
 
 // value: a machine's plan of the file it follows, then its apply on a person's word by the digest that plan answered.
 function appliedOn(place: Place, machine: string): readonly [Said, Said] {

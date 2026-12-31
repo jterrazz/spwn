@@ -15,11 +15,5 @@ export type Files = {
     readonly read: (
         context: Context,
         name: string,
-    ) => Promise<
-        readonly [
-            declared: ReadonlyMap<string, string>,
-            found: boolean,
-            commit?: string,
-        ]
-    >;
+    ) => Promise<readonly [declared: ReadonlyMap<string, string>, found: boolean, commit?: string]>;
 };
