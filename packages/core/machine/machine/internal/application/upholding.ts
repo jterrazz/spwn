@@ -8,7 +8,6 @@ import {
 } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { doing } from '../../../../kernel/confirmation/doing.ts';
-import { from } from '../../../../kernel/failure/mode.ts';
 import { start } from '../../contract/machines.ts';
 import type { Machine } from '../domain/machine.ts';
 import { clockOf } from '../domain/silence.ts';
@@ -21,29 +20,25 @@ import {
     spent,
     triedAt,
     untried,
-    waitsFor,
 } from '../domain/upheld.ts';
 import type { Tried, Word } from '../domain/upheld.ts';
 import type { Asked, Asks, Upholds } from './upholds.ts';
+import { waitingFor, whyOf } from './waiting.ts';
 
 type Found = { readonly repair: string; readonly says: string };
 type Tell = (said: string) => void;
 
 const at = (moment: number): string => new Date(moment).toISOString();
 
-function whyOf(error: unknown): string {
-    const { mode, subject } = from(error);
-    return `${mode.when}${subject === '' ? '' : ` (${subject})`}`;
-}
-
 // invariant: a machine an extension keeps is started when its record says its owner last asked it to run, it is
 // stopped, and its try is due: as the engine opens, and after it stopped by itself. One start is made at a time, each
 // under its machine's own turn, as a person's act is: inside it the record, the switch, the machines, the power and the
 // memory are all read again, so a stop, a delete or a switch turned off since the look is obeyed. A turn that is not
-// free is no try, and nothing waits for it. A start applies nothing else to the machine.
+// free is no try, nothing waits for it, and the machines after it are still started. A start applies nothing else to the machine.
 export class Upholding {
     readonly #given: Upholds;
     readonly #tried = new Map<string, Tried>();
+    #held: ReadonlySet<string> = new Set();
     #looking = false;
     #next = Number.NEGATIVE_INFINITY;
 
@@ -70,8 +65,9 @@ export class Upholding {
 
     async #look(context: Context, asks: Asks, tell: Tell): Promise<void> {
         const wanted = await this.#wanted(context, asks);
+        this.#held = new Set(wanted.map((one) => one.creation));
         for (const creation of this.#tried.keys()) {
-            if (!wanted.some((one) => one.creation === creation)) {
+            if (!this.#held.has(creation)) {
                 this.#tried.delete(creation);
             }
         }
@@ -94,9 +90,10 @@ export class Upholding {
             }
         }
         for (const one of down) {
-            if (context.signal.aborted || !(await this.#turned(context, one, { asks, tell }))) {
+            if (context.signal.aborted) {
                 return;
             }
+            await this.#turned(context, one, { asks, tell });
         }
     }
 
@@ -112,20 +109,31 @@ export class Upholding {
         return kept;
     }
 
-    // value: one machine started under its own turn, or left; false when the turn was not free, so the next look, a
-    // minute later, asks for it again.
+    // value: the machines the last look found kept, those whose owner stopped them since left out, and those that do not
+    // stay up, so a start that waits never waits for one of them for ever.
+    async owed(context: Context): Promise<ReadonlySet<string>> {
+        const records = this.#held.size === 0 ? [] : await this.#given.asked(context);
+        return new Set(
+            records
+                .filter((one) => one.word === 'running' && this.#held.has(one.creation))
+                .filter((one) => !spent(this.#of(one)))
+                .map((one) => one.id),
+        );
+    }
+
+    // value: one machine started under its own turn, or left when that is not free: the next look, a minute later, asks
+    // for it again.
     async #turned(
         context: Context,
         one: Asked,
         given: { readonly asks: Asks; readonly tell: Tell },
-    ): Promise<boolean> {
+    ): Promise<void> {
         const turned = machineTurn(context, one.id, `the start of ${one.name}, kept running,`);
         if (turned === undefined) {
-            return false;
+            return;
         }
         try {
             await this.#started(turned.context, one, given);
-            return true;
         } finally {
             turned.release();
         }
@@ -138,22 +146,18 @@ export class Upholding {
     ): Promise<void> {
         const still = await this.#wanted(context, asks);
         const machines = await this.#given.machines(context);
-        const running = runningOf(machines);
         const there = machines.some((each) => each.id === one.id && each.state === 'stopped');
         if (!there || !still.some((each) => each.creation === one.creation)) {
             return;
         }
-        const waits = await this.#waiting(context, running, one.id);
-        if (waits !== undefined) {
-            this.#tried.set(one.creation, { ...this.#of(one), waits });
-            return;
-        }
+        let waits = await waitingFor(this.#given, context, machines, one.id);
         let failed: unknown;
         try {
-            await doing(context, [start.name], async () => {
-                await this.#given.start(context, one.id, (note) => {
+            waits ??= await doing(context, [start.name], async () => {
+                const lacks = await this.#given.start(context, one.id, (note) => {
                     this.#given.warn?.(`${one.name}: its password`, note);
                 });
+                return lacks && whyOf(lacks);
             });
         } catch (error) {
             if (context.signal.aborted) {
@@ -161,6 +165,10 @@ export class Upholding {
             }
             failed = error;
             tell(`${one.name}, kept running, did not start: ${whyOf(error)}`);
+        }
+        if (waits !== undefined) {
+            this.#tried.set(one.creation, { ...this.#of(one), waits });
+            return;
         }
         const why = failed === undefined ? undefined : whyOf(failed);
         this.#tried.set(one.creation, triedAt(this.#of(one), this.#now(), why));
@@ -198,24 +206,11 @@ export class Upholding {
         return this.#given.clock().getTime();
     }
 
-    // value: what a start of a machine would wait for now, none when nothing holds it.
-    async #waiting(
-        context: Context,
-        running: ReadonlySet<string>,
-        id: string,
-    ): Promise<string | undefined> {
-        const sized = async (each: string) =>
-            await this.#given.sized(context, each).catch(() => undefined);
-        return waitsFor(await this.#given.ground(context), {
-            running: await Promise.all([...running].map(sized)),
-            wanted: await sized(id),
-        });
-    }
-
     // invariant: what holds a start is read as it is asked, before any look too, so none is promised that would wait.
     // value: how a machine is kept, as its extension shows it; with `keep`, one that runs is said wanted running.
     async upheld(context: Context, id: string, keep: boolean): Promise<Omit<Upheld, 'asked'>> {
-        const running = runningOf(await this.#given.machines(context));
+        const machines = await this.#given.machines(context);
+        const running = runningOf(machines);
         const runs = running.has(id);
         if (keep && runs) {
             await this.#given.say(context, id, 'running');
@@ -226,7 +221,7 @@ export class Upholding {
         if (runs || word !== 'running') {
             return { next: '', runs, why: '', word };
         }
-        const waits = await this.#waiting(context, running, id);
+        const waits = await waitingFor(this.#given, context, machines, id);
         return {
             next: waits === undefined ? this.#nextOf(tried) : '',
             runs,

@@ -1,3 +1,6 @@
+import { gigabytes, heldBy, spared } from './holders.ts';
+import type { Holder } from './holders.ts';
+
 // value: the last thing a person asked of a machine: that it run, or that it be stopped; none where neither was asked.
 export type Word = 'running' | 'stopped';
 
@@ -71,19 +74,16 @@ export type Ground = {
     readonly power?: undefined | { readonly battery: boolean; readonly percent: number };
 };
 
-// value: the charge at or under which nothing is started on a battery, in percent, and the memory left to the Mac
-// itself, in megabytes.
+// value: the charge at or under which nothing is started on a battery, in percent.
 const lowest = 20;
-const spared = 4096;
-
-const gigabytes = (megabytes: number): string => `${String(Math.round(megabytes / 102.4) / 10)} GB`;
 
 // invariant: a start nobody watches waits while the Mac runs on a low battery, while the machines that run and this one
-// would leave the Mac less than its own share of memory, and while either could not be read. A wait is no try.
+// would leave the Mac less than its own share of memory, and while either could not be read. A wait is no try. With no
+// other machine that runs it starts whatever its size, as one its owner starts does.
 export function waitsFor(
     ground: Ground,
     given: {
-        readonly running: readonly (number | undefined)[];
+        readonly running: readonly Holder[];
         readonly wanted: number | undefined;
     },
 ): string | undefined {
@@ -94,14 +94,19 @@ export function waitsFor(
     if (power.battery && power.percent <= lowest) {
         return `this Mac is on its battery, at ${String(lowest)}% or less`;
     }
-    const sizes = [...given.running, given.wanted];
+    if (given.running.length === 0) {
+        return undefined;
+    }
+    const sizes = [...given.running.map((one) => one.size), given.wanted];
     if (memory === undefined || sizes.includes(undefined)) {
         return 'the memory of this Mac or of its machines could not be read';
     }
     const asked = sizes.reduce<number>((sum, one) => sum + (one ?? 0), 0);
-    return asked + spared > memory
-        ? `too little memory: with it, the machines would take ${gigabytes(asked)} of the ${gigabytes(memory)} of this Mac, which keeps ${gigabytes(spared)} for itself`
-        : undefined;
+    if (asked + spared <= memory) {
+        return undefined;
+    }
+    const held = heldBy(given.running);
+    return `too little memory: with it, the machines would take ${gigabytes(asked)} of the ${gigabytes(memory)} of this Mac, which keeps ${gigabytes(spared)} for itself${held === '' ? '' : `; ${held}`}`;
 }
 
 const drawing = /^Now drawing from '(?<source>[^']+)'/mu;

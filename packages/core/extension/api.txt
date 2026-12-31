@@ -1387,8 +1387,7 @@ export type Sight = (Partial<Marked> & Pick<Marked, 'seen'> & {
 }) | string;
 
 file core/kernel/call/declaration.ts
-export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {
-    readonly halts?: true;
+export type Acts<I extends Inputs, Out> = Halting<I> & Lasting & NoWord & Stated<I, Out> & {
     readonly mark: 'acts';
 };
 export type Confirms<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
@@ -1402,9 +1401,8 @@ export type Fresh = {
     readonly after: readonly string[];
     readonly most: number;
 };
-export type Plans<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
+export type Plans<I extends Inputs, Out> = Halting<I> & Lasting & Stated<I, Out> & Worded & {
     readonly confirm?: Destroys<I>;
-    readonly halts?: true;
     readonly judges?: true;
     readonly mark: 'plans';
 };
@@ -1415,6 +1413,9 @@ export type Reads<I extends Inputs, Out> = NoWord & Stated<I, Out> & {
 };
 export type Unplanned<I extends Inputs, Out> = Acts<I, Out> | Confirms<I, Out> | Reads<I, Out>;
 type Destroys<I extends Inputs> = (input: InputOf<I>) => Action;
+type Halting<I extends Inputs> = {
+    readonly halts?: ((input: InputOf<I>) => boolean) | true;
+};
 type Here<I extends Inputs> = [
     PathOf<I>
 ] extends [
@@ -1519,7 +1520,7 @@ export type Meta = {
     readonly far: boolean;
     readonly follows: boolean;
     readonly fresh?: Fresh;
-    readonly halts?: true | undefined;
+    readonly halts?: ((raw: string) => boolean) | true | undefined;
     readonly here: ((raw: string) => boolean) | undefined;
     readonly inputs: readonly Input[];
     readonly judges?: true;

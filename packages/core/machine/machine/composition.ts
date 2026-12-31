@@ -22,6 +22,7 @@ import { inGuest } from './internal/infrastructure/here/local.ts';
 import { unkept } from './internal/infrastructure/memory/copies.ts';
 import { awake } from './internal/infrastructure/own/boot.ts';
 import { copiesOn } from './internal/infrastructure/own/copies.ts';
+import { memoryOn } from './internal/infrastructure/own/ground.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Root } from './internal/infrastructure/own/host.ts';
@@ -143,6 +144,8 @@ export type Owned = Reads &
         readonly locks?: (context: Context, image: string) => Promise<boolean>;
         // value: the reader and the follow of a Machinefile a create `--from` is an instance of.
         readonly machinefiles?: Machinefiles | undefined;
+        // value: whether the memory of this computer is asked at each start, on a Mac alone.
+        readonly measured?: boolean;
         readonly open: (context: Context) => Promise<Hypervisor>;
         readonly pages?: readonly Page[];
         readonly reach?: (context: Context, address: string, fingerprint: string) => Promise<Shell>;
@@ -200,6 +203,7 @@ function hosted(given: Owned): OwnHost {
         home,
         knows,
         locks,
+        memory: given.measured === true && given.mac ? memoryOn(given.mac) : undefined,
         ssh: given.ssh,
         unshared,
         ...(key !== undefined &&
@@ -236,12 +240,11 @@ export function own(given: Owned): OwnFleet {
     const upholding = upholdingOn(host, {
         journal: given.journal,
         mac: given.mac,
-        start: async (...asked) => {
-            await fleet.start(...asked);
-        },
+        start: async (...asked) => await fleet.start(...asked),
         warn: given.warn,
     });
     const fleet: Fleet = commanding(host, given.pages ?? [], {
+        owed: upholding.owed.bind(upholding),
         said: upholding.said.bind(upholding),
         clock: given.clock,
         booted: {

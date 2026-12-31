@@ -20,7 +20,7 @@ const encoder = new TextEncoder();
 type Carrying = { readonly begun: Promise<undefined>; readonly call: Handler; ended: boolean };
 
 // value: a call that halts: it runs until its context ends, then refuses, or answers by itself after a moment.
-function carrying(): Carrying {
+function carrying(halts: ((input: { readonly wait: string }) => boolean) | true = true): Carrying {
     const begun = Promise.withResolvers<undefined>();
     const told: { ended: boolean } = { ended: false };
     const run = async (context: Context): Promise<Greeting> => {
@@ -39,8 +39,8 @@ function carrying(): Carrying {
             answers: greeting,
             errors: [nobody],
             example: 'specimen carry',
-            halts: true,
-            inputs: {},
+            halts,
+            inputs: { wait: { help: 'wait', how: 'switch' } },
             mark: 'plans',
             name: 'specimen.carry',
             summary: 'Carry until asked to stop.',
@@ -52,8 +52,7 @@ function carrying(): Carrying {
 }
 
 // value: whether a call asked with that line was ended once its reader did what is given.
-async function left(line: string, leave: (here: Dialled) => void) {
-    const carried = carrying();
+async function left(line: string, leave: (here: Dialled) => void, carried: Carrying = carrying()) {
     const [here, there] = pipe();
     const served = servedOn(there, [carried.call]);
     here.write(encoder.encode(`${line}\n`));
@@ -107,6 +106,9 @@ const resting = bind(
 
 const plain = '{"call":"specimen.carry"}';
 const attended = '{"call":"specimen.carry","attended":true}';
+const waiting = '{"call":"specimen.carry","attended":true,"input":{"wait":"true"}}';
+
+const waits = ({ wait }: { readonly wait: string }): boolean => wait === 'true';
 
 // invariant: a person who goes ends what they asked, by a word or by their connection; a face that says nobody attends
 // ends nothing by going.
@@ -119,6 +121,23 @@ describe('leaving', () => {
         // Then - it ends by the word and by the going of the one who attends, never by a window that closes
         expect(ways).toStrictEqual([true, true]);
         expect(window).toBe(false);
+    });
+
+    test('a call that halts for some inputs alone ends when its person goes for those, and goes on for the others', async () => {
+        // Given - a call that halts when it is told to wait
+
+        // When - its person goes, having told it to wait or not
+        const ended = [
+            await left(waiting, closes, carrying(waits)),
+            await left(attended, closes, carrying(waits)),
+        ];
+        const heardOf = await heard(carrying(waits).call, background());
+
+        // Then - only the one that waits ends, and the other is told to go on
+        expect([ended, heardOf]).toStrictEqual([
+            [true, false],
+            [true, 'specimen.carry'],
+        ]);
     });
 
     test('a person who cancels is told how what they asked ended', async () => {

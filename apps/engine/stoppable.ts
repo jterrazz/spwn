@@ -1,4 +1,5 @@
 import type { Meta } from '@spwn/core/kernel/call/call';
+import { halts } from '@spwn/core/kernel/call/halts';
 import { stopOf, takesStop, withCancel, withStop } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
@@ -72,10 +73,15 @@ function leftBy(
 export function endedBy(
     context: Context,
     registry: Operations,
-    asked: { readonly engine: Context; readonly id: string; readonly meta: Meta },
+    asked: {
+        readonly engine: Context;
+        readonly id: string;
+        readonly input: string;
+        readonly meta: Meta;
+    },
 ): () => void {
     const heard = stoppedBy(context, registry, asked.id);
-    const gone = asked.meta.halts === true ? leftBy(context, registry, asked) : undefined;
+    const gone = halts(asked.meta, asked.input) ? leftBy(context, registry, asked) : undefined;
     return () => {
         heard();
         gone?.();

@@ -188,6 +188,8 @@ Some work stays shared by every machine on purpose:
   nothing else runs. It then holds one image or one bench at a time.
 - A Mac runs two macOS machines at most. One that is starting counts, and one
   that restarts keeps its place from its stop to its start.
+- A start that waits for room, asked with `--wait`, lends the turn to every other
+  act until it begins.
 - What changes the engine itself, This Mac or a rule of every machine keeps the
   turn to its end. The [list](../../specs/architecture/locks/locks.test.ts) is
   exact, so adding to it is a choice.

@@ -5,7 +5,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { word } from './held.ts';
 import type { Given } from './held.ts';
-import { exclusive, guest, steps, turn } from './keys.ts';
+import { exclusive, guest, shared, steps, turn } from './keys.ts';
 import type { Key } from './keys.ts';
 
 // value: what runs a part of an act while keys of its own are lent to the others, then taken back, within the wait of the
@@ -49,11 +49,15 @@ async function settled<T>(
 // still made from it. The update takes it back before it swaps the two. An act on the shared sources lends the turn and
 // the steps while git reaches the network, and lays no file before it holds both again. An act that shares the steps
 // lends the turn while its guest is started, stopped, read or runs a command, and takes it back before it reads or
-// writes what another act writes; it keeps its guest throughout. Every other act keeps its keys to its end.
+// writes what another act writes; it keeps its guest throughout. A start that waits for room lends the steps too, so any
+// act on another machine goes on meanwhile. Every other act keeps its keys to its end.
 export function lending(context: Context, lend: Lend, { input, keys, name }: Lending): Context {
     const turned = keys.some((key) => key.name === turn);
     if (turned && keys.some((key) => key.name === steps && key.shared)) {
-        return steppingOn(context, stepping(lend));
+        const waits = name === 'machines.start' && input.wait === 'true';
+        const lent = [exclusive(turn), shared(steps)];
+        const room = async <T>(part: () => Promise<T>) => await settled(lend, lent, part);
+        return steppingOn(waits ? besideOn(context, room) : context, stepping(lend));
     }
     if (turned && (name === 'sources.add' || name === 'sources.update')) {
         const lent = [exclusive(turn), exclusive(steps)];
