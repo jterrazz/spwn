@@ -8,10 +8,12 @@ A document described once: its strict reading, every refusal with its place, and
   that identify where a value was read.
 - [Properties](properties.ts) and the [proofs](proof.ts) a case can claim for a field.
 - [Differences](diff.ts) between descriptions.
+- [One change](amend.ts) made to the text of a document, by its lines.
 
 ## Never
 
-- Opens or rewrites a person's file. The caller supplies the input.
+- Opens or writes a person's file. The caller supplies the text and keeps
+  or discards the text it gets back.
 - Defines a particular plugin or pack. Its author owns its fields and rules.
 
 ## What does the YAML reader accept?
@@ -45,6 +47,33 @@ one member. Cross-field rules run only after the object reads successfully.
 For a [wire description](described.ts), distinguish unrestricted text
 from a [closed list](closed.ts). `variantsOf` reads each tag from the
 value's JSON and rejects a missing, empty or repeated tag.
+
+## How is one line of a document changed?
+
+Give [`amend`](amend.ts) the text and one [change](change.ts). Add an item
+to a list, drop one or set a value. Set reaches a key of the document or a
+key inside one of its maps. You get the new text, or a refusal with a line
+and a reason. The document is never printed again, so comments, quotes,
+spaces and line ends outside the change stay as written.
+
+The new text goes through the same reader. It is given back only if it
+holds the old values with that one change. A document that already says so
+comes back as it was. For several items, call it again on each result.
+
+- An added item takes the place after the last one, with its indentation
+  and quotes. Comments below the list stay below. One indented deeper than the dash
+  belongs to the last item, so the new item goes after it.
+- A dropped item takes the comment on its own line with it. A comment above
+  it stays. The last item leaves `[]`.
+- A missing key is written at the end of the document.
+
+An `invalid` refusal means the document does not read. A `by-hand` refusal
+leaves the change to a person. Examples are an item written twice, a comment
+between or under the lines of a dropped item or two items on one line. The
+[cases](__tests__/amend.test.ts) show each shape.
+
+Decode the file as strict UTF-8 and keep its byte order mark in the text.
+A decoder that replaces broken bytes would change lines nobody meant.
 
 ## What changes with a field?
 
