@@ -253,7 +253,7 @@ When it fails:
 
 ## machinefile unfollow
 
-Make a machine follow no file, and remove nothing it holds.
+Make a machine follow no file, withdraw its scopes and protection, and remove nothing it holds.
 
 ```sh
 spwn-next machinefile unfollow --on dev --yes
@@ -266,6 +266,8 @@ Usage: `spwn-next machinefile unfollow [--on <machine>] [--yes] [--json]`
 
 When it fails:
 
+- `machinefile.applying` (refused, exit 2): another apply or an update acts on the machine now, and a machine takes one at a time, so nothing was read or run. Repair: wait for it to end, then run it again.
+- `machinefile.key-refused` (refused, exit 2): what the file asks under a key could not be planned. Repair: read the reason it gives, put it right in the file or on the machine, then run `spwn machinefile validate <file> --on <machine>`.
 - `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.

@@ -1,5 +1,6 @@
 import { Witness, witnessed } from '../../../../engine/host/told.ts';
 import type { Authorized } from '../../../../engine/system/contract/root.ts';
+import { underPlan } from '../../../../extension/filed.ts';
 import { aside, ranStep } from '../../../../extension/given.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -100,6 +101,7 @@ async function ranOf(
 type Given = {
     readonly authorized: Authorized | undefined;
     readonly carrying: Carrying;
+    readonly digest: string;
     readonly keys: readonly Keyed[];
     readonly machine: Machine;
     readonly waits: (key: string) => readonly string[];
@@ -113,7 +115,9 @@ async function carried(context: Context, given: Given, k: Keyed): Promise<void> 
     if (own === undefined) {
         return;
     }
-    const on = carrying.waiting(k.key, given.waits(k.key));
+    // invariant: what is carried last waits on every key: one that stopped stops it.
+    const [stopped] = k.last === true ? carrying.stopped : [];
+    const on = carrying.waiting(k.key, given.waits(k.key)) ?? stopped;
     if (on !== undefined) {
         carrying.stopped.add(k.key);
         carrying.on.set(k.key, on);
@@ -122,7 +126,7 @@ async function carried(context: Context, given: Given, k: Keyed): Promise<void> 
     }
     const witness = new Witness(() => carrying.started.add(k.key));
     const [did, error, left = []] = await own(
-        witnessed(context, witness),
+        witnessed(underPlan(context, given.digest), witness),
         rights(authorized, k, machine),
     );
     carrying.done.push(
@@ -177,7 +181,7 @@ async function stepped(context: Context, given: Given, p: Planned): Promise<void
     carrying.done.push({ key: p.key, does: p.step.does(), output: kept(ran.output.trim()) });
 }
 
-// invariant: the steps of the keys run in their order, each through the handle or, an admin step, through the one
+// invariant: the steps of the keys run in their order, the keys carried last after the others, each through the handle or, an admin step, through the one
 // authorization asked before the first; a step that does not succeed stops the steps of its key after it and of every
 // key that waits on it, and the rest run; a step whose guard was killed stops them all. Asked to keep, the record of
 // what was applied is written for the keys whose steps all ran, and a record that cannot be kept is said only when no
@@ -189,7 +193,10 @@ async function ranAll(
     head: { readonly copies: ReadonlySet<string>; readonly digest: string; readonly file: string },
 ): Promise<Applied> {
     const { carrying, keys, machine } = given;
-    for (const k of keys) {
+    for (const k of [
+        ...keys.filter((one) => one.last !== true),
+        ...keys.filter((one) => one.last === true),
+    ]) {
         if (carrying.halted !== undefined) {
             break;
         }
@@ -248,7 +255,14 @@ export async function carry(
     try {
         applied = await ranAll(
             context,
-            { authorized, carrying: new Carrying(), keys, machine, waits: given.waits },
+            {
+                authorized,
+                carrying: new Carrying(),
+                digest: given.digest,
+                keys,
+                machine,
+                waits: given.waits,
+            },
             given.keep,
             given,
         );

@@ -1,3 +1,4 @@
+import { stands } from '../../../../extension/filed.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Plan as Foretold } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -15,8 +16,13 @@ import type { Keyed, Owners } from './planning.ts';
 import { previewOf } from './preview.ts';
 import { foretold } from './shown.ts';
 
-// value: what a plan is asked for beside its file: the phase of the machine's life, and whether it also takes back.
-export type Asked = { readonly phase: string; readonly remove: boolean };
+// value: what a plan is asked for beside its file: the phase of the machine's life, whether it also takes back, and the
+// keys it is asked for alone.
+export type Asked = {
+    readonly only?: null | string;
+    readonly phase: string;
+    readonly remove: boolean;
+};
 
 // value: a plan of every phase that takes nothing back, as a listing and a validation read a file.
 export const whole: Asked = { phase: '', remove: false };
@@ -41,6 +47,14 @@ async function still(context: Context, at: At, file: string, before: Written): P
     }
 }
 
+// invariant: keys whose absence means none are planned alone when an apply asks for them alone: they are read on this
+// computer, so a scope is given or withdrawn on a stopped machine, whatever its other keys would ask of it.
+function aloneOf(only: null | string | undefined, owners: Owners): ReadonlySet<string> | undefined {
+    const names = new Set((only ?? '').split(','));
+    const standing = owners.keys.filter((key) => names.has(key.name) && stands(key));
+    return standing.length === names.size ? names : undefined;
+}
+
 export async function planKeys(
     context: Context,
     { files, machine, owners }: At,
@@ -57,10 +71,12 @@ export async function planKeys(
     const part = phaseOf(asked.phase);
     const names = new Set<string>();
     const pins = new Map<string, string>();
-    const declared = await declaredOf(files, context, file, { ...owners, names, pins });
+    const origins = new Map<string, string>();
+    const declared = await declaredOf(files, context, file, { ...owners, names, origins, pins });
     const record = async (): Promise<Declared> => await recordOf(context, machine, file);
     const recorded = asked.remove ? await record() : undefined;
-    const given = { declared, owners, part, record, recorded };
+    const alone = aloneOf(asked.only, owners);
+    const given = { alone, declared, origins, owners, part, record, recorded };
     return [await planned(context, machine, given), pinned(pins), names, declared];
 }
 
@@ -79,7 +95,10 @@ async function movingKeys(
 export async function selected(context: Context, at: At, input: ApplyInput) {
     const file = await followedOnly(context, at.machine, input.machinefile);
     const asked = { phase: input.phase, remove: input.remove === 'true' };
-    const [all, pins, , declared] = await planKeys(context, at, file, asked);
+    const [all, pins, , declared] = await planKeys(context, at, file, {
+        ...asked,
+        only: input.only,
+    });
     await still(context, at, file, { declared, pins });
     const pick = picked(all, input.only, at.owners);
     requiredRows(pick);

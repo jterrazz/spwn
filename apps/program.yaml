@@ -28,6 +28,7 @@ needs:
     - packages/core/machine/image
     - packages/core/machine/machine
     - packages/core/machine/machinefile
+    - packages/core/machine/scope
     - packages/core/machine/setup
     - packages/primitives/journal
     - packages/primitives/library

@@ -171,7 +171,7 @@ export function emptiedBy({ fresh, record }: Resets): string {
         return `the one record ${record}, which could not be read: it is set aside as it is, and nothing reads it again. Spwn no longer knows what it said: do again what it stood for, and take back by hand what Spwn set outside its memory for it; every other record stays`;
     }
     return fresher(fresh)
-        ? `everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included; the file each machine follows and what an apply brought, so no later apply takes it back; what it installed for your plugins, so it no longer removes it; and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`
+        ? `everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included; the file each machine follows and what an apply brought, so no later apply takes it back; what it installed for your plugins, so it no longer removes it; the scopes and protections of your machines, which only you give again; and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`
         : 'what the program remembers and fills again by itself';
 }
 

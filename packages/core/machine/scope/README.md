@@ -1,0 +1,48 @@
+# scope
+
+What the owner of this Mac lets each machine ask of Spwn, kept and shown, and not yet used.
+
+## Owns
+
+- The keys `spwn` and `protected` of a Machinefile, with the [three scopes](contract/scope.ts).
+- The [record of what each machine was given](internal/infrastructure/rows/rows.ts), one for each creation of a machine.
+
+## Never
+
+- Lets a machine do anything. No machine can call Spwn in this version, and nothing reads a scope to decide.
+- Gives a scope by the name of a machine, or for an apply its owner did not make on this computer.
+
+## What can a file say?
+
+```yaml
+spwn:
+    scopes: [machines:manage]
+protected: true
+```
+
+| Scope             | What it will let the machine ask            |
+| ----------------- | ------------------------------------------- |
+| `machines:view`   | Look at machines. Every machine has it.     |
+| `machines:use`    | Also start and stop them, and run commands. |
+| `machines:manage` | Also create, change and delete them.        |
+
+`protected` will keep every machine from deleting this one. Its owner still can.
+Another word refuses the whole file and names the three.
+
+## When is a scope given or withdrawn?
+
+The plan says it before any other step, in plain words. The apply gives it after
+every other step has worked, and withdraws it before any other step starts.
+Removing the line withdraws it at the next apply. `spwn machinefile unfollow`
+withdraws both keys at once. From a paired Mac, a rule or a job, both keys stay
+as they are and the plan says so.
+
+## Which machine holds it?
+
+The [record](internal/application/standing.ts) names one creation of the machine
+and the identity of its disk. A rename keeps it. A copy, a clone, or a machine
+made again under the same name has none. When Spwn cannot tell that the disk is
+the one it made, it gives nothing and says so.
+
+One case stays open: Spwn cannot tell a disk put back by hand under the same
+identity from the original.

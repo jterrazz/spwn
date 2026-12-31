@@ -127,7 +127,7 @@ async function upgradedJournal(stamp: number): Promise<void> {
     );
     try {
         expect(db.query('PRAGMA user_version').get()).toStrictEqual({
-            user_version: 1_360_847_454,
+            user_version: 116_631_012,
         });
         expect(
             db.query("SELECT count(*) AS lost FROM row WHERE store = 'memory.aside'").get(),

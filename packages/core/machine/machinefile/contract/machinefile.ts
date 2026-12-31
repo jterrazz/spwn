@@ -249,15 +249,16 @@ export const unfollow: Confirms<typeof unfollowInput, Following> = {
     answers: following,
     confirm: () => ({
         consequence:
-            'the machine is no longer brought to what its file says; nothing installed is removed, and a plan already running its steps finishes them',
+            'the machine is no longer brought to what its file says; its scopes and its protection are withdrawn, nothing installed is removed, and a plan already running its steps finishes them',
     }),
-    errors: [],
+    errors: [applying, keyRefused],
     example: 'machinefile unfollow --on dev --yes',
     far: true,
     inputs: unfollowInput,
     mark: 'confirm',
     name: 'machinefile.unfollow',
-    summary: 'Make a machine follow no file, and remove nothing it holds.',
+    summary:
+        'Make a machine follow no file, withdraw its scopes and protection, and remove nothing it holds.',
 };
 
 export const list: Reads<typeof listInput, Listing> = {

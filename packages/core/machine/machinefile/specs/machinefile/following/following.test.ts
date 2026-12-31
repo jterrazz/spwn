@@ -53,7 +53,7 @@ function following(): readonly Outcome[] {
         no(
             'confirmation.needed',
             'unfollow --on fen',
-            'confirmation.needed: the machine is no longer brought to what its file says; nothing installed is removed, and a plan already running its steps finishes them',
+            'confirmation.needed: the machine is no longer brought to what its file says; its scopes and its protection are withdrawn, nothing installed is removed, and a plan already running its steps finishes them',
         ),
         done('done', 'unfollow --on fen --yes', '{"machine":"fen","file":"","was":"Machinefile"}'),
         done(
@@ -91,6 +91,13 @@ function validations(): readonly Outcome[] {
     ];
 }
 
+// value: the outcomes no table of one machine and one caller reaches: `acting` proves the first, and the attacks on
+// scopes the second.
+const elsewhere = [
+    'machinefile.unfollow machinefile.applying',
+    'machinefile.unfollow machinefile.key-refused',
+];
+
 describe('following', () => {
     afterEach(settled);
 
@@ -108,7 +115,10 @@ describe('following', () => {
             'machinefile.unfollow',
             'machinefile.validate',
         ];
-        expect([wrong, unprovenOf(ground, proven, calls)]).toStrictEqual([[], []]);
+        expect([
+            wrong,
+            unprovenOf(ground, new Set([...proven, ...elsewhere]), calls),
+        ]).toStrictEqual([[], []]);
         expect(named(ground.machines, 'fen').ran).toStrictEqual([]);
     });
 });

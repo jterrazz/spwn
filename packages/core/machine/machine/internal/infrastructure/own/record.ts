@@ -72,6 +72,11 @@ const root = object('a machine record', 'One machine the engine of this Mac made
     system: required(systems, 'the system it runs', label),
     made: required(filled, 'when it was made, in UTC', label),
     guest: optional(filled, 'the identity of the throwaway guest at completion', label),
+    by: optional(
+        filled,
+        'the creation of the machine that made it, which never changes; its owner made it when left out',
+        label,
+    ),
     completed: optional(
         filled,
         'UTC instant when throwaway creation finished, absent on earlier records',
@@ -153,6 +158,7 @@ export function written(one: Record): Uint8Array {
             system: one.system,
             made: one.made,
             ...filledOr('guest', one.guest, one.guest === ''),
+            ...filledOr('by', one.by, one.by === ''),
             ...filledOr('completed', one.completed, one.completed === ''),
             ...filledOr('ephemeral', one.ephemeral, one.ephemeral !== true),
             ...filledOr('lockdown', one.lockdown, false),
@@ -187,19 +193,34 @@ export function takenOn(shelf: Shelf): (context: Context, name: string) => Promi
 // its record was written, which a machine made again under the same name never shares and a rename keeps. This Mac,
 // which no record makes, is `this-mac`, with no `@`; a word no record holds is no machine.
 export function creationOf(shelf: Shelf): (context: Context, machine: string) => Promise<string> {
-    const book = open(store, document, shelf);
+    const find = madeBy(shelf);
     return async (context, machine) => {
         if (machine === thisMac) {
             return thisMacCreation;
         }
+        const found = await find(context, machine);
+        if (found === undefined) {
+            throw noMachine.of(machine);
+        }
+        return found.creation;
+    };
+}
+
+// value: a machine as the memory knows it: its creation, the identity of the disk it was made with, empty when its
+// record kept none, and its id.
+type Made = { readonly creation: string; readonly disk: string; readonly id: string };
+
+// value: the machine of a name or an id, none when no record that can be read holds it.
+export function madeBy(
+    shelf: Shelf,
+): (context: Context, machine: string) => Promise<Made | undefined> {
+    const book = open(store, document, shelf);
+    return async (context, machine) => {
         const [rows] = await book.list(context);
         const found = rows
             .map((row) => row.document)
             .find((one) => one.name === machine || one.id === machine);
-        if (found === undefined) {
-            throw noMachine.of(machine);
-        }
-        return creationIn(found);
+        return found && { creation: creationIn(found), disk: found.guest ?? '', id: found.id };
     };
 }
 

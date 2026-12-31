@@ -1,4 +1,11 @@
-import { keptOf, leafed, recordedOf, stopOf, withDocuments } from '../../../../extension/filed.ts';
+import {
+    isAtEnd,
+    keptOf,
+    leafed,
+    recordedOf,
+    stopOf,
+    withDocuments,
+} from '../../../../extension/filed.ts';
 import type { Key, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -8,8 +15,9 @@ import { givenPrivately } from '../../../../kernel/secret/value.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Notice, Step as Shown } from '../../contract/documents.ts';
 import { keyRefused } from '../../contract/modes.ts';
-import { gone, inPhase, ordered, waiting } from '../domain/machinefile.ts';
+import { gone, inPhase } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
+import { readNames } from './naming.ts';
 import { remarked } from './remarks.ts';
 import { retiredKeys } from './retired.ts';
 import { unplanned } from './unplanned.ts';
@@ -19,7 +27,8 @@ export type Planned = { readonly key: string; readonly removes: boolean; readonl
 
 // value: one key of the file, in the order of the plan, with the steps its owner answered for it, then, asked to
 // remove, the steps that take back what it installed and the file no longer lists. For a key whose owner carries out
-// its own steps, the act that carries out these steps and no other, and what its plan says with no step.
+// its own steps, the act that carries out these steps and no other, what its plan says with no step, and whether it is
+// carried out after every other key.
 export type Keyed = {
     readonly key: string;
     readonly wanted: string;
@@ -29,6 +38,7 @@ export type Keyed = {
     readonly notices?: readonly string[];
     readonly carry?: Prepared['carry'];
     readonly recorded?: string;
+    readonly last?: boolean;
 };
 
 // value: what a key's plan says with no step, kept as the core's own copy; nothing when it says nothing.
@@ -44,13 +54,14 @@ export function noticesOf(keys: readonly Keyed[]): { readonly notices?: readonly
 }
 
 // value: what a key's owner is asked with: the context, the machine, the owner itself, every document of the file,
-// and what the record of the file keeps for each key, none when it is not read.
+// what the record of the file keeps for each key, none when it is not read, and the file that gives each key.
 type Ask = {
     readonly context: Context;
     readonly machine: Machine;
     readonly owner: Key;
     readonly declared: Declared;
     readonly record: Declared;
+    readonly origins: Declared;
 };
 
 export function flat(keys: readonly Keyed[]): readonly Planned[] {
@@ -124,7 +135,7 @@ async function prepared(ask: Ask, k: Keyed, recorded: string | undefined): Promi
     try {
         items = recorded === undefined ? [] : goneOf(owner, recorded, k.wanted);
         plan = await prepare(
-            withDocuments(ask.context, ask.declared, ask.record),
+            withDocuments(ask.context, ask.declared, ask.record, ask.origins),
             ask.machine,
             k.held ? k.wanted : '',
             items,
@@ -146,6 +157,7 @@ async function prepared(ask: Ask, k: Keyed, recorded: string | undefined): Promi
         ...noticed(plan),
         ...(plan.carry === undefined ? {} : { carry: plan.carry }),
         ...(answered === undefined ? {} : { recorded: answered }),
+        ...(isAtEnd(plan) ? { last: true } : {}),
     };
     if (taken.steps.length + taken.removes.length > 0 && taken.carry === undefined) {
         throw keyRefused.of(`${k.key}: it answered steps and nothing that carries them out`);
@@ -206,23 +218,12 @@ async function keyedOf(ask: Ask, k: Keyed, recorded: string | undefined): Promis
     }
 }
 
-// value: the names a plan reads, in the file's order: a key that keeps its own record and still has one too, so what it
-// left is said; and, asked to remove, every key whose owner takes back what it installed, held by the file or not.
-function namesOf(
-    declared: Declared,
-    owners: Owners,
-    left: (key: Key) => boolean,
-): readonly string[] {
-    const names = ordered([...declared.keys()], owners.owned);
-    const more = owners.keys.filter((key) => !names.includes(key.name) && left(key));
-    return [...names, ...more.map((key) => key.name)];
-}
-
-// invariant: a key is in the plan when the file holds it, when it takes something back, or when the record its plan
-// answered is not the one the record of the file keeps for it, so a key the file left is recorded as it answered.
+// invariant: a key is in the plan when the file holds it, when it does or takes back something, or when the record its
+// plan answered is not the one the record of the file keeps for it, so a key the file left is recorded as it answered.
 function planning(read: Keyed, record: ReadonlyMap<string, string>): boolean {
     const answered = read.recorded !== undefined && read.recorded !== (record.get(read.key) ?? '');
-    return read.held || read.removes.length > 0 || (read.notices?.length ?? 0) > 0 || answered;
+    const acts = read.steps.length + read.removes.length > 0;
+    return read.held || acts || (read.notices?.length ?? 0) > 0 || answered;
 }
 
 // invariant: a plan refuses what a validation refuses: every key the file declares whose owner does not accept its
@@ -245,27 +246,29 @@ export async function planned(
     context: Context,
     machine: Machine,
     given: {
+        readonly alone?: ReadonlySet<string> | undefined;
         readonly declared: Declared;
+        readonly origins?: Declared;
         readonly owners: Owners;
         readonly part: string;
         readonly recorded: ReadonlyMap<string, string> | undefined;
         readonly record: () => Promise<ReadonlyMap<string, string>>;
     },
 ): Promise<readonly Keyed[]> {
-    const { declared, owners, part, recorded } = given;
+    const { alone, declared, origins = new Map(), owners, part, recorded } = given;
     accepted(declared, owners);
     const keeping = owners.keys.some(
         (owner) => inPhase(owner.phase, part) && keptOf(owner) !== undefined,
     );
     const record = recorded ?? (keeping ? await given.record() : new Map<string, string>());
-    const names = namesOf(declared, owners, (key) =>
+    const names = readNames(declared, owners, (key) =>
         recorded === undefined
             ? keptOf(key) !== undefined && record.has(key.name)
             : key.remove !== undefined || key.prepare !== undefined,
     );
     return await asOne(context, async (reading) => {
         const keys: Keyed[] = [];
-        for (const name of waiting(names, owners.waits)) {
+        for (const name of alone === undefined ? names : names.filter((one) => alone.has(one))) {
             const owner = owners.owner(name);
             if (owner === undefined || !inPhase(owner.phase, part)) {
                 continue;
@@ -280,7 +283,7 @@ export async function planned(
             };
             const kept = recorded === undefined ? undefined : (recorded.get(name) ?? '');
             const read = await keyedOf(
-                { context: reading, declared, machine, owner, record },
+                { context: reading, declared, machine, origins, owner, record },
                 k,
                 kept,
             );

@@ -1,6 +1,6 @@
 import type { Core, Fleet, Given, Machinery, Reach, World } from './engine/engine/composition.ts';
 import { guestHomes, heard, hereAlone, over, rooted, seals } from './engine/engine/composition.ts';
-import { noMachine as hostNoMachine, unreachable } from './engine/host/host.ts';
+import { reachedBy } from './engine/host/reached.ts';
 import { guestDial } from './engine/link/composition.ts';
 import { stores as ruleStores, Upkeep } from './engine/rules/composition.ts';
 import type { Journal } from './engine/rules/composition.ts';
@@ -13,7 +13,6 @@ import { thisMac } from './extension/machine.ts';
 import type { Handler } from './kernel/call/call.ts';
 import { hosts, leaf } from './kernel/configuration/place.ts';
 import type { Context } from './kernel/confirmation/context.ts';
-import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
@@ -38,6 +37,7 @@ import {
     listedFirst,
     macCalls,
     stores as machines,
+    madeBy,
     own,
     pairedMacs,
     shipped,
@@ -59,6 +59,7 @@ import { list } from './machine/machinefile/contract/machinefile.ts';
 import { backing, judging, compose as overview } from './machine/overview/composition.ts';
 import { blanks, store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
+import { store as scopes, compose as scoping } from './machine/scope/composition.ts';
 import { forgetting, lead, levelStore, compose as setting } from './machine/setting/composition.ts';
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { naming } from './machine/setup/contract/setup.ts';
@@ -101,7 +102,7 @@ export type Question = { readonly call: string; readonly input: string; readonly
 
 export const questions: readonly Question[] = [naming];
 
-const stores = [...machines, images, installs, setups, store, levelStore, ...ruleStores];
+const stores = [...machines, images, installs, scopes, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
 // value: the calls that read the Library, whose refusal of a read (`unread`) each says as its own.
 const readers = /^(?:checks|images|machinefile|plugins|settings)\.|^machines\.create$/u;
@@ -131,20 +132,12 @@ function spelled(grounds: Grounds, reach: Reach): { readonly ssh?: SSH } {
 }
 
 // invariant: a machine not there, unreachable or silent is said in the API's words, whichever brick was asked.
-async function said<T>(name: string, asked: Promise<T>): Promise<T> {
-    try {
-        return await asked;
-    } catch (error) {
-        if ([noMachine.code, badName.code].includes(from(error).mode.code)) {
-            throw hostNoMachine.of(name);
-        }
-        throw from(error).mode === silent ? from(error) : unreachable.because(name, error);
-    }
-}
+const said = reachedBy([noMachine, badName]);
 
 type Builds = {
     readonly upkeep: Upkeep;
     by?: ReturnType<typeof forFleet>;
+    open?: ReturnType<typeof opener>;
     recipes?: Parameters<typeof ownImages>[0]['recipes'];
 };
 
@@ -154,6 +147,11 @@ function besideOf({ beside, mac, settings: data }: Grounds, part: Extension) {
         const reached = { data, homes: guestHomes, host: backing(mac, given, part) };
         return (held ??= { ...beside?.(given), ...reached, born: creationOf(given.shelf) });
     };
+}
+
+// value: the keys the program hands, and the two that say what a machine may do.
+function handedKeys(given: Given, builds: Builds) {
+    return [...scoping({ ...given, builds, find: madeBy(given.shelf) }), ...given.keys];
 }
 
 function setupOf({ data, folder: open, home }: Grounds, { shelf }: Given) {
@@ -206,7 +204,7 @@ function handed(grounds: Grounds, clock: World['clock']): Machinery {
             const read = overview(given.needs, given.briefs, given.stopped, reads);
             const [judges, made] = [judging(checked), defaultKeys(knowing(given.shelf).system)];
             const keys = [
-                ...given.keys,
+                ...handedKeys(given, builds),
                 ...[{ keys: made }, plugins, prefs, read].flatMap((one) => one.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
@@ -261,6 +259,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
 
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const open = opener(tartOf(grounds));
+    fleeted.builds.open = open;
     const owned = ownOn(grounds, reach, fleeted, open);
     const fleet = owned.reaching(grounds.project.path);
     const [{ now: clock, paired, shelf, tell }, { recipes }] = [reach, fleeted.builds];

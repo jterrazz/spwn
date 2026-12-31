@@ -171,7 +171,13 @@ export type OwnFleet = Fleet &
 // value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says; and
 // the copies that may have left something in one.
 export { stores } from './internal/infrastructure/own/copies.ts';
-export { creationOf, inventory, store, takenOn } from './internal/infrastructure/own/record.ts';
+export {
+    creationOf,
+    inventory,
+    madeBy,
+    store,
+    takenOn,
+} from './internal/infrastructure/own/record.ts';
 
 // invariant: a command run on a machine is held to what the machine is then, in every fleet of the engine's own, so a
 // machine stopped or deleted since a read began is said so and never run on.

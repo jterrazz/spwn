@@ -31,7 +31,7 @@ import { carry } from './carry.ts';
 import { chainOf, declaredOf } from './chain.ts';
 import type { Files } from './gateway/files.ts';
 import type { Root } from './gateway/root.ts';
-import { fileOf, keep, lastFollowed, sourceOf } from './history.ts';
+import { fileOf, keep, lastFollowed, sourceOf, unfollowed } from './history.ts';
 import { outsideOf } from './outside.ts';
 import { tellPart } from './parting.ts';
 import { picked } from './picking.ts';
@@ -42,6 +42,7 @@ import type { At, Foresees } from './reading.ts';
 import { changingOf } from './rowed.ts';
 import { planDocument, rowOf, seenOf, valuesOf } from './shown.ts';
 import { validation } from './validating.ts';
+import { withdrawn } from './withdrawing.ts';
 
 export class Machinefiles {
     readonly #files: Files;
@@ -57,7 +58,7 @@ export class Machinefiles {
 
     async plan(context: Context, machine: Machine, input: FileInput): Promise<Plan> {
         const file = await fileOf(context, machine, input.machinefile);
-        const asked = { phase: input.phase, remove: false };
+        const asked = { only: input.only, phase: input.phase, remove: false };
         const [all, pins, names] = await planKeys(context, this.#at(machine), file, asked);
         const pick = picked(all, input.only, this.#owners);
         const outside = await outsideOf(this.#files.real, file, names);
@@ -121,6 +122,14 @@ export class Machinefiles {
         ordered([...declared.keys()], this.#owners.owned);
         await remember(context, machine, follows, { file });
         return { machine: machine.name(), file, was: last.file };
+    }
+
+    // invariant: what the file gave the machine is withdrawn before it is left, so no machine keeps a right no file says.
+    async unfollow(context: Context, machine: Machine): Promise<Following> {
+        return await this.#acting.held(machine, 'an unfollow', async () => {
+            await withdrawn(context, machine, this.#owners.keys);
+            return await unfollowed(context, machine);
+        });
     }
 
     // invariant: validation checks every file against the plan without executing any steps.
