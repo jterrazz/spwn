@@ -1,9 +1,8 @@
 import { noEditor } from '@spwn/core/engine/engine/contract/preferences';
 import type { createSystem, terminal } from '@spwn/core/engine/system';
-import type { Input } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import type { Editor, Seat } from '../../../application/gateway/terminal.ts';
+import type { Asked, Editor, Seat } from '../../../application/gateway/terminal.ts';
 
 // value: what a shell reads in a word beyond the word: a quote, an escape, a variable, a command run inside it, a
 // pattern, a redirection, a pipe, a list, a group, a comment, a home's tilde, a history's mark or a new line.
@@ -81,12 +80,11 @@ export class Terminal implements Seat {
     }
 
     // invariant: a question is what it is about, then the help of the input, then its name, on the stream of refusals; its
-    // answer is the line typed and ended, its spaces cut. What was typed before the question was on the screen answers
-    // nothing: it is let go once the question is written, until nothing more comes, before the name that invites to type,
-    // so every key struck after that name is read. A terminal that lets nothing go, or whose input does not end, is
-    // asked nothing. Interrupted, it waits for no line and answers
-    // none.
-    async ask(context: Context, input: Pick<Input, 'help' | 'name'>, about = ''): Promise<string> {
+    // answer is the line typed and ended, its spaces cut. What was typed before is let go first, until nothing more
+    // comes, so every key struck once the question shows is read. One whose answer lets a command do what it says is not
+    // asked after that: more of the same may still come, and would be the answer. Nor is any at a terminal that lets
+    // nothing go, or whose input does not end. Interrupted, it waits for no line and answers none.
+    async ask(context: Context, input: Asked, about = ''): Promise<string> {
         const { signal } = context;
         const { promise, resolve } = Promise.withResolvers<string>();
         const interrupted = (): void => {
@@ -96,9 +94,14 @@ export class Terminal implements Seat {
         signal.addEventListener('abort', interrupted, { once: true });
         try {
             const keys = await this.#keys();
-            this.#err.write(`${said}${input.help}\n`);
-            await keys.dropped();
-            this.#err.write(`${input.name}: `);
+            const came = await keys.dropped();
+            if (signal.aborted) {
+                return '';
+            }
+            if (came && input.confirms === true) {
+                throw new Error('something was typed or pasted before the question');
+            }
+            this.#err.write(`${said}${input.help}\n${input.name}: `);
             const typed = await Promise.race([keys.line(), promise]);
             return signal.aborted ? '' : typed.trim();
         } finally {

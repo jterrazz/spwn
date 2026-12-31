@@ -1,7 +1,6 @@
-import type { Input } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import type { Editor, Seat } from '../../../application/gateway/terminal.ts';
+import type { Asked, Editor, Seat } from '../../../application/gateway/terminal.ts';
 
 // value: a person at the terminal, or none: the answer they type, every input they were asked, and every file they
 // were handed to edit or every program they ran, which ends with the status given, and every sentence they were told.
@@ -27,7 +26,7 @@ export class Person implements Seat {
         return this.present;
     }
 
-    async ask(_context: Context, input: Pick<Input, 'help' | 'name'>, about = ''): Promise<string> {
+    async ask(_context: Context, input: Asked, about = ''): Promise<string> {
         const said = about === '' ? '' : `${about}, `;
         this.asked.push(`${said}${input.name}: ${input.help}`);
         return await Promise.resolve(this.answer);

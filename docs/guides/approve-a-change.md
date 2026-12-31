@@ -183,8 +183,12 @@ the checks made before a deletion.
 
 ## When you approve from a script
 
-- **At a terminal, a missing name or yes is asked for once.** Spwn says what goes and waits. What
-  you typed or pasted before the question appeared is dropped. Any other answer changes nothing.
+- **At a terminal, a missing name or yes is asked for once.** Spwn says what goes and waits. Any
+  other answer changes nothing.
+- **Type nothing before the question.** If you typed or pasted anything before it, Spwn asks
+  nothing and changes nothing. Run the command again.
+- **Once the question is on the screen, what comes is your answer.** That is true of a paste too:
+  its first line can say yes for you.
 - **A script is not asked.** It gets exit 2, and must give `--confirm` or `--yes` itself.
 - **Only a bare `--yes` counts.** `--yes=true`, `--yes=false` and `--yes=` are refused, even next
   to a bare one.

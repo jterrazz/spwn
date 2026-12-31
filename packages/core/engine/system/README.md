@@ -81,12 +81,10 @@ signal as failure.
 - [Account lookup](internal/application/account.ts) takes the real user's
   clean absolute home or returns none, regardless of `HOME`.
 - [A line typed](internal/application/typing.ts) drops what was typed before
-  it, through the door, until nothing more comes, for three seconds at most. It
-  counts only once Enter ends it. Nothing more has come after 130 ms of silence,
-  twice: pieces pasted further apart than that are taken for typing. It looks at
-  the terminal its input is, which may not be the one that controls the process.
-  A terminal it cannot open, one the system gives no name, and an input that has
-  ended are refused.
+  it, through the door, and says whether anything was. The door sees a line not
+  ended too, and leaves the settings of the terminal as they were. Nothing more
+  comes after 227 ms of silence, looked at nine times. What goes on for three
+  seconds is refused. A line counts only once Enter ends it.
 - [Session lookup](internal/application/sessions.ts) needs a session ID
   and a terminal on stdin or stderr. It can return none. A leader that
   cannot be signalled for lack of permission can still count as running.

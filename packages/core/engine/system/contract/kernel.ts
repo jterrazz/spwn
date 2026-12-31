@@ -91,7 +91,7 @@ export type Door = {
         flags: number,
     ) => Promise<Answer<undefined>>;
     readonly symlinkat: (dir: number, name: string, target: string) => Promise<Answer<undefined>>;
-    readonly tcflush: (fd: number) => Promise<Answer<undefined>>;
+    readonly ahead: (fd: number) => Promise<Answer<number>>;
     readonly unlinkat: (dir: number, name: string, flags: number) => Promise<Answer<undefined>>;
 };
 
@@ -113,8 +113,7 @@ export type Carried = { readonly bytes: Uint8Array; readonly digest: string };
 // one. Given `at`, it reads from that byte without moving the next sequential read. A write puts its bytes at the place
 // it is given, so a descriptor opened to append, or a copy of one, is never written: EINVAL, on both systems, where Linux
 // would append and macOS write at the place; `stat` and `realpath` follow every link, `lstat` and `openFile` none at
-// the end of the path, and `openFile`, `stat` and `realpath` take a path from the root alone, EINVAL otherwise. A
-// terminal `openFile` opens never becomes the one that controls this process.
+// the end of the path, and `openFile`, `stat` and `realpath` take a path from the root alone, EINVAL otherwise.
 export type Boot = {
     readonly carried: () => Promise<Answer<Carried>>;
     readonly chmod: (path: string, mode: number) => Promise<Answer<undefined>>;

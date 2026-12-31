@@ -14,16 +14,15 @@ export type Opening = {
     readonly unset?: string;
 };
 
+// value: what is asked of a person: the input they type, and whether their answer lets a command do what it says.
+export type Asked = Pick<Input, 'help' | 'name'> & { readonly confirms?: true };
+
 // value: the person at this terminal, when one is there: whether one is, the input they type when asked, after what it
 // is about, nothing once interrupted, the editor run on a file, its words split or not, and the program run with its
 // words, each at this terminal and ending with its status, and a sentence told beside the answers. Every program is run
 // from its words alone, never through a shell.
 export type Seat = {
-    readonly ask: (
-        context: Context,
-        input: Pick<Input, 'help' | 'name'>,
-        about?: string,
-    ) => Promise<string>;
+    readonly ask: (context: Context, input: Asked, about?: string) => Promise<string>;
     readonly edit: (context: Context, editor: Editor, file: string) => Promise<number>;
     readonly here: () => boolean;
     readonly session: (

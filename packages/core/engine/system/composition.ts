@@ -74,8 +74,7 @@ export function createSystem(kernel: Kernel): System {
         programs: new Runner(kernel),
         sessions: sessions(kernel, async () => await aside(kernel)),
         standing: async (state, home) => await standing(kernel, state, home),
-        typing: async () =>
-            await typing(kernel, async () => await aside(kernel), new Runner(kernel)),
+        typing: async () => await typing(kernel, async () => await aside(kernel)),
     };
 }
 

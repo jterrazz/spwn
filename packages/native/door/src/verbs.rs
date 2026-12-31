@@ -52,10 +52,7 @@ fn refused() -> c_int {
 }
 
 fn ran(answer: c_int) -> Answer<c_int> {
-    if answer < 0 {
-        return Err(refused());
-    }
-    Ok(answer)
+    if answer < 0 { Err(refused()) } else { Ok(answer) }
 }
 
 fn done(answer: c_int) -> Answer<()> {
@@ -73,35 +70,23 @@ fn path(written: &str) -> Answer<CString> {
 // invariant: a path below a folder held open starts at that folder: the system reads one that starts at the root from
 // the root, whatever folder is held.
 fn below(written: &str) -> Answer<CString> {
-    if written.starts_with('/') {
-        return Err(libc::EINVAL);
-    }
-    path(written)
+    if written.starts_with('/') { Err(libc::EINVAL) } else { path(written) }
 }
 
 // invariant: one name is one step from the folder held open: it holds no separator, so it is that folder, the one
 // above it, or something right under it, and nothing further.
 fn step(written: &str) -> Answer<CString> {
-    if written.contains('/') {
-        return Err(libc::EINVAL);
-    }
-    path(written)
+    if written.contains('/') { Err(libc::EINVAL) } else { path(written) }
 }
 
 // invariant: an entry is a name right under the folder held open: never that folder itself and never the one above it,
 // so what is made, renamed, changed or taken away is always in the folder that is held.
 fn entry(written: &str) -> Answer<CString> {
-    if written == "." || written == ".." {
-        return Err(libc::EINVAL);
-    }
-    step(written)
+    if written == "." || written == ".." { Err(libc::EINVAL) } else { step(written) }
 }
 
 fn bits(mode: u32) -> Answer<libc::mode_t> {
-    if mode & !MODE != 0 {
-        return Err(libc::EINVAL);
-    }
-    Ok(mode as libc::mode_t)
+    if mode & !MODE != 0 { Err(libc::EINVAL) } else { Ok(mode as libc::mode_t) }
 }
 
 fn told(stat: &libc::stat) -> Stat {
@@ -295,9 +280,23 @@ pub fn writer(fd: c_int) -> Answer<c_int> {
     Ok(if lock.l_type == libc::F_UNLCK as _ { 0 } else { lock.l_pid })
 }
 
-// invariant: what was typed at a terminal and not read yet is let go, a line not ended yet with it; nothing written is.
-pub fn tcflush(fd: c_int) -> Answer<()> {
-    done(unsafe { libc::tcflush(fd, libc::TCIFLUSH) })
+// invariant: what was typed at a terminal and not read yet is taken, and how much is answered: a line not ended yet
+// shows to no read until line editing is off. The terminal is as it was before this answers, and nothing waits. A
+// process left behind its shell is stopped by the first call, until it is brought back: the settings read after that
+// are its own, never those the shell edits its lines with.
+pub fn ahead(fd: c_int) -> Answer<c_int> {
+    while ran(unsafe { libc::tcflow(fd, libc::TCOON) }) == Err(libc::EINTR) {}
+    let mut kept: libc::termios = unsafe { mem::zeroed() };
+    done(unsafe { libc::tcgetattr(fd, &mut kept) })?;
+    let mut open = kept;
+    open.c_lflag &= !(libc::ICANON | libc::ECHO);
+    open.c_cc[libc::VMIN] = 0;
+    open.c_cc[libc::VTIME] = 0;
+    let mut keys = [0u8; 4096];
+    done(unsafe { libc::tcsetattr(fd, libc::TCSANOW, &open) })?;
+    let taken = ran(unsafe { libc::read(fd, keys.as_mut_ptr().cast(), keys.len()) as c_int });
+    done(unsafe { libc::tcsetattr(fd, libc::TCSANOW, &kept) })?;
+    taken
 }
 
 pub fn getsid(pid: c_int) -> Answer<c_int> {

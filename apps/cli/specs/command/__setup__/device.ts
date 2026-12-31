@@ -1,17 +1,7 @@
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { serve } from '@spwn/core/kernel/command/wire';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import {
-    chmodSync,
-    closeSync,
-    constants,
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    openSync,
-    readFileSync,
-    rmSync,
-} from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -109,16 +99,18 @@ export function hearing(home: string): { readonly sent: () => string; readonly s
 }
 
 // value: one terminal of a home, a session of its own on a device of its own, held open by a shell that runs each line
-// it is given. A line answers what it printed on each stream, a stream no line redirects being the terminal.
+// it is given, or by one command with no shell. A line answers what it printed on each stream, a stream no line
+// redirects being the terminal.
 export class Seat {
     readonly #folder: string;
     #lines = 0;
     readonly #shell: Bun.Subprocess;
     #shown = '';
 
-    constructor(home: string) {
+    constructor(home: string, words = '') {
         this.#folder = mkdtempSync(join(home, 'seat-'));
-        this.#shell = Bun.spawn(['/bin/sh'], {
+        const alone = [process.execPath, entry, ...words.split(' ')];
+        this.#shell = Bun.spawn(words === '' ? ['/bin/sh'] : alone, {
             cwd: home,
             env: { HOME: home, PS1: '', TERM: 'xterm' },
             terminal: {
@@ -149,25 +141,16 @@ export class Seat {
     // nothing, so what is struck here waits for that command.
     async lent(): Promise<string> {
         const at = join(this.#folder, 'lent');
-        this.struck(`tty > '${at}.part'; mv '${at}.part' '${at}'; exec sleep 1000\n`);
+        this.struck(`ps -o tty= -p $$ > '${at}.part'; mv '${at}.part' '${at}'; exec sleep 1000\n`);
         while (!existsSync(at)) {
             await Bun.sleep(10);
         }
-        return readFileSync(at, 'utf8').trim();
+        return `/dev/${readFileSync(at, 'utf8').trim()}`;
     }
 
     // value: the keys a person strikes while a program holds the terminal, with no end of line added.
     struck(keys: string): void {
         this.#shell.terminal?.write(keys);
-    }
-
-    // value: the keys of a paste as a slow link brings them, thirty lines of seven characters every few milliseconds.
-    async brought(keys: string): Promise<void> {
-        const piece = 210;
-        for (let at = 0; at < keys.length; at += piece) {
-            this.struck(keys.slice(at, at + piece));
-            await Bun.sleep(5);
-        }
     }
 
     // value: waits until the terminal showed a text, and answers all it showed.
@@ -184,6 +167,27 @@ export class Seat {
         return shown;
     }
 
+    // value: the settings of the terminal, without the mark a Mac keeps until the next read once it edits lines again.
+    settings(): readonly (number | undefined)[] {
+        const {
+            controlFlags,
+            inputFlags,
+            localFlags = 0,
+            outputFlags,
+        } = this.#shell.terminal ?? {};
+        return [controlFlags, inputFlags, localFlags % 0x20_00_00_00, outputFlags];
+    }
+
+    // value: how the command alone at this terminal ended, by the keys struck or the signal sent.
+    async ended(by: string): Promise<number> {
+        if (by === 'SIGTERM') {
+            this.#shell.kill(by);
+        } else {
+            this.struck(by);
+        }
+        return await this.#shell.exited;
+    }
+
     async closed(): Promise<void> {
         this.#shell.kill('SIGKILL');
         await this.#shell.exited;
@@ -191,26 +195,10 @@ export class Seat {
     }
 }
 
-// value: how a command ended that was handed a terminal and started with none that controls it, as by a script that
-// gives it a session of its own.
-export async function alone(home: string, words: readonly string[], lent: string): Promise<number> {
-    const fd = openSync(lent, constants.O_RDWR + constants.O_NOCTTY);
-    try {
-        const command = Bun.spawn([process.execPath, entry, ...words], {
-            detached: true,
-            env: { HOME: home, TERM: 'xterm' },
-            stdio: [fd, fd, fd],
-        });
-        return await command.exited;
-    } finally {
-        closeSync(fd);
-    }
-}
-
 const seats: Seat[] = [];
 
-export function seatIn(home: string): Seat {
-    const seat = new Seat(home);
+export function seatIn(home: string, words = ''): Seat {
+    const seat = new Seat(home, words);
     seats.push(seat);
     return seat;
 }
