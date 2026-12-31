@@ -33,6 +33,7 @@ since a deleted machine leaves its name free for the next one.
 - Creating a machine from a file gives it nothing. The first apply after that gives its scope.
   A preview read before the machine existed shows the scope but cannot stand for that apply.
 - A machine whose disk has no known identity can be given no scope.
+- A file system that does not keep when a disk was made gives no scope either.
 - What a person writes inside the same disk file is not seen: the file is still the one Spwn made.
 - A machine made by an earlier version kept no instant, so its disk is told by the numbers alone.
 - Spwn 0.2.0 refuses a whole file that has one of these keys. A file shared between computers

@@ -51,7 +51,8 @@ made again under its name is refused.
 
 A disk is told by a mark in its folder, by its numbers in the file system and by the
 [instant it was made](../hypervisor/internal/infrastructure/tart/identity.ts), so another
-file under the same numbers is not taken for it. Two cases stay open:
+file under the same numbers is not taken for it. A file system that keeps no such
+instant gives no scope. Two cases stay open:
 
 - Spwn does not see what somebody writes inside the same disk file.
 - A machine made by an earlier version kept no instant. Its disk is told by the numbers alone.

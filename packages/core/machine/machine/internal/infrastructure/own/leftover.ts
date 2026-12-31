@@ -1,6 +1,6 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../../../../kernel/record/record.ts';
-import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
+import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { folded } from '../../domain/name.ts';
 import { creationIn, inventory } from './record.ts';
@@ -31,7 +31,7 @@ export async function leftover(
         guest?.name !== id ||
         guest.running ||
         !(guest.disk > 0) ||
-        (await identityOf(opened, context, id)) !== row.guest
+        provedBy(row.guest, await identityOf(opened, context, id)) !== 'same'
     ) {
         return;
     }

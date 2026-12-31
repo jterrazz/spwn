@@ -17,6 +17,11 @@ type Given = Pick<Fleet, 'find' | 'now'> & {
     readonly shelf: Shelf;
 };
 
+// invariant: a file system gives numbers again, so the live identity must hold its sixth part, the instant of the disk.
+function same(kept: string, live: string): boolean {
+    return live.split('/').length === 6 && provedBy(kept, live) === 'same';
+}
+
 // invariant: the brick reads its two keys of a Machinefile, plans, keeps and withdraws them, and decides nothing by
 // them: no part of this version asks what a machine may do. With no fleet to read a disk by, no disk is told.
 export function compose({ builds, find, now, shelf }: Given): readonly Key[] {
@@ -27,7 +32,7 @@ export function compose({ builds, find, now, shelf }: Given): readonly Key[] {
         },
         find,
         now,
-        same: (kept, live) => provedBy(kept, live) === 'same',
+        same,
     };
     return keysOf(new Standing(new Granting(shelf), fleet));
 }

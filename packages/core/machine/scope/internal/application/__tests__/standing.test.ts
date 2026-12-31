@@ -1,3 +1,4 @@
+import { admitting } from '../../../../../engine/device/contract/presented.ts';
 import { given, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Granted } from '../../../contract/scope.ts';
@@ -7,6 +8,7 @@ import { Standing } from '../standing.ts';
 const creation = 'dev@20261130T000000Z';
 const owner = given(background());
 const manage = 2;
+const paired = { channels: [], fingerprint: 'SHA256:mini', name: 'mini', paired: '' };
 
 // value: what stands for dev over a memory that keeps each act asked of it.
 async function standing(damaged = false) {
@@ -37,6 +39,7 @@ describe('standing', () => {
     test.each([
         ['the owner who said yes', owner, true, ['write machines:manage']],
         ['the owner who said nothing', background(), false, []],
+        ['a paired Mac that said yes', admitting(owner, paired), false, []],
         ['a run nobody watches, handed a yes', withheld(owner), false, []],
     ] as const)('a row is written for %s: %#', async (_, context, wrote, done) => {
         // Given - dev, which only looks

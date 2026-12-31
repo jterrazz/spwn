@@ -1,6 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { context as asked, old, proof } from '../../../__tests__/machine/benches.ts';
 import { code, keep, owned } from '../../../__tests__/machine/owned.ts';
 import { taken } from '../../../contract/modes.ts';
 import { proven, unfinished } from '../../../internal/infrastructure/own/holder.ts';
@@ -10,6 +11,23 @@ const context = background();
 const base = 'ghcr.io/cirruslabs/ubuntu@sha256:2222';
 
 describe('leftover', () => {
+    test.each([
+        ['the same disk', 'mark/1/2/3/4/5', 40],
+        ['another disk', 'mark/1/2/3/9/5', undefined],
+        ['a disk that cannot be read', '', undefined],
+    ])('a throwaway kept by an earlier version, over %s', async (_, live, disk) => {
+        // Given - a stopped throwaway whose record holds no instant of its disk
+        const { host, opened, plant } = proof();
+        plant({ ...old, guest: 'mark/1/2/3/4' });
+        Object.assign(opened, { identity: async () => await Promise.resolve(live) });
+
+        // When - its disk is looked at for a review
+        const found = await host.leftover(asked, 'dev');
+
+        // Then - only its own disk is offered
+        expect(found?.disk).toBe(disk);
+    });
+
     test('a mark whose build guest was never made, or is gone, is taken over by the next build', async () => {
         // Given - the record an interrupted build left, and a machine of the same shape
         const shelf = inProcess();
