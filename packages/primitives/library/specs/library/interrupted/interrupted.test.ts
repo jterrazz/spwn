@@ -1,7 +1,7 @@
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 
-import { Clones } from '../../../__tests__/library/clones.adapter.ts';
 import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
+import { foldersOf } from '../../../__tests__/library/held.ts';
 import type { Sources } from '../../../internal/application/gateway/gateways.ts';
 import { updated } from '../../../internal/application/sources.ts';
 
@@ -18,7 +18,7 @@ function following(copies: Sources['copies']): Sources {
         name,
     }));
     return {
-        clones: new Clones(),
+        folders: foldersOf(),
         copies,
         followed: {
             follow: async () => {
@@ -36,6 +36,7 @@ function following(copies: Sources['copies']): Sources {
             folder: refused,
             tree: () => new Mapped(),
             where: (path) => path,
+            written: refused,
         },
     };
 }

@@ -15,10 +15,10 @@ A record of the plugin brick keeps the sum of every byte of the plugin's file an
 - A fetched body that is not the one its record ran, whether the plugin's file changed too or not, and a changed way of installing, refuse the whole plan. The refusal names the command that confirms the plugin again, `spwn plugins install <plugin> --on <machine> --confirm <plugin>`.
 - `plugins install` and `plugins update` of a named plugin refuse a changed one without that word. An update that names none leaves the changed plugin, says so, and moves the others.
 - A plugin whose words alone changed (its `title`, its comments, a `summary`, the `fix` of a check) is not a changed plugin: they run nothing. A record keeps a second sum for it. A record without one takes any byte as a change.
-- One rule for every source, a copy or a clone: each is pinned by a commit, and the plan shows what will run.
+- One rule for every source: the plan shows what will run, and its digest names those bytes. A copy of an address is pinned by a commit. A folder is read as it is ([ADR-050](050-a-folder-is-read-as-it-is.md)).
 
 ## Consequences
 
-- After `sources update`, each machine's plan shows the changed plugins marked. A digest read before the update runs nothing (`machinefile.plan-changed`).
-- A changed plugin never runs at night, and the other keys of the same file still do, from the new commit.
+- After `sources update`, or once you save a file in an open folder, each machine's plan shows the changed plugins marked. A digest read before the change runs nothing (`machinefile.plan-changed`).
+- A changed plugin never runs at night, and the other keys of the same file still do, from the new files.
 - An installer that moves is an author nobody announced, so it keeps the name typed again.

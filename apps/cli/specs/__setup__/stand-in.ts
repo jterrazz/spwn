@@ -1,5 +1,5 @@
 import { allowing, judged } from './bounded.js';
-import { CLONED } from './cloned.js';
+import { OWNED } from './owned.js';
 import { recorded } from './recorded.js';
 
 // invariant: a copied home is the runner's, its modes, links and times kept, copied in before the run and written back
@@ -267,7 +267,7 @@ export function standIn(given: Standing): string {
         homed(given) +
         LOGGED +
         HOMED +
-        CLONED +
+        OWNED +
         configuring(node) +
         ownTart(tart.program, tart.sum) +
         lost(node, engine) +

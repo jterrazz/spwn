@@ -60,3 +60,14 @@ export function sub(tree: Filesystem, folder: string): Filesystem {
         stat: async (context, path) => await tree.stat(context, below(path)),
     };
 }
+
+// invariant: a folder of this Mac is named by an absolute path at its shortest: no `.` or `..` step, no `/` doubled or
+// after it, never `/` alone, and no control character.
+export function placed(path: string): boolean {
+    let control = false;
+    for (let at = 0; at < path.length; at += 1) {
+        const code = path.codePointAt(at) ?? 0;
+        control ||= code < 0x20 || code === 0x7f;
+    }
+    return path.startsWith('/') && path !== '/' && clean(path) === path && !control;
+}

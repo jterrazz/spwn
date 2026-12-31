@@ -206,32 +206,25 @@ function below(folder: string, name: string): string {
     return folder === '.' ? name : `${folder}/${name}`;
 }
 
+// value: a source the engine keeps, as the Library reads it: the folder read in a repository is empty for its root.
 function keptOf(source: Source): Kept {
-    return {
-        address: source.address,
-        ...(source.clone === undefined || source.clone === '' ? {} : { clone: source.clone }),
-        commit: source.commit,
-        folder: source.folder ?? '',
-        name: source.name,
-    };
+    return 'path' in source ? source : { ...source, folder: source.folder ?? '' };
 }
 
-const unkept: Kept = { address: '', commit: '', folder: '', name: '' };
+function sourceOf(kept: Kept): Source {
+    if ('path' in kept) {
+        return kept;
+    }
+    const { folder, ...rest } = kept;
+    return { ...rest, ...(folder === '' ? {} : { folder }) };
+}
 
-// value: the sources the engine keeps, as the Library reads them.
+// value: the record of the sources the engine keeps, in the Library's words.
 export function recordOf(sources: Sources): Record {
     return {
-        follow: async (context, source) => {
+        follow: async (context, source, gone) => {
             try {
-                await sources.follow(context, {
-                    address: source.address,
-                    commit: source.commit,
-                    name: source.name,
-                    ...(source.folder === '' ? {} : { folder: source.folder }),
-                    ...(source.clone === undefined || source.clone === ''
-                        ? {}
-                        : { clone: source.clone }),
-                });
+                await sources.follow(context, sourceOf(source), gone);
             } catch (error) {
                 throw error === engineTaken ? errTaken : error;
             }
@@ -241,7 +234,7 @@ export function recordOf(sources: Sources): Record {
         },
         get: async (context, name) => {
             const [source, found] = await sources.get(context, name);
-            return [source === undefined ? unkept : keptOf(source), found];
+            return [source === undefined ? undefined : keptOf(source), found];
         },
         list: async (context) => {
             const sourced = await sources.list(context);

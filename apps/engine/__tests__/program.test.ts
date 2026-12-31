@@ -59,7 +59,7 @@ describe('program', () => {
         expect(searched).toStrictEqual(['/usr/bin', '/usr/bin']);
     });
 
-    test('the program adds beside the core the twelve calls of the journal, the Library and its sources, and the store of the journal', async () => {
+    test('the program adds beside the core the thirteen calls of the journal, the Library and its sources, and the store of the journal', async () => {
         // Given - the program composed over its folders, beside a memory held in this process
         const { grounds } = await laidOut();
         const composed = program(grounds);
@@ -68,7 +68,7 @@ describe('program', () => {
         // When - what it adds is read
         const names = beside.calls.map((handler) => handler.meta().name).toSorted();
 
-        // Then - the two calls of the journal, the six of the Library and the four of its sources, and the journal's store
+        // Then - the two calls of the journal, the six of the Library and the five of its sources, and the journal's store
         expect(names).toStrictEqual([
             'journal.kept',
             'journal.show',
@@ -80,6 +80,7 @@ describe('program', () => {
             'library.validate',
             'sources.add',
             'sources.list',
+            'sources.open',
             'sources.remove',
             'sources.update',
         ]);
@@ -153,7 +154,7 @@ describe('program', () => {
 
         // Then - the Library lists the source the record holds, and the record refuses the name taken
         expect(listed).toContain('acme');
-        expect(taken).toBe('a source of that name is followed at another address');
+        expect(taken).toBe('a source of that name stands at another place');
     });
 
     // invariant: a copy of a shared source is read through the real door below its own folder: a link inside it, to a
@@ -184,9 +185,9 @@ describe('program', () => {
         // When - the plugin beside the link is read, then the plugin whose folder holds it, and one that is a link
         const [raw, found] = await beside.plugin(context, '@acme/x');
         const leaked = await causes(async () => await beside.plugin(context, '@acme/y'));
-        const [linkedRaw, linkedFound] = await beside.plugin(context, '@acme/z');
+        const linked = await causes(async () => await beside.plugin(context, '@acme/z'));
 
-        // Then - the plain plugin is read; the door refuses the folder's link, and a plugin that is a link is no file
+        // Then - the plain plugin is read; the door refuses the folder's link, and a plugin that is a link
         expect([commitOf.test(commit), found, decoder.decode(raw)]).toStrictEqual([
             true,
             true,
@@ -196,7 +197,10 @@ describe('program', () => {
             leaked.startsWith('library.unreadable: '),
             leaked.includes('system.link'),
         ]).toStrictEqual([true, true]);
-        expect([linkedFound, decoder.decode(linkedRaw)]).toStrictEqual([false, '']);
+        expect([
+            linked.startsWith('library.unreadable: '),
+            linked.includes('plugins/z.yaml'),
+        ]).toStrictEqual([true, true]);
     });
 
     // invariant: a file the store keeps for a plugin is read from the store the program carries, below the plugin's own

@@ -25,6 +25,7 @@ export function grounded(
     given: {
         readonly askpass?: string;
         readonly beside?: NonNullable<Grounds['beside']>;
+        readonly folders?: NonNullable<Grounds['folders']>;
         readonly data: string;
         readonly guests: NonNullable<Grounds['guests']>;
         readonly home: Home;
@@ -42,6 +43,7 @@ export function grounded(
     return {
         ...(given.askpass === undefined ? {} : { askpass: given.askpass }),
         ...(given.beside === undefined ? {} : { beside: given.beside }),
+        ...(given.folders === undefined ? {} : { folders: given.folders }),
         data: given.data,
         folder,
         guests: given.guests,

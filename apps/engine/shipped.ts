@@ -272,7 +272,7 @@ function groundsOf(
         data: place.data,
         files: async (root) => await local.files(root),
         home,
-        judged: judgeOf(kernel, []),
+        judged: judgeOf(kernel),
         path: gitSearched(process.platform),
         programs: chosen(made.system.programs, process.platform, markOf(kernel)),
         project: project.path,
@@ -283,6 +283,7 @@ function groundsOf(
     return grounded(local, {
         ...(given.askpass === undefined ? {} : { askpass: given.askpass }),
         beside: composed.beside,
+        folders: composed.folders,
         data: place.data,
         guests: run.guests,
         home: made.homed,

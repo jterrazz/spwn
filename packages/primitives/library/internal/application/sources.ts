@@ -4,99 +4,79 @@ import type { FailureError } from '@spwn/core/kernel/failure/failure';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { became, several } from '@spwn/core/kernel/failure/several';
 
-import type {
-    Followed,
-    Sources as Listed,
-    Moved,
-    Removed,
-    Updated,
-} from '../../contract/documents.ts';
+import type { Followed, Sources as Listed, Moved, Updated } from '../../contract/documents.ts';
 import type { AddInput } from '../../contract/inputs.ts';
 import {
     invalid,
     noGit,
     notFollowed,
+    readLive,
     taken,
     unkept,
     unreachable,
     unreadable,
 } from '../../contract/modes.ts';
 import { errNoGit } from '../../contract/ports.ts';
-import type { Filesystem } from '../../contract/ports.ts';
+import type { Filesystem, Opened, Shared } from '../../contract/ports.ts';
 import { addressed, same } from '../domain/address.ts';
-import { cloned } from '../domain/clone.ts';
-import { fileOf, references, said } from '../domain/layout.ts';
+import { said } from '../domain/layout.ts';
 import type { Fault } from '../domain/layout.ts';
 import { inside, sourceNamed } from '../domain/name.ts';
-import { addedClone, listedClone, movedClone } from './clones.ts';
 import { errTaken } from './gateway/gateways.ts';
 import type { Source, Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
+import { readFailure } from './reading.ts';
+import { isOpened, recorded } from './recorded.ts';
 
-function shown(one: Source): Followed {
+function shown(one: Shared): Followed {
     return { name: one.name, url: one.address, folder: one.folder, commit: one.commit };
 }
 
-// value: a source the record holds as a clone the owner keeps, by its path; none for a copy.
-export function clonedOf(one: Source): (Source & { clone: string }) | undefined {
-    return one.clone === undefined || one.clone === '' ? undefined : { ...one, clone: one.clone };
+// value: a folder as it is listed, with why it cannot be read when it cannot: nothing of its files is read for it.
+async function listedFolder(sources: Sources, context: Context, one: Opened): Promise<Followed> {
+    const { name, path } = one;
+    try {
+        const place = await sources.folders.place(path);
+        await place.tree().list(context, '.');
+        return { name, path };
+    } catch (error) {
+        return { name, path, fault: readFailure(one, error).message };
+    }
 }
 
 export async function kept(sources: Sources, context: Context): Promise<Listed> {
-    let every: readonly Source[];
-    try {
-        every = await sources.followed.list(context);
-    } catch (error) {
-        throw unkept.because('', error);
-    }
     const listed: Followed[] = [];
-    for (const one of every) {
-        const clone = clonedOf(one);
-        if (clone === undefined) {
+    for (const one of await everyOf(sources, context)) {
+        if (!isOpened(one)) {
             listed.push(shown(one));
             continue;
         }
         try {
-            recorded(clone);
+            recorded(one);
         } catch (error) {
             throw unkept.because(one.name, error);
         }
-        listed.push(await listedClone(sources, context, clone));
+        listed.push(await listedFolder(sources, context, one));
     }
     return { sources: listed };
 }
 
-// value: the failure of a source the record holds that `sources add` never writes.
-const errRecorded = new Error(
-    'the record holds a source that would be refused if it were added now: its name, its address or its folder',
-);
-
-// invariant: the record is written by the brick that keeps it, and is read as anyone's: each source it answers is
-// checked again as `sources add` checked it, its name, its address and its folder, before git or a copy is reached.
-export function recorded(one: Source): void {
-    let folder: string;
+export async function everyOf(sources: Sources, context: Context): Promise<readonly Source[]> {
     try {
-        sourceNamed(one.name);
-        addressed(one.address);
-        folder = inside(one.folder);
-        if (one.clone !== undefined && one.clone !== '') {
-            cloned(one.clone);
-        }
-    } catch {
-        throw errRecorded;
-    }
-    if (folder !== one.folder) {
-        throw errRecorded;
+        return await sources.followed.list(context);
+    } catch (error) {
+        throw unkept.because('', error);
     }
 }
 
-async function held(
+export async function followedBy(
     sources: Sources,
     context: Context,
     name: string,
-): Promise<readonly [Source, boolean]> {
+): Promise<Source | undefined> {
     try {
-        return await sources.followed.get(context, name);
+        const [source, found] = await sources.followed.get(context, name);
+        return found ? source : undefined;
     } catch (error) {
         throw unkept.because(name, error);
     }
@@ -130,14 +110,9 @@ export async function added(
 ): Promise<Followed> {
     const name = sourceNamed(input.name);
     const folder = inside(input.folder);
-    if (input.clone !== '') {
-        cloned(input.clone);
-        const before = await held(sources, context, name);
-        return await addedClone(sources, context, { ...input, folder, name }, before);
-    }
     const address = addressed(input.url);
-    const [before, isFollowed] = await held(sources, context, name);
-    if (isFollowed && (!same(before.address, address) || clonedOf(before) !== undefined)) {
+    const before = await followedBy(sources, context, name);
+    if (before !== undefined && (isOpened(before) || !same(before.address, address))) {
         throw taken.of(name);
     }
     let commit: string;
@@ -163,34 +138,7 @@ export async function added(
     return shown(source);
 }
 
-export async function removed(sources: Sources, context: Context, name: string): Promise<Removed> {
-    const [, isFollowed] = await held(sources, context, name);
-    if (!isFollowed) {
-        throw notFollowed.of(name);
-    }
-    const pointed: string[] = [];
-    const tree = sources.yours.tree();
-    const [entries] = await read(context, tree);
-    for (const entry of entries) {
-        let raw: Uint8Array;
-        try {
-            raw = await tree.read(context, fileOf(entry));
-        } catch (error) {
-            throw unreadable.because(fileOf(entry), error);
-        }
-        if (references(raw).some((reference) => reference.startsWith(`@${name}/`))) {
-            pointed.push(entry.base);
-        }
-    }
-    try {
-        await sources.followed.forget(context, name);
-    } catch (error) {
-        throw unkept.because(name, error);
-    }
-    return { name, pointed };
-}
-
-async function moved(sources: Sources, context: Context, one: Source): Promise<Moved> {
+async function moved(sources: Sources, context: Context, one: Shared): Promise<Moved> {
     let commit: string;
     let changed: readonly string[];
     try {
@@ -212,7 +160,7 @@ async function moved(sources: Sources, context: Context, one: Source): Promise<M
 function partly(
     moves: readonly Moved[],
     missed: ReadonlyMap<string, FailureError>,
-    untried: readonly Source[],
+    untried: readonly Shared[],
 ): FailureError {
     const [first, ...more] = missed.values();
     if (first !== undefined && more.length === 0 && moves.length + untried.length === 0) {
@@ -226,23 +174,21 @@ function partly(
     return several([...missed.values()], subject);
 }
 
-// value: the sources an update moves: the one named, or every one followed, each checked as the record holds it.
+// value: the repositories an update moves: the one named, or every one followed, each checked as the record holds it. A
+// folder is read as it is, so none is ever moved: one named is refused, and the others are passed over.
 export async function chosen(
     sources: Sources,
     context: Context,
     name: string,
-): Promise<readonly Source[]> {
-    let followed: readonly Source[];
-    try {
-        followed = await sources.followed.list(context);
-    } catch (error) {
-        throw unkept.because('', error);
+): Promise<readonly Shared[]> {
+    const every = await everyOf(sources, context);
+    const asked = name === '' ? every : every.filter((one) => one.name === name);
+    if (name !== '' && asked.length === 0) {
+        throw notFollowed.of(name);
     }
-    if (name !== '') {
-        followed = followed.filter((one) => one.name === name);
-        if (followed.length === 0) {
-            throw notFollowed.of(name);
-        }
+    const followed = asked.flatMap((one) => (isOpened(one) ? [] : [one]));
+    if (name !== '' && followed.length === 0) {
+        throw readLive.of(name);
     }
     for (const one of followed) {
         try {
@@ -260,15 +206,10 @@ export async function updated(sources: Sources, context: Context, name: string):
     const followed = await chosen(sources, context, name);
     const moves: Moved[] = [];
     const missed = new Map<string, FailureError>();
-    let untried: readonly Source[] = [];
+    let untried: readonly Shared[] = [];
     for (const [at, one] of followed.entries()) {
-        const clone = clonedOf(one);
-        const moving =
-            clone === undefined
-                ? moved(sources, context, one)
-                : movedClone(sources, context, clone);
         try {
-            moves.push(await moving);
+            moves.push(await moved(sources, context, one));
         } catch (error) {
             if (failureOf(error) === undefined && !context.signal.aborted) {
                 throw error;

@@ -1,7 +1,9 @@
+import { given } from '@spwn/core/kernel/confirmation/confirmation';
+import { background } from '@spwn/core/kernel/confirmation/context';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import type { Grounds } from '../../program.ts';
+import type { Beside, Grounds } from '../../program.ts';
 import type { Carried } from '../../shelved.ts';
 import { local, real, short } from './ground.ts';
 
@@ -58,4 +60,30 @@ export function gitIn(folder: string, ...args: readonly string[]): string {
         throw new Error(`git ${args.join(' ')}: ${ran.stderr.toString()}`);
     }
     return ran.stdout.toString().trim();
+}
+
+// value: whether a call was refused, and everything it said.
+export type Told = { readonly refused: boolean; readonly said: string };
+
+// value: one call of the Library asked through the program, as the command line asks it with its yes: whether it was refused, and
+// everything it said, its answer or its refusal down to the first cause.
+export async function asked(
+    beside: Beside,
+    name: string,
+    input: Readonly<Record<string, string>>,
+): Promise<Told> {
+    const handler = beside.calls.find((one) => one.meta().name === name);
+    if (handler === undefined) {
+        throw new Error(`the program composes no ${name}`);
+    }
+    try {
+        const answer = await handler.invoke(given(background()), JSON.stringify(input));
+        return { refused: false, said: JSON.stringify(answer) };
+    } catch (error) {
+        const said: string[] = [];
+        for (let at: unknown = error; at instanceof Error; at = at.cause) {
+            said.push(at.message);
+        }
+        return { refused: true, said: said.join(' <- ') };
+    }
 }

@@ -1,0 +1,23 @@
+description: a folder with a broken file opens, tells what is wrong with it, and lists the others
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/opened/]
+
+runs:
+    - command: sources open $PWD/broken
+      exit: 0
+      stdout: |
+          name	broken
+          path	$PROJECT/broken
+          files	2
+          faults
+          plugins/format.yaml: it has no `kind`: a file of plugins opens with `kind: plugin`
+    - command: library list --source broken
+      exit: 0
+      stdout: |
+          sources
+          broken	kind plugin; files name @broken/format; summary No kind.; faults it has no `kind`: a file of plugins opens with `kind: plugin`; written {{iso8601}}, name @broken/lint; summary Lint.; written {{iso8601}}	yes	$PROJECT/broken
+    - command: sources list
+      exit: 0
+      stdout: |
+          sources
+          broken	$PROJECT/broken

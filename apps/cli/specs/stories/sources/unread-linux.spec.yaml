@@ -7,21 +7,21 @@ runs:
       exit: 1
       stdout: ''
       stderr: |
-          the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it has no `address`; 1:1: it has no `commit`; 1:29: `where` is no key of a shared source
+          the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it stands at one address or at one path of this Mac, and it has none; 1:29: `where` is no key of a source
             repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn-next memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes
 
     - command: sources update x
       exit: 1
       stdout: ''
       stderr: |
-          the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it has no `address`; 1:1: it has no `commit`; 1:29: `where` is no key of a shared source
+          the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it stands at one address or at one path of this Mac, and it has none; 1:29: `where` is no key of a source
             repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn-next memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes
 
     - command: library list
       exit: 1
       stdout: ''
       stderr: |
-          the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it has no `address`; 1:1: it has no `commit`; 1:29: `where` is no key of a shared source
+          the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it stands at one address or at one path of this Mac, and it has none; 1:29: `where` is no key of a source
             repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn-next memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes
 
     - command: reset --record sources.followed/x --confirm reset

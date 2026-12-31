@@ -34,9 +34,9 @@ const notes: Readonly<Record<string, string>> = {
     'machinefile.apply':
         'Ordinary plans exclude removals. If a removal preview is too long, the engine refuses even with `--seen`. Narrow the work and request a complete preview with a fresh digest.',
     'sources.list':
-        'The files you edit in a clone are never read and never counted: its line says `dirty: not counted`. A clone that cannot be read is listed with the code of its failure, `library.clone-foreign` or `library.unreadable`, beside the others.',
-    'sources.add':
-        "A clone of yours is read through git's objects alone, at the commit its HEAD named when it was added: the files you are editing in it are never read, and nothing is fetched, checked out or written in it. After a `git pull` in it, run `sources update <name>`: until then every read of it is `library.clone-moved`.",
+        'A folder shows its path, an address its commit. A source that cannot be read is listed with its fault, beside the others.',
+    'sources.open':
+        "The folder's files are read as they are on disk, committed or not: save one, and the next plan has it. Nothing is copied and no git runs there. To write in it, use `library new <kind> @<name>/<file>`, or edit its files.",
 };
 
 // invariant: a page keeps its own name, its purpose and the calls it lists, in its order; each call's section is

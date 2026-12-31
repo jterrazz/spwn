@@ -42,8 +42,8 @@ page-one-machine-bytes linux 20100 bytes
 page-one-machine-handed linux 375000 bytes
 page-one-machine-processor linux 51 s
 page-one-machine-wakeups linux 90000 wakeups
-# page-this-computer, a clone of its owner's followed: programs 180 (before 420, git asked each half minute for a commit
-# that had not moved); waits 60 (60); bytes 19,200 (19,200); handed 345,720 (391,200); processor 18 to 24 s (22.8);
+# page-this-computer, a folder of its owner's opened, which no program reads: programs 180 (before 420, when git was
+# asked each half minute); waits 60 (60); bytes 19,200 (19,200); handed 345,720 (391,200); processor 18 to 24 s (22.8);
 # wakeups 58,380 to 87,900 at the pace the app hands the collector (at its own: 63,000 to 237,120). On a Mac the page
 # also reads the Mac itself, its ports and its power, which no figure here counts.
 page-this-computer-programs linux 180 programs

@@ -12,7 +12,13 @@ runs:
       stderr: |
           Spwn Next is not open
             repair: open it: spwn-next open
-    - command: sources add local --folder .
+    - command: sources add local https://example.invalid/tools.git
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: sources open .
       exit: 3
       stdout: ''
       stderr: |

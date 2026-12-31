@@ -2,7 +2,7 @@ import type { Browser, Document } from '@spwn/core/extension';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { heldFolder } from '@spwn/test/run';
-import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { libraryPage, openedFile } from '../library.ts';
@@ -53,6 +53,7 @@ const sources = [
             { files: [{ name: 'web-tools', summary: 'web tools' }], kind: 'pack' },
         ],
         source: 'yours',
+        writable: true,
     },
     {
         kinds: [
@@ -60,6 +61,7 @@ const sources = [
             { files: [{ name: '@spwn/git', summary: 'Git' }], kind: 'plugin' },
         ],
         source: 'spwn',
+        writable: false,
     },
 ];
 
@@ -265,6 +267,7 @@ describe('library', () => {
             {
                 kinds: [{ files: [{ name: '@studio/starship', summary: '' }], kind: 'plugin' }],
                 source: 'studio',
+                writable: true,
             },
             ...sources.toReversed(),
         ];
@@ -300,32 +303,20 @@ describe('library', () => {
         expect(acts).toContain('library.copy');
     });
 
-    // invariant: the engine as it ships refuses a clone under the data of any channel of the program, the other
-    // channel's included, where that channel checks out and cleans its copies.
-    test("the engine as it ships refuses a clone under the other channel's data", async () => {
-        // Given - a fresh home whose release channel's data holds a clone of the owner's, its origin over ssh
+    // invariant: the engine as it ships refuses to open a folder under the data of any channel of the program, the
+    // other channel's included, where that channel checks out and cleans its copies.
+    test("the engine as it ships refuses to open a folder under the other channel's data", async () => {
+        // Given - a fresh home whose release channel's data holds a folder of files
         const home = heldFolder('l');
         homes.push(home);
-        const clone = join(home, '.local', 'share', 'spwn', 'kept', 'fleet');
-        mkdirSync(join(clone, 'plugins'), { mode: 0o755, recursive: true });
-        writeFileSync(join(clone, 'plugins', 'lint.yaml'), "kind: plugin\nsummary: 'Lint.'\n");
-        for (const args of [
-            ['init', '-q'],
-            ['add', '-A'],
-            ['-c', 'user.name=a', '-c', 'user.email=a@a', 'commit', '-q', '-m', 'one'],
-            ['remote', 'add', 'origin', 'git@github.com:acme/fleet.git'],
-        ]) {
-            Bun.spawnSync(['git', '-C', clone, ...args], {
-                env: { HOME: home, PATH: '/usr/bin:/bin' },
-            });
-        }
-        chmodSync(clone, 0o755);
-        chmodSync(join(clone, '.git'), 0o755);
+        const path = join(home, '.local', 'share', 'spwn', 'kept', 'fleet');
+        mkdirSync(join(path, 'plugins'), { mode: 0o755, recursive: true });
+        writeFileSync(join(path, 'plugins', 'lint.yaml'), "kind: plugin\nsummary: 'Lint.'\n");
 
-        // When - the engine of this channel is asked to follow it
-        const [said] = await shippedAsk(home, 'sources.add', { clone, name: 'fleet' });
+        // When - the engine of this channel is asked to open it
+        const [said] = await shippedAsk(home, 'sources.open', { name: 'fleet', path });
 
-        // Then - it is refused as no clone it may read
-        expect(said).toBe('library.unreadable');
+        // Then - it is refused as a folder no one opens
+        expect(said).toBe('library.folder-refused');
     });
 });

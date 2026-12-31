@@ -1,12 +1,12 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { endedWithin, homed, inTree, unmade } from '../__setup__/homes.ts';
+import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import {
-    cloned,
     dataOf,
     digestOf,
     doesOf,
+    folderAt,
     openedOver,
     outcome,
     said,
@@ -59,34 +59,17 @@ function kit(): string {
     return folder;
 }
 
-// value: every change of the clone kept in one more commit of its owner.
-function committed(clone: string): void {
-    const ran = inTree(
-        [
-            '/bin/sh',
-            '-c',
-            'umask 022 && cd "$1" && /usr/bin/git add -A && exec /usr/bin/git -c user.name=a -c user.email=a@a commit -q -m next',
-            'sh',
-            clone,
-        ],
-        { HOME: join(clone, '..', '..'), PATH: '/usr/bin:/bin' },
-    );
-    if (ran.exit !== 0) {
-        throw new Error(ran.stderr);
-    }
-}
-
 describe('companions', () => {
     // invariant: a plugin written as its folder is planned with the script beside its manifest, installed by it, and
-    // copied with it; a script changed in a later commit is another plan, and one missing is refused.
+    // copied with it; a script changed since is another plan, and one missing is refused.
     test('a shared plugin written as a folder is planned, copied and installed with its script, and a missing script is refused', async () => {
-        // Given - an Ubuntu, and a source followed as a clone; the kit's script alone runs for real, in a home
+        // Given - an Ubuntu, and a folder open; the kit's script alone runs for real, in a home
         const { engine, place } = await openedOver('linux');
         const made = await started(place);
         const home = homed();
         runsForReal(place, 'kit-proof', { home, path: '/usr/bin:/bin' });
-        const clone = cloned(homed(), kit());
-        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const folder = folderAt(homed(), kit());
+        const added = said(place, ['sources', 'open', folder, '--name', 'fleet']);
         const plan = (name: string) =>
             said(place, ['plugins', 'plan', name, '--on', 'dev', '--json']);
 
@@ -94,9 +77,7 @@ describe('companions', () => {
         const shared = plan('@fleet/kit');
         const copied = said(place, ['library', 'copy', '@fleet/kit', 'my-kit', '--json']);
         const mine = plan('my-kit');
-        writeFileSync(join(clone, script), body.replace('one', 'two'));
-        committed(clone);
-        const updated = said(place, ['sources', 'update', 'fleet', '--json']);
+        writeFileSync(join(folder, script), body.replace('one', 'two'));
         const install = [
             'plugins',
             'install',
@@ -108,9 +89,7 @@ describe('companions', () => {
         ];
         const stale = said(place, [...install, '--seen', digestOf(shared.stdout)]);
         const installed = said(place, [...install, '--seen', digestOf(plan('@fleet/kit').stdout)]);
-        rmSync(join(clone, script));
-        committed(clone);
-        const moved = said(place, ['sources', 'update', 'fleet']);
+        rmSync(join(folder, script));
         const missing = plan('@fleet/kit');
         await engine.stdin.end();
         const ended = await endedWithin(engine);
@@ -126,11 +105,10 @@ describe('companions', () => {
             readFileSync(join(path, '../scripts/install.sh'), 'utf8'),
         ]).toStrictEqual([true, body]);
         expect([
-            JSON.stringify(dataOf(updated.stdout, 'sources')).includes(`"changed":["${script}"]`),
             outcome(stale),
             outcome(installed),
             readFileSync(join(home, '.kit'), 'utf8'),
-        ]).toStrictEqual([true, [2, changed(digestOf(shared.stdout))], [0, ''], 'two\n']);
-        expect([moved.exit, outcome(missing)]).toStrictEqual([0, [2, unread]]);
+        ]).toStrictEqual([[2, changed(digestOf(shared.stdout))], [0, ''], 'two\n']);
+        expect(outcome(missing)).toStrictEqual([2, unread]);
     }, 240_000);
 });

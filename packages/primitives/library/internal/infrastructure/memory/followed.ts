@@ -1,16 +1,9 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { errTaken as errHeld } from '../../../contract/ports.ts';
-import type { Kept, Record } from '../../../contract/ports.ts';
+import type { Record } from '../../../contract/ports.ts';
 import { errTaken } from '../../application/gateway/gateways.ts';
 import type { Followed as Following, Source } from '../../application/gateway/gateways.ts';
-
-// invariant: a source is read as the record keeps it, the clone it names included, so a clone is never read as a copy.
-function source(kept: Kept): Source {
-    const { address, commit, folder, name } = kept;
-    const clone = kept.clone === undefined || kept.clone === '' ? {} : { clone: kept.clone };
-    return { address, commit, folder, name, ...clone };
-}
 
 // value: the shared sources as the record the program hands keeps them.
 export class Followed implements Following {
@@ -20,19 +13,17 @@ export class Followed implements Following {
         this.#record = record;
     }
 
-    readonly list = async (context: Context): Promise<readonly Source[]> => {
-        const kept = await this.#record.list(context);
-        return kept.map((one) => source(one));
-    };
+    readonly list = async (context: Context): Promise<readonly Source[]> =>
+        await this.#record.list(context);
 
-    readonly get = async (context: Context, name: string): Promise<readonly [Source, boolean]> => {
-        const [kept, found] = await this.#record.get(context, name);
-        return [source(kept), found];
-    };
+    readonly get = async (
+        context: Context,
+        name: string,
+    ): Promise<readonly [Source | undefined, boolean]> => await this.#record.get(context, name);
 
-    readonly follow = async (context: Context, one: Source): Promise<void> => {
+    readonly follow = async (context: Context, one: Source, gone?: string): Promise<void> => {
         try {
-            await this.#record.follow(context, { ...one });
+            await this.#record.follow(context, one, gone);
         } catch (error) {
             throw error === errHeld ? errTaken : error;
         }

@@ -7,9 +7,8 @@ import { copyInput, editInput, listInput, newInput, showInput, validateInput } f
 import {
     badKind,
     badName,
-    cloneForeign,
-    cloneMoved,
     exists,
+    folderForeign,
     invalid,
     noFile,
     noSource,
@@ -20,7 +19,7 @@ import {
 
 // value: how a read of a source ends when what it holds cannot be told, whoever asked for it; a name no source holds is
 // no such failure.
-export const unread: readonly Mode[] = [cloneMoved, cloneForeign, unreadable, unkept];
+export const unread: readonly Mode[] = [folderForeign, unreadable, unkept];
 
 // value: how long the Library is worth showing: until an act that writes a file of it, or follows, updates or drops a
 // source. You edit those files by hand, which is no act of Spwn, so thirty seconds at most.
@@ -62,13 +61,13 @@ export const show: Reads<typeof showInput, Shown> = {
 // value: `create` makes a new source. It writes a file of the owner, so it acts, though it asks no word.
 export const create: Acts<typeof newInput, Made> = {
     answers: made,
-    errors: [badKind, badName, exists, unreadable],
+    errors: [badKind, badName, noSource, exists, ...unread],
     example: 'library new pack web-tools',
     inputs: newInput,
     mark: 'acts',
     name: 'library.new',
     summary:
-        "Create a file of yours from the kind's starting text, and print its path; it never replaces a file.",
+        "Create a file of yours, or in a folder you opened, from the kind's starting text, and print its path; it never replaces a file.",
 };
 
 export const copy: Acts<typeof copyInput, Made> = {
@@ -78,18 +77,18 @@ export const copy: Acts<typeof copyInput, Made> = {
     inputs: copyInput,
     mark: 'acts',
     name: 'library.copy',
-    summary: 'Copy a file that ships or that a shared source gives to yours, so you can change it.',
+    summary: 'Copy a file of any source to yours, or to a folder you opened, so you can change it.',
 };
 
 export const edit: Reads<typeof editInput, Made> = {
     answers: made,
-    errors: [badName, notYours, noFile],
+    errors: [badName, notYours, noFile, noSource, ...unread],
     example: 'library edit web-tools',
     inputs: editInput,
     mark: 'reads',
     name: 'library.edit',
     summary:
-        'Answer the path of a file of yours, which your editor opens; one that is not yours is refused.',
+        'Answer the path of a file of yours or of a folder you opened, which your editor opens; any other is refused.',
 };
 
 export const validate: Reads<typeof validateInput, Validated> = {

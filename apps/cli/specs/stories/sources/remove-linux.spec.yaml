@@ -20,6 +20,8 @@ runs:
           name	studio
           pointed
           none
+          machines
+          none
       files:
           .home/.local/share/spwn-next/sources/studio/plugins/lint.yaml:
               equals: |

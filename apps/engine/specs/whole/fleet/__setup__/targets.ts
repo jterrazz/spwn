@@ -1,8 +1,6 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { inTree } from '../../__setup__/homes.ts';
-
 // value: a target judged: the shared source its folder is served as, the folder, and the Machinefiles of it each fake
 // system plans.
 export type Target = {
@@ -94,33 +92,7 @@ export function privateFleet(folder: string): Target {
     };
 }
 
-// value: the clone's tree committed by its owner, so the source updated to it reads it.
-export function committed(clone: string, message: string): void {
-    for (const args of [
-        ['add', '-A'],
-        [
-            '-c',
-            'user.name=a',
-            '-c',
-            'user.email=a@a',
-            'commit',
-            '-q',
-            '--allow-empty',
-            '-m',
-            message,
-        ],
-    ]) {
-        inTree(
-            ['/bin/sh', '-c', 'umask 022 && exec /usr/bin/git "$@"', 'git', '-C', clone, ...args],
-            {
-                HOME: join(clone, '..', '..'),
-                PATH: '/usr/bin:/bin',
-            },
-        );
-    }
-}
-
-// value: one Machinefile of the clone per draft plugin of the Library, naming it alone, so what the build refuses of
+// value: one Machinefile of the folder per draft plugin of the Library, naming it alone, so what the build refuses of
 // each draft is read whole, before a job's peels hide it.
 export function probesOf(target: Target): readonly string[] {
     return target.source === 'library'
@@ -129,10 +101,10 @@ export function probesOf(target: Target): readonly string[] {
 }
 
 // invariant: the Library's jobs name the store's plugins and their own drafts alike as `@spwn/<name>`, as the store
-// will hold them; the store this build carries is not theirs to write, so the clone serves them as a shared source,
+// will hold them; the store this build carries is not theirs to write, so the folder serves them as a shared source,
 // each name of a draft it holds said `@library/<name>` there and every other `@spwn/` name left to the store, and
 // beside the jobs a probe of each draft. The fixture keeps every word.
-export function served(target: Target, clone: string): void {
+export function served(target: Target, at: string): void {
     if (target.source !== 'library') {
         return;
     }
@@ -141,11 +113,9 @@ export function served(target: Target, clone: string): void {
             namesIn(target, folder).map((name) => name.slice('@library/'.length)),
         ),
     );
-    for (const folder of folders.filter((one) => existsSync(join(clone, one)))) {
-        for (const file of readdirSync(join(clone, folder)).filter((one) =>
-            one.endsWith('.yaml'),
-        )) {
-            const path = join(clone, folder, file);
+    for (const folder of folders.filter((one) => existsSync(join(at, one)))) {
+        for (const file of readdirSync(join(at, folder)).filter((one) => one.endsWith('.yaml'))) {
+            const path = join(at, folder, file);
             writeFileSync(
                 path,
                 readFileSync(path, 'utf8').replaceAll(
@@ -158,11 +128,10 @@ export function served(target: Target, clone: string): void {
     for (const name of probesOf(target)) {
         const plugin = name.slice('probe-'.length);
         writeFileSync(
-            join(clone, 'machinefiles', `${name}.yaml`),
+            join(at, 'machinefiles', `${name}.yaml`),
             `kind: machinefile\nsummary: 'The draft ${plugin} alone.'\nplugins:\n    - '@library/${plugin}'\n`,
         );
     }
-    committed(clone, 'served');
     process.stdout.write(
         `library\tserved as @library, to stand for the store's @spwn: ${[...held].toSorted().join(' ')}\n`,
     );

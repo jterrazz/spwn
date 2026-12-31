@@ -4,12 +4,11 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { unreached } from '../../../__tests__/library/clones.adapter.ts';
 import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
 import { tools } from '../../../__tests__/library/sources.ts';
 import { compose } from '../../../composition.ts';
 import { errNoFile, errNoFolder } from '../../../contract/ports.ts';
-import type { Clone, Folder, Git, Kept, Record } from '../../../contract/ports.ts';
+import type { Folder, Folders, Git, Kept, Record } from '../../../contract/ports.ts';
 
 // value: a record of the sources as another brick could leave it, written by no `sources add`.
 class Tampered implements Record {
@@ -21,13 +20,12 @@ class Tampered implements Record {
 
     readonly list = async (): Promise<readonly Kept[]> => await Promise.resolve([...this.held]);
 
-    readonly get = async (_context: unknown, name: string): Promise<readonly [Kept, boolean]> => {
+    readonly get = async (
+        _context: unknown,
+        name: string,
+    ): Promise<readonly [Kept | undefined, boolean]> => {
         const one = this.held.find((kept) => kept.name === name);
-        return await Promise.resolve(
-            one === undefined
-                ? [{ address: '', commit: '', folder: '', name: '' }, false]
-                : [one, true],
-        );
+        return await Promise.resolve([one, one !== undefined]);
     };
 
     readonly follow = async (_context: unknown, source: Kept): Promise<void> => {
@@ -93,6 +91,9 @@ async function standing(at: string): Promise<Folder> {
     return await Promise.reject(new Error('permission denied'));
 }
 
+// value: folders of this Mac none of which stands.
+const closed: Folders = { open: standing, real: async (path) => await Promise.resolve(path) };
+
 // value: the folder of a copy that holds one plugin, `plugins/lint.yaml`, and says each file it is asked to read.
 function linted(read: string[]): Folder {
     return {
@@ -135,8 +136,8 @@ async function told(held: Kept): Promise<unknown> {
         const record = new Tampered([held]);
         const program = new Program({
             calls: compose({
-                clone: unreached,
                 copies: { at, open: standing },
+                folders: closed,
                 git,
                 open: standing,
                 project: bare,
@@ -198,32 +199,29 @@ describe('record', () => {
         );
     });
 
-    // invariant: a record that names a clone the owner keeps is read as anyone's: a clone that is no clean absolute path
-    // is refused by every call that reads it, and git never runs in it.
-    test('a record whose clone is no clean absolute path is refused, and git never runs in it', async () => {
-        // Given - records of a clone by a relative path, a path that climbs, the root, and a path with a new line
-        const asked: string[] = [];
-        const ran = async (verb: string, at: string): Promise<never> => {
-            asked.push(`${verb} ${at}`);
-            return await Promise.reject(new Error('git ran in the clone'));
-        };
-        const clone: Clone = {
-            blob: async (_context, at) => await ran('blob', at),
-            entries: async (_context, at) => await ran('entries', at),
-            head: async (_context, at) => await ran('head', at),
-            origin: async (_context, at) => await ran('origin', at),
+    // invariant: a record that names a folder is read as anyone's: a path that is no clean absolute one is refused by
+    // every call that reads it, before anything is opened.
+    test('a record whose folder is no clean absolute path is refused, and nothing is opened', async () => {
+        // Given - records of a folder by a relative path, a path that climbs, the root, and a path with a new line
+        const opened: string[] = [];
+        const folders: Folders = {
+            open: async (path) => {
+                opened.push(path);
+                return await Promise.resolve(bare);
+            },
+            real: async (path) => await Promise.resolve(path),
         };
         const records: readonly Kept[] = ['fleet', '/work/../fleet', '/', '/work/fleet\n'].map(
-            (path) => ({ address: tools, clone: path, commit: laid, folder: '', name: 'acme' }),
+            (path) => ({ name: 'acme', path }),
         );
 
-        // When - each is read by the list of the sources, their update and the list of the Library
+        // When - each is read by the list of the sources and the list of the Library
         const exits = [];
         for (const held of records) {
             const program = new Program({
                 calls: compose({
-                    clone,
                     copies: { at: '/copies', open: standing },
+                    folders,
                     git: laying().git,
                     open: standing,
                     project: bare,
@@ -235,7 +233,6 @@ describe('record', () => {
             });
             for (const args of [
                 ['sources', 'list'],
-                ['sources', 'update'],
                 ['library', 'list'],
             ]) {
                 const [exit] = await program.told(background(), args);
@@ -243,8 +240,8 @@ describe('record', () => {
             }
         }
 
-        // Then - every call refused it, and git never ran in any clone
-        expect([exits, asked]).toStrictEqual([Array.from({ length: 12 }, () => 1), []]);
+        // Then - every call refused it, and no folder was opened
+        expect([exits, opened]).toStrictEqual([Array.from({ length: 8 }, () => 1), []]);
     });
 
     // invariant: the list and the show of the Library check the record again themselves, whatever an update did: a
@@ -257,7 +254,6 @@ describe('record', () => {
         const { git, runs } = laying();
         const program = new Program({
             calls: compose({
-                clone: unreached,
                 copies: {
                     at: '/copies',
                     open: async (path) =>
@@ -265,6 +261,7 @@ describe('record', () => {
                             ? await Promise.resolve(copy)
                             : await Promise.reject(errNoFolder),
                 },
+                folders: closed,
                 git,
                 open: standing,
                 project: bare,

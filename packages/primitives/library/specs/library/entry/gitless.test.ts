@@ -5,7 +5,7 @@ import { from } from '@spwn/core/kernel/failure/mode';
 import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
 import { compose } from '../../../composition.ts';
 import { errNoFolder, errNoGit } from '../../../contract/ports.ts';
-import type { Clone, Folder, Git, Kept } from '../../../contract/ports.ts';
+import type { Folder, Git, Kept } from '../../../contract/ports.ts';
 
 const context = background();
 const address = 'https://github.com/acme/fleet.git';
@@ -14,7 +14,6 @@ const commit = 'a'.repeat(40);
 const refused = async (): Promise<never> => await Promise.reject(errNoGit);
 
 // value: git on a Mac whose only one is the stand-in for Apple's developer tools: each run ends the same way.
-const clone: Clone = { blob: refused, entries: refused, head: refused, origin: refused };
 const git: Git = {
     changed: refused,
     checkout: refused,
@@ -28,25 +27,20 @@ const git: Git = {
 const nothing = async (): Promise<never> => await Promise.reject(errNoFolder);
 const empty: Folder = { create: nothing, createEntry: nothing, list: nothing, read: nothing };
 
-const followed: readonly Kept[] = [
-    { address, clone: '/work/fleet', commit, folder: '', name: 'own' },
-    { address, commit, folder: '', name: 'team' },
-];
+const followed: readonly Kept[] = [{ address, commit, folder: '', name: 'team' }];
 
 describe('gitless', () => {
-    // invariant: a source no git could read is never said to be wrong itself: neither its address, its rights nor its
-    // clone is told to be mended, and the one step told is the one that brings a git.
+    // invariant: a source no git could read is never said to be wrong itself: neither its address nor its
+    // rights are told to be mended, and the one step told is the one that brings a git.
     test.each([
-        ['sources add new --clone /work/new', 'new'],
         [`sources add new ${address}`, 'new'],
-        ['sources update own', 'own'],
         ['sources update team', 'team'],
-        ['library show @own/fmt', 'own'],
+        ['library show @team/fmt', 'team'],
     ])('testAMacWithNoGitSaysSo %s', async (words, name) => {
-        // Given - two sources followed, one a clone, on a Mac with no git Spwn can use
+        // Given - a source followed on a Mac with no git Spwn can use
         const library = compose({
-            clone,
-            copies: { at: '/copies', open: nothing },
+            copies: { at: '/copies', open: async () => await Promise.resolve(empty) },
+            folders: { open: nothing, real: nothing },
             git,
             open: nothing,
             project: empty,
@@ -61,10 +55,7 @@ describe('gitless', () => {
                 },
                 get: async (_context, asked) => {
                     const held = followed.find((one) => one.name === asked);
-                    return await Promise.resolve([
-                        held ?? { address: '', commit: '', folder: '', name: '' },
-                        held !== undefined,
-                    ]);
+                    return await Promise.resolve([held, held !== undefined]);
                 },
                 list: async () => await Promise.resolve(followed),
             },

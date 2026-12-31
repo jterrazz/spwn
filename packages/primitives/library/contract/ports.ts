@@ -21,6 +21,8 @@ export type Folder = {
     readonly list: (context: Context, folder: string) => Promise<readonly string[]>;
     // value: the bytes of a file, at most `most`; errNoFile when it is not there.
     readonly read: (context: Context, name: string, most: number) => Promise<Uint8Array>;
+    // value: when a file was last written, as an ISO date; none for a folder whose door does not say it.
+    readonly written?: (context: Context, name: string) => Promise<string>;
 };
 
 export const errNoFolder = new Error('no folder there');
@@ -48,27 +50,32 @@ export type Filesystem = {
 export const errNotExist = new Error('file does not exist');
 export const errInvalid = new Error('invalid argument');
 
-// value: a shared source as the memory keeps it; `clone` is the absolute path of a clone the owner keeps, none for a
-// repository copied into the program's own folder.
-export type Kept = {
+// value: a shared source as the memory keeps it: the repository at an address, copied into the program's own folder at
+// one commit.
+export type Shared = {
     readonly address: string;
-    readonly clone?: string;
     readonly commit: string;
     readonly folder: string;
     readonly name: string;
 };
 
+// value: a folder of this Mac the owner opened as a source, by its real path, read as it is on disk.
+export type Opened = { readonly name: string; readonly path: string };
+
+export type Kept = Opened | Shared;
+
 // value: the shared sources this Mac follows, kept by the brick that composes the Library; the Library keeps no record
 // itself.
 export type Record = {
-    // invariant: one of that name at another address is never written over, and is errTaken.
-    readonly follow: (context: Context, source: Kept) => Promise<void>;
+    // invariant: one of that name at another place is never written over, and is errTaken, but for the folder at `gone`,
+    // which the caller saw no longer stands.
+    readonly follow: (context: Context, source: Kept, gone?: string) => Promise<void>;
     readonly forget: (context: Context, name: string) => Promise<void>;
-    readonly get: (context: Context, name: string) => Promise<readonly [Kept, boolean]>;
+    readonly get: (context: Context, name: string) => Promise<readonly [Kept | undefined, boolean]>;
     readonly list: (context: Context) => Promise<readonly Kept[]>;
 };
 
-export const errTaken = new Error('a source of that name is followed at another address');
+export const errTaken = new Error('a source of that name stands at another place');
 
 // value: git as the program hands it, each step one fixed command on a copy an absolute path names: a checkout leaves
 // the copy holding the commit's files alone, and `status` answers every file that differs from the commit the copy
@@ -87,35 +94,30 @@ export type Git = {
     readonly status: (context: Context, copy: string) => Promise<readonly string[]>;
 };
 
-// value: one entry of a commit's tree: its mode, its kind, its object and its path.
-export type Entry = {
-    readonly mode: string;
-    readonly object: string;
-    readonly path: string;
-    readonly type: string;
-};
+// value: why a folder of this Mac, or a file in it, is not read or written: it is a link, another user's or written by
+// others, or it no longer stands where it was opened. The words name its path.
+export class ForeignError extends Error {
+    override readonly name = 'ForeignError';
+    // value: what is refused: a `folder` itself; a folder `closed` to every source, the root of the disk, the home
+    // itself or the data of Spwn; or a `part`, a link or a file.
+    readonly what: 'closed' | 'folder' | 'part';
 
-// value: git in a clone the owner keeps, as the program hands it: a typed program that reads git's object store alone
-// and never fetches, checks out or writes; `head` is HEAD's whole hash, `origin` the address its origin is fetched
-// from, `entries` a commit's tree below a folder, its clean path from the root or none for the whole tree, each entry
-// by its path from the root, and `blob` one object's bytes, each object checked against its name. A clone that is a
-// link, another user's, written by others, borrowing another's store or reading a configuration of its work tree is
-// errForeign.
-export type Clone = {
-    readonly blob: (context: Context, clone: string, object: string) => Promise<Uint8Array>;
-    readonly entries: (
-        context: Context,
-        clone: string,
-        commit: string,
-        folder: string,
-    ) => Promise<readonly Entry[]>;
-    readonly head: (context: Context, clone: string) => Promise<string>;
-    readonly origin: (context: Context, clone: string) => Promise<string>;
-};
+    constructor(says: string, what: ForeignError['what'] = 'part') {
+        super(says);
+        this.what = what;
+    }
+}
 
-export const errForeign = new Error(
-    'the clone or its .git is a link, another user’s, or written by others',
-);
+// value: the folders of this Mac the owner opens as sources, as the program hands them.
+export type Folders = {
+    // invariant: a folder opened is judged at each open and at each read: it stands at the path it was opened at, and it
+    // and every folder and file read in it is its owner's and written by no one else, ForeignError otherwise;
+    // errNoFolder when it is not there.
+    readonly open: (path: string) => Promise<Folder>;
+    // value: the real absolute path of a folder he names; a link itself, and a folder that is never a source, is a
+    // ForeignError.
+    readonly real: (path: string) => Promise<string>;
+};
 
 // value: the failure of a run of git on a Mac that has none Spwn can use, its own being the stand-in that opens Apple's
 // install window.

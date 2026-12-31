@@ -101,7 +101,7 @@ describe('homed', () => {
             ]);
             const kept = inTree(['grep', '-D', 'skip', '-rlaF', body, place.state, place.data]);
 
-            // Then - every answer refuses the value itself without it, and no file but the source's own clone holds it
+            // Then - every answer refuses the value itself without it, and no file but the source's own folder holds it
             expect(
                 answers.map((ran) => /private key/u.test(ran.stdout + ran.stderr)),
             ).toStrictEqual([true, true, true, true]);

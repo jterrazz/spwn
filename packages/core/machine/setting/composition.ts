@@ -4,6 +4,7 @@ import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import { defineKey } from '../../extension/key.ts';
 import type { Machine } from '../../extension/machine.ts';
+import { hosts, leaf } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf as Memory } from '../../kernel/record/record.ts';
 import { wire } from '../../kernel/schema/schema.ts';
@@ -227,9 +228,7 @@ export function forgetting(
 }
 
 // value: a marked block of a space of the program led first in a text, and taken back from it, as a setting's block
-// is written: what another brick that keeps one block in a file of the owner writes through; damaged markers refuse,
-// and every byte outside the block stays his.
-
+// is written; damaged markers refuse, and every byte outside the block stays his.
 export function lead(
     space: string,
     name: string,
@@ -240,4 +239,30 @@ export function lead(
 ] {
     const mark = { comment, name, space };
     return [(text, body) => led(text, mark, body)[0], (text, body) => take(text, mark, body)[0]];
+}
+
+// invariant: each channel writes only its own block in the shared ssh configuration.
+export function spelled(
+    program: {
+        readonly folder: (path: string) => Promise<Files>;
+        readonly self: string;
+        readonly state: string;
+    },
+    own: (context: Context) => Promise<string>,
+) {
+    const { folder, state } = program;
+    if (state === '' || program.self === '') {
+        return;
+    }
+    const [leads, unlead] = lead('ssh', leaf, '#');
+    const files = async (): Promise<Files> => await folder(state);
+    return {
+        hosts,
+        lead: leads,
+        own,
+        path: state,
+        program: program.self,
+        state: files,
+        unlead,
+    };
 }

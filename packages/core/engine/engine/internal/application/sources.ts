@@ -7,33 +7,52 @@ import type { Source, Sources } from '../../contract/sources.ts';
 // so a reset never reaches it.
 export const followed = declare('sources.followed', kept, sourceDocument);
 
+type Row = {
+    readonly address?: string | undefined;
+    readonly commit?: string | undefined;
+    readonly folder?: string | undefined;
+    readonly name: string;
+    readonly path?: string | undefined;
+};
+
 const encoder = new TextEncoder();
 
-// value: a source, its folder left out when it has none.
+// value: a source as its record is written, its folder left out when it has none.
 function written(source: Source): Uint8Array {
-    return encoder.encode(
-        JSON.stringify({
-            kind: sourceDocument.kind,
-            name: source.name,
-            address: source.address,
-            ...(source.folder === undefined || source.folder === ''
-                ? {}
-                : { folder: source.folder }),
-            commit: source.commit,
-            ...(source.clone === undefined || source.clone === '' ? {} : { clone: source.clone }),
-        }),
-    );
+    const { kind } = sourceDocument;
+    const { name } = source;
+    if ('path' in source) {
+        return encoder.encode(JSON.stringify({ kind, name, path: source.path }));
+    }
+    const { address, commit, folder = '' } = source;
+    const below = folder === '' ? {} : { folder };
+    return encoder.encode(JSON.stringify({ kind, name, address, ...below, commit }));
 }
 
-// invariant: the shared sources are kept in the memory of the engine, one record each: a listing that meets a damaged
-// one fails with it rather than leave it out, and a source of a name followed at another address is never written
-// over, judged in the same step as the write.
+// value: a source as its record reads: the document holds one of the two, or was refused.
+function sourceOf(read: Row): Source {
+    const { address, commit, folder, name, path } = read;
+    if (path !== undefined) {
+        return { name, path };
+    }
+    if (address === undefined || commit === undefined) {
+        throw new Error(`the source ${name} stands nowhere`);
+    }
+    return { address, commit, ...(folder === undefined ? {} : { folder }), name };
+}
+
+const placeOf = (source: Source): string => ('path' in source ? source.path : source.address);
+
+// invariant: the sources are kept in the memory of the engine, one record each: a listing that meets a damaged one
+// fails with it rather than leave it out, and a source of a name that stands at another place is never written over,
+// judged in the same step as the write.
 export function openSources(shelf: Shelf): Sources {
     const book = open(followed, sourceDocument, shelf);
     return {
-        follow: async (context, source) => {
+        follow: async (context, source, gone) => {
             await book.amend(context, source.name, (current, found) => {
-                if (found && current?.address !== source.address) {
+                const at = found && current !== undefined ? placeOf(sourceOf(current)) : undefined;
+                if (at !== undefined && at !== placeOf(source) && at !== gone) {
                     throw errTaken;
                 }
                 return written(source);
@@ -42,14 +61,17 @@ export function openSources(shelf: Shelf): Sources {
         forget: async (context, name) => {
             await book.delete(context, name);
         },
-        get: async (context, name) => await book.get(context, name),
+        get: async (context, name) => {
+            const [read, found] = await book.get(context, name);
+            return [read === undefined || !found ? undefined : sourceOf(read), found];
+        },
         list: async (context) => {
             const [entries, damaged] = await book.list(context);
             const [first] = damaged;
             if (first !== undefined) {
                 await book.get(context, first);
             }
-            return entries.map((entry) => entry.document);
+            return entries.map((entry) => sourceOf(entry.document));
         },
     };
 }

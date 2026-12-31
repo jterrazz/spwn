@@ -5,6 +5,7 @@ import type {
     Followed as Follows,
     Sources as Kept,
     Made,
+    OpenedFolder,
     Removed,
     Shown,
     Tree,
@@ -17,6 +18,7 @@ import type {
     EditInput,
     ListInput,
     NewInput,
+    OpenInput,
     RemoveInput,
     ShowInput,
     UpdateInput,
@@ -25,24 +27,28 @@ import type {
 import type { Filesystem } from '../../contract/ports.ts';
 import { kindOf } from '../domain/kind.ts';
 import type { Titles } from '../domain/titles.ts';
-import type { Clones, Copies, Followed, Sources, Yours } from './gateway/gateways.ts';
-import { entryOf, listed, shownOf } from './listing.ts';
+import { entryOf } from './entry.ts';
+import type { Copies, Folders, Followed, Followers, Sources, Yours } from './gateway/gateways.ts';
+import { listed, namesOf, shownOf } from './listing.ts';
+import { opened } from './opening.ts';
 import type { Unread } from './reading.ts';
-import { added, kept, removed, updated } from './sources.ts';
+import { removed } from './removing.ts';
+import { added, kept, updated } from './sources.ts';
 import { textsOf } from './texts.ts';
 import { updating } from './updating.ts';
 import { validated } from './validate.ts';
 import { copied, edited, made } from './writing.ts';
 
 // value: the use cases of the Library, one method per call of the contract, over its three sources: the owner's own
-// files, what ships with the program, and the shared sources this Mac follows.
+// files, what ships with the program, and the sources this Mac follows.
 export class Library {
     readonly #sources: Sources;
 
     constructor(sources: {
-        readonly clones: Clones;
         readonly copies: Copies;
+        readonly folders: Folders;
         readonly followed: Followed;
+        readonly followers?: Followers | undefined;
         readonly shipped: Filesystem;
         readonly titles?: Titles | undefined;
         readonly yours: Yours;
@@ -60,6 +66,10 @@ export class Library {
 
     async files(context: Context, name: string): ReturnType<typeof entryOf> {
         return await entryOf(this.#sources, context, name);
+    }
+
+    async names(context: Context, kind: string, unread: Unread): ReturnType<typeof namesOf> {
+        return await namesOf(this.#sources, context, kindOf(kind), unread);
     }
 
     async texts(context: Context, kind: string, unread: Unread): ReturnType<typeof textsOf> {
@@ -88,6 +98,10 @@ export class Library {
 
     async add(context: Context, input: AddInput): Promise<Follows> {
         return await added(this.#sources, context, input);
+    }
+
+    async open(context: Context, input: OpenInput): Promise<OpenedFolder> {
+        return await opened(this.#sources, context, input);
     }
 
     async remove(context: Context, input: RemoveInput): Promise<Removed> {

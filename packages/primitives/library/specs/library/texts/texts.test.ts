@@ -1,9 +1,8 @@
 import { background } from '@spwn/core/kernel/confirmation/context';
 
-import { Clones } from '../../../__tests__/library/clones.adapter.ts';
 import type { Copies } from '../../../__tests__/library/copies.adapter.ts';
 import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
-import { followedOf, yoursOf } from '../../../__tests__/library/held.ts';
+import { foldersOf, followedOf, yoursOf } from '../../../__tests__/library/held.ts';
 import { reachable, shipped, tools } from '../../../__tests__/library/sources.ts';
 import { Library } from '../../../internal/application/library.ts';
 
@@ -24,7 +23,7 @@ async function followed(): Promise<{ readonly library: Library; readonly opened:
     };
     const sources = [{ address: tools, commit: 'c1', folder: '', name: 'acme' }];
     const library = new Library({
-        clones: new Clones(),
+        folders: foldersOf(),
         copies: counted,
         followed: followedOf(sources, false),
         shipped: shipped(),

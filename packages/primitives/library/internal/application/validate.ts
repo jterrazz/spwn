@@ -1,14 +1,14 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Validated } from '../../contract/documents.ts';
-import { invalid, unreadable } from '../../contract/modes.ts';
+import { invalid } from '../../contract/modes.ts';
 import type { Filesystem } from '../../contract/ports.ts';
 import { fileOf, references, said, takesBack } from '../domain/layout.ts';
 import type { Fault } from '../domain/layout.ts';
 import { Name, named, resolved, shipped } from '../domain/name.ts';
 import type { Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
-import { found, treeOf } from './reading.ts';
+import { found, pinnedOf, readFailure } from './reading.ts';
 
 // value: what a check reads: the tree, the source a bare name in it reads in, the one file it judges alone, empty for
 // every file, and what the refusal names.
@@ -33,11 +33,11 @@ async function checked(sources: Sources, context: Context, written: string): Pro
             const tree = await sources.yours.folder(context, written);
             return { from: '', only: '', tree, within: written };
         } catch (error) {
-            throw unreadable.because(written, error);
+            throw readFailure({ name: written }, error);
         }
     }
     const { entry, name, pinned } = await found(sources, context, written);
-    const [tree] = pinned;
+    const { tree } = pinned;
     return { from: name.source, only: fileOf(entry), tree, within: name.listed() };
 }
 
@@ -57,7 +57,7 @@ async function reaches(sources: Sources, context: Context, given: Given): Promis
     let tree = own;
     if (target.source !== from) {
         try {
-            tree = await treeOf(sources, context, target);
+            ({ tree } = await pinnedOf(sources, context, target));
         } catch {
             return `names \`${reference}\`, and this Mac follows no source \`${target.source}\``;
         }
@@ -83,13 +83,15 @@ export async function validated(
     const [every, faultsOf] = await read(context, tree);
     const entries = only === '' ? every : every.filter((entry) => fileOf(entry) === only);
     const faults: Fault[] =
-        only === '' ? [...faultsOf] : faultsOf.filter((fault) => fault.file === only);
-    for (const entry of entries) {
+        only === ''
+            ? [...faultsOf]
+            : entries.flatMap((entry) => entry.faults.map((says) => ({ file: only, says })));
+    for (const entry of entries.filter((one) => one.unread !== true)) {
         let raw: Uint8Array;
         try {
             raw = await tree.read(context, fileOf(entry));
         } catch (error) {
-            throw unreadable.because(fileOf(entry), error);
+            throw readFailure({ name: fileOf(entry) }, error);
         }
         if (from !== shipped && takesBack(entry.kind, raw)) {
             faults.push({ file: fileOf(entry), says: unsigned });

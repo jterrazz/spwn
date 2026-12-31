@@ -94,9 +94,14 @@ export type Plans<I extends Inputs, Out> = Lasting &
         readonly judges?: true;
         readonly mark: 'plans';
     };
+// value: an act may keep the options it no longer reads as `former`, each refused by its own sentence.
 export type Acts<I extends Inputs, Out> = Lasting &
     NoWord &
-    Stated<I, Out> & { readonly halts?: true; readonly mark: 'acts' };
+    Stated<I, Out> & {
+        readonly former?: Readonly<Record<string, string>>;
+        readonly halts?: true;
+        readonly mark: 'acts';
+    };
 
 export type Declaration<I extends Inputs, Out> =
     | Acts<I, Out>

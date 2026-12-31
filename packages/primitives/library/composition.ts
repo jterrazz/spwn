@@ -3,23 +3,30 @@ import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { copy, create, edit, list, show, validate } from './contract/library.ts';
-import type { Clone, Filesystem, Folder, Git, Copies as Placed, Record } from './contract/ports.ts';
-import { add, remove, sourcesOf, update } from './contract/sources.ts';
+import type {
+    Filesystem,
+    Folder,
+    Git,
+    Folders as Opens,
+    Copies as Placed,
+    Record,
+} from './contract/ports.ts';
+import { add, open, remove, sourcesOf, update } from './contract/sources.ts';
+import type { Followers } from './internal/application/gateway/gateways.ts';
 import { Library } from './internal/application/library.ts';
 import { titlesOf } from './internal/domain/titles.ts';
 import { Doored } from './internal/infrastructure/files/doored.ts';
+import { Folders } from './internal/infrastructure/files/folders.ts';
 import { Yours } from './internal/infrastructure/files/yours.ts';
-import { Clones } from './internal/infrastructure/git/clones.ts';
 import { Copies } from './internal/infrastructure/git/copies.ts';
 import { Followed } from './internal/infrastructure/memory/followed.ts';
 
 export { unread } from './contract/library.ts';
 export type {
-    Clone,
     Copies,
-    Entry,
     Filesystem,
     Folder,
+    Folders,
     Git,
     Held,
     Kept,
@@ -29,27 +36,30 @@ export type {
 } from './contract/ports.ts';
 export {
     errExists,
-    errForeign,
     errInvalid,
     errNoFile,
     errNoFolder,
     errNoGit,
     errNotExist,
     errTaken,
+    ForeignError,
 } from './contract/ports.ts';
 export { Library } from './internal/application/library.ts';
 export { shown, source, tree } from './contract/documents.ts';
 export type { Shown, Tree } from './contract/documents.ts';
 export { copy, create, list, show } from './contract/library.ts';
-export { add } from './contract/sources.ts';
-export { badName, noFile, noSource } from './contract/modes.ts';
+export { add, open } from './contract/sources.ts';
+export { badName, folderForeign, noFile, noSource } from './contract/modes.ts';
+export { kinds } from './internal/domain/kind.ts';
 
 // value: what a program hands the Library: what ships with it; the folder of the project, where it lies and held by
 // the door, and the door that opens a folder he names; the record of the sources this Mac follows, which the brick that
-// composes the Library keeps; and git with the folder of the copies.
+// composes the Library keeps; the folders he opens as sources; and git with the folder of the copies.
 export type Given = {
-    readonly clone: Clone;
     readonly copies: Placed;
+    readonly folders: Opens;
+    // value: the machines that follow a file of a source, which `sources.remove` says; none is said without it.
+    readonly followers?: Followers;
     readonly git: Git;
     readonly open: (path: string) => Promise<Folder>;
     readonly project: Folder;
@@ -62,13 +72,14 @@ export type Given = {
 
 function composed(given: Given): Library {
     return new Library({
-        clones: new Clones(given.clone),
         copies: new Copies({
             copies: given.copies,
             git: given.git,
             read: (folder) => new Doored(folder),
         }),
+        folders: new Folders(given.folders),
         followed: new Followed(given.sources),
+        followers: given.followers,
         shipped: given.shipped,
         titles: given.titles === undefined ? undefined : titlesOf(given.titles),
         yours: new Yours({ files: given.project, open: given.open, root: given.root }),
@@ -86,6 +97,7 @@ export function over(library: Library): readonly Handler[] {
         bind(validate, async (context, input) => await library.validate(context, input)),
         bind(sourcesOf, async (context) => await library.sources(context)),
         bind(add, async (context, input) => await library.add(context, input)),
+        bind(open, async (context, input) => await library.open(context, input)),
         bind(remove, async (context, input) => await library.remove(context, input)),
         bindPlan(
             update,
@@ -147,11 +159,6 @@ export function compose(given: Given): Shelved {
         },
         pinned: async (context, name) => await library.files(context, name),
         texts: async (context, kind, unread) => await library.texts(context, kind, telling(unread)),
-        names: async (context, kind, unread) => {
-            const tree = await library.list(context, { kind, source: '' }, telling(unread));
-            return tree.sources.flatMap((source) =>
-                source.kinds.flatMap((listed) => listed.files.map((file) => file.name)),
-            );
-        },
+        names: async (context, kind, unread) => await library.names(context, kind, telling(unread)),
     };
 }

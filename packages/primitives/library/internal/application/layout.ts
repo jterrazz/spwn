@@ -1,10 +1,11 @@
 import { byBytes } from '@spwn/core/kernel/call/json';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
+import { errNotExist } from '../../contract/ports.ts';
 import type { Filesystem, Listed } from '../../contract/ports.ts';
-import { kindOf, kinds } from '../domain/kind.ts';
+import { kinds } from '../domain/kind.ts';
 import type { Kind } from '../domain/kind.ts';
-import { besideManifest, fileOf, foldered, judged, manifestOf } from '../domain/layout.ts';
+import { besideManifest, fileOf, foldered, judged, manifestOf, said } from '../domain/layout.ts';
 import type { Entry, Fault, ListedEntry } from '../domain/layout.ts';
 import { isBase } from '../domain/name.ts';
 
@@ -21,41 +22,48 @@ async function listed(
     return names.toSorted((one, other) => byBytes(one.name, other.name));
 }
 
-function folderFault(): string {
-    return `is no kind of the Library; its folders are ${kinds.map((kind) => kind.folder).join(', ')}`;
-}
-
 // value: what a read of a source gathers: the entries that lie where the layout puts them, and every fault.
 type Gathered = { readonly entries: ListedEntry[]; readonly faults: Fault[] };
 
+// value: whether anything is at a path: one that cannot be told is there, and its read says why.
 async function stands(context: Context, tree: Filesystem, path: string): Promise<boolean> {
     try {
         await tree.stat(context, path);
         return true;
-    } catch {
-        return false;
+    } catch (error) {
+        return error !== errNotExist;
     }
 }
 
 async function readEntry(
     context: Context,
     tree: Filesystem,
-    entry: Entry,
+    { beside = [], ...entry }: Entry & { readonly beside?: readonly Fault[] },
     into: Gathered,
 ): Promise<void> {
     const at = fileOf(entry);
+    into.faults.push(...beside);
+    const wrong = beside.map((fault) => said(fault));
     let raw: Uint8Array;
     try {
         raw = await tree.read(context, at);
     } catch (error) {
-        into.faults.push({ file: at, says: `it cannot be read: ${words(error)}` });
+        const says = `it cannot be read: ${words(error)}`;
+        into.faults.push({ file: at, says });
+        into.entries.push({
+            ...entry,
+            faults: [...wrong, says],
+            summary: '',
+            title: '',
+            unread: true,
+        });
         return;
     }
     const { faults, summary, title } = judged(entry.kind, raw);
     for (const says of faults) {
         into.faults.push({ file: at, says });
     }
-    into.entries.push({ ...entry, summary, title });
+    into.entries.push({ ...entry, faults: [...wrong, ...faults], summary, title });
 }
 
 // value: the words of the refusal of a folder that is no entry, by the kind it lies in.
@@ -70,7 +78,18 @@ function strayFolder(kind: Kind): string {
 // `scripts/` and `bin/`. One name is never both, and a folder that is neither is refused.
 // invariant: a plugin's folder holds its manifest and, beside it, only the folders `bin/`, `files/` and `scripts/`;
 // anything else in it is a fault of its own, a hidden file left aside.
-function strays(kind: Kind, at: string, items: readonly Listed[]): readonly Fault[] {
+async function strays(
+    context: Context,
+    tree: Filesystem,
+    kind: Kind,
+    at: string,
+): Promise<readonly Fault[]> {
+    let items: readonly Listed[];
+    try {
+        items = await listed(context, tree, at);
+    } catch (error) {
+        return [{ file: `${at}/`, says: `the folder cannot be read: ${words(error)}` }];
+    }
     const manifest = manifestOf(kind);
     const allowed = besideManifest.map((word) => `\`${word}/\``).join(', ');
     return items
@@ -89,17 +108,17 @@ async function readFolder(
     into: Gathered,
 ): Promise<void> {
     const { at, kind, name } = folder;
-    const beside = await stands(context, tree, `${at}.yaml`);
+    const outside = await stands(context, tree, `${at}.yaml`);
     const manifest = `${at}/${manifestOf(kind)}`;
     const inside = kind.word === foldered && (await stands(context, tree, manifest));
-    if (beside && inside) {
+    if (outside && inside) {
         into.faults.push({
             file: `${at}/`,
             says: `one plugin is written once: \`${kind.folder}/${name}.yaml\` beside the folder, or \`${manifest}\` inside it, never both`,
         });
         return;
     }
-    if (beside) {
+    if (outside) {
         return;
     }
     if (!inside) {
@@ -113,8 +132,8 @@ async function readFolder(
         });
         return;
     }
-    into.faults.push(...strays(kind, at, await listed(context, tree, at)));
-    await readEntry(context, tree, { base: name, inside: true, kind }, into);
+    const beside = await strays(context, tree, kind, at);
+    await readEntry(context, tree, { base: name, beside, inside: true, kind }, into);
 }
 
 async function readKind(
@@ -156,13 +175,10 @@ async function readKind(
     }
 }
 
-function loose(name: string): boolean {
-    return name === 'README.md' || name.startsWith('LICENSE');
-}
-
 // invariant: the one layout of every source: a folder per kind at its root, one file per thing in it, a folder beside a
-// file only to carry its files, and the README of each folder. A source is read whole: every fault of it is said, by
-// file, and only the entries that lie where the layout puts them are answered.
+// file only to carry its files, and the README of each folder. Whatever else its root holds is left aside, read by
+// nothing, but a folder with the word of a kind in place of its folder, which is said. A source is read whole: every
+// fault of it is said, by file, and refuses none of its other files.
 export async function read(
     context: Context,
     tree: Filesystem,
@@ -175,24 +191,18 @@ export async function read(
     }
     const found: Gathered = { entries: [], faults: [] };
     for (const root of roots) {
-        if (root.name.startsWith('.') || (!root.folder && loose(root.name))) {
+        const kind = kinds.find((one) => one.folder === root.name);
+        if (kind !== undefined) {
+            await readKind(context, tree, kind, found);
             continue;
         }
-        if (!root.folder) {
+        const meant = root.folder ? kinds.find((one) => one.word === root.name) : undefined;
+        if (meant !== undefined) {
             found.faults.push({
-                file: root.name,
-                says: 'a file of the Library lies in the folder of its kind, `<kind>/<name>.yaml`',
+                file: `${root.name}/`,
+                says: `it is not read: the folder of its kind is \`${meant.folder}/\``,
             });
-            continue;
         }
-        let kind: Kind;
-        try {
-            kind = kindOf(root.name);
-        } catch {
-            found.faults.push({ file: `${root.name}/`, says: folderFault() });
-            continue;
-        }
-        await readKind(context, tree, kind, found);
     }
     const faults = found.faults.toSorted(
         (one, other) => byBytes(one.file, other.file) || byBytes(one.says, other.says),

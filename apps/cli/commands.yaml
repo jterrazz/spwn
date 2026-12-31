@@ -84,6 +84,7 @@ commands:
     - { name: library edit, group: spwn }
     - { name: library validate, group: spwn }
     - { name: sources list, group: spwn, bare: true }
+    - { name: sources open, group: spwn }
     - { name: sources add, group: spwn }
     - { name: sources remove, group: spwn }
     - { name: sources update, group: spwn }

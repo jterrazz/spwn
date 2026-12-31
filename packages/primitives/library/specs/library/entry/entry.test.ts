@@ -14,12 +14,11 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { unreached } from '../../../__tests__/library/clones.adapter.ts';
 import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
 import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import { errExists, errNoFile, errNoFolder } from '../../../contract/ports.ts';
-import type { Folder, Git, Kept, Record } from '../../../contract/ports.ts';
+import type { Folder, Git, Record } from '../../../contract/ports.ts';
 
 const context = background();
 
@@ -75,8 +74,7 @@ const none: Record = {
     forget: async () => {
         await Promise.resolve();
     },
-    get: async (): Promise<readonly [Kept, boolean]> =>
-        await Promise.resolve([{ address: '', commit: '', folder: '', name: '' }, false]),
+    get: async () => await Promise.resolve([undefined, false] as const),
     list: async () => await Promise.resolve([]),
 };
 
@@ -97,8 +95,11 @@ const unasked: Git = {
 // value: the Library over a real project folder.
 function given(root: string): Given {
     return {
-        clone: unreached,
         copies: { at: join(root, '.copies'), open: async () => await Promise.reject(errNoFolder) },
+        folders: {
+            open: async () => await Promise.reject(errNoFolder),
+            real: async () => await Promise.reject(errNoFolder),
+        },
         git: unasked,
         open: async (path) => await Promise.resolve(door(path)),
         project: door(root),

@@ -24,7 +24,7 @@ export const noFile = new Mode({
 
 export const noSource = new Mode({
     code: 'library.no-source',
-    repair: 'run `spwn sources list` to read the names, or follow it with `spwn sources add`',
+    repair: 'run `spwn sources list` to read the names, open a folder with `spwn sources open`, or follow a repository with `spwn sources add`',
     type: notFound,
     when: 'this Mac follows no shared source of that name',
 });
@@ -33,14 +33,14 @@ export const exists = new Mode({
     code: 'library.exists',
     repair: 'give another name, or change the file you have by hand',
     type: refused,
-    when: 'a file of yours already holds that name, and the Library never writes over a file of yours',
+    when: 'a file already holds that name there, and the Library never writes over a file of yours',
 });
 
 export const notYours = new Mode({
     code: 'library.not-yours',
     repair: 'copy it to yours with `spwn library copy`, then change the reference to it',
     type: refused,
-    when: 'the file ships with Spwn or comes from a shared source, so it is not yours to change',
+    when: 'the file ships with Spwn or comes from an address, so it is not yours to change',
 });
 
 export const invalid = new Mode({
@@ -102,9 +102,9 @@ export const signedAddress = new Mode({
 
 export const taken = new Mode({
     code: 'library.taken',
-    repair: 'give another name, or remove the one you follow first',
+    repair: 'give another name, or remove the source you have first with `spwn sources remove`',
     type: refused,
-    when: 'a source of that name is already followed at another address, and a source is never written over',
+    when: 'that name, or that folder, already belongs to a source of this Mac, and a source is never written over',
 });
 
 export const unreachable = new Mode({
@@ -114,18 +114,30 @@ export const unreachable = new Mode({
     when: 'Git could not download the source, so Spwn kept any previous copy',
 });
 
-export const cloneMoved = new Mode({
-    code: 'library.clone-moved',
-    repair: 'run `spwn sources update <name>` to read it at its new commit, and see what changed',
+export const folderForeign = new Mode({
+    code: 'library.folder-foreign',
+    repair: 'make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, or put the folder itself in place of the link, then run it again',
     type: refused,
-    when: 'the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit',
+    when: 'a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link',
 });
 
-export const cloneForeign = new Mode({
-    code: 'library.clone-foreign',
-    repair: 'give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree',
+export const folderRefused = new Mode({
+    code: 'library.folder-refused',
+    repair: 'give a folder of your own inside your home, like `~/fleet`',
     type: refused,
-    when: 'the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on',
+    when: 'the root of the disk, your home itself and the data of Spwn are never opened as a source',
+});
+
+export const noFolder = new Worded(unreadable, {
+    repair: 'put the folder back, open it where it is now with `spwn sources open <path> --name <name>`, or forget it with `spwn sources remove <name>`',
+    when: 'the folder is not there, so nothing of it was read',
+});
+
+export const readLive = new Mode({
+    code: 'library.read-live',
+    repair: 'edit its files: the next read shows them',
+    type: refused,
+    when: 'a folder is read as it is, so there is nothing to update',
 });
 
 export const notFollowed = new Mode({

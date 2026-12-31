@@ -3,13 +3,13 @@ description: the selected folder must stay inside the repository and a refusal l
 fixture: ../__fixtures__/open/
 
 runs:
-    - command: sources add local --clone repo --folder ../outside
+    - command: sources add local https://example.invalid/tools.git --folder ../outside
       exit: 2
       stdout: ''
       stderr: |
           --folder must name a relative subdirectory inside the repository: ../outside
             repair: give a path like `--folder team/library` without .., or omit --folder for the repository root
-    - command: sources add local --clone repo --folder /outside --json
+    - command: sources add local https://example.invalid/tools.git --folder /outside --json
       exit: 2
       stdout: |
           {"error":{"code":"library.invalid","type":"refused","subject":"/outside","when":"--folder must name a relative subdirectory inside the repository","repair":"give a path like `--folder team/library` without .., or omit --folder for the repository root"}}
@@ -24,7 +24,7 @@ runs:
       exit: 0
       stdout: |
           steps
-          Change nothing: this Mac follows no shared source
+          Change nothing: this Mac follows no source at an address
           writes
           none
       stderr: ''

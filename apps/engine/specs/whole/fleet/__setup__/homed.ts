@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { homed } from '../../__setup__/homes.ts';
 import type { Place } from '../../__setup__/homes.ts';
-import { cloned, digestOf, said } from './fleet.ts';
+import { digestOf, folderAt, said } from './fleet.ts';
 import type { Said } from './fleet.ts';
 
 function size(count: number): Buffer {
@@ -75,7 +75,7 @@ export function sharing(
             `kind: machinefile\nsummary: A machine of the proof.\nsettings: ${JSON.stringify(settings)}\n`,
         );
     }
-    const added = said(place, ['sources', 'add', 'own', '--clone', cloned(homed(), from)]);
+    const added = said(place, ['sources', 'open', folderAt(homed(), from), '--name', 'own']);
     if (added.exit !== 0) {
         throw new Error(added.stderr);
     }

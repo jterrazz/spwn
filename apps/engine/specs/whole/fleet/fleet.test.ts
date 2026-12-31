@@ -2,11 +2,11 @@ import { heldIn } from '@spwn/test/copied';
 
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import {
-    cloned,
     dataOf,
     digestOf,
     doesOf,
     fleetNames,
+    folderAt,
     followedBy,
     keptBy,
     openedOver,
@@ -82,18 +82,18 @@ describe('fleet', () => {
     });
 
     // invariant: the fleet's Linux bench is made through the real program, as the owner makes it on a real day: a
-    // throwaway clone of the fleet is followed by `sources add --clone`, then a fresh Ubuntu follows @fleet/workshop,
+    // throwaway folder of the fleet is opened by `sources open`, then a fresh Ubuntu follows @fleet/workshop,
     // plans it, and applies the plan it read by its digest; every key of the file, the settings @fleet/base gives among
     // them, reaches a brick that reads the Library the source added; once applied, the machine matches the file it
     // follows, agent-browser seen among Bun's global packages.
-    test('testTheFleetsLinuxBenchPlansAndAppliesThroughTheProgram: sources add --clone, follow, plan and apply --seen of @fleet/workshop on a fresh Ubuntu', async () => {
-        // Given - an engine whose own tart holds a fresh Ubuntu, and a clone of the fleet in the owner's home
+    test('testTheFleetsLinuxBenchPlansAndAppliesThroughTheProgram: sources open, follow, plan and apply --seen of @fleet/workshop on a fresh Ubuntu', async () => {
+        // Given - an engine whose own tart holds a fresh Ubuntu, and a folder of the fleet in the owner's home
         const { engine, place, state } = await openedOver('linux');
         const made = await started(place);
-        const clone = cloned(homed());
+        const folder = folderAt(homed());
 
-        // When - the fleet is added, followed, planned and applied by the digest of the plan
-        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        // When - the fleet is opened, followed, planned and applied by the digest of the plan
+        const added = said(place, ['sources', 'open', folder, '--name', 'fleet']);
         const followed = said(place, ['machinefile', 'follow', '@fleet/workshop', '--on', 'dev']);
         const planned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
         const digest = digestOf(planned.stdout);
@@ -147,13 +147,13 @@ describe('fleet', () => {
     // invariant: every file of the fleet, each Machinefile, pack and plugin, is checked by the real program's Library
     // once the source is added, and none is refused (the fleet's guest-shell among them).
     test('every file of the fleet passes library validate through the program', async () => {
-        // Given - an engine whose own tart holds a fresh Ubuntu, and a clone of the fleet in the owner's home
+        // Given - an engine whose own tart holds a fresh Ubuntu, and a folder of the fleet in the owner's home
         const { engine, place } = await openedOver('linux');
-        const clone = cloned(homed());
+        const folder = folderAt(homed());
         const names = fleetNames();
 
-        // When - the fleet is added, then every file of it is validated by its Library name
-        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        // When - the fleet is opened, then every file of it is validated by its Library name
+        const added = said(place, ['sources', 'open', folder, '--name', 'fleet']);
         const validated = names.map((name) => [
             name,
             ...outcome(said(place, ['library', 'validate', name])),
@@ -173,14 +173,14 @@ describe('fleet', () => {
 
     // invariant: the fleet's macOS build machine plans through the real program on a fresh Mac: its settings, its packs
     // and the plugins of the store they name are each read from the Library the source added.
-    test('testTheFleetsMacBuildMachinePlansThroughTheProgram: sources add --clone, follow and plan of @fleet/foundry on a fresh Mac', async () => {
-        // Given - an engine whose own tart holds a fresh Mac, and a clone of the fleet in the owner's home
+    test('testTheFleetsMacBuildMachinePlansThroughTheProgram: sources open, follow and plan of @fleet/foundry on a fresh Mac', async () => {
+        // Given - an engine whose own tart holds a fresh Mac, and a folder of the fleet in the owner's home
         const { engine, place, state } = await openedOver('macos');
         const made = await started(place);
-        const clone = cloned(homed());
+        const folder = folderAt(homed());
 
-        // When - the fleet is added, the Mac follows its build machine, and the plan is asked
-        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        // When - the fleet is opened, the Mac follows its build machine, and the plan is asked
+        const added = said(place, ['sources', 'open', folder, '--name', 'fleet']);
         const followed = said(place, ['machinefile', 'follow', '@fleet/foundry', '--on', 'dev']);
         const planned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
         await engine.stdin.end();

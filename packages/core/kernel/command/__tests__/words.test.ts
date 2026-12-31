@@ -39,6 +39,23 @@ const turn = bind(
     same,
 );
 
+const settle = bind(
+    {
+        answers: wire.any(),
+        errors: [],
+        example: 'specimen settle lab north',
+        former: { nest: '--nest is gone: type `demo specimen open <path>`' },
+        inputs: {
+            name: { help: 'who settles', how: 'argument' },
+            place: { help: 'where', how: 'argument' },
+        },
+        mark: 'acts',
+        name: 'specimen.settle',
+        summary: 'Settle one somewhere.',
+    },
+    same,
+);
+
 const read = bind(
     {
         answers: wire.any(),
@@ -312,5 +329,17 @@ describe('words', () => {
 
         // Then - it is left out only once every word is taken
         expect(told).toStrictEqual(wanted(looked));
+    });
+
+    test('testAnOptionTheCommandDroppedIsRefusedByWhatIsTypedNow', async () => {
+        // Given - an old command: an option the call dropped, in place of an argument it asks now
+        const [told] = await tell(demo([settle]), [
+            ['dropped', ['specimen', 'settle', 'lab', '--nest', '/n'], 2, '', ''],
+        ]);
+
+        // Then - one sentence gives the new command, not the argument that lacks, and the help is silent on it
+        expect(told?.join(' ')).toContain('--nest is gone: type `demo specimen open <path>`');
+        expect(told?.join(' ')).not.toContain('missing');
+        expect(help('demo', settle.meta())).not.toContain('nest');
     });
 });

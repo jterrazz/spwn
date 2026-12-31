@@ -21,10 +21,10 @@ runs:
     - command: library list --source ghost --json
       exit: 2
       stdout: |
-          {"error":{"code":"library.no-source","type":"not-found","subject":"ghost","when":"this Mac follows no shared source of that name","repair":"run `spwn-next sources list` to read the names, or follow it with `spwn-next sources add`"}}
+          {"error":{"code":"library.no-source","type":"not-found","subject":"ghost","when":"this Mac follows no shared source of that name","repair":"run `spwn-next sources list` to read the names, open a folder with `spwn-next sources open`, or follow a repository with `spwn-next sources add`"}}
       stderr: ''
     - command: library edit @spwn/agent-ready --json
       exit: 2
       stdout: |
-          {"error":{"code":"library.not-yours","type":"refused","subject":"@spwn/agent-ready","when":"the file ships with Spwn or comes from a shared source, so it is not yours to change","repair":"copy it to yours with `spwn-next library copy`, then change the reference to it"}}
+          {"error":{"code":"library.not-yours","type":"refused","subject":"@spwn/agent-ready","when":"the file ships with Spwn or comes from an address, so it is not yours to change","repair":"copy it to yours with `spwn-next library copy`, then change the reference to it"}}
       stderr: ''

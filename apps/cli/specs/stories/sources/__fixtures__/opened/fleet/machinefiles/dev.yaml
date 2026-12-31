@@ -1,0 +1,4 @@
+kind: machinefile
+summary: The machine of the team.
+plugins:
+    - '@team/lint'

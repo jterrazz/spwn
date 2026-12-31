@@ -11,13 +11,20 @@ import type { System } from './engine/system/contract/local.ts';
 import type { Extension } from './extension/extension.ts';
 import { thisMac } from './extension/machine.ts';
 import type { Handler } from './kernel/call/call.ts';
-import { hosts, leaf } from './kernel/configuration/place.ts';
 import type { Context } from './kernel/confirmation/context.ts';
 import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
-import { listing, compose as run, saved, sources, store } from './machine/checks/composition.ts';
+import {
+    following,
+    listing,
+    compose as run,
+    saved,
+    sources,
+    store,
+} from './machine/checks/composition.ts';
+import type { Following } from './machine/checks/composition.ts';
 import { opener, showing, standing, unplaced } from './machine/hypervisor/composition.ts';
 import type { Opening } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/lease.ts';
@@ -45,7 +52,7 @@ import {
     takenOn,
     thisMacBeside,
 } from './machine/machine/composition.ts';
-import type { Guest, Home, SSH } from './machine/machine/composition.ts';
+import type { Guest, Home } from './machine/machine/composition.ts';
 import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     followed,
@@ -59,7 +66,12 @@ import { list } from './machine/machinefile/contract/machinefile.ts';
 import { backing, judging, compose as overview } from './machine/overview/composition.ts';
 import { blanks, store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
-import { forgetting, lead, levelStore, compose as setting } from './machine/setting/composition.ts';
+import {
+    forgetting,
+    levelStore,
+    compose as setting,
+    spelled,
+} from './machine/setting/composition.ts';
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { naming } from './machine/setup/contract/setup.ts';
 
@@ -68,6 +80,8 @@ export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.t
 export { imageFiles, imagePath, libraryName } from './machine/machinefile/contract/machinefile.ts';
 export { unproved as cleanupLeft, strange as notOurs } from './engine/rules/contract/rules.ts';
 export { listDownloading, noSuchPackage, stepFailed } from './machine/plugin/contract/modes.ts';
+
+export type { Following } from './machine/checks/composition.ts';
 
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
@@ -78,7 +92,9 @@ export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
 };
 
 export type Grounds = Pick<Opening, 'data' | 'folder' | 'hosting'> & {
-    readonly beside?: (given: Given) => Besides;
+    readonly beside?: (given: Given, following: Following) => Besides;
+    // value: by the name of a read of the program, what tells it that the files it reads changed with no act of Spwn.
+    readonly folders?: Fleet['folders'];
     readonly lists?: Machinery['lists'];
     readonly guests?: readonly Guest[];
     readonly home: { readonly homed?: (context: Context) => Promise<Home>; readonly path: string };
@@ -111,25 +127,6 @@ function tartOf({ data, folder, hosting, system }: Grounds): Opening {
     return { data, folder, hosting, installs: system.installs, runner: system.programs };
 }
 
-// invariant: each channel writes only its own block in the shared ssh configuration.
-function spelled(grounds: Grounds, reach: Reach): { readonly ssh?: SSH } {
-    if (grounds.state === '' || grounds.self === '') {
-        return {};
-    }
-    const [led, unled] = lead('ssh', leaf, '#');
-    return {
-        ssh: {
-            hosts,
-            lead: led,
-            own: reach.own,
-            path: grounds.state,
-            program: grounds.self,
-            state: async () => await grounds.folder(grounds.state),
-            unlead: unled,
-        },
-    };
-}
-
 // invariant: a machine not there, unreachable or silent is said in the API's words, whichever brick was asked.
 async function said<T>(name: string, asked: Promise<T>): Promise<T> {
     try {
@@ -152,7 +149,8 @@ function besideOf({ beside, mac, settings: data }: Grounds, part: Extension) {
     let held: (Besides & Parameters<typeof judging>[0] & Parameters<typeof setting>[2]) | undefined;
     return (given: Given) => {
         const reached = { data, homes: guestHomes, host: backing(mac, given, part) };
-        return (held ??= { ...beside?.(given), ...reached, born: creationOf(given.shelf) });
+        const follow = following(given.listed, given.open(part));
+        return (held ??= { ...beside?.(given, follow), ...reached, born: creationOf(given.shelf) });
     };
 }
 
@@ -251,7 +249,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         reach: guestDial({ own: reach.own, sign: reach.sign }, guestLogin),
         ...(given.root === undefined ? {} : { root: given.root }),
         shelf: reach.shelf,
-        ...spelled(grounds, reach),
+        ssh: spelled(grounds, reach.own),
         started: reach.started,
         thisMac: here(reach.shelf),
         unplaced,
@@ -275,6 +273,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
         ...owned.engines,
+        folders: new Map([...(owned.engines.folders ?? []), ...(grounds.folders ?? [])]),
         rooted: hereAlone(owned.rooted),
         ...standing(tartOf(grounds), open),
         address: async (context, name) => await leaseOf(open, context, name),

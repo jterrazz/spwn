@@ -18,12 +18,14 @@ publishes:
         - library.validate
         - sources.list
         - sources.add
+        - sources.open
         - sources.remove
         - sources.update
     plans:
         - library.new
         - library.copy
         - sources.add
+        - sources.open
         - sources.remove
         - sources.update
     confirms:
@@ -50,50 +52,59 @@ publishes:
         sources.list: []
         sources.add:
             - { name: name, as: argument, takes: text, grammar: name, required: true }
-            - { name: url, as: argument, takes: url }
+            - { name: url, as: argument, takes: url, required: true }
             - { name: folder, as: option, takes: path }
-            - { name: clone, as: option, takes: path }
+        sources.open:
+            - { name: path, as: argument, takes: path, required: true }
+            - { name: name, as: option, takes: text, grammar: name }
         sources.remove:
             - { name: name, as: argument, of: sources, required: true, subject: true }
         sources.update:
             - { name: name, as: argument, of: sources }
     refuses:
         library.list:
-            [
-                library.bad-kind,
-                library.no-source,
-                library.clone-moved,
-                library.clone-foreign,
-                library.unreadable,
-            ]
+            [library.bad-kind, library.no-source, library.folder-foreign, library.unreadable]
         library.show:
             [
                 library.bad-name,
                 library.no-file,
                 library.no-source,
-                library.clone-moved,
-                library.clone-foreign,
+                library.folder-foreign,
                 library.unreadable,
             ]
-        library.new: [library.bad-kind, library.bad-name, library.exists, library.unreadable]
+        library.new:
+            [
+                library.bad-kind,
+                library.bad-name,
+                library.no-source,
+                library.exists,
+                library.folder-foreign,
+                library.unreadable,
+            ]
         library.copy:
             [
                 library.bad-name,
                 library.no-file,
                 library.no-source,
-                library.clone-moved,
-                library.clone-foreign,
+                library.folder-foreign,
                 library.exists,
                 library.unreadable,
             ]
-        library.edit: [library.bad-name, library.not-yours, library.no-file]
+        library.edit:
+            [
+                library.bad-name,
+                library.not-yours,
+                library.no-file,
+                library.no-source,
+                library.folder-foreign,
+                library.unreadable,
+            ]
         library.validate:
             [
                 library.bad-name,
                 library.no-file,
                 library.no-source,
-                library.clone-moved,
-                library.clone-foreign,
+                library.folder-foreign,
                 library.invalid,
                 library.unreadable,
             ]
@@ -106,25 +117,31 @@ publishes:
                 library.signed-address,
                 library.taken,
                 library.unreachable,
-                library.clone-foreign,
                 library.unreadable,
                 library.invalid,
+                library.unkept,
+            ]
+        sources.open:
+            [
+                library.bad-name,
+                library.reserved,
+                library.folder-foreign,
+                library.folder-refused,
+                library.taken,
+                library.unreadable,
                 library.unkept,
             ]
         sources.remove: [library.not-followed, library.unkept]
         sources.update:
             [
                 library.not-followed,
-                library.taken,
-                library.bad-address,
-                library.signed-address,
+                library.read-live,
                 library.unreachable,
-                library.clone-foreign,
                 library.unreadable,
                 library.unkept,
             ]
     questions:
         sources.remove:
             title: 'Stop following this source?'
-            detail: 'This Mac no longer follows the source; nothing is deleted, and every file of yours that names it is said.'
+            detail: 'Spwn no longer reads the source; nothing is deleted, and every file and machine that names it is said.'
             loses: 'The files the source alone gives.'
