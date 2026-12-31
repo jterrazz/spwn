@@ -54,7 +54,6 @@ failure machine.unaddressed
 failure machine.unlocked
 failure machine.unreached
 failure machine.unverified
-failure machinefile.night-refused
 failure machinefile.root-kept
 failure machinefile.root-refused
 failure machinefile.waits-on-itself
