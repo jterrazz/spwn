@@ -27,9 +27,16 @@ function isState(read: unknown): read is State {
     return typeof read === 'object' && read !== null && names.every((name) => name in read);
 }
 
+// invariant: v0.1.0 left it yesterday, whatever the day: the engine lets go of an operation after 7 days and of a line of
+// the journal after 30, so a date written in the fixture would make this proof fail once it is that old.
 function stateLeft(): State {
     const fixture = join(import.meta.dirname, '__fixtures__/released.json');
-    const read: unknown = JSON.parse(readFileSync(fixture, 'utf8'));
+    const left = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const text = readFileSync(fixture, 'utf8')
+        .replaceAll('{day}', left.toISOString().slice(0, 10))
+        .replace('{started}', String(left.getTime() - 102))
+        .replace('{ended}', String(left.getTime()));
+    const read: unknown = JSON.parse(text);
     if (!isState(read)) {
         throw new Error('the state v0.1.0 left is not the one this proof keeps');
     }
@@ -39,10 +46,6 @@ function stateLeft(): State {
 const state = stateLeft();
 
 const apps = ['apt:tool', 'apt:codex', 'apt:gemini'];
-
-// value: how long ago the operation v0.1.0 left ended: the engine lets go of one that ended more than 7 days ago, so a
-// date written in the fixture would make this proof fail a week later.
-const hour = 60 * 60 * 1000;
 
 // value: files written under a folder, each by its path there.
 function put(root: string, files: Readonly<Record<string, string>>): void {
@@ -111,14 +114,7 @@ async function openedOn010(): Promise<{
     renameSync(file, join(homed(), 'fresh.db'));
     const asked = ['/usr/bin/git', '-C', clone, 'rev-parse', 'HEAD'];
     const commit = inTree(asked, { HOME: home, PATH: '/usr/bin:/bin' }).stdout.trim();
-    const ended = Date.now() - hour;
-    remembered(file, (text) =>
-        text
-            .replace('{clone}', clone)
-            .replace('{commit}', commit)
-            .replace('{started}', String(ended - 102))
-            .replace('{ended}', String(ended)),
-    );
+    remembered(file, (text) => text.replace('{clone}', clone).replace('{commit}', commit));
     const again = await reopened(place);
     return {
         home,
