@@ -18,16 +18,16 @@
                     "kind": "machine",
                     "name": "dev"
                 },
-                "started": "1798138711558",
-                "ended": "1798138711660"
+                "started": "{started}",
+                "ended": "{ended}"
             }
         },
         {
             "store": "journal.lines",
-            "key": "2026-12-24T18:58:31.660000000Z/000000",
+            "key": "{day}T18:58:31.660000000Z/000000",
             "document": {
                 "kind": "journal-line",
-                "at": "2026-12-24T18:58:31.66Z",
+                "at": "{day}T18:58:31.66Z",
                 "call": "machines.create",
                 "outcome": "done",
                 "actor": "you",
@@ -36,10 +36,10 @@
         },
         {
             "store": "journal.lines",
-            "key": "2026-12-24T18:58:33.500000000Z/000001",
+            "key": "{day}T18:58:33.500000000Z/000001",
             "document": {
                 "kind": "journal-line",
-                "at": "2026-12-24T18:58:33.5Z",
+                "at": "{day}T18:58:33.5Z",
                 "call": "machinefile.apply",
                 "outcome": "done",
                 "actor": "you",
