@@ -23,6 +23,7 @@ import {
     planned,
     says,
     scoped,
+    seen,
 } from './__setup__/scoped.ts';
 
 const encoder = new TextEncoder();
@@ -151,6 +152,25 @@ describe('attacks', () => {
         expect(says(read)[0]).toContain(gift);
     });
 
+    test('a plan read of a machine gives nothing to the one made again under its name', async () => {
+        // Given - the plan of dev, which is then deleted and made again from the same file
+        const on = await scoped(
+            manages + guards,
+            [{ name: 'dev', running: false, whole: true }, base],
+            makes,
+        );
+        const { digest } = await planned(on);
+        await on.run('machines', 'delete', 'dev', '--confirm', 'dev');
+        await on.run('machines', 'create', 'dev', '--image', 'base', '--from', file);
+
+        // When - the file is applied under the first plan
+        const [exit, , said] = await seen(on, digest);
+
+        // Then - it is refused, and the new dev has neither
+        expect([exit === 0, await kept(on)]).toStrictEqual([false, []]);
+        expect(said).toContain('machinefile.plan-changed');
+    });
+
     test('a row another creation left under the same name matches nothing', async () => {
         // Given - the row of an earlier dev, which a delete could not forget
         const planted = [row('dev@20250101T000000Z', '1/2/3/4/5')];
@@ -188,7 +208,9 @@ describe('attacks', () => {
 
         // Then - no line gives a scope, and the plan says why
         expect([says(read), exit, await kept(on)]).toStrictEqual([[], 0, []]);
-        expect(notes(read)).toContain('Spwn cannot tell that the disk of dev is the one it made');
+        expect(notes(read)).toContain(
+            'no scope is given to dev: Spwn cannot tell that its disk is',
+        );
     });
 
     test('a scope is withdrawn from a machine whose disk cannot be told', async () => {

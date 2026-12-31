@@ -1,5 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { provedBy } from '../../../contract/hypervisor.ts';
 import { bearer, identity } from '../../../internal/infrastructure/tart/identity.ts';
 
 const context = background();
@@ -60,6 +61,23 @@ async function gone(
 }
 
 describe('identity', () => {
+    test('a disk made later under the numbers of the first is told from it', async () => {
+        // Given - a file system that gives the numbers of a removed disk to the next one
+        const place = await disk();
+        const { files } = place.lay(image, 'one', 0o600);
+        const at = async (born: bigint) => {
+            Object.assign(files, { fileBorn: async () => await Promise.resolve(born) });
+            return await identity(context, files, 'dev');
+        };
+        await identity(context, files, 'dev', true);
+
+        // When - it is read of the first disk, twice, then of the next
+        const [first, again, next] = [await at(70n), await at(70n), await at(80n)];
+
+        // Then - only the next is another
+        expect([provedBy(first, again), provedBy(first, next)]).toStrictEqual(['same', 'unproved']);
+    });
+
     test('a guest gone from its name is told by its mark alone, and what cannot be read is no answer', async () => {
         // Given - a store with another guest, one with the guest renamed, one with its folder left, and no store
         const other = await gone((place) => place.lay('vms/vms/lab/disk.img', 'two', 0o600));

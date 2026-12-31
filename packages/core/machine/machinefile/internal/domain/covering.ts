@@ -163,6 +163,19 @@ function nearestOf(real: Held, seen: readonly Held[], met: ReadonlySet<number>):
     );
 }
 
+// value: the previewed step Spwn keeps for itself (`record`) that differs from the plan's by the machine alone, the last
+// word of its command, which no preview can name. It answers its place, -1 for none.
+function recordedOf(real: Held, seen: readonly Held[], met: ReadonlySet<number>): number {
+    const act = JSON.stringify(real.run.slice(0, -1));
+    return seen.findIndex(
+        (one, index) =>
+            !met.has(index) &&
+            one.key === real.key &&
+            one.run[0] === 'record' &&
+            JSON.stringify(one.run.slice(0, -1)) === act,
+    );
+}
+
 // value: why each step of the plan that is none of the preview's is not, in their order. A previewed step is the
 // nearest of one of them at most, and first of the one that is it to the letter, out of its order.
 function strangenesses(
@@ -180,6 +193,12 @@ function strangenesses(
         return at;
     });
     return strangers.map((one, index) => {
+        const kept = recordedOf(one, seen, taken);
+        if (kept !== -1) {
+            taken.add(kept);
+            const says = `${one.key}: ${headline(one.does)}: shown before the machine existed, and done only by an apply of its own`;
+            return { about: one.key, key: one.key, kind: 'notice', says };
+        }
         const move = moves[index] ?? -1;
         const at = move === -1 ? nearestOf(one, seen, taken) : move;
         taken.add(at);

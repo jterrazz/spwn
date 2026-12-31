@@ -6,6 +6,20 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { anImage, review } from '../../../contract/hypervisor.ts';
 import type { Receipt } from '../../../contract/hypervisor.ts';
 
+// value: what the file system says of a guest: the numbers of its folder and of its disk, then the instant its disk was
+// made, left out where the file system keeps none. None at all where a disk cannot be told.
+// invariant: a file system may give the numbers of a removed disk to the next one, and never the instant with them.
+async function placed(context: Context, files: Files, folder: string): Promise<string> {
+    const name = `${folder}/disk.img`;
+    const disk = await files.fileIdentity?.(context, name);
+    if (disk === undefined) {
+        return '';
+    }
+    const born = await files.fileBorn?.(context, name);
+    const { dev, ino } = await files.identity(context, folder);
+    return [dev, ino, disk.dev, disk.ino, ...(born === undefined ? [] : [born])].join('/');
+}
+
 // invariant: a clone cannot inherit its source's permission. A fresh nonce lives beside Tart's configuration.
 // Even a copied nonce does not authorize removal of another disk or guest folder.
 export async function identity(
@@ -18,8 +32,7 @@ export async function identity(
         return '';
     }
     const folder = `${machines}/vms/${name}`;
-    const disk = await files.fileIdentity(context, `${folder}/disk.img`);
-    const directory = await files.identity(context, folder);
+    const place = await placed(context, files, folder);
     const marker = `${folder}/.spwn-guest`;
     if (issue !== false) {
         const seen = await files
@@ -30,14 +43,14 @@ export async function identity(
         await files.write(context, marker, { data, mode: 0o600, seen });
         if (issue === 'receipt') {
             const sum = createHash('sha256').update(data).digest('hex');
-            return [sum, directory.dev, directory.ino, disk.dev, disk.ino].join('/');
+            return `${sum}/${place}`;
         }
     }
     const { bytes, seen } = await files.read(context, marker, 64);
     if (bytes.length !== 32 || !seen.sum) {
         return '';
     }
-    return [seen.sum, directory.dev, directory.ino, disk.dev, disk.ino].join('/');
+    return `${seen.sum}/${place}`;
 }
 
 // invariant: never issue cleanup authority by marking a guest reached through a stale data root.

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { atEnd, compares, originsOf, standing } from '../../../../extension/filed.ts';
 import { defineKey } from '../../../../extension/key.ts';
 import type { Key, Prepared } from '../../../../extension/key.ts';
@@ -8,7 +10,7 @@ import { changed } from '../../../../kernel/confirmation/known.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../kernel/step/step.ts';
 import { wantedDocument } from '../../contract/scope.ts';
-import { couldDo, keptFor, levelOf, looks, mayDo } from '../domain/level.ts';
+import { couldDo, levelOf, looks, mayDo, wordOf } from '../domain/level.ts';
 import type { Level } from '../domain/level.ts';
 import { owns } from './standing.ts';
 import type { Next, Now, Standing } from './standing.ts';
@@ -39,9 +41,19 @@ function changing(now: Now, name: string, to: Level, was: Level): Omit<Change, '
     const who = whoOf(now, name);
     const could = now.damaged ? 'what it was given is unreadable' : `it could ${couldDo(was)}`;
     return {
-        does: `${who} may ${mayDo(to)} (${could})`,
-        run: ['scopes', who, ...keptFor(to)],
+        does: `${who} may ${mayDo(to)}; ${could}`,
+        run: ['scopes', wordOf(to)],
     };
+}
+
+// value: the machine a step is for: its creation, and the sum of the identity of its disk, since two machines of one name
+// can be made within the second a creation says. None for one a preview foresees.
+function tiedTo(made: Now['made']): string {
+    if (made === undefined) {
+        return '';
+    }
+    const sum = createHash('sha256').update(made.disk).digest('hex').slice(0, 16);
+    return `${made.creation}/${sum}`;
 }
 
 // invariant: what stands is read again as the step runs, and it runs only for the very creation its plan was read of.
@@ -51,14 +63,14 @@ function carried(held: Standing, { file, name }: Asked, planned: Now, change: Ch
     return {
         carry: async (context) => {
             const now = await held.now(context, name, planned.disk !== '');
-            const same = now.made?.creation === planned.made?.creation;
+            const same = tiedTo(now.made) === tiedTo(planned.made);
             const next = change.next(now);
             const written =
                 same && next !== undefined && (await held.write(context, now, { ...next, file }));
             return written ? [[{ does, output: '' }], undefined] : [[], changed.of(name)];
         },
         removes: [],
-        steps: [writes(does, ['record', ...change.run])],
+        steps: [writes(does, ['record', ...change.run, tiedTo(planned.made)])],
     };
 }
 
@@ -79,7 +91,7 @@ function lowered(held: Standing, asked: Asked, now: Now, wanted: Level): Prepare
 function raised(held: Standing, asked: Asked, now: Now, wanted: Level): Prepared {
     const { name } = asked;
     if (now.disk === '' && now.made !== undefined) {
-        const notice = `Spwn cannot tell that the disk of ${name} is the one it made: no scope is given`;
+        const notice = `no scope is given to ${name}: Spwn cannot tell that its disk is the one it made`;
         return { ...lowered(held, asked, now, wanted), notices: [notice] };
     }
     const next = ({ disk, guarded }: Now): Omit<Next, 'file'> | undefined =>
@@ -123,10 +135,10 @@ async function guarding(
     const who = whoOf(now, name);
     const plan = carried(held, asked, now, {
         does: wanted
-            ? `${who} is protected, so no machine deletes it, only the owner`
+            ? `${who} is protected so that only the owner may delete it`
             : `${who} is no longer protected`,
         next: ({ level }) => ({ guarded: wanted, level }),
-        run: ['protected', who, String(wanted)],
+        run: ['protected', String(wanted)],
     });
     return wanted ? plan : atEnd(plan);
 }

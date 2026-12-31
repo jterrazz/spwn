@@ -20,7 +20,8 @@ export const manages = 'spwn:\n    scopes: [machines:manage]\n';
 export const uses = 'spwn:\n    scopes: [machines:use]\n';
 export const looks = 'spwn:\n    scopes: [machines:view]\n';
 export const guards = 'protected: true\n';
-export const gift = 'dev may create, change and delete machines (it could only look)';
+export const gift =
+    'dev may delete or create or change machines and run commands in them; it could only look';
 
 const booted = debian([]);
 

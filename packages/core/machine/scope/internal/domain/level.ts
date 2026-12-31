@@ -17,10 +17,23 @@ export function keptFor(level: Level): readonly string[] {
     return level === looks ? [] : scopes.slice(level, level + 1);
 }
 
+// value: the scope of a level, the first of them included.
+export function wordOf(level: Level): string {
+    return keptFor(level)[0] ?? scopes[0];
+}
+
+// invariant: the window cuts a long sentence at a comma, a colon or a semicolon, so these words hold none, and open
+// with what weighs most.
 const acts = [
     ['only look at machines', 'only look'],
-    ['start and stop machines, and run commands in them', 'start and stop them'],
-    ['create, change and delete machines', 'create, change and delete them'],
+    [
+        'run commands in machines and start or stop them',
+        'run commands in them and start or stop them',
+    ],
+    [
+        'delete or create or change machines and run commands in them',
+        'delete or create or change them',
+    ],
 ] as const;
 
 export function mayDo(level: Level): string {

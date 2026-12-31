@@ -96,7 +96,7 @@ describe('scopes', () => {
         const [exit] = await applied(on);
 
         // Then - the withdrawal is said first, and nothing is kept
-        expect(says(read)[0]).toContain('dev may only look at machines (it could create, change');
+        expect(says(read)[0]).toContain('dev may only look at machines; it could delete');
         expect(says(read)[1]).toContain('dev is no longer protected');
         expect([exit, await kept(on)]).toStrictEqual([0, []]);
     });

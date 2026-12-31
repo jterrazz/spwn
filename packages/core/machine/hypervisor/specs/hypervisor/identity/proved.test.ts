@@ -26,6 +26,19 @@ describe('proved', () => {
         expect(read).toStrictEqual([said, said]);
     });
 
+    test.each([
+        ['the same numbers and instant', `${kept}/70`, `${kept}/70`, 'same'],
+        ['the numbers of a disk made at another instant', `${kept}/70`, `${kept}/80`, 'unproved'],
+        ['an instant that can no longer be read', `${kept}/70`, kept, 'unproved'],
+        ['a record of an earlier version, which kept no instant', kept, `${kept}/70`, 'same'],
+    ] as const)('%s', (_, was, now, said) => {
+        // Given - an identity kept with the instant its disk was made, or without
+        const read = provedBy(was, now);
+
+        // Then - a number the file system gave again is not taken for the disk
+        expect(read).toBe(said);
+    });
+
     test('nothing kept proves nothing', () => {
         // Given - a record with no identity
         const read = [provedBy('', kept), provedBy('', '')];

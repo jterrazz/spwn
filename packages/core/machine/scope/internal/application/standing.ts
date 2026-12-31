@@ -82,15 +82,13 @@ export class Standing {
 
     // invariant: only the owner's own word writes a row, and one that says nothing is no row.
     async write(context: Context, now: Now, next: Next): Promise<boolean> {
-        const { damaged, made } = now;
+        const { made } = now;
         if (made === undefined || !owns(context) || !isGiven(context)) {
             return false;
         }
-        const empty = next.level === looks && !next.guarded;
-        if (damaged || empty) {
+        if (next.level === looks && !next.guarded) {
             await this.#rows.drop(context, made.creation);
-        }
-        if (!empty) {
+        } else {
             const said = rowOf(now, next, planOf(context));
             const at = this.#fleet.now().toISOString();
             await this.#rows.write(context, { ...said, at, creation: made.creation });

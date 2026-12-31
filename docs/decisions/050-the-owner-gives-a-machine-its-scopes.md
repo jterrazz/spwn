@@ -19,7 +19,10 @@ since a deleted machine leaves its name free for the next one.
   changes or withdraws a scope. Any other apply does the rest and leaves it as it is.
 - The plan says a scope before any other step. The apply gives it last and withdraws it first.
 - What is given is kept by Spwn, outside the machine, for one creation and one disk.
-  A name never gives anything.
+  A name never gives anything, and a plan read before a machine was made again is refused.
+- A disk is told by a mark in its machine's folder, by the numbers the file system gives the
+  folder and the disk, and by the instant the disk was made. A file system can give the numbers
+  of a removed disk to the next one, but not that instant.
 - `protected: true` follows the same rules. It will keep machines, and never the
   owner, from deleting that machine.
 - This version stores both keys. Nothing reads them to allow or refuse an act.
@@ -27,8 +30,11 @@ since a deleted machine leaves its name free for the next one.
 ## Consequences
 
 - A copy, a clone or a machine made again starts with `machines:view`.
-- A new machine gets its scope from a second apply, because the plan read before
-  it existed could not name it.
+- Creating a machine from a file gives it nothing. The first apply after that gives its scope.
+  A preview read before the machine existed shows the scope but cannot stand for that apply.
 - A machine whose disk has no known identity can be given no scope.
-- A disk put back by hand under the same identity cannot be told from the original.
+- What a person writes inside the same disk file is not seen: the file is still the one Spwn made.
+- A machine made by an earlier version kept no instant, so its disk is told by the numbers alone.
+- Spwn 0.2.0 refuses a whole file that has one of these keys. A file shared between computers
+  takes them once Spwn is updated on each.
 - Reopen this if a machine needs a right narrower than these three.

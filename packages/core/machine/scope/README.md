@@ -29,10 +29,14 @@ protected: true
 `protected` will keep every machine from deleting this one. Its owner still can.
 Another word refuses the whole file and names the three.
 
+**Update every computer first.** Spwn 0.2.0 refuses a whole file that has one of these
+keys. Add them to a file you share once Spwn is updated on each computer that uses it.
+
 ## When is a scope given or withdrawn?
 
 The plan says it before any other step, in plain words. The apply gives it after
 every other step has worked, and withdraws it before any other step starts.
+Creating a machine from a file gives it nothing: the first apply after that does.
 Removing the line withdraws it at the next apply. `spwn machinefile unfollow`
 withdraws both keys at once. From a paired Mac, a rule or a job, both keys stay
 as they are and the plan says so.
@@ -42,7 +46,12 @@ as they are and the plan says so.
 The [record](internal/application/standing.ts) names one creation of the machine
 and the identity of its disk. A rename keeps it. A copy, a clone, or a machine
 made again under the same name has none. When Spwn cannot tell that the disk is
-the one it made, it gives nothing and says so.
+the one it made, it gives nothing and says so. A plan read before the machine was
+made again under its name is refused.
 
-One case stays open: Spwn cannot tell a disk put back by hand under the same
-identity from the original.
+A disk is told by a mark in its folder, by its numbers in the file system and by the
+[instant it was made](../hypervisor/internal/infrastructure/tart/identity.ts), so another
+file under the same numbers is not taken for it. Two cases stay open:
+
+- Spwn does not see what somebody writes inside the same disk file.
+- A machine made by an earlier version kept no instant. Its disk is told by the numbers alone.
