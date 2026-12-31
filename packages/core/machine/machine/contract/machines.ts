@@ -37,7 +37,6 @@ import {
     nameInput,
 } from './inputs.ts';
 import {
-    alreadyRunning,
     badCommand,
     badLines,
     badMachinefile,
@@ -46,11 +45,9 @@ import {
     badNetwork,
     badPath,
     badSize,
-    crowded,
     elsewhere,
     exists,
     hostFailed,
-    interrupted,
     kept,
     lowSpace,
     noImage,
@@ -64,15 +61,13 @@ import {
     smallDisk,
     taken,
     thisMacName,
-    twoMacs,
     unasked,
     unfollowed,
-    unlocked,
     unpinned,
-    unreached,
-    unready,
 } from './modes.ts';
 import { idle, unmade } from './resting.ts';
+
+export { restart, start } from './starts.ts';
 
 export const read: Reads<typeof nameInput, Detail> = {
     answers: detail,
@@ -95,33 +90,6 @@ export const list: Reads<typeof fleetInput, Fleet> = {
     mark: 'reads',
     name: 'machines.list',
     summary: 'List the machines of this host, and the state of each.',
-};
-
-export const start: Plans<typeof nameInput, Machine> = {
-    answers: machine,
-    errors: [
-        badName,
-        noMachine,
-        unmade,
-        alreadyRunning,
-        twoMacs,
-        crowded,
-        badMount,
-        unlocked,
-        unready,
-        unpinned,
-        unreached,
-        interrupted,
-        noKey,
-        hostFailed,
-    ],
-    example: 'machines start dev',
-    far: true,
-    inputs: nameInput,
-    lasts: 'operation',
-    mark: 'plans',
-    name: 'machines.start',
-    summary: 'Start a machine that is stopped.',
 };
 
 export const create: Plans<typeof createInput, Machine> = {
@@ -174,20 +142,6 @@ export const edit: Plans<typeof editInput, Machine> = {
     name: 'machines.edit',
     summary:
         'Rename a machine, its id kept, or resize a stopped one: its processors, its memory, its disk, which only grows.',
-};
-
-export const restart: Plans<typeof machineInput, Machine> = {
-    answers: machine,
-    confirm: (input) => ({
-        consequence: `what runs on the machine ${input.machine} and was not saved`,
-    }),
-    errors: [badName, noMachine, unmade, twoMacs, hostFailed],
-    example: 'machines restart dev --yes',
-    inputs: machineInput,
-    lasts: 'operation',
-    mark: 'plans',
-    name: 'machines.restart',
-    summary: 'Stop a machine by its own shutdown, then start it again.',
 };
 
 export const cleanup: Plans<typeof cleanupInput, Cleaned> = {

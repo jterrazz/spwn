@@ -2,6 +2,7 @@ import { bind, bindPlan, bindWatch } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Known } from '../../../../kernel/confirmation/known.ts';
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Program as Kept, Page, Fleet as Snapshot } from '../../contract/documents.ts';
 import {
     copy,
@@ -31,7 +32,7 @@ import type { Program } from './program.ts';
 import { exec, ssh } from './reach.ts';
 import type { Reaching } from './reaching.ts';
 import { closed, retain } from './rebuild.ts';
-import { booted } from './running.ts';
+import { upkept } from './running.ts';
 import type { Said } from './running.ts';
 import { silenced } from './silenced.ts';
 import type { Keep } from './unkept.ts';
@@ -92,8 +93,13 @@ export type Fleet = {
     readonly reaching: (project: string) => Fleet;
     readonly run: Running;
     // value: a machine kept running started by the engine, its owner's last word left as it is; what its boot has
-    // to tell him is heard first, before what is told of its program.
-    readonly start: (context: Context, id: string, heard: (note: string) => void) => Promise<void>;
+    // to tell him is heard first, before what is told of its program. It answers why there was no room for it, so it
+    // was not started, none when it was.
+    readonly start: (
+        context: Context,
+        id: string,
+        heard: (note: string) => void,
+    ) => Promise<FailureError | undefined>;
     // value: whether the machine ran and is stopped now, its disk kept; one that does not run is left as it is.
     readonly stop: (context: Context, name: string) => Promise<boolean>;
     // value: the system the machine runs, `linux` or `macos`, as its record holds it; empty where it holds none.
@@ -250,16 +256,7 @@ function fleetOf(
 function running(machines: Machines): Pick<Fleet, 'run' | 'start' | 'stop' | 'system'> {
     return {
         run: machines.run,
-        start: async (context, id, heard) => {
-            const started = await machines.starting(context, { name: id });
-            await booted(context, machines.host, started, async (...given) => {
-                const note = machines.host.told?.(id);
-                if (note !== undefined) {
-                    heard(note);
-                }
-                return await machines.keep?.(...given);
-            });
-        },
+        start: async (...asked) => await upkept(machines, ...asked),
         stop: async (context, name) => await machines.stop(context, name),
         system: async (context, name) => {
             const record = await machines.machine(context, name, true);

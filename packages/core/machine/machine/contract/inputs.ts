@@ -6,6 +6,18 @@ export const nameInput = {
     name: { help: 'the machine, by its id or its name', how: 'argument' },
 } as const;
 
+export const startInput = {
+    ...nameInput,
+    wait: {
+        help: 'without room for it, wait until there is; end the command to stop waiting',
+        how: 'switch',
+    },
+    last: {
+        help: 'wait as --wait does, and let every other start that waits go first',
+        how: 'switch',
+    },
+} as const;
+
 export const machineInput = {
     machine: { help: 'the machine, by its id or its name', how: 'argument' },
 } as const;
@@ -105,8 +117,14 @@ export const execInput = {
     },
 } as const;
 
+// value: whether a start waits for room rather than being refused without it.
+export function waits({ last, wait }: Partial<StartInput>): boolean {
+    return wait === 'true' || last === 'true';
+}
+
 export type FleetInput = InputOf<typeof fleetInput>;
 export type NameInput = InputOf<typeof nameInput>;
+export type StartInput = InputOf<typeof startInput>;
 export type MachineInput = InputOf<typeof machineInput>;
 export type CreateInput = InputOf<typeof createInput>;
 export type EditInput = InputOf<typeof editInput>;

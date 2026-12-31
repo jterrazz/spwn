@@ -208,7 +208,7 @@ export function operated(
                 id,
                 marks: () => !asked.claims || acking.begun !== undefined,
             });
-            const heard = endedBy(context, registry, { engine: asked.engine, id, meta });
+            const heard = endedBy(context, registry, { engine: asked.engine, id, input, meta });
             try {
                 const out = await handler.invoke(running, input, passed(each));
                 begin(target, true);

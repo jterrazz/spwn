@@ -1,3 +1,4 @@
+import { besideOf } from '@spwn/core/kernel/call/beside';
 import { bind } from '@spwn/core/kernel/call/call';
 import { steppingOf } from '@spwn/core/kernel/call/stepping';
 
@@ -143,6 +144,52 @@ describe('lent', () => {
             'tour',
             [],
         ]);
+    });
+
+    test.each([
+        ['wait', ['stopped dev', 'started web']],
+        ['last', ['stopped dev', 'started web']],
+        ['', ['started web', 'stopped dev']],
+    ])('a start told `%s` lends the turn while it waits for room', async (told, expected) => {
+        // Given - a start of web, held where it waits for room
+        const room = gate();
+        const ran: string[] = [];
+        const input = { help: 'input', how: 'flag' } as const;
+        const starting = bind(
+            {
+                ...lasts,
+                example: 'machines start',
+                inputs: { last: input, name: input, wait: input },
+                name: 'machines.start',
+                summary: 'Start.',
+            },
+            async (context) => {
+                await besideOf(context)(async () => {
+                    await room.through();
+                });
+                ran.push('started web');
+                return 'web';
+            },
+        );
+        const calls = engine([starting], new Operations({ now: () => 0 }));
+        const started = found(calls, 'machines.start').invoke(
+            asker([], reading),
+            JSON.stringify({ name: 'web', ...(told !== '' && { [told]: 'true' }) }),
+        );
+        await room.reached;
+
+        // When - the machine that holds the room is stopped, then there is room
+        const stopping = async (): Promise<void> => {
+            await found(calls, 'machines.stop').invoke(asker([], reading), '{"machine":"dev"}');
+            ran.push('stopped dev');
+        };
+        const stopped = stopping();
+        await Bun.sleep(20);
+        room.letGo();
+        await Promise.all([started, stopped]);
+
+        // Then - the stop ran while the start waited, and only then
+        expect(ran).toStrictEqual(expected);
     });
 
     test('a make waits for what an apply on another machine writes, and names the apply it waits for', async () => {

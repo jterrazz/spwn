@@ -124,6 +124,26 @@ count and write sizes with one to six digits starting above zero and
 grow. A macOS guest needs at least `256G`. A low-space check can block
 creation. Resizing can succeed before a rename fails.
 
+### Is there room for one more machine?
+
+[The rule](internal/domain/holders.ts) adds the memory of the machines that run
+or start, the memory of this one and 4 GB for the Mac. The start goes on when
+the total fits in the memory of the Mac. On a Mac with 64 GB, a machine of 24 GB
+starts beside one of 32 GB, and one of 32 GB does not. A machine alone always
+starts. A size that cannot be read refuses no start you ask for.
+
+Without room, `spwn machines start` changes nothing and names the machines that
+hold the memory. With `--wait` it starts the machine once there is room, in the
+order the starts were asked. With `--last` it waits after every other one.
+Closing the command leaves the line. The same line serves the third macOS guest.
+`spwn machines restart` checks a stopped machine only, because one that runs
+keeps its room until it is back.
+
+Spwn counts its own machines and no virtual machine of another app or account.
+It never stops a machine to make room.
+
+### How does a machine stop?
+
 **Save your work.** `spwn machines stop` and `spwn machines restart` ask for
 bare `--yes`. [Shutdown](internal/infrastructure/own/ending.ts) first
 tries the guest's own poweroff as root. If accepted, or if a Linux
@@ -148,8 +168,8 @@ Once a minute, and as it opens, [the engine](internal/application/upholding.ts)
 starts each kept machine whose word is `running` and that is stopped. It makes one start at
 a time, under the same turn as an owner's act, and applies nothing else.
 [The rule](internal/domain/upheld.ts) waits, and spends no try, while the Mac
-is on its battery at 20% or less, or while the machines that run and this
-one would leave it less than 4 GB of memory. Each start is a line of the
+is on its battery at 20% or less, or while [there is no room](#is-there-room-for-one-more-machine)
+for the machine. It looks again every minute. Each start is a line of the
 journal with `upkeep` as its author. `spwn needs list` names a kept machine
 that waits or does not stay up.
 

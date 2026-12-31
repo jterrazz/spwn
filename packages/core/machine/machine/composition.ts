@@ -22,6 +22,7 @@ import { inGuest } from './internal/infrastructure/here/local.ts';
 import { unkept } from './internal/infrastructure/memory/copies.ts';
 import { awake } from './internal/infrastructure/own/boot.ts';
 import { copiesOn } from './internal/infrastructure/own/copies.ts';
+import { memoryOn } from './internal/infrastructure/own/ground.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Root } from './internal/infrastructure/own/host.ts';
@@ -200,6 +201,7 @@ function hosted(given: Owned): OwnHost {
         home,
         knows,
         locks,
+        memory: given.mac && memoryOn(given.mac),
         ssh: given.ssh,
         unshared,
         ...(key !== undefined &&
@@ -236,9 +238,7 @@ export function own(given: Owned): OwnFleet {
     const upholding = upholdingOn(host, {
         journal: given.journal,
         mac: given.mac,
-        start: async (...asked) => {
-            await fleet.start(...asked);
-        },
+        start: async (...asked) => await fleet.start(...asked),
         warn: given.warn,
     });
     const fleet: Fleet = commanding(host, given.pages ?? [], {

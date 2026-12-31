@@ -2,6 +2,7 @@ import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Standing } from '../../contract/documents.ts';
 import { strange, unproved } from '../../contract/guests.ts';
+import { waits } from '../../contract/inputs.ts';
 import type {
     CleanupInput,
     CreateInput,
@@ -10,12 +11,14 @@ import type {
     NameInput,
 } from '../../contract/inputs.ts';
 import { doubtful } from '../domain/doubt.ts';
-import { deletable, room } from '../domain/machine.ts';
+import { deletable } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
 import { whole } from '../domain/made.ts';
 import { leaving } from './leaving.ts';
 import type { Machines } from './machines.ts';
 import { hosting } from './shown.ts';
+import { candidate } from './starting.ts';
+import type { Starting } from './starting.ts';
 
 export async function creation(
     machines: Machines,
@@ -40,16 +43,24 @@ export async function creation(
     };
 }
 
+// value: a start foretold: refused without room, or, for one that waits, its wait said first.
 export async function starting(
     machines: Machines,
     context: Context,
-    input: NameInput,
+    input: Starting,
 ): Promise<Plan> {
-    const { name, id } = await machines.starting(context, input);
-    if (machines.host.previewStart) {
-        return await hosting(name, machines.host.previewStart(context, id));
+    const { lacks, machine } = await candidate(context, machines.host, input.name);
+    const { id, name } = machine;
+    if (lacks !== undefined && !waits(input)) {
+        throw lacks;
     }
-    return { steps: [`Start ${name} (${id})`], writes: [`machine.machines/${id}`] };
+    const { steps, writes } = machines.host.previewStart
+        ? await hosting(name, machines.host.previewStart(context, id))
+        : { steps: [`Start ${titled(machine)}`], writes: [recordOf(machine)] };
+    return {
+        steps: lacks === undefined ? steps : [`Wait for room: ${lacks.subject}`, ...steps],
+        writes,
+    };
 }
 
 function titled({ id, name }: Machine): string {
@@ -184,7 +195,8 @@ export async function stopping(
     };
 }
 
-// invariant: a restart foretold is refused where the start after its stop is: two other machines running macOS.
+// invariant: a restart foretold is refused where it is: a machine that runs keeps its room, one that does not is started
+// as any other is.
 export async function restarting(
     machines: Machines,
     context: Context,
@@ -192,14 +204,14 @@ export async function restarting(
 ): Promise<Plan> {
     const machine = await machines.machine(context, input.machine);
     whole(machine);
-    const fleet = await hosting(machine.name, machines.host.machines(context));
-    room(fleet, machine, (id) => machines.host.moves?.has(id) === true);
+    if (machine.state !== 'running') {
+        return await starting(machines, context, { name: machine.id });
+    }
     const booted =
         machines.host.previewStart === undefined
             ? { steps: [`Start ${titled(machine)}`], writes: [recordOf(machine)] }
             : await hosting(machine.name, machines.host.previewStart(context, machine.id));
-    const steps = machine.state === 'running' ? [halted(machine), ...booted.steps] : booted.steps;
-    return { steps, writes: booted.writes };
+    return { steps: [halted(machine), ...booted.steps], writes: booted.writes };
 }
 
 // value: what an edit would change: the size a stopped machine is given, then its name.

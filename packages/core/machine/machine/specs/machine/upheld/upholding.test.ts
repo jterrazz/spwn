@@ -1,4 +1,5 @@
 import { background, withTurns } from '../../../../../kernel/confirmation/context.ts';
+import { noMemory } from '../../../contract/modes.ts';
 import { Upholding } from '../../../internal/application/upholding.ts';
 import type { Asked, Upholds } from '../../../internal/application/upholds.ts';
 import type { Word } from '../../../internal/domain/upheld.ts';
@@ -15,6 +16,8 @@ class Bench {
     memory = 16_384;
     percent = 100;
     fails = false;
+    // value: whether the room a start needs was taken since it was looked at.
+    full = false;
     // value: what the last start has to tell the owner of the machine.
     note?: string;
     readonly events: string[] = [];
@@ -71,10 +74,14 @@ class Bench {
                 if (this.fails) {
                     throw new Error('no boot');
                 }
+                if (this.full) {
+                    return noMemory.of(`${id}: needs 4 GB, 0 GB are free; dev holds 12 GB`);
+                }
                 this.guest(id).runs = true;
                 if (this.note !== undefined) {
                     heard(this.note);
                 }
+                return;
             },
             warn: (title) => {
                 this.events.push(`told: ${title}`);
@@ -297,6 +304,26 @@ describe('upholding', () => {
             true,
             true,
             started('c'),
+        ]);
+    });
+
+    test('a machine whose room was taken as it was started waits for it, with no try spent and nothing told', async () => {
+        // Given - a kept machine that finds its room taken at each start
+        const bench = new Bench({ id: 'web' });
+        bench.full = true;
+
+        // When - a day passes, then there is room
+        await bench.starts(24 * 60);
+        const [need] = await bench.upholding.down(background(), 'web');
+        const told = bench.events.filter((one) => /^(?:told|upkeep)/v.test(one));
+        bench.full = false;
+        const room = await bench.tick(1);
+
+        // Then - it said who holds the room, and started at the next look
+        expect([need?.says.includes('dev holds 12 GB'), told, room]).toStrictEqual([
+            true,
+            [],
+            started('web'),
         ]);
     });
 

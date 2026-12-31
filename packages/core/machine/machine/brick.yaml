@@ -191,7 +191,13 @@ publishes:
             ]
         machines.stop: [machine.bad-name, machine.no-machine, machine.host-failed]
         machines.restart:
-            [machine.bad-name, machine.no-machine, machine.two-macs, machine.host-failed]
+            [
+                machine.bad-name,
+                machine.no-machine,
+                machine.two-macs,
+                machine.no-memory,
+                machine.host-failed,
+            ]
         machines.edit:
             [
                 machine.bad-name,
@@ -259,6 +265,7 @@ publishes:
                 machine.no-machine,
                 machine.already-running,
                 machine.two-macs,
+                machine.no-memory,
                 machine.bad-mount,
                 machine.unlocked,
                 machine.unready,
