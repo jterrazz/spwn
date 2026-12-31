@@ -55,7 +55,7 @@
                 "name": "dev",
                 "image": "base",
                 "system": "linux",
-                "made": "{day}T18:58:31Z",
+                "made": "2026-12-24T18:58:31Z",
                 "network": "nat",
                 "host_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z"
             }
