@@ -15,6 +15,7 @@ import { own } from '../../composition.ts';
 import type { Fleet, Home, Program, Shell } from '../../composition.ts';
 import { programPath } from '../../internal/domain/program.ts';
 import { writable } from '../../internal/infrastructure/own/full.ts';
+import { renewed } from '../../internal/infrastructure/own/hostkeys.ts';
 import { sealed, shut, tried } from '../../internal/infrastructure/own/linux.ts';
 import { fingerprint } from '../../internal/infrastructure/own/lockdown.ts';
 import { flushed } from '../../internal/infrastructure/own/steps.ts';
@@ -133,14 +134,16 @@ export class KeyedGuest {
         if (flushes.has(command.join(' '))) {
             return await Promise.resolve({ exit: 0, output: '' });
         }
-        if (command[0] !== '/bin/cat') {
+        const makes = command[3] === renewed.command.args?.[1] ? 'true' : command[0];
+        const said = { '/bin/cat': `${hostKey} root@guest\n`, true: '' }[makes ?? ''];
+        if (said === undefined) {
             return await Promise.resolve(this.#root(command));
         }
         if (this.booting > 0) {
             this.booting -= 1;
             throw new Error('the guest agent does not answer yet');
         }
-        return await Promise.resolve({ exit: 0, output: `${hostKey} root@guest\n` });
+        return await Promise.resolve({ exit: 0, output: said });
     }
 
     #closing(asked: Admin): Ran {

@@ -105,7 +105,7 @@ export function guests(runs: string, separator = '\n'): string {
         "case 'run': { if (!there(last)) { refuse('VM \"' + last + '\" does not exist'); } const mark = join(at(last), 'running'); const made = Bun.spawnSync(['/usr/bin/mkfifo', '-m', '600', mark]); if (made.exitCode !== 0) { refuse(made.stderr.toString()); } const parent = process.ppid; setInterval(() => { const held = existsSync(mark); if (!held || process.ppid !== parent) { if (held) { rmSync(mark, { force: true }); } process.exit(0); } }, 50); break; }",
         "case 'stop': { halt(last); break; }",
         "case 'delete': { const name = args[1] ?? ''; if (running(name)) { refuse('VM \"' + name + '\" is running'); } rmSync(at(name), { force: true, recursive: true }); break; }",
-        "case 'exec': { const fed = args[1] === '-i'; if (fed) { args.splice(1, 1); } const name = args[1] ?? ''; if (!there(name)) { refuse('VM \"' + name + '\" does not exist'); } if (!running(name)) { refuse('VM \"' + name + '\" is not running'); } const said = args.slice(2).join(' '); if (said.includes('poweroff') || said.includes('shutdown')) { halt(name); } if (said.includes('/etc/ssh/ssh_host_ed25519_key.pub')) { process.stdout.write('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest' + nl); break; } if (said === '/bin/sync') { break; } const shelled = args[2] === '/bin/sh' && args[3] === '-c' && (args[4] ?? '').includes('PATH=\"$HOME/.local/bin'); const asked = shelled ? args.slice(5) : args.slice(2); const script = join(home, 'programs', basename(asked[0] ?? '.')); if (asked.length > 0 && existsSync(script)) { const opens = shelled && (args[4] ?? '').includes('spwn-input') ? 'IFS= read -r opened; ' : ''; const ran = Bun.spawnSync(['/bin/sh', '-c', opens + 'exec /bin/sh \"$0\" \"$@\"', script, ...asked.slice(1)], { cwd: '/', stdio: [fed ? 'inherit' : 'ignore', 'inherit', 'inherit'] }); process.exit(ran.exitCode ?? 1); } if (asked.length > 0 && existsSync(join(home, 'programs')) && !said.includes('shutdown') && !said.includes('poweroff')) { process.stderr.write(asked[0] + ': command not found' + nl); process.exit(127); } break; }",
+        "case 'exec': { const fed = args[1] === '-i'; if (fed) { args.splice(1, 1); } const name = args[1] ?? ''; if (!there(name)) { refuse('VM \"' + name + '\" does not exist'); } if (!running(name)) { refuse('VM \"' + name + '\" is not running'); } const said = args.slice(2).join(' '); if (said.includes('poweroff') || said.includes('shutdown')) { halt(name); } if (said.includes('/etc/ssh/ssh_host_ed25519_key.pub')) { process.stdout.write('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest' + nl); break; } if (said === '/bin/sync' || said === 'true') { break; } const shelled = args[2] === '/bin/sh' && args[3] === '-c' && (args[4] ?? '').includes('PATH=\"$HOME/.local/bin'); const asked = shelled ? args.slice(5) : args.slice(2); const script = join(home, 'programs', basename(asked[0] ?? '.')); if (asked.length > 0 && existsSync(script)) { const opens = shelled && (args[4] ?? '').includes('spwn-input') ? 'IFS= read -r opened; ' : ''; const ran = Bun.spawnSync(['/bin/sh', '-c', opens + 'exec /bin/sh \"$0\" \"$@\"', script, ...asked.slice(1)], { cwd: '/', stdio: [fed ? 'inherit' : 'ignore', 'inherit', 'inherit'] }); process.exit(ran.exitCode ?? 1); } if (asked.length > 0 && existsSync(join(home, 'programs')) && !said.includes('shutdown') && !said.includes('poweroff')) { process.stderr.write(asked[0] + ': command not found' + nl); process.exit(127); } break; }",
         "case 'rename': { renameSync(at(args[1] ?? ''), at(last)); break; }",
         "case 'set': { break; }",
         "case 'ip': { process.stdout.write('192.0.2.1' + nl); break; }",
@@ -211,13 +211,22 @@ export const guestAccess =
           ]
         : [];
 
-// value: the guest manager's commands in order, hiding only the generated public key.
+// value: the two calls a new guest is asked before its host key is read, on a Mac: its agent answers, then it makes its
+// own host keys. A host without native guests makes none of them.
+export const guestOwnKey =
+    process.platform === 'darwin'
+        ? ['exec dev true', `${asRoot}sh -c <make its own host keys>`]
+        : [];
+
+// value: the guest manager's commands in order, hiding only the generated public key and the lines that make host keys.
 export function actionsOf(runs: string): string[] {
     return readFileSync(runs, 'utf8')
         .split('\0')
         .filter((run) => run !== '' && run !== 'list --format json')
         .map((run) =>
-            run.replace(/ecdsa-sha2-nistp256 [A-Za-z0-9+/=]+$/u, 'ecdsa-sha2-nistp256 <key>'),
+            run
+                .replace(/ecdsa-sha2-nistp256 [A-Za-z0-9+/=]+$/u, 'ecdsa-sha2-nistp256 <key>')
+                .replace(/sh -c [^<]*ssh-keygen -A [\s\S]*$/u, 'sh -c <make its own host keys>'),
         );
 }
 
