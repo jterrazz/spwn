@@ -7,15 +7,14 @@ import { connect } from 'node:net';
 import type { Socket } from 'node:net';
 import { join } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 
 // value: the standard streams a session is carried between, and how long the Mac may take to say that it lets it.
 type Given = {
     readonly err: { readonly write: (text: string) => void };
     readonly most?: number;
     readonly place: string;
-    readonly stdin: Readable;
-    readonly stdout: Writable;
+    readonly stdin?: Readable;
+    readonly stdout?: Writable;
 };
 
 type Run = {
@@ -55,12 +54,41 @@ async function firstLine(socket: Socket): Promise<string> {
     }
 }
 
-// value: what this side sends, until either side ends; the other side's end is what ends a session.
+// value: the next time a stream takes more bytes, or its end.
+async function room(to: Writable): Promise<void> {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    const ready = (): void => {
+        resolve(undefined);
+    };
+    to.once('drain', ready);
+    to.once('close', ready);
+    if (!to.destroyed) {
+        await promise;
+    }
+    to.off('drain', ready);
+    to.off('close', ready);
+}
+
+// value: every byte of one side written on the other, no more read before the other took what came, until either ends.
+async function poured(from: Readable, to: Writable): Promise<void> {
+    for await (const chunk of from) {
+        if (to.destroyed) {
+            return;
+        }
+        if (chunk instanceof Uint8Array && !to.write(chunk)) {
+            await room(to);
+        }
+    }
+}
+
+// value: what this side sends, and its end; the other side's end is what ends a session.
 async function sent(stdin: Readable, socket: Socket): Promise<void> {
     try {
-        await pipeline(stdin, socket);
+        await poured(stdin, socket);
     } catch {
         return;
+    } finally {
+        socket.end();
     }
 }
 
@@ -68,7 +96,7 @@ async function sent(stdin: Readable, socket: Socket): Promise<void> {
 // on the socket of its door, and carries the bytes between it and the standard streams once the Mac let it. No more is
 // read of a side than the other takes, and nothing else is printed: a refusal goes to the stream of errors.
 export async function carried(words: readonly string[], given: Given): Promise<number> {
-    const { err, most = 30_000, place, stdin, stdout } = given;
+    const { err, most = 30_000, place, stdin = process.stdin, stdout = process.stdout } = given;
     const socket = connect(join(place, door, pipe));
     const late = setTimeout(() => {
         socket.destroy(new Error('the Mac of this machine does not answer'));
@@ -83,7 +111,7 @@ export async function carried(words: readonly string[], given: Given): Promise<n
             throw heard.failure;
         }
         const sending = sent(stdin, socket);
-        await pipeline(socket, stdout);
+        await poured(socket, stdout);
         stdin.destroy();
         await sending;
         return 0;

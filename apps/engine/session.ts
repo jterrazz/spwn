@@ -9,6 +9,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import type { Duplex } from 'node:stream';
 
+import { guest } from './address.ts';
 import { logging, watched } from './answering.ts';
 import type { Bound } from './bounded.ts';
 import { carried } from './carried.ts';
@@ -18,7 +19,6 @@ import { faced } from './faced.ts';
 import type { Faced } from './faced.ts';
 import { given } from './held.ts';
 import { unreached } from './modes.ts';
-import { guest } from './piped.ts';
 
 // value: what a session of a machine goes through: the ssh agent of this Mac, which asks at each signature whether the
 // host key of a session may be signed for, and the connection to the port 22 of a machine.
@@ -73,7 +73,7 @@ async function firstLine(
             connection.close();
         }
     };
-    void late();
+    const lapse = late();
     try {
         let held = Buffer.alloc(0);
         for (
@@ -93,6 +93,7 @@ async function firstLine(
         return undefined;
     } finally {
         spoke.abort();
+        await lapse;
     }
 }
 
@@ -154,7 +155,7 @@ export class Sessions {
             stop();
             connection.close();
         };
-        void late();
+        const lapse = late();
         let left = most.agent;
         const read = async (): Promise<Uint8Array | undefined> => {
             const chunk = await connection.read();
@@ -170,6 +171,7 @@ export class Sessions {
             );
         } finally {
             stop();
+            await lapse;
         }
     }
 

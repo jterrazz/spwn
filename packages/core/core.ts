@@ -227,15 +227,16 @@ function buildsOf({ by }: Builds, host: ReturnType<typeof own>) {
 }
 
 function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
-    const forgets = [forgetting(grounds.settings), reach.forget, given.builds.scope?.forget];
+    const [{ knows, locks }, { scope }] = [knowing(reach.shelf), given.builds];
     return own({
-        ...knowing(reach.shelf),
         clock: reach.now,
         follow: reach.follow,
-        forget: forgettingEach(forgets),
+        forget: forgettingEach([forgetting(grounds.settings), reach.forget, scope?.forget]),
         home: homeOf({ ...grounds.home, programs: grounds.system.programs }),
         journal: given.builds.upkeep.journal,
         key: reach.own,
+        knows,
+        locks,
         mac: grounds.system.programs,
         machinefiles: given.builds.by?.instances,
         measured: grounds.mac === true,

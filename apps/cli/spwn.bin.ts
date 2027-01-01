@@ -273,7 +273,7 @@ async function runOf() {
         }),
         login: guest ? loginThrough(place, kernel.self.executable) : login,
     });
-    return { run: guest ? carrying(run, { ...process, err, place }) : run, sitting };
+    return { run: guest ? carrying(run, { err, place }) : run, sitting };
 }
 
 // invariant: `--version` is answered before any engine is asked and before anything is composed (Go `main.go:36`), so
