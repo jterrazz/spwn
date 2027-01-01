@@ -185,6 +185,20 @@ describe.each(['cr', 'wk'] as const)('folders — the Machinefiles of the person
         await page.context().close();
     });
 
+    test('a folder whose files use a shared source is not told to open again', async () => {
+        // Given - a folder whose files call it by the name of a source shared at an address
+        const page = await staged('shared');
+
+        // When - it is drawn
+        await shown(page, '.folder-fault');
+
+        // Then - the line says whose name it is, and gives no way out that would change nothing
+        await expect(page.locator('.folder-fault').allInnerTexts()).resolves.toStrictEqual([
+            'Some files here use @machines/…, which is the shared source of that name, not this folder.',
+        ]);
+        await page.context().close();
+    });
+
     test.each([1440, 1100, 900])(
         'a card keeps one size whatever their number, at %i',
         async (width) => {

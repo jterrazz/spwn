@@ -147,10 +147,11 @@ describe('foretold', () => {
 
     test('an image the owner types is created with no preview, and reviewed', async () => {
         // Given - an image typed over the one the preview was read for
-        const { engine } = await spawn('foreseen image');
+        const { engine, typed } = await spawn('foreseen image');
         const [made] = engine.of('machines.create');
 
-        // Then - the computer is tied to nothing it was not shown
+        // Then - the sheet promises a review, and the computer is tied to nothing it was not shown
+        expect(typed).toContain('You then review the rest');
         expect(made?.input).toMatchObject({ image: 'debian' });
         expect(made?.input).not.toHaveProperty('preview');
         expect(made?.input).not.toHaveProperty('press');
@@ -185,6 +186,61 @@ describe('foretold', () => {
         expect(page).toContain('could be read only once the computer was running');
         expect(engine.of('machines.create')[0]?.input).not.toHaveProperty('preview');
         expect(engine.of('machinefile.covered')).toHaveLength(0);
+        expect(engine.of('machinefile.apply')).toHaveLength(0);
+    });
+
+    test('what the sheet names is what the press that is sent gives', async () => {
+        // Given - a preview that lets the computer act on others
+        const { engine, sheet } = await spawn('foreseen gives');
+        const [made] = engine.of('machines.create');
+
+        // Then - the press carries the very preview it was named from
+        expect(sheet).toMatch(
+            /Given as soon as you spawn it.*May create, change and delete machines/su,
+        );
+        expect(textOf(made?.input, 'preview')).toBe(seenDigest);
+    });
+
+    test('a file edited before the press gives nothing its sheet did not name', async () => {
+        // Given - a file that gives nothing, then lets its computers act on others
+        let [made, named] = [-1, ''];
+        const { engine, sheet } = await spawn(
+            'foreseen gives later',
+            async (visitor, simulated) => {
+                await visitor.see(told);
+                made = simulated.engine.of('machines.create').length;
+                named = document.querySelector('.spw')?.textContent ?? '';
+                await visitor.click(button('Spawn it', { exact: false }));
+                await visitor.see(button('Open terminal'));
+            },
+        );
+        const previews = engine.of('machines.create').map((one) => textOf(one.input, 'preview'));
+
+        // Then - nothing is made before the sheet says it, and only what it then says is pressed
+        expect(sheet).not.toContain('May create');
+        expect(made).toBe(0);
+        expect(named).toContain('May create, change and delete machines');
+        expect(previews).toStrictEqual(['sha256:later']);
+    });
+
+    test('what a press cannot cover is said to come after the review', async () => {
+        // Given - the same gift beside a script nobody could read, then beside an image that was typed
+        const { engine, sheet } = await spawn('foreseen open gives');
+
+        // Then - the sheet says when, and the press gives nothing
+        expect(sheet).toMatch(/Given once you review and apply the file.*May create/su);
+        expect(sheet).not.toContain('Given as soon as you spawn it');
+        expect(engine.of('machines.create')[0]?.input).not.toHaveProperty('press');
+    });
+
+    test('a gift the window cannot read is never given by the press', async () => {
+        // Given - a step that gives a scope with no name
+        const { engine } = await spawn('foreseen gives unread');
+        const [made] = engine.of('machines.create');
+
+        // Then - the computer is made, and its file waits for a review
+        expect(made?.input).not.toHaveProperty('preview');
+        expect(made?.input).not.toHaveProperty('press');
         expect(engine.of('machinefile.apply')).toHaveLength(0);
     });
 });

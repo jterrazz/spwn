@@ -1,4 +1,4 @@
-import { Button } from '@spwn/components/graphite';
+import { Button, PageHead } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import type { About } from '../../../../../application/fleet/gateway.ts';
@@ -9,6 +9,8 @@ import { serviceOf } from '../../../../../application/fleet/service.ts';
 import { Computer } from '../../parts/computer.tsx';
 import { Cut } from '../../parts/dated.tsx';
 import { Icon } from '../../parts/icons.tsx';
+import { usePage } from '../../shell/context.tsx';
+import { Composition, useComposed } from './composition.tsx';
 import { systemName } from './declared.ts';
 import { Can, useAbout, useMade, wantedBy } from './offer.tsx';
 import type { Opened } from './opened.ts';
@@ -93,13 +95,14 @@ function Followed({ entry, devices, open }: Opened): null | ReactElement {
 
 // invariant: the exact name, the file and its proof are there for who asks, never before the promise.
 function FileInfo(every: Opened): ReactElement {
+    const { fleet } = usePage();
     const { entry } = every;
     const proof = servedOf(entry.proof);
     return (
         <details className="quiet">
             <summary>
                 <Icon name="chev" />
-                File and details
+                {fleet.composing === undefined ? 'File and details' : 'Details'}
             </summary>
             <dl className="kv">
                 <dt>Name</dt>
@@ -115,7 +118,7 @@ function FileInfo(every: Opened): ReactElement {
                     </>
                 )}
                 <Tags {...every} />
-                <Followed {...every} />
+                {fleet.composing === undefined ? <Followed {...every} /> : null}
             </dl>
         </details>
     );
@@ -145,6 +148,37 @@ function First({ about, entry }: Pick<Opened, 'entry'> & { readonly about: About
     );
 }
 
+// value: what an entry is and the press that makes a machine of it: one band above a composition, which says the size and
+// value: the system itself, and the computer it would be above anything else.
+function Heading({
+    every: { date, entry },
+    spawning,
+}: {
+    readonly every: Opened;
+    readonly spawning: ReactElement | undefined;
+}): ReactElement {
+    const { composing } = usePage().fleet;
+    const made = useMade(entry);
+    const { title } = identity(entry);
+    const says = <Cut date={date}>{entry.sentence}</Cut>;
+    return entry.kind === 'machinefile' && composing !== undefined ? (
+        <PageHead actions={spawning} sub={says} tile={<Sign entry={entry} />} title={title} />
+    ) : (
+        <Computer
+            actions={
+                <>
+                    {spawning}
+                    {made === '' ? null : <span>{made}</span>}
+                </>
+            }
+            life="asleep"
+            mark={<Sign entry={entry} />}
+            says={says}
+            title={title}
+        />
+    );
+}
+
 // value: the page of an entry the engine serves: the computer first, then what one gets, and the file on demand.
 export function Contents({
     every,
@@ -155,32 +189,26 @@ export function Contents({
 }): ReactElement {
     const { entry, spawn } = every;
     const about = useAbout(entry.id);
-    const made = useMade(entry);
-    const { title } = identity(entry);
+    const reading = useComposed(entry.kind === 'machinefile' ? entry.id : undefined);
+    const isTorn = reading.read.kind === 'read' && reading.read.value.faults.length > 0;
+    const spawning = creationSource(entry) ? (
+        <Button
+            disabled={isTorn}
+            icon={<Icon name="plus" />}
+            press={() => {
+                spawn(entry);
+            }}
+            weight="primary"
+        >
+            Spawn this computer
+        </Button>
+    ) : undefined;
     return (
         <>
-            <Computer
-                actions={
-                    <>
-                        {creationSource(entry) ? (
-                            <Button
-                                icon={<Icon name="plus" />}
-                                press={() => {
-                                    spawn(entry);
-                                }}
-                                weight="primary"
-                            >
-                                Spawn this computer
-                            </Button>
-                        ) : null}
-                        {made === '' ? null : <span>{made}</span>}
-                    </>
-                }
-                life="asleep"
-                mark={<Sign entry={entry} />}
-                says={<Cut date={every.date}>{entry.sentence}</Cut>}
-                title={title}
-            />
+            <Heading every={every} spawning={spawning} />
+            {entry.kind === 'machinefile' ? (
+                <Composition every={every} library={library} reading={reading} />
+            ) : null}
             <div className="two-up">
                 <div>
                     <Can about={about} library={library} />

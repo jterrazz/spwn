@@ -100,6 +100,16 @@ export async function shown(page: Page, selector: string, index = 0): Promise<vo
     await page.locator(selector).nth(index).waitFor();
 }
 
+/** What was drawn is on the page no more. */
+export async function gone(page: Page, selector: string): Promise<void> {
+    await page.locator(selector).waitFor({ state: 'detached' });
+}
+
+/** The app was handed a file to open in the editor: its name is kept on the page. */
+export async function edited(page: Page): Promise<void> {
+    await page.locator('html[data-edited]').waitFor({ state: 'attached' });
+}
+
 /** A text is drawn in a part of the page, or is no more. */
 export async function textIn(
     page: Page,

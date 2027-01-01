@@ -171,17 +171,25 @@ describe('arrival', () => {
         expect(seen).not.toContain('Continue');
     });
 
-    test('a computer the press just made offers no second way forward', async () => {
-        // Given - the list and the operation both tell of the computer before the press has its answer
-        let seen = '';
-        await spawn('unanswered', async (visitor) => {
-            await visitor.see(content('Starting'));
-            seen = page();
-        });
+    // value: orders in which the answers of one engine reach the window.
+    test.each([1, 3, 5, 10])(
+        'a computer the press just made offers no second way forward, in order %i',
+        async (seed) => {
+            // Given - the list and the operation both tell of the computer before the press has its answer
+            let seen = '';
+            await spawn(
+                'unanswered',
+                async (visitor) => {
+                    await visitor.see(content('Starting'));
+                    seen = page();
+                },
+                seed,
+            );
 
-        // Then - the press still holds it
-        expect(seen).not.toContain('Continue');
-    });
+            // Then - the press still holds it
+            expect(seen).not.toContain('Continue');
+        },
+    );
 
     test('a computer being made already says what it will be able to do', async () => {
         // Given - a start the engine has not answered yet

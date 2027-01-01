@@ -8,7 +8,7 @@ import type { Link } from '../watched.ts';
 import { aboutOf } from './about.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 import { defaultsOf, sizes } from './defaults.ts';
-import { foreseenOf } from './foreseen.ts';
+import { previewedOf } from './foreseen.ts';
 import type { Known } from './placed.ts';
 import { placedOf } from './placed.ts';
 
@@ -71,11 +71,30 @@ async function identity(link: Link) {
     return [status.pid, status.since];
 }
 
+// invariant: a file somebody can edit is told by its preview alone, whose digest sums every source read for it: the file,
+// invariant: its parents, its packs and its plugins. With no preview it is no job, and is reviewed after its creation.
+async function ownOf(link: Link, file: string): Promise<Job | undefined> {
+    const [engine, seen] = await Promise.all([identity(link), previewedOf(link, file)]);
+    if (!engine || !seen) {
+        return;
+    }
+    const { defaults, foreseen } = seen;
+    return {
+        ...(Object.keys(defaults).length === 0 ? {} : { defaults }),
+        file,
+        foreseen,
+        packs: [],
+        previewed: true,
+        snapshot: JSON.stringify([file, engine, foreseen.digest]),
+        tools: foreseen.plugins.map(({ name }) => ({ name })),
+    };
+}
+
 // invariant: the engine embeds the built-in store for its lifetime. A mutable Library name
 // invariant: and a summary cannot identify the contents of an editable file.
 async function jobOf(link: Link, file: string): Promise<Job | undefined> {
     if (!builtIn.test(file)) {
-        return;
+        return await ownOf(link, file);
     }
     const engine = await identity(link);
     if (!engine) {
@@ -133,13 +152,17 @@ function localGuest(known: Known, guest: Guest): boolean {
     );
 }
 
+// value: the source a listing names for a file: the one its name says, else the person's own.
+const sourceOf = (file: string): string =>
+    file.startsWith('@') ? (file.split('/')[0] ?? '') : 'project';
+
 function follows(files: unknown, id: string, file: string): boolean {
     return (
         isObject(files) &&
         files.machine === id &&
         Array.isArray(files.files) &&
         files.files.length === 1 &&
-        textOf(files.files[0], 'source') === '@spwn' &&
+        textOf(files.files[0], 'source') === sourceOf(file) &&
         textOf(files.files[0], 'file') === file
     );
 }
@@ -192,7 +215,11 @@ export function jobs(
         defaults: (file) => defaultsOf(link, file),
         job: async (file) => {
             const job = await jobOf(link, file);
-            return job && { ...job, foreseen: await foreseenOf(link, file) };
+            if (!job || !builtIn.test(file)) {
+                return job;
+            }
+            const seen = await previewedOf(link, file);
+            return { ...job, foreseen: seen?.foreseen };
         },
         verify: verifyOf(link, acting),
     };

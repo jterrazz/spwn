@@ -140,8 +140,15 @@ export type Detail = {
     // value: the mark of this very machine under this name: sent back with a word typed, it refuses one renamed or made
     // again since. Left out for a machine whose make no record dates.
     readonly seen?: string;
+    // value: what its owner lets it ask of Spwn beyond looking, left out when it only looks; `unknown` when that cannot be
+    // told, and then it only looks.
+    readonly scope?: (typeof held)[number];
+    // value: whether no machine may delete it, only the owner; left out when none is.
+    readonly protected?: boolean;
     readonly state: string;
 };
+
+const held = ['machines:use', 'machines:manage', 'unknown'] as const;
 
 export const detail = wire.document('Detail', {
     leftover: wire.sometimes(leftover),
@@ -153,6 +160,8 @@ export const detail = wire.document('Detail', {
     seen: wire.sometimes(wire.text()),
     proof: wire.sometimes(wire.words(...standings)),
     doubt: wire.sometimes(wire.text()),
+    scope: wire.sometimes(wire.words(...held)),
+    protected: wire.sometimes(wire.bool()),
     pages: wire.list(page),
 });
 
