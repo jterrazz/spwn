@@ -27,3 +27,4 @@ publishes:
         journal.kept: []
     records:
         - journal.lines
+        - journal.machines

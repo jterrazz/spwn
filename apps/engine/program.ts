@@ -15,7 +15,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held as failureOf } from '@spwn/core/kernel/failure/failure';
 import { open } from '@spwn/core/kernel/record/record';
 import type { Store } from '@spwn/core/kernel/record/record';
-import { compose as composeJournal, store as journalStore, show } from '@spwn/primitives/journal';
+import { compose as composeJournal, stores as journalStores, show } from '@spwn/primitives/journal';
 import type { Journal } from '@spwn/primitives/journal';
 import {
     badName,
@@ -225,7 +225,7 @@ export function program(grounds: Grounds): Program {
         },
         lists: [libraryPage, journalPage],
         operations: deferred(() => operations),
-        stores: [journalStore, operationsStore],
+        stores: [...journalStores, operationsStore],
     };
 }
 

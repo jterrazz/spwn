@@ -1,3 +1,4 @@
+import { calledBy } from '@spwn/core/kernel/call/caller';
 import { marshal } from '@spwn/core/kernel/call/json';
 import {
     recordedOutput,
@@ -7,15 +8,12 @@ import {
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Book } from '@spwn/core/kernel/record/record';
 import { unfit } from '@spwn/core/kernel/record/record';
-import {
-    managerText,
-    screen,
-    sensitiveMetadata,
-    withheldOutput,
-} from '@spwn/core/kernel/secret/screen';
+import { managerText, screen, withheldOutput } from '@spwn/core/kernel/secret/screen';
 
 import { document, lines, unread } from '../../contract/journal.ts';
 import type { Detail, Line, ShowInput, Shown, Stored } from '../../contract/journal.ts';
+import { metadataOf, safe, sentenceLimit, targetLimit } from './asked.ts';
+import type { AskedLines } from './asked.ts';
 import { forgotten, keyOf, lineOf, oldest, stamped } from './line.ts';
 
 // value: how many appends pass between two passes that forget what the journal no longer keeps.
@@ -24,9 +22,7 @@ const every = 256;
 // value: how many ranks one instant holds: the width of the rank in a key.
 const ranks = 1_000_000;
 
-const targetLimit = 64;
 const partLimit = 128;
-const sentenceLimit = 512;
 
 // invariant: remove unsafe fields from the copy without reordering the fields the command prints.
 function shown(line: Stored): Line {
@@ -43,7 +39,7 @@ function shown(line: Stored): Line {
     return took === undefined ? rest : { ...rest, took: Number(took) };
 }
 
-function endedAt(line: Stored): number {
+function endedAt(line: { readonly at: string }): number {
     return Date.parse(line.at.replace(/(?<millis>\.\d{3})\d+/u, '$<millis>'));
 }
 
@@ -120,32 +116,29 @@ function written(line: Stored, raw: string): string {
         : withOutput;
 }
 
-function safe(value: string | undefined, limit: number): value is string {
-    return (
-        value !== undefined &&
-        value.length > 0 &&
-        value.length <= limit * 2 &&
-        Array.from(value).length <= limit &&
-        !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(value) &&
-        !sensitiveMetadata(value)
-    );
-}
-
 function description(context: Context, sentence: string | undefined) {
-    const [target, part] = [recordedTarget(context), recordedPart(context)];
+    const part = recordedPart(context);
     return {
-        ...(safe(target, targetLimit) ? { target } : {}),
+        ...metadataOf(recordedTarget(context), sentence),
         ...(safe(part, partLimit) ? { part } : {}),
-        ...(safe(sentence, sentenceLimit) ? { sentence } : {}),
     };
 }
 
 const omitted = 'Manager output omitted to fit this reply.';
+// invariant: the newest lines of machines that fit beside every other line, so none of them makes the journal unreadable.
+function beside(asked: readonly Line[], left: number): readonly Line[] {
+    let room = left;
+    return asked.toReversed().filter((line) => {
+        room -= encodedSize(line) + 1;
+        return room >= 0;
+    });
+}
+
 const encodedSize = (value: unknown): number => new TextEncoder().encode(marshal(value)).length;
 
 // invariant: reserve space for every act and damaged key before including whole transcripts, newest first.
 // invariant: the six MiB budget leaves room for the reply envelope on an eight MiB socket.
-function bounded(acts: readonly Line[], damaged: readonly string[]): Shown {
+function bounded(acts: readonly Line[], asked: readonly Line[], damaged: readonly string[]): Shown {
     const summaries = acts.map((line) =>
         line.output === undefined ? line : { ...line, output: omitted },
     );
@@ -155,6 +148,8 @@ function bounded(acts: readonly Line[], damaged: readonly string[]): Shown {
             'the journal metadata exceeds the reply limit. Narrow the period with --since',
         );
     }
+    const machines = beside(asked, left);
+    left -= machines.reduce((size, line) => size + encodedSize(line) + 1, 0);
     const marker = encodedSize(omitted);
     for (let i = acts.length - 1; i >= 0; i -= 1) {
         const act = acts[i];
@@ -168,16 +163,38 @@ function bounded(acts: readonly Line[], damaged: readonly string[]): Shown {
         summaries[i] = act;
         left -= extra;
     }
-    return { lines: summaries, damaged };
+    return {
+        lines:
+            machines.length === 0
+                ? summaries
+                : [...summaries, ...machines.toReversed()].toSorted(
+                      (one, other) => endedAt(one) - endedAt(other),
+                  ),
+        damaged,
+    };
+}
+
+function detailed(detail: Detail | undefined) {
+    return {
+        ...(detail === undefined ? {} : { actor: detail.actor }),
+        ...(detail?.took === undefined ? {} : { took: String(detail.took) }),
+        ...(detail?.rule === undefined ? {} : { rule: detail.rule }),
+    };
 }
 
 // value: the journal on the store it is handed, read on the clock it is handed.
 export class Journal {
+    readonly #asked: AskedLines;
     readonly #book: Book<Stored>;
     readonly #now: () => Date;
     #appended = 0;
 
-    constructor(given: { readonly book: Book<Stored>; readonly now: () => Date }) {
+    constructor(given: {
+        readonly asked: AskedLines;
+        readonly book: Book<Stored>;
+        readonly now: () => Date;
+    }) {
+        this.#asked = given.asked;
         this.#book = given.book;
         this.#now = given.now;
     }
@@ -194,15 +211,19 @@ export class Journal {
         if (line === undefined) {
             return;
         }
+        const caller = calledBy(context);
+        if (caller !== undefined) {
+            await this.#asked.keep(context, { caller, detail, line, now });
+            return;
+        }
+        const { at, call, failure, outcome, sentence } = line;
         const stored: Stored = {
-            at: line.at,
-            call: line.call,
-            outcome: line.outcome,
-            ...(line.failure === undefined ? {} : { failure: line.failure }),
-            ...(detail === undefined ? {} : { actor: detail.actor }),
-            ...(detail?.took === undefined ? {} : { took: String(detail.took) }),
-            ...description(context, line.sentence),
-            ...(detail?.rule === undefined ? {} : { rule: detail.rule }),
+            at,
+            call,
+            outcome,
+            ...(failure === undefined ? {} : { failure }),
+            ...detailed(detail),
+            ...description(context, sentence),
         };
         const text = written(stored, detail?.rule === undefined ? recordedOutput(context) : '');
         const pass = this.#appended;
@@ -240,15 +261,20 @@ export class Journal {
 
     async show(context: Context, input: ShowInput): Promise<Shown> {
         const from = oldest(this.#now(), input.since);
-        const read = await this.#book.list(context).catch((error: unknown) => {
-            throw unread.because('the journal', error);
-        });
-        const [entries, damaged] = read;
+        const newer = (line: { readonly at: string }) => !(endedAt(line) < from.getTime());
+        const reads = [this.#book.list(context), this.#asked.show(context)] as const;
+        const [[entries, damaged], [asked, lost]] = await Promise.all(reads).catch(
+            (error: unknown) => {
+                throw unread.because('the journal', error);
+            },
+        );
         return bounded(
             entries
-                .filter((entry) => !(endedAt(entry.document) < from.getTime()))
-                .map((entry) => shown(entry.document)),
-            damaged,
+                .map((entry) => entry.document)
+                .filter(newer)
+                .map(shown),
+            asked.filter(newer),
+            [...damaged, ...lost],
         );
     }
 }

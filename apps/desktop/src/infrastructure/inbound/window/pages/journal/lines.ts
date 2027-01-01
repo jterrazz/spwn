@@ -56,6 +56,21 @@ function dayOf(now: number): (entry: JournalEntry) => string {
 
 const newestOf = (entries: readonly JournalEntry[]) => entries.toSorted((a, b) => b.at - a.at);
 
+// value: how many lines a short list shows, and how many of machines beside them.
+const LATEST = 3;
+
+// invariant: a short list keeps its room for the lines no machine asked. The acts of machines are bounded beside them,
+// invariant: and what a machine was refused is on the Journal page alone.
+export function latestOf(entries: readonly JournalEntry[]): readonly JournalEntry[] {
+    const newest = newestOf(entries);
+    return newestOf([
+        ...newest.filter((one) => one.asker === undefined).slice(0, LATEST),
+        ...newest
+            .filter((one) => one.asker !== undefined && one.result !== 'refused')
+            .slice(0, LATEST),
+    ]);
+}
+
 export function grouped(entries: readonly JournalEntry[], now: number): readonly Group[] {
     return Array.from(Map.groupBy(newestOf(entries), dayOf(now)), ([title, lines]) => ({
         title,
@@ -70,6 +85,7 @@ export type Day = { readonly rows: readonly Row[]; readonly title: string };
 const repeats = (entry: JournalEntry, before: JournalEntry): boolean =>
     entry.call !== undefined &&
     before.call !== undefined &&
+    entry.asker?.creation === before.asker?.creation &&
     description(entry) === description(before);
 
 // invariant: only as many rows as the page shows are read from the lines, however long the journal; `more` says that

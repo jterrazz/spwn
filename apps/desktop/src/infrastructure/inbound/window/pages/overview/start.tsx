@@ -8,6 +8,7 @@ import { useOverlays } from '../../overlays/overlaid.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { description } from '../../parts/recorded.tsx';
 import { usePage } from '../../shell/context.tsx';
+import { latestOf } from '../journal/lines.ts';
 import { ordered } from '../library/shelved.ts';
 import { identity } from '../library/title.ts';
 
@@ -83,10 +84,10 @@ export function Recent({
     readonly now: number;
 }): ReactElement {
     const { open } = usePage();
-    if (entries.length === 0) {
+    const recent = latestOf(entries);
+    if (recent.length === 0) {
         return <></>;
     }
-    const recent = entries.toSorted((a, b) => b.at - a.at).slice(0, 3);
     const go = () => {
         open({ page: 'journal', query: {} });
     };

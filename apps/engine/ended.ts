@@ -1,5 +1,7 @@
-import { isPanic, isPlanning } from '@spwn/core/kernel/call/call';
-import type { Handler } from '@spwn/core/kernel/call/call';
+import { missingOf } from '@spwn/core/engine/engine/contract/scoped';
+import type { Refused } from '@spwn/core/engine/engine/contract/scoped';
+import { brick, isPanic, isPlanning } from '@spwn/core/kernel/call/call';
+import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import {
     recordedTarget,
     recording,
@@ -13,6 +15,8 @@ import { within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { given } from './held.ts';
 import { naming, ofSeveral } from './naming.ts';
+import { write } from './serve.ts';
+import type { Logged } from './serve.ts';
 import { handing, Timing, timing } from './timed.ts';
 import type { Ended } from './timed.ts';
 
@@ -21,7 +25,11 @@ export type Keep = (
     context: Context,
     name: string,
     error: unknown,
-    detail?: { readonly actor: 'need-fix' | 'you'; readonly took: number },
+    detail?: {
+        readonly actor: 'need-fix' | 'you';
+        readonly needs?: string;
+        readonly took: number;
+    },
 ) => Promise<void>;
 
 // value: what the engine does with every act that ended: the clock it is timed on, none reading the log's, what is
@@ -49,6 +57,27 @@ export type Journal = {
     readonly lost: (name: string, how: { readonly done: boolean; readonly grace?: number }) => void;
 };
 
+// value: what keeps the lines of one call, none when nothing keeps any; one it lost is a line of the log.
+export function keptBy(
+    asked: Acts & Logged & { readonly bound?: Bound | undefined },
+    meta: Meta,
+): Journal | undefined {
+    const { bound, keep } = asked;
+    return (
+        keep && {
+            bound,
+            keep,
+            lost: (name, { done, grace }) => {
+                write(asked.log, asked.now(), {
+                    about: brick(meta),
+                    says: `${name} ended, and its line of the journal was not kept${grace === undefined ? '' : ` within ${String(grace)} ms`}`,
+                });
+                asked.unwritten?.(name, done);
+            },
+        }
+    );
+}
+
 // invariant: the line of the journal is waited for no longer than the grace: past it, or refused, the act answers as it
 // ended, and the engine is told the line was not kept, by the act's name alone, once. What the journal lost is never
 // said as the act's failure, which would have it asked again.
@@ -71,8 +100,10 @@ async function journal(
     const keeping = async (): Promise<void> => {
         try {
             const held = value(context, timing);
+            const needs = done ? undefined : missingOf(error);
             await kept.keep(unended(context), name, error, {
                 actor: name === 'needs.fix' ? 'need-fix' : 'you',
+                ...(needs === undefined ? {} : { needs }),
                 took: held instanceof Timing ? held.took : 0,
             });
         } catch {
@@ -91,6 +122,32 @@ function about(context: Context, name: string, input: string): void {
     if (only !== undefined && others.length === 0 && recordedTarget(context) === undefined) {
         recordTarget(context, name, only);
     }
+}
+
+// value: the one machine a call refused to a machine names, none when it names several, a secret, or cannot be read.
+function aimedAt(meta: Meta, raw: string): string | undefined {
+    const { scope, secret } = meta;
+    if (scope === undefined || scope === 'never' || secret === true) {
+        return undefined;
+    }
+    try {
+        const [only, ...others] = scope.on(raw);
+        return others.length === 0 ? only : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+// invariant: a call the gate refused to a machine is kept as an act is, a read as well, and never changes the answer.
+export function refusing(kept: Journal): Refused {
+    return async (asked, meta, raw, why) => {
+        const context = recording(asked, meta.name, meta.secret);
+        const target = aimedAt(meta, raw);
+        if (target !== undefined) {
+            recordTarget(context, meta.name, target);
+        }
+        await journal(kept, context, meta.name, why);
+    };
 }
 
 // invariant: an act is a call `lined.ts` keeps a line of. Each one that ended keeps one line of the

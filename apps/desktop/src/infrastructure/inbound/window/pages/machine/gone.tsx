@@ -27,28 +27,47 @@ const ENDED: Readonly<Record<string, string>> = {
     interrupted: 'Its creation was interrupted and never finished.',
 };
 
+// value: whether another machine asked for this one and made nothing.
+const triedBy = ({ asker, result, who }: JournalEntry): boolean =>
+    who === CREATE && asker !== undefined && result !== 'done';
+
 // value: the last line of the journal that made this machine, failed to, or deleted it.
+// invariant: what another machine tried and did not make hides no other line.
 function lastOf(journal: readonly JournalEntry[], machine: string): JournalEntry | undefined {
-    return journal
+    const lines = journal
         .filter(
             ({ result, where, who }) =>
                 where === machine && (who === CREATE || (who === DELETE && result === 'done')),
         )
-        .toSorted((a, b) => b.at - a.at)[0];
+        .toSorted((a, b) => b.at - a.at);
+    return lines.find((line) => !triedBy(line)) ?? lines[0];
 }
 
 const joined = (...said: readonly (string | undefined)[]): string => said.filter(Boolean).join(' ');
 
-// value: how the last creation the engine keeps ended, unless a later line says the machine was made or deleted since.
-function endedOf(
-    operations: readonly Operation[],
-    line: JournalEntry | undefined,
-    machine: string,
-): string | undefined {
+type Told = {
+    readonly journal: readonly JournalEntry[];
+    readonly line: JournalEntry | undefined;
+    readonly machine: string;
+    readonly operations: readonly Operation[];
+};
+
+// value: how long a line of the journal, which is dated to the second, may seem older than what it ended.
+const SECOND = 1000;
+
+// value: how the last creation the engine keeps ended, unless a later line says the machine was made or deleted since, or
+// value: it was one another machine tried after that.
+function endedOf({ journal, line, machine, operations }: Told): string | undefined {
     const [last] = operations
         .filter((one) => one.spawn && one.target === machine)
         .toSorted((a, b) => b.started - a.started);
-    if (last?.ended === undefined || (line?.result === 'done' && line.at > last.started)) {
+    if (last?.ended === undefined) {
+        return undefined;
+    }
+    const isTried = journal.some(
+        (one) => one.where === machine && triedBy(one) && one.at + SECOND > last.started,
+    );
+    if (line?.result === 'done' && (isTried || line.at > last.started)) {
         return undefined;
     }
     const how = ENDED[last.state ?? ''];
@@ -57,14 +76,11 @@ function endedOf(
 
 // invariant: a machine is said deleted only when its last creation is not known to have failed, by its operation for as
 // invariant: long as the engine keeps it, then by its line in the journal.
-function unmadeOf(
-    operations: readonly Operation[],
-    line: JournalEntry | undefined,
-    machine: string,
-): string | undefined {
+function unmadeOf(told: Told): string | undefined {
+    const { line } = told;
     const isUnfinished = line?.who === CREATE && line.result !== 'done';
     return (
-        endedOf(operations, line, machine) ??
+        endedOf(told) ??
         (isUnfinished
             ? joined('Its creation did not finish.', sentenced(spoken(line.sentence ?? '')))
             : undefined)
@@ -107,8 +123,14 @@ function endingOf(
     journal: Read<Served<readonly JournalEntry[]>>,
     machine: string,
 ): Ending {
-    const line = lastOf(servedOf(valueOf(journal) ?? []) ?? [], machine);
-    const unmade = unmadeOf(valueOf(operations) ?? [], line, machine);
+    const lines = servedOf(valueOf(journal) ?? []) ?? [];
+    const line = lastOf(lines, machine);
+    const unmade = unmadeOf({
+        journal: lines,
+        line,
+        machine,
+        operations: valueOf(operations) ?? [],
+    });
     if (unmade !== undefined) {
         const sentence = joined(unmade, line && 'Its journal lines stay.');
         return { sentence, title: `${machine} was not made`, unmade: true };

@@ -1,4 +1,4 @@
-# ADR-052: Spwn writes a file of yours only when asked
+# ADR-053: Spwn writes a file of yours only when asked
 
 **Status:** Proposed
 **Date:** 2027-01-01

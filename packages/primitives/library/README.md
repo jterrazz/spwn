@@ -85,7 +85,7 @@ When only the old one cannot, the plan says its rights are unknown.
 A drop that removes one fault of several [is written](internal/application/weighing.ts),
 and the plan names the next fault.
 It commits nothing and applies nothing. See
-[ADR-052](../../../docs/decisions/052-spwn-writes-a-file-of-yours-only-when-asked.md).
+[ADR-053](../../../docs/decisions/053-spwn-writes-a-file-of-yours-only-when-asked.md).
 
 `spwn library validate` reports
 [layout and reference faults](internal/application/validate.ts).

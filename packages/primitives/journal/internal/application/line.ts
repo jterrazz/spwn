@@ -46,9 +46,9 @@ export function oldest(now: Date, asked: string): Date {
     return new Date(now.getTime() - Number(count) * unit[word]);
 }
 
-// invariant: the journal never holds more than `keeps` lines nor one older than `days`: of the keys it holds, the
+// invariant: the journal never holds more than `most` lines nor one older than `days`: of the keys it holds, the
 // oldest first, this answers the ones to forget.
-export function forgotten(now: Date, keys: readonly string[]): readonly string[] {
+export function forgotten(now: Date, keys: readonly string[], most = keeps): readonly string[] {
     const horizon = keyOf(new Date(now.getTime() - days * unit.d), 0).slice(0, -7);
-    return keys.filter((key, at) => keys.length - at > keeps || key < horizon);
+    return keys.filter((key, at) => keys.length - at > most || key < horizon);
 }
