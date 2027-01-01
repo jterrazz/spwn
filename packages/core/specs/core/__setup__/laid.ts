@@ -15,9 +15,11 @@ const macho = [0xcf, 0xfa, 0xed, 0xfe];
 // value: a machine of the proofs: its name, whether its guest runs, whether the engine's memory holds the record
 // that Spwn made it, and whether the double holds its configuration whole, as `tart` wrote one, so it can be cloned;
 // its record names the image `base` of Linux unless the proof names `macos`, the image a lockdown is declared by, or
-// a registry's by digest when it is a build guest.
+// a registry's by digest when it is a build guest; and the creation of the machine that made it, none for the owner's.
 export type Laid = {
     readonly built?: boolean;
+    readonly by?: string;
+    readonly ephemeral?: boolean;
     readonly image?: 'base' | 'macos';
     readonly name: string;
     readonly recorded?: boolean;
@@ -96,6 +98,8 @@ function recordOf(one: Laid, guest: string): Uint8Array {
     const image = one.image ?? 'base';
     return encoder.encode(
         JSON.stringify({
+            ...(one.by === undefined ? {} : { by: one.by, by_name: 'dev' }),
+            ...(one.ephemeral === true ? { ephemeral: true } : {}),
             guest,
             id: one.name,
             image:

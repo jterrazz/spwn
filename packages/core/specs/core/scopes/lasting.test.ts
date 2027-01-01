@@ -1,14 +1,12 @@
 import { settled } from '@spwn/test/double';
 
-import { Keychain } from '../../../engine/engine/__tests__/engine/keychain-door.adapter.ts';
 import { lookingOnly } from '../../../engine/engine/contract/scoped.ts';
-import { keychainFile } from '../../../engine/vault/composition.ts';
 import type { Handler } from '../../../kernel/call/call.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
-import { hold } from '../../../kernel/secret/value.ts';
 import { released } from '../__setup__/machines.ts';
-import type { Fleet, Options } from '../__setup__/machines.ts';
+import type { Fleet } from '../__setup__/machines.ts';
 import { asking } from './__setup__/asking.ts';
+import { granted, owner } from './__setup__/owner.ts';
 import { applied, gives, lay, manages, scoped, uses } from './__setup__/scoped.ts';
 
 const pair = [
@@ -18,19 +16,6 @@ const pair = [
 ];
 const makes = { guests: { registry: 'base', resizes: true } };
 const between = { destination: 'lab:/tmp/b', source: 'dev:/tmp/a' };
-
-// value: a Mac whose owner types a value made up here, and accepts what it is asked.
-function owner(): NonNullable<Options['world']> {
-    return {
-        field: {
-            available: async () => await Promise.resolve(true),
-            typed: async () =>
-                await Promise.resolve(hold('token', new TextEncoder().encode('made-up-value'))),
-        },
-        keychain: keychainFile(new Keychain(), '/proof/login.keychain-db'),
-        presence: { ask: async () => await Promise.resolve('accepted' as const) },
-    };
-}
 
 // value: a copy of dev into lab, or a session in the machine named, that begins and ends only when it is cut, and
 // whether it was. A session follows: its answer is told before it ends.
@@ -70,10 +55,6 @@ const raised = async (on: Fleet): Promise<void> => {
 const deleted = async (on: Fleet): Promise<void> => {
     await on.run('machines', 'delete', 'lab', '--confirm', 'lab');
 };
-const secret = async (on: Fleet): Promise<void> => {
-    await on.run('vault', 'add', 'token');
-    await on.run('vault', 'grant', 'token', '--to', 'lab');
-};
 const followed = async (on: Fleet): Promise<void> => {
     await on.run('machinefile', 'unfollow', '--on', 'dev', '--yes');
 };
@@ -88,7 +69,7 @@ describe('lasting', () => {
             [kind, 'its scope is withdrawn', withdrawn, 'engine.scope-missing'] as const,
             [kind, 'its file is no longer followed', followed, 'engine.scope-missing'] as const,
             [kind, 'the other is given a higher scope', raised, 'engine.higher-scope'] as const,
-            [kind, 'the other is given a secret', secret, 'engine.holds-secret'] as const,
+            [kind, 'the other is given a secret', granted, 'engine.holds-secret'] as const,
             [kind, 'the other is deleted', deleted, 'machine.no-machine'] as const,
         ]),
     )('a %s under way ends at once when %s', async (kind, _what, happens, code) => {
@@ -153,9 +134,9 @@ describe('lasting', () => {
         const entered = await calls('machines.ssh', { machine: 'lab' }, capped);
         const started = await calls('machines.start', { name: 'lab' }, capped);
 
-        // Then - the first meets a machine that is stopped, the second the scope
+        // Then - the first meets a machine that is stopped, the second is the Mac's alone, as dev has the scope
         expect(entered).toContain('machine.not-running');
-        expect(started).toContain('dev needs machines:use');
+        expect(started).toContain('engine.mac-only');
     });
 
     test('a secret keeps a machine from the others, never from itself', async () => {

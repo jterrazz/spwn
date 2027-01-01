@@ -29,7 +29,7 @@ function leaked(text: string): readonly string[] {
 async function opened() {
     const on = await scoped(manages, [
         { name: 'dev', running: false },
-        { name: 'lab', running: false },
+        { by: dev.creation, name: 'lab', running: false },
     ]);
     await applied(on);
     const declared = [
@@ -96,12 +96,17 @@ describe('hidden', () => {
         const charged: string[] = [];
         const { through } = asking(on, dev, log, charged);
         const read: string[] = [];
+        const explained: string[] = [];
 
         // When - dev asks each once per failure, then for its plan
         for (const [name, meta] of metas) {
+            const whole = typeof meta.scope === 'object' ? meta.scope.explains : [];
+            const told = meta.errors.filter((mode) => whole.some((one) => one.mode === mode));
+            const untold = meta.errors.filter((mode) => !told.includes(mode));
+            explained.push(...told.map((mode) => `${name} ${mode.code}`));
             const failures = [
                 new Error(planted),
-                ...meta.errors.map((mode) => mode.because(planted, new Error(planted))),
+                ...untold.map((mode) => mode.because(planted, new Error(planted))),
             ];
             for (const failure of failures) {
                 const failing = answering(meta, async () => await Promise.reject(failure));
@@ -117,12 +122,23 @@ describe('hidden', () => {
             }
         }
 
-        // Then - none of the words left, and the owner reads them all on the Mac, each line charged to dev
-        expect(read.length).toBeGreaterThan(metas.size * 2);
+        // Then - none of the words left but of the failures said whole, whose words are names and sizes, and the owner reads them all on the Mac, each line charged to dev
         expect(
             read.filter((text) => leaked(text).length > 0 || /\bdoctor\b/u.test(text)),
         ).toStrictEqual([]);
-        expect(read[0]).toContain('engine.untold-failure');
+        const first = read[0]?.includes('engine.untold-failure');
+        expect([read.length > metas.size * 2, first]).toStrictEqual([true, true]);
+        expect(explained.toSorted()).toStrictEqual([
+            'machines.create machine.low-space',
+            'machines.create machine.over-mac',
+            'machines.delete confirmation.changed',
+            'machines.delete machine.not-ours',
+            'machines.delete machine.unproved',
+            'machines.restart machine.no-memory',
+            'machines.restart machine.two-macs',
+            'machines.start machine.no-memory',
+            'machines.start machine.two-macs',
+        ]);
         expect([log.length > metas.size, ...new Set(charged)]).toStrictEqual([true, dev.creation]);
         expect(log.every((line) => leaked(line).length === secrets.length)).toBe(true);
     });

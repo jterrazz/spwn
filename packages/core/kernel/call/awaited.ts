@@ -1,9 +1,17 @@
-import { isGiven, isNamed, nameNeeded, needed, wordNeeded } from '../confirmation/confirmation.ts';
+import {
+    isGiven,
+    isNamed,
+    markNeeded,
+    nameNeeded,
+    needed,
+    wordNeeded,
+} from '../confirmation/confirmation.ts';
 import type { Action } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import type { FailureError } from '../failure/failure.ts';
 import type { Mode } from '../failure/mode.ts';
 import { Restated } from '../failure/restated.ts';
+import { calledBy } from './caller.ts';
 import { decode } from './inputs.ts';
 import { badInput, field, worded } from './meta.ts';
 import type { Marked, Meta } from './meta.ts';
@@ -54,6 +62,26 @@ export function asksFor(meta: Meta, source: Document | string): boolean {
     return typeof argument !== 'string' || meta.yesFor.includes(argument);
 }
 
+// invariant: a machine has no person's word, so a call that waits for a name takes from it the mark of the very thing
+// it means, with the yes, and only where the call declares one: what the mark is held against is the call's to judge.
+function markOnly(context: Context, meta: Meta, raw: string): string | undefined {
+    return calledBy(context) === undefined || typeof meta.scope !== 'object'
+        ? undefined
+        : meta.scope.marked?.(raw);
+}
+
+// value: what a call named by a word still waits for: that name of a person, or its mark of a machine.
+function nameless(context: Context, meta: Meta, raw: string): Mode | undefined {
+    if ((meta.names === '' && !erases(meta, raw)) || isNamed(context)) {
+        return undefined;
+    }
+    const mark = erases(meta, raw) ? undefined : markOnly(context, meta, raw);
+    if (mark === undefined) {
+        return nameNeeded;
+    }
+    return mark === '' ? markNeeded : undefined;
+}
+
 // value: the word a call still waits for before it runs, and what it is about to do; none when it waits for none.
 // A preview runs nothing.
 export function awaited(
@@ -75,8 +103,9 @@ export function awaited(
     if (word && !isNamed(context)) {
         return [wordNeeded, `${meta.word}: ${about}`];
     }
-    if ((meta.names !== '' || erases(meta, raw)) && !isNamed(context)) {
-        return [nameNeeded, about];
+    const unnamed = nameless(context, meta, raw);
+    if (unnamed !== undefined) {
+        return [unnamed, about];
     }
     return isGiven(context) ? undefined : [needed, about];
 }

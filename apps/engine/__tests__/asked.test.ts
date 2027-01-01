@@ -47,7 +47,7 @@ const table: Readonly<Record<string, [Needed, ...string[]]>> = {
         'press',
         'preview',
     ],
-    'machines.delete': ['machines:manage', 'name'],
+    'machines.delete': ['machines:manage', 'name', 'seen'],
     'machines.edit': ['machines:manage', 'cpus', 'disk', 'machine', 'memory', 'name'],
     'machines.exec': ['machines:use', 'command', 'machine'],
     'machines.list': ['machines:view'],

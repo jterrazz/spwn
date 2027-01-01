@@ -2,12 +2,12 @@ import { settled } from '@spwn/test/double';
 
 import { released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
-import { asking, lab } from './__setup__/asking.ts';
+import { asking, dev, lab } from './__setup__/asking.ts';
 import { applied, gives, looks, manages, scoped, uses } from './__setup__/scoped.ts';
 
 const pair = [
     { name: 'dev', running: false },
-    { name: 'lab', running: false },
+    { by: dev.creation, name: 'lab', running: false },
 ];
 
 const encoder = new TextEncoder();

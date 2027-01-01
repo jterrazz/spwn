@@ -50,7 +50,9 @@ is written, but the app you install does not open it. What works is an
 builds are compatible, trusts no key and forwards no call.
 
 **A machine can ask too, as far as its scope goes.** In a machine, `spwn machines list` prints the same fleet,
-and `spwn machines exec`, `ssh`, `cp` and `logs` reach the others with `machines:use`. The
+and `spwn machines exec`, `ssh`, `cp` and `logs` reach the others with `machines:use`. With
+`machines:manage`, it [makes machines](../../packages/core/machine/machine/README.md#how-does-a-machine-make-another)
+and starts, stops or deletes those it made. The
 engine opens a [private socket](../../packages/core/machine/machine/README.md#how-does-a-machine-ask-spwn) in
 each machine that runs, and no port. What is asked there passes the same gate as any call.
 

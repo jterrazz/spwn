@@ -403,7 +403,8 @@ work and make the machine again.
 ## How does a machine ask Spwn?
 
 Type `spwn machines list` in a machine: it prints every machine, as on the Mac.
-With `machines:use` it also [enters the others](#how-does-a-machine-enter-another). This version refuses the rest.
+With `machines:use` it also [enters the others](#how-does-a-machine-enter-another), and with
+`machines:manage` it [makes its own](#how-does-a-machine-make-another). The rest is refused.
 
 Each machine made whole that runs has a [door](internal/application/doors.ts), three
 private sockets in the home of `admin` that lead to the engine over an SSH
@@ -468,6 +469,34 @@ is dialled, and again at each signature.
 other is given a secret. `ssh` then ends with exit code 255. A command with no terminal keeps running there. What the command left in the other machine stays there. The Journal has one line for
 each session and each copy, cut ones included, with the machine that asked. A command and a shell are both
 a session there.
+
+### How does a machine make another?
+
+Give it `machines:manage`, then type there what you type on the Mac:
+
+```sh
+spwn machines create tmp-build --from @fleet/build
+spwn machines start tmp-build
+spwn machines exec tmp-build -- make test
+spwn machines stop tmp-build --yes
+spwn machines delete tmp-build --plan --json
+spwn machines delete tmp-build --seen <seen> --yes
+```
+
+The plan of the delete gives `seen`, the mark of that very machine. A machine made again under the
+same name has another mark, and is left alone.
+
+| A machine asks                                         | Spwn                                                 |
+| ------------------------------------------------------ | ---------------------------------------------------- |
+| To start, stop, restart or delete one it made          | Does it                                              |
+| The same of any other, of itself or of a protected one | Refuses it, and says to ask the owner                |
+| For a file that gives scopes, plugins or sign-ins      | Makes the machine, and lists what is left in `waits` |
+| For a path, a mount or a bridged network               | Refuses it                                           |
+| For more processors or memory than this Mac has        | Refuses it, as it does for you, and says what it has |
+
+**What it made outlives it.** Delete the maker and its machines stay, for you to delete.
+`spwn machines list` says who made each one, in `maker` with `--json`. Neither
+`spwn machines cleanup` with no name nor the nightly rule removes them.
 
 Two machines made from one image may share a [host key](contract/alike.ts). `exec` and `ssh` are refused to a machine
 whose key is also another's. `cp` still works.

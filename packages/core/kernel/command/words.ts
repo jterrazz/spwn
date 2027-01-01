@@ -195,11 +195,15 @@ export function input(
 }
 
 // value: the option of the machinery the call does not ask, none when it asks each one typed.
-export function unreadOf(meta: Meta, asked: Machinery, naming: boolean): string | undefined {
+export function unreadOf(
+    meta: Meta,
+    asked: Machinery,
+    { marked, naming }: { readonly marked: boolean; readonly naming: boolean },
+): string | undefined {
     if (asked.plan && !meta.plans) {
         return '--plan';
     }
-    if (asked.yes && naming) {
+    if (asked.yes && naming && !marked) {
         return '--yes';
     }
     return asked.named && !naming ? '--confirm' : undefined;

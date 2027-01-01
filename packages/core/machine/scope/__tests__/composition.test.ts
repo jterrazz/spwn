@@ -18,7 +18,8 @@ async function planned(kept: string, live: string) {
             open: async () =>
                 await Promise.resolve({ identity: async () => await Promise.resolve(live) }),
         },
-        find: async () => await Promise.resolve({ creation, disk: kept, id: 'dev', name: 'dev' }),
+        find: async () =>
+            await Promise.resolve({ by: '', creation, disk: kept, id: 'dev', name: 'dev' }),
         now: () => new Date('2026-11-30T00:00:00Z'),
         shelf: inProcess(),
     });

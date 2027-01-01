@@ -1,8 +1,10 @@
 import { thisMac } from '../../../../../extension/machine.ts';
+import { calledBy } from '../../../../../kernel/call/caller.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { changed } from '../../../../../kernel/confirmation/known.ts';
 import { thisMacCreation } from '../../../../../kernel/record/forgotten.ts';
 import { open } from '../../../../../kernel/record/record.ts';
-import type { Shelf } from '../../../../../kernel/record/record.ts';
+import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
 import { noMachine } from '../../../contract/modes.ts';
 import { guestNamed } from '../../domain/name.ts';
 import { creationIn, document, store } from './record.ts';
@@ -59,6 +61,23 @@ export function madeBy(
     };
 }
 
+// invariant: who asks a create is written with its claim, by its creation and the name it has at that moment, for good:
+// a maker deleted since it asked makes nothing.
+export async function askedBy(
+    context: Context,
+    book: Pick<Book<Record>, 'get'>,
+): Promise<Pick<Record, 'by' | 'by_name'>> {
+    const caller = calledBy(context);
+    if (caller === undefined) {
+        return {};
+    }
+    const [maker] = await book.get(context, caller.id);
+    if (maker === undefined || creationIn(maker) !== caller.creation) {
+        throw noMachine.of(caller.id);
+    }
+    return { by: caller.creation, by_name: maker.name };
+}
+
 // value: the creations the records hold now.
 export function creationsOf(records: readonly { readonly document: Record }[]): Set<string> {
     return new Set(records.map(({ document: one }) => creationIn(one)));
@@ -72,4 +91,18 @@ export function makerOf({ by = '', by_name: name = '' }: Record, there: Readonly
     const id = by.slice(0, by.lastIndexOf('@'));
     const gone = there.has(by) ? {} : { gone: true };
     return { maker: { creation: by, id, name: name === '' ? id : name, ...gone } };
+}
+
+// invariant: what a machine deletes is held once more against the record as it goes: the machine it made, by its
+// creation, so one made since under the same id is never the one that goes.
+export async function itsOwn(
+    context: Context,
+    book: Pick<Book<Record>, 'get'>,
+    { id, name }: Pick<Record, 'id' | 'name'>,
+): Promise<void> {
+    const caller = calledBy(context);
+    const [kept] = caller === undefined ? [] : await book.get(context, id);
+    if (caller !== undefined && kept?.by !== caller.creation) {
+        throw changed.of(name);
+    }
 }

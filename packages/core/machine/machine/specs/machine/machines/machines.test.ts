@@ -8,7 +8,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../../../kernel/confirmation/known.ts';
 import { cleaned, copying } from '../../../__tests__/machine/copying.ts';
 import { Host } from '../../../__tests__/machine/host.adapter.ts';
-import { limited } from '../../../__tests__/machine/limited.ts';
+import { limited, limitedLines } from '../../../__tests__/machine/limited.ts';
 import { reachLines, stopped } from '../../../__tests__/machine/machines/reached.ts';
 import { outcomesOf, told, unproved } from '../../../__tests__/machine/outcomes.ts';
 import { rebuilding } from '../../../__tests__/machine/rebuilding.ts';
@@ -201,7 +201,7 @@ const lines = [
     'machines.create | machine.no-key | onKeyless | machines create box --image base | 2 |  | machine.no-key: base',
     'machines.delete | confirmation.needed | onHost | machines delete lab | 2 |  | confirmation.name-needed: the machine lab, its disk and everything on it',
     'machines.list | nothing was deleted without the word | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
-    'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: --yes is not an option here. Usage: spwn machines delete <name> [--plan] [--confirm <name>] [--json]',
+    'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: --yes is not an option here. Usage: spwn machines delete <name> [--seen <seen>] [--plan] [--confirm <name>] [--json]',
     'machines.delete | another name typed | onHost | machines delete lab --confirm dev | 2 |  | confirmation.mismatch: dev, where the command acts on lab',
     'machines.list | nothing was deleted without the name | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.delete | machine.running | onHost | machines delete lab --confirm lab | 2 |  | machine.running: lab',
@@ -328,7 +328,7 @@ describe('machines', () => {
                 async () => await Promise.reject(new Error('the records are unreadable')),
             ),
         };
-        const outcomes = outcomesOf(calls, [...reachLines(c.mac), ...lines]);
+        const outcomes = outcomesOf(calls, [...limitedLines, ...reachLines(c.mac), ...lines]);
 
         // When - every outcome is asked through the command derived from its declaration
         const [got, want] = await told(outcomes);

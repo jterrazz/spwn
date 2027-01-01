@@ -8,6 +8,14 @@ export const twoMacs = new Mode({
     when: 'two macOS guests already run on this Mac, whoever started them, and macOS runs two at most',
 });
 
+// value: what one machine may have at most: the processors and the memory of the Mac that runs it.
+export const overMac = new Mode({
+    code: 'machine.over-mac',
+    repair: 'ask no more than what this Mac has',
+    type: refused,
+    when: 'a machine is given no more processors and no more memory than this Mac has',
+});
+
 export const noMemory = new Mode({
     code: 'machine.no-memory',
     repair: 'stop a machine it names with `spwn machines stop <machine>`, then start this one again; or run `spwn machines start <machine> --wait`, which starts it once there is room, or `spwn machines start <machine> --anyway`, which starts it now and may slow this Mac down',

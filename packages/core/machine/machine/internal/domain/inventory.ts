@@ -46,7 +46,8 @@ function entryOf(one: Claim) {
         image: one.image,
         system: one.system,
         bench: building(one) || one.ephemeral === true,
-        ephemeral: throwaway(one),
+        // invariant: no clock and no cleanup takes a machine another machine made: its maker or the owner deletes it.
+        ephemeral: throwaway(one) && (one.by ?? '') === '',
     };
 }
 

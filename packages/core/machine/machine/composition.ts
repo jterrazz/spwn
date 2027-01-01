@@ -23,7 +23,7 @@ import { unkept } from './internal/infrastructure/memory/copies.ts';
 import { copiesOn } from './internal/infrastructure/own/copies.ts';
 import { doored } from './internal/infrastructure/own/doored.ts';
 import type { Dial } from './internal/infrastructure/own/doored.ts';
-import { memoryOn } from './internal/infrastructure/own/ground.ts';
+import { memoryOn, processorsOn } from './internal/infrastructure/own/ground.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Root } from './internal/infrastructure/own/host.ts';
@@ -209,6 +209,7 @@ function hosted(given: Owned): OwnHost {
         knows,
         locks,
         memory: given.measured === true && given.mac ? memoryOn(given.mac) : undefined,
+        processors: given.measured === true && given.mac ? processorsOn(given.mac) : undefined,
         ssh: given.ssh,
         unshared,
         ...(key !== undefined &&

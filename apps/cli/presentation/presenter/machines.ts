@@ -58,15 +58,20 @@ export function fleet(document: unknown): View {
     };
 }
 
-// invariant: a machine whose make has something to tell its owner says it under its fields, in the engine's words.
+// invariant: a machine whose make has something to tell its owner says it under its fields, in the engine's words. One
+// that a machine made from a Machinefile says which keys of it wait for the owner.
 export function machine(document: unknown): View {
     const note = text(document, 'note');
+    const waits = list(document, 'waits').filter((key) => typeof key === 'string');
     return {
         blocks: [
             {
                 fields: [
                     { label: 'name', value: cell(text(document, 'name'), 'strong') },
                     { label: 'state', value: state(text(document, 'state')) },
+                    ...(waits.length === 0
+                        ? []
+                        : [{ label: 'waits for the owner', value: cell(waits.join(', ')) }]),
                 ],
                 kind: 'fields',
             },

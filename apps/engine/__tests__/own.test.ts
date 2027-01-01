@@ -33,12 +33,17 @@ describe('own', () => {
             await through.asks(handler.meta().name);
         }
 
-        // Then - those four alone go on with its scope
+        // Then - those alone go on with its scope
         expect(names.toSorted()).toStrictEqual([
             'machines.cp',
+            'machines.create',
+            'machines.delete',
             'machines.exec',
             'machines.logs',
+            'machines.restart',
             'machines.ssh',
+            'machines.start',
+            'machines.stop',
         ]);
     });
 

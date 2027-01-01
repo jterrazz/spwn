@@ -11,7 +11,7 @@ afterEach(settled);
 
 const pair = [
     { name: 'dev', running: false },
-    { name: 'lab', running: false },
+    { by: dev.creation, name: 'lab', running: false },
 ];
 
 describe('gate', () => {
@@ -30,7 +30,7 @@ describe('gate', () => {
         // Then - it reads, and each refusal says the scope, where it is written and whom to ask
         expect(listed).toContain('"id":"lab"');
         expect(started).toBe(
-            'engine.scope-missing: machines start: dev needs machines:use: the machine that asks was not given the scope this needs: ask the owner of this Mac to add that scope under `spwn: scopes` in the Machinefile this machine follows, and to apply it',
+            'engine.scope-missing: machines start: dev needs machines:use: the machine that asks was not given the scope this needs: ask the owner of this Mac to give this machine that scope',
         );
         expect(made).toContain('dev needs machines:manage');
     });
@@ -63,20 +63,18 @@ describe('gate', () => {
         const { calls } = asking(on);
         const needs = on.calls.flatMap((one) => {
             const { name, scope } = one.meta();
-            return typeof scope === 'object' && scope.needs !== 'machines:view'
-                ? [{ name, needs: scope.needs }]
-                : [];
+            return typeof scope === 'object' && scope.needs !== 'machines:view' ? [name] : [];
         });
 
         // When - it asks each call that needs more, then to look
         const opened: string[] = [];
-        for (const one of needs) {
-            const said = await calls(one.name, inputs[one.name], lookingOnly(background()));
-            opened.push(...(said.includes(`dev needs ${one.needs}: `) ? [] : [one.name]));
+        for (const name of needs) {
+            const said = await calls(name, inputs[name], lookingOnly(background()));
+            opened.push(...(said.includes('engine.mac-only') ? [] : [name]));
         }
         const listed = await calls('machines.list', {}, lookingOnly(background()));
 
-        // Then - each says the scope it lacks, nothing ran, and the look is answered
+        // Then - each is the Mac's alone, never a scope it has already, nothing ran, and the look is answered
         expect(needs.length).toBeGreaterThan(10);
         expect(opened).toStrictEqual([]);
         expect(listed).toContain('"id":"lab"');

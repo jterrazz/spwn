@@ -173,7 +173,7 @@ export type Cleanup = { readonly deleted: readonly string[]; readonly running: r
 
 function chosen(fleet: readonly Machine[], given: readonly string[]): readonly Machine[] {
     if (given.length === 0) {
-        return fleet;
+        return fleet.filter((one) => one.maker === undefined);
     }
     return given.map((raw) => {
         const machine = find(fleet, called(raw));
@@ -185,8 +185,8 @@ function chosen(fleet: readonly Machine[], given: readonly string[]): readonly M
 }
 
 // invariant: a cleanup touches throwaways alone: every one that is stopped is deleted and every one that runs is left
-// and named, each by its id; a machine given that is not a throwaway is refused, and so the whole cleanup, before
-// anything is deleted.
+// and named, each by its id, and one a machine made only when it is named; a machine given that is not a throwaway is
+// refused, and so the whole cleanup, before anything is deleted.
 export function clean(fleet: readonly Machine[], given: readonly string[]): Cleanup {
     const throwaways = chosen(fleet, given).filter((one) => one.ephemeral === true);
     return {

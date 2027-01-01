@@ -6,6 +6,14 @@ export const nameInput = {
     name: { help: 'the machine, by its id or its name', how: 'argument' },
 } as const;
 
+export const removeInput = {
+    ...nameInput,
+    seen: {
+        help: 'the mark of the machine, `seen` in what --plan answers: that very machine alone is deleted; a machine gives it with --yes in place of the name',
+        how: 'flag',
+    },
+} as const;
+
 export const startInput = {
     ...nameInput,
     wait: {

@@ -22,7 +22,9 @@ const maker = wire.document('Maker', {
 // a throwaway, left out for a machine that is kept, its kind, left out for a machine of the fleet and `this-mac` for
 // the Mac the engine runs on, the system it runs, `linux` or `macos`, left out while nothing here knows it, and the
 // title a face shows it by, the name the first run gave This Mac, left out for every other machine and before one was
-// given. A create and a start say in note what its owner should know of the machine, left out when there is nothing.
+// given. A create and a start say in note what its owner should know of the machine, left out when there is nothing. A
+// machine that makes one from a Machinefile reads in `waits` the keys of that file that nothing applied, which wait for
+// the owner.
 export type Machine = {
     readonly disk?: number;
     readonly ephemeral?: boolean;
@@ -34,7 +36,10 @@ export type Machine = {
     readonly state: string;
     readonly system?: string;
     readonly title?: string;
+    readonly waits?: readonly string[];
 };
+
+const words = wire.list(wire.text());
 
 export const machine = wire.document('Machine', {
     id: wire.text(),
@@ -47,6 +52,7 @@ export const machine = wire.document('Machine', {
     title: wire.sometimes(wire.text()),
     note: wire.sometimes(wire.text()),
     maker: wire.sometimes(maker),
+    waits: wire.sometimes(words),
 });
 
 // value: what a cleanup did: the throwaways it deleted, and the ones it left because they run.

@@ -16,6 +16,11 @@ export function wordOf(asked: Asked): Word {
     return { named: typed !== '', seen, typed, yes: confirmed };
 }
 
+// value: whether an input holds the mark a machine means a thing by, in place of its name.
+export function markedIn(meta: Meta, input: string): boolean {
+    return typeof meta.scope === 'object' && (meta.scope.marked?.(input) ?? '') !== '';
+}
+
 // value: what a name typed is held against: the word the call declares, or else the name read from its input, and
 // whether that name is the machine's, which an erasing switch, or a name the call may leave out and left out, asks.
 function heldAgainst(
@@ -50,14 +55,20 @@ function judgedLater(meta: Meta, asks: boolean, matched: string, machine: boolea
     return (!asks && confirmedBy(meta, machine) === meta.knows) || (machine && matched === '');
 }
 
-// invariant: the one place a name typed is matched, for the command line in this process and for every line the
-// engine serves: no face's say-so that it matched one is taken. A call whose word is a name takes no yes: the name
-// typed is held against the word the call declares, or else the name it destroys, read from its input as the call
-// reads it, and the same name gives the word, another is refused before anything runs; a name typed for This Mac,
-// which no face knows, is carried as typed, for the core that opens This Mac to hold it. A call whose word is asked
-// only when an input holds it asks nothing otherwise. Any other call takes the yes, and a name typed with it is
-// carried as typed. A call named by an argument it may leave out, left out, is held against the machine's name, as an
-// erasing switch is.
+// value: a call that waits for a name, with none typed: the yes counts beside the mark of the thing alone.
+function unnamed(context: Context, said: Word, marks: boolean): Context {
+    return marks ? nameless(context, said) : shownAs(context, said.seen ?? '');
+}
+
+// invariant: the one place a name typed is matched, for the command line in this process and for every line the engine
+// serves: no face's say-so that it matched one is taken. A call whose word is a name takes no yes: the name typed is
+// held against the word the call declares, or else the name it destroys, read from its input as the call reads it, and
+// the same name gives the word, another is refused before anything runs; a name typed for This Mac, which no face
+// knows, is carried as typed, for the core that opens This Mac to hold it. A call whose word is asked only when an
+// input holds it asks nothing otherwise. Any other call takes the yes, and a name typed with it is carried as typed.
+// The yes typed beside the mark of a thing is carried too, for a machine, which has no person to type a name: a person
+// is asked the name still. A call named by an argument it may leave out, left out, is held against the machine's name,
+// as an erasing switch is.
 export function worded(context: Context, meta: Meta, input: string, said: Word): Context {
     const erases = meta.erases !== '' && field(input, meta.erases) === 'true';
     const asks = asksItsWord(meta, input);
@@ -66,7 +77,7 @@ export function worded(context: Context, meta: Meta, input: string, said: Word):
     }
     const [matched, machine] = heldAgainst(meta, input, asks, erases);
     if (!said.named) {
-        return shownAs(context, said.seen ?? '');
+        return unnamed(context, said, !asks && !erases && markedIn(meta, input));
     }
     if (judgedLater(meta, asks, matched, machine)) {
         return carried(context, said, matched);

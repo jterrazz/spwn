@@ -1,7 +1,13 @@
 import { badInput } from '../../../../kernel/call/call.ts';
 import type { Meta } from '../../../../kernel/call/call.ts';
+import type { Scoped } from '../../../../kernel/call/opened.ts';
 import { spelledOf } from '../../../../kernel/call/spelled.ts';
-import { nameNeeded, needed, wordNeeded } from '../../../../kernel/confirmation/confirmation.ts';
+import {
+    markNeeded,
+    nameNeeded,
+    needed,
+    wordNeeded,
+} from '../../../../kernel/confirmation/confirmation.ts';
 import { FailureError } from '../../../../kernel/failure/failure.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
@@ -17,6 +23,7 @@ const plain: readonly Mode[] = [
     busy,
     cancelledOperation,
     interrupted,
+    markNeeded,
     needed,
     unknownOperation,
 ];
@@ -43,9 +50,17 @@ function ownersAlone(error: unknown): boolean {
 // invariant: the doctor is the owner's, so no repair sends a machine to it.
 const lookedAt = { repair: 'ask the owner to look at it on the Mac' };
 
+// value: a failure the call says whole to a machine, with the repair it has for one.
+function explained(scope: Scoped | undefined, code: string): Mode | undefined {
+    const found = scope?.explains.find((one) => one.mode.code === code);
+    return found?.repair === undefined
+        ? found?.mode
+        : new Restated(found.mode, { repair: found.repair });
+}
+
 // invariant: the subject and the cause of a failure may hold a path, an address or the name of the Mac, and a mode may
 // be worded as it is thrown. A machine reads the words its declaration wrote, about what it typed itself, and the whole
-// failure is a line of the Mac's log.
+// failure is a line of the Mac's log. A failure the call explains to a machine is the one it reads whole.
 export function toldTo(
     error: unknown,
     asked: {
@@ -65,7 +80,12 @@ export function toldTo(
     if (ownersAlone(error) || codeIn([nameNeeded, wordNeeded], code) !== undefined) {
         return macOnly.of(said);
     }
-    const names = typeof meta.scope === 'object' ? meta.scope.on(raw) : [];
+    const scope = typeof meta.scope === 'object' ? meta.scope : undefined;
+    const whole = explained(scope, code);
+    if (whole !== undefined) {
+        return whole.of(found.subject);
+    }
+    const names = scope?.on(raw) ?? [];
     const declared = codeIn(plain, code) ?? codeIn(meta.errors, code);
     const mode = declared ?? untoldFailure;
     const told = /\bdoctor\b/u.test(mode.repair) ? new Restated(mode, lookedAt) : mode;

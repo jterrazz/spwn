@@ -19,6 +19,7 @@ import { unclaimed } from './create.ts';
 import { forgettable } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { goneOf } from './gone.ts';
+import { itsOwn } from './made.ts';
 import { written } from './record.ts';
 import type { Record } from './record.ts';
 import { is } from './said.ts';
@@ -121,6 +122,7 @@ export async function deleted(
         throw noMachine.of(name);
     }
     deletable(machine);
+    await itsOwn(context, host.book, machine);
     const forget = await forgettable(context, host.book, machine, host.forget);
     let fetching: Left | undefined;
     if (machine.state === 'not-made') {

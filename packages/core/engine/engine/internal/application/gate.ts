@@ -11,6 +11,7 @@ import {
     looksOnly,
     macOnly,
     missing,
+    notItsOwn,
     onItself,
     reachesHigher,
     scopeMissing,
@@ -18,9 +19,11 @@ import {
     unknownAsker,
 } from '../../contract/scoped.ts';
 
-// value: a machine as the gate reads it: its creation, its id, its name, the scope it has now, whether nobody can tell now which
-// scope it was given, and whether its owner protected it, which a doubt counts as.
+// value: a machine as the gate reads it: the creation of the machine that made it, empty when its owner did, its
+// creation, its id, its name, the scope it has now, whether nobody can tell now which scope it was given, and whether
+// its owner protected it, which a doubt counts as.
 export type Stood = {
+    readonly by: string;
     readonly creation: string;
     readonly doubted: boolean;
     readonly guarded: boolean;
@@ -60,7 +63,44 @@ const order: readonly Needed[] = ['machines:view', 'machines:use', 'machines:man
 // invariant: a name typed to confirm is a person's word, and a path of the Mac is the Mac's.
 function personal(context: Context, meta: Meta, scope: Scoped, raw: string): boolean {
     const typed = isNamed(context) || typedOf(context) !== '';
-    return typed || meta.here?.(raw) === true || scope.owner(raw);
+    return typed || (scope.here ?? meta.here)?.(raw) === true || scope.owner(raw);
+}
+
+// invariant: what a call spares whatever the scope of who asks: the machine itself, every machine it did not make, its
+// maker among them, and one its owner protected, in that order, so the refusal says the nearest reason.
+function spared(
+    { spares }: Scoped,
+    met: { readonly asker: Stood; readonly itself: boolean; readonly one: Stood },
+    said: string,
+): void {
+    const { asker, itself, one } = met;
+    if (spares.includes('itself') && itself) {
+        throw onItself.of(said);
+    }
+    if (spares.includes('others') && !itself && one.by !== asker.creation) {
+        throw notItsOwn.of(said);
+    }
+    if (spares.includes('protected') && one.guarded) {
+        throw shielded.of(said);
+    }
+}
+
+// invariant: a scope the machine already has is never the one it is told to ask for: what is shut to it all the same is
+// the Mac's alone.
+function reached(
+    said: string,
+    {
+        asker,
+        needs,
+        stood,
+    }: { readonly asker: Stood; readonly needs: Needed; readonly stood: Stood },
+): void {
+    if (order.indexOf(stood.scope) < order.indexOf(needs)) {
+        throw scopeMissing.of(missing(said, stood.id, needs));
+    }
+    if (order.indexOf(asker.scope) < order.indexOf(needs)) {
+        throw macOnly.of(said);
+    }
 }
 
 // invariant: each call a machine asks is judged here from what the memory says at that moment, never from what was
@@ -103,13 +143,10 @@ export class Gate {
         if (stood === undefined || stood.creation !== caller.creation) {
             throw unknownAsker.of(said);
         }
-        const asker: Stood = looksOnly(context, meta.name)
-            ? { ...stood, scope: 'machines:view' }
-            : stood;
-        met?.({ creation: asker.creation, id: caller.id, name: asker.name });
-        if (order.indexOf(asker.scope) < order.indexOf(scope.needs)) {
-            throw scopeMissing.of(missing(said, asker.id, scope.needs));
-        }
+        met?.({ creation: stood.creation, id: caller.id, name: stood.name });
+        const shut = looksOnly(context, meta.name);
+        const asker: Stood = shut ? { ...stood, scope: 'machines:view' } : stood;
+        reached(said, { asker, needs: scope.needs, stood });
         if (personal(context, meta, scope, raw)) {
             throw macOnly.of(`${said}, asked this way`);
         }
@@ -150,12 +187,7 @@ export class Gate {
         }
         held?.set(name, one.creation);
         const itself = one.creation === asker.creation;
-        if (scope.spares.includes('itself') && itself) {
-            throw onItself.of(`${said} ${name}`);
-        }
-        if (scope.spares.includes('protected') && one.guarded) {
-            throw shielded.of(`${said} ${name}`);
-        }
+        spared(scope, { asker, itself, one }, `${said} ${name}`);
         if (!itself) {
             await this.#enters(context, { asker, one, said: `${said} ${name}`, scope });
         }

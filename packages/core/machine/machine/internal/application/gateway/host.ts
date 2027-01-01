@@ -56,6 +56,8 @@ export type Host = {
     readonly shut?: ((id: string) => string | undefined) | undefined;
     // value: the memory this computer has, in megabytes; none when it does not say.
     readonly memory?: (context: Context) => Promise<number | undefined>;
+    // value: the processors this computer has; none when it does not say.
+    readonly processors?: (context: Context) => Promise<number | undefined>;
     readonly leftover?: (context: Context, id: string) => Promise<Leftover | undefined>;
     readonly retain?: (context: Context, id: string) => Promise<void>;
     // invariant: the fleet is answered in the order of the ids.

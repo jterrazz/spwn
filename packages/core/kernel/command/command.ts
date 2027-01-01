@@ -12,7 +12,7 @@ import { badUsage, unknown } from './modes.ts';
 import { placedWords } from './placed.ts';
 import type { Place } from './placed.ts';
 import { endingOption, help, index, on, strayOption, typedOf, usage } from './usage.ts';
-import { worded } from './word.ts';
+import { markedIn, worded } from './word.ts';
 import { input, machinery, parse, unreadOf } from './words.ts';
 import type { Machinery } from './words.ts';
 
@@ -122,7 +122,7 @@ export class Program {
     ): Context {
         const erases = meta.erases !== '' && asked.erasing === 'true';
         const naming = meta.names !== '' || asksItsWord(meta, raw) || erases;
-        const unread = unreadOf(meta, asked, naming);
+        const unread = unreadOf(meta, asked, { marked: markedIn(meta, raw), naming });
         if (unread !== undefined) {
             const form = usage(this.name, meta, this.typed(meta));
             throw badUsage.of(strayOption(unread, form));
