@@ -23,3 +23,8 @@ export function limited(
     ]);
     return { onMacs: over(macs, pages).calls, onSmall: over(small, pages).calls };
 }
+
+// value: what they answer: one machine meant by a mark where nothing tells it from the next.
+export const limitedLines: readonly string[] = [
+    'machines.delete | confirmation.untold | onSmall | machines delete web --seen 5e1f --confirm web | 2 |  | confirmation.untold: web',
+];

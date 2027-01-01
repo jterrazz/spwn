@@ -1547,8 +1547,15 @@ export type Meta = Openness & {
 };
 
 file core/kernel/call/opened.ts
+export type Explained = {
+    readonly mode: Mode;
+    readonly repair?: string;
+};
 export type Needed = 'machines:manage' | 'machines:use' | 'machines:view';
 export type Opened<I extends Inputs, Out> = {
+    readonly explains?: readonly Explained[];
+    readonly here?: (input: InputOf<I>) => boolean;
+    readonly marked?: (input: InputOf<I>) => string;
     readonly needs: Needed;
     readonly on?: (input: InputOf<I>) => readonly string[];
     readonly owner?: (input: InputOf<I>) => boolean;
@@ -1560,13 +1567,16 @@ export type Openness = {
 };
 export type Scope<I extends Inputs, Out> = 'never' | Opened<I, Out>;
 export type Scoped = {
+    readonly explains: readonly Explained[];
+    readonly here?: (raw: string) => boolean;
+    readonly marked?: (raw: string) => string;
     readonly needs: Needed;
     readonly on: (raw: string) => readonly string[];
     readonly owner: (raw: string) => boolean;
     readonly spares: readonly Spared[];
     readonly tells: (answer: unknown) => unknown;
 };
-export type Spared = 'higher' | 'itself' | 'protected' | 'secret';
+export type Spared = 'higher' | 'itself' | 'others' | 'protected' | 'secret';
 
 file core/kernel/call/plan.ts
 export type Marked = {

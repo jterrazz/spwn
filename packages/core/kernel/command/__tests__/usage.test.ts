@@ -7,6 +7,7 @@ import { Mode } from '../../failure/mode.ts';
 import { wire } from '../../schema/schema.ts';
 import { Program } from '../command.ts';
 import { help } from '../usage.ts';
+import { byMark, gone } from './support/marked.ts';
 import { drink, greet, greeting, machined, nobody, refresh, status } from './support/specimens.ts';
 import type { Greeting } from './support/specimens.ts';
 import { demo, failure, tell, unread, wanted } from './support/told.ts';
@@ -317,5 +318,21 @@ describe('usage', () => {
             false,
             'forge',
         ]);
+    });
+
+    test.each([
+        ['a machine confirms by its mark', byMark, true],
+        ['no machine confirms by a mark', {}, false],
+    ])('a named call that %s says where a yes is read, and no other does', (_what, more, says) => {
+        // Given - a call that deletes one thing, by its name or by its mark
+        const handler = gone(more);
+
+        // When - its help is read
+        const read = help('demo', handler.meta());
+
+        // Then - the yes is written after the mark, or nowhere
+        const seen = says ? '[--seen <seen> [--yes]]' : '[--seen <seen>]';
+        expect(read).toContain(`delete <name> ${seen} [--confirm <name>]`);
+        expect(read.includes('--yes: only after --seen')).toBe(says);
     });
 });

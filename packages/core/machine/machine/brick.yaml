@@ -15,6 +15,7 @@ needs:
     - packages/core/kernel/secret
     - packages/core/kernel/step
     - packages/core/machine/hypervisor
+    - packages/core/machine/machinefile
 handed:
     - clock
     - follow

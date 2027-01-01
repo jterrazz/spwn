@@ -17,6 +17,7 @@ import { forgetOf } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { imaged } from './imaged.ts';
 import type { Imaging } from './imaged.ts';
+import { askedBy } from './made.ts';
 import { unread, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, joined, utc, withoutCancel } from './said.ts';
@@ -93,11 +94,13 @@ async function claimed(
     const { order, token } = asked;
     const { ephemeral, image, mounts, name, network } = order;
     const id = await available(context, host, guests, order);
+    const by = await askedBy(context, host.book);
     await host.book.amend(context, id, (_kept, found) => {
         if (found) {
             throw taken.of(name);
         }
         return written({
+            ...by,
             ephemeral,
             host_key_due: true,
             id,

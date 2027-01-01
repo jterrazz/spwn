@@ -22,10 +22,13 @@ export const secrets = [
 
 export const planted = secrets.join(' ');
 
+const maker = { creation: 'old@20261129T000000Z', gone: true, id: 'old', name: 'Old Box' };
+
 const machine = {
     disk: 3,
     ephemeral: false,
     id: 'lab',
+    maker,
     name: 'lab',
     note: planted,
     state: 'running',
@@ -76,6 +79,7 @@ export const full: Readonly<Record<string, object>> = {
         cpus: 2,
         doubt: planted,
         id: 'lab',
+        maker,
         memory: 4,
         name: 'lab',
         pages: [

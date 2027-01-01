@@ -61,7 +61,7 @@ describe('door', () => {
             invoke: async (context) =>
                 await Promise.resolve({
                     asker: calledBy(context),
-                    looks: looksOnly(context, 'machines.start'),
+                    looks: looksOnly(context, 'machines.edit'),
                 }),
             meta: () => who.meta(),
         };

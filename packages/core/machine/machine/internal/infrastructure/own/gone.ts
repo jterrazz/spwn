@@ -5,6 +5,7 @@ import { moved } from '../../../contract/guests.ts';
 import type { Gone } from '../../application/gateway/host.ts';
 import { folded, guestNamed } from '../../domain/name.ts';
 import { notMade } from './listing.ts';
+import { creationsOf } from './made.ts';
 import { building, unread } from './record.ts';
 import type { Record } from './record.ts';
 
@@ -43,5 +44,5 @@ export async function goneOf(
     if (now !== '') {
         throw moved.of(`${one.name}: its guest is ${now} now`);
     }
-    return { known: (one.guest ?? '') !== '', machine: notMade(one) };
+    return { known: (one.guest ?? '') !== '', machine: notMade(one, creationsOf(rows)) };
 }

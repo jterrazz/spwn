@@ -3,7 +3,17 @@ import type { Caller } from '@spwn/core/kernel/call/caller';
 import { given } from './held.ts';
 
 // value: the calls judged by the scope its owner gave a machine; every other may only look.
-export const used = ['machines.cp', 'machines.exec', 'machines.logs', 'machines.ssh'];
+export const used = [
+    'machines.cp',
+    'machines.create',
+    'machines.delete',
+    'machines.exec',
+    'machines.logs',
+    'machines.restart',
+    'machines.ssh',
+    'machines.start',
+    'machines.stop',
+];
 
 // invariant: the disk a machine names by a path alone is its own: each end of its copy that is one is that machine's,
 // so none is ever a path of the Mac.

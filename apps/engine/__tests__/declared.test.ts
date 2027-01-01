@@ -117,6 +117,7 @@ describe('declared', () => {
         expect(digests.map((meta) => meta.name).toSorted()).toStrictEqual([
             'machinefile.apply',
             'machinefile.update',
+            'machines.delete',
             'plugins.install',
             'plugins.remove',
             'settings.unset',

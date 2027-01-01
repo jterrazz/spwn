@@ -8,7 +8,7 @@ import { foretold, isForetold } from './foretold.ts';
 import { deleted } from './images.ts';
 import { shown } from './journal.ts';
 import { applied, plan, validated } from './machinefile.ts';
-import { fleet, machine } from './machines.ts';
+import { fleet, machine, makerOf } from './machines.ts';
 import { dumped } from './memory.ts';
 import { noticed } from './notices.ts';
 import { imported } from './plugins.ts';
@@ -33,6 +33,9 @@ function unmarked(document: unknown): unknown {
     return Object.fromEntries(
         Object.entries(document)
             .filter(([key]) => !['doubt', 'proof', 'seen'].includes(key))
+            .map(([key, one]): [string, unknown] =>
+                key === 'maker' ? ['made by', makerOf(document)] : [key, one],
+            )
             .flatMap(([key, one]) =>
                 key === 'state' && guest !== undefined
                     ? [
@@ -93,7 +96,7 @@ const summarised: Readonly<Record<string, readonly string[]>> = {
     'machinefile.plan': ['run'],
     'machinefile.preview': ['run'],
     'machinefile.update': ['output'],
-    'machines.show': ['doubt', 'proof', 'seen'],
+    'machines.show': ['doubt', 'maker', 'proof', 'seen'],
     'storage.free': ['free'],
     'storage.show': ['free', 'frees', 'images', 'ours', 'size', 'used', 'why'],
 };

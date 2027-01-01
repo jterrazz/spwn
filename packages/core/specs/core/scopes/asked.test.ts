@@ -11,13 +11,13 @@ import { background } from '../../../kernel/confirmation/context.ts';
 import { hold } from '../../../kernel/secret/value.ts';
 import { released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
-import { asking, lab } from './__setup__/asking.ts';
+import { asking, dev, lab } from './__setup__/asking.ts';
 import { full, inputs } from './__setup__/planted.ts';
 import { applied, gives, guards, lay, manages, scoped, uses } from './__setup__/scoped.ts';
 
 const pair = [
     { name: 'dev', running: false },
-    { name: 'lab', running: false },
+    { by: dev.creation, name: 'lab', running: false },
 ];
 
 // value: a Mac whose owner types one value for its vault.
@@ -174,7 +174,10 @@ describe('asked', () => {
 
     test('a protected machine is neither changed nor deleted by another', async () => {
         // Given - dev is protected, and lab may manage
-        const on = await scoped(manages + guards, pair);
+        const on = await scoped(manages + guards, [
+            { by: lab.creation, name: 'dev', running: false },
+            { name: 'lab', running: false },
+        ]);
         await applied(on);
         const gave = await gives(on, 'lab', manages);
         const { calls } = asking(on, lab);

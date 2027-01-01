@@ -1,4 +1,6 @@
-import { held } from './read.ts';
+import { guest } from '@spwn/core/kernel/configuration/place';
+
+import { held, text } from './read.ts';
 
 function texts(value: unknown): boolean {
     return Array.isArray(value) && value.every((one) => typeof one === 'string');
@@ -19,7 +21,13 @@ export function isForetold(document: unknown): boolean {
     );
 }
 
-// value: a plan as a person reads it: its mark and its digest are for the face that hands them back.
-export function foretold(document: unknown): unknown {
-    return { steps: held(document, 'steps'), writes: held(document, 'writes') };
+// value: a plan as a person reads it: its mark and its digest are for the face that hands them back. Inside a machine
+// the command is that face, so its mark is drawn, to be typed after `--seen`.
+export function foretold(document: unknown, inside = guest): unknown {
+    const seen = inside ? text(document, 'seen') : '';
+    return {
+        ...(seen === '' ? {} : { seen }),
+        steps: held(document, 'steps'),
+        writes: held(document, 'writes'),
+    };
 }

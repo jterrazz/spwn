@@ -5,13 +5,13 @@ import { silent } from '../failure/mode.ts';
 import { awaited, decoded, question } from './awaited.ts';
 import type { Sight } from './awaited.ts';
 import type { Declaration, Plans, Unplanned } from './declaration.ts';
-import { decode, inputsOf } from './inputs.ts';
 import type { InputOf, Inputs } from './inputs.ts';
 import { marshal } from './json.ts';
 import { badInput, metaOf, undeclared, unknown } from './meta.ts';
 import type { Handler, Meta, Plan } from './meta.ts';
 import { isPanic } from './panic.ts';
 import { isPlanning } from './planning.ts';
+import { answered, input, saysOf, scopeOf } from './scoped.ts';
 import { spelledOf } from './spelled.ts';
 
 export { asksFor } from './awaited.ts';
@@ -39,21 +39,6 @@ type Bound = {
     ) => Promise<unknown>;
     readonly sees?: ((context: Context, input: Document) => Promise<Seen>) | undefined;
 };
-
-// invariant: decode fills every declared input and nothing else, each with its declared kind.
-function typed<I extends Inputs>(document: Document, inputs: I): document is InputOf<I> {
-    return Object.keys(inputs).every((name) => name in document);
-}
-
-function input<I extends Inputs>(
-    d: { readonly inputs: I; readonly name: string },
-    document: Document,
-): InputOf<I> {
-    if (!typed(document, d.inputs)) {
-        throw badInput.of(d.name);
-    }
-    return document;
-}
 
 // invariant: a call fails only by a mode its declaration lists, or by the one any call that asks a machine something can
 // meet: a machine that answers nothing. A panic passes as it is, for the one place that serves calls to answer.
@@ -134,44 +119,11 @@ type How = {
     readonly watch: boolean;
 };
 
-// value: what a declaration says of an input as it is sent, and `unread` for one that does not read as its document.
-function saysOf<I extends Inputs, Out, Said>(
-    d: Declaration<I, Out>,
-    says: (input: InputOf<I>) => Said,
-    unread: Said,
-): (raw: string) => Said {
-    const [inputs] = inputsOf(d.inputs);
-    return (raw) => {
-        try {
-            return says(input(d, decode(inputs, d.inputs, raw)));
-        } catch {
-            return unread;
-        }
-    };
-}
-
 function haltsOf<I extends Inputs, Out>(d: Declaration<I, Out>): Pick<Meta, 'halts'> {
     if (!('halts' in d) || d.halts === undefined) {
         return {};
     }
     return { halts: d.halts === true ? true : saysOf(d, d.halts, false) };
-}
-
-function scopeOf<I extends Inputs, Out>(d: Declaration<I, Out>): Pick<Meta, 'scope'> {
-    const { scope } = d;
-    if (scope === undefined || scope === 'never') {
-        return scope === undefined ? {} : { scope };
-    }
-    const { needs, on = () => [], owner = () => false, spares = [] } = scope;
-    return {
-        scope: {
-            needs,
-            on: saysOf(d, on, []),
-            owner: saysOf(d, owner, true),
-            spares,
-            tells: (answer) => answered(answer, d) && scope.tells(answer),
-        },
-    };
 }
 
 function composed<I extends Inputs, Out>(
@@ -269,14 +221,6 @@ export class Router {
     list(...handlers: readonly Handler[]): void {
         this.handlers.push(...handlers);
     }
-}
-
-// invariant: the handler listed under a declaration's name was bound from it, so it answers its document.
-function answered<I extends Inputs, Out>(
-    _answer: unknown,
-    _d: Declaration<I, Out>,
-): _answer is Out {
-    return true;
 }
 
 // invariant: a brick reaches another through that brick's contract alone: it names the declaration, and never sees

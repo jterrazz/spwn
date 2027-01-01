@@ -8,7 +8,7 @@ import { given } from '../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import { debian } from '../__setup__/library.ts';
 import { released } from '../__setup__/machines.ts';
-import { asking } from './__setup__/asking.ts';
+import { asking, dev } from './__setup__/asking.ts';
 import { applied, scoped, uses } from './__setup__/scoped.ts';
 
 // value: dev, which may use the machines, beside a Mac whose start asks root first.
@@ -18,7 +18,7 @@ async function beside(running: boolean) {
         uses,
         [
             { name: 'dev', running: false },
-            { image: 'macos', name: 'mac', running },
+            { by: dev.creation, image: 'macos', name: 'mac', running },
         ],
         { guests: debian(rooted) },
     );

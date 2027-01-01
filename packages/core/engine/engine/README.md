@@ -54,6 +54,7 @@ begun runs to its end, but a session or a copy in another machine, which is cut 
 | --------------------------------------------------------- | -------------------------------------------------------------- |
 | A call above its scope                                    | `engine.scope-missing`, the scope, and to ask the owner        |
 | A call of the Mac alone, or a word only a person can give | `engine.mac-only`                                              |
+| To start, stop, change or delete one it did not make      | `engine.not-its-own`, and to ask the owner                     |
 | To change or delete itself, or a protected machine        | `engine.on-itself` or `engine.protected`                       |
 | To enter or read a machine that holds a secret            | `engine.holds-secret`                                          |
 | To enter, copy or read one with a higher scope, or doubt  | `engine.higher-scope`                                          |

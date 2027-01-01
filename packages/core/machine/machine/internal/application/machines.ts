@@ -28,6 +28,7 @@ import { clean, disk, find, lines, start } from '../domain/machine.ts';
 import type { Cleanup, Machine, Order } from '../domain/machine.ts';
 import { runs, whole } from '../domain/made.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
+import { bounded } from './bounds.ts';
 import { detailed, ungiven } from './detailed.ts';
 import type { Scoped } from './detailed.ts';
 import type { Host, Running } from './gateway/host.ts';
@@ -217,7 +218,13 @@ export class Machines {
 
     // invariant: preview and creation check the same inputs. Only the claim reserves a name.
     async order(context: Context, input: CreateInput): Promise<Order> {
-        return await asking(input, this.unshared, async (name) => await this.known(context, name));
+        const order = await asking(
+            input,
+            this.unshared,
+            async (name) => await this.known(context, name),
+        );
+        await bounded(this.host, context, order.size);
+        return order;
     }
 
     async create(context: Context, input: CreateInput): Promise<Shown> {

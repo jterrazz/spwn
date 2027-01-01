@@ -32,5 +32,6 @@ export async function detailed(
         ...leftover,
         ...asked,
         ...(await scoped(context, id)),
+        ...(machine.maker === undefined ? {} : { maker: machine.maker }),
     };
 }

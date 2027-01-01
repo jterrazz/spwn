@@ -21,6 +21,13 @@ export const nameNeeded = new Mode({
     when: 'nothing ran: the call waits for its name typed again after --confirm, to do what follows',
 });
 
+export const markNeeded = new Mode({
+    code: 'confirmation.mark-needed',
+    repair: 'ask the same with --plan, which answers the mark of what is there now as `seen`, then again with --seen, that mark and --yes',
+    type: needsConfirmation,
+    when: 'nothing ran: a machine says by its mark the very thing this deletes',
+});
+
 export const wordNeeded = new Mode({
     code: 'confirmation.word-needed',
     repair: 'read what it does, then run it again with --confirm and the word its usage writes after it',

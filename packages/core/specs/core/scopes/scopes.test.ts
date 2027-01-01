@@ -36,9 +36,7 @@ describe('scopes', () => {
         const again = await planned(on);
 
         // Then - the scope is the first line, it says it has no effect yet, and it is kept for this creation of dev
-        expect(says(first)[0]).toBe(
-            `${gift}, by ${file}; Spwn keeps it, without effect in this version`,
-        );
+        expect(says(first)[0]).toBe(`${gift}, by ${file}`);
         expect(says(first)[1]).toContain('dev is protected');
         expect([done[0], await kept(on)]).toStrictEqual([0, [[dev, ['machines:manage'], true]]]);
         expect(says(again)).toStrictEqual(['say hello']);

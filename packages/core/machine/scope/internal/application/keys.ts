@@ -15,7 +15,6 @@ import type { Level } from '../domain/level.ts';
 import { owns } from './standing.ts';
 import type { Next, Now, Standing } from './standing.ts';
 
-const noEffect = 'Spwn keeps it, without effect in this version';
 const ownerOnly = 'only the owner, on this computer, changes';
 const nothing: Prepared = { removes: [], steps: [] };
 
@@ -59,7 +58,7 @@ function tiedTo(made: Now['made']): string {
 // invariant: what stands is read again as the step runs, and it runs only for the very creation its plan was read of.
 function carried(held: Standing, { file, name }: Asked, planned: Now, change: Change): Prepared {
     const by = file === undefined ? 'since its file no longer says it' : `by ${file}`;
-    const does = `${change.does}, ${by}; ${noEffect}`;
+    const does = `${change.does}, ${by}`;
     return {
         carry: async (context) => {
             const now = await held.now(context, name, planned.disk !== '');

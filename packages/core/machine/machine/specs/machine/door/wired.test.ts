@@ -8,7 +8,11 @@ import { shippedOf } from '../../../__tests__/machine/guest.ts';
 import { made } from '../../../__tests__/machine/owned.ts';
 import { own } from '../../../composition.ts';
 import { doorable } from '../../../internal/infrastructure/own/doored.ts';
+import { LateError } from '../../../internal/infrastructure/own/late.ts';
+import type { Locking } from '../../../internal/infrastructure/own/lockdown.ts';
+import { answering } from '../../../internal/infrastructure/own/mending.ts';
 import { store } from '../../../internal/infrastructure/own/record.ts';
+import { Window } from '../../../internal/infrastructure/own/window.ts';
 
 const ships = new Map([['linux', shippedOf('0.2.0')]]);
 
@@ -83,6 +87,43 @@ describe('wired', () => {
             new Set(['dev door']),
         ]);
         end();
+    });
+
+    test('a machine late to answer, dialed by the key of this Mac, is dialed by its name', async () => {
+        // Given - dev, pinned, whose agent never answered in its boot, and a dial that notes whose it is
+        const logins: unknown[] = [];
+        const refused = new Error('no answer');
+        const host: Locking = {
+            boot: 1,
+            keys: {
+                install: async () => await Promise.resolve([]),
+                prove: async () => {
+                    await Promise.resolve();
+                },
+            },
+            made: async () => await Promise.resolve(true),
+            onNetwork: new Window(0),
+            pin: async () => await Promise.resolve(''),
+            pinned: async () => await Promise.resolve('SHA256:dev'),
+            reach: async (_context, _address, print, login) => {
+                logins.push([print, login]);
+                return await Promise.reject(refused);
+            },
+            root: undefined,
+        };
+        const at = { address: '192.168.64.7', guest: 'dev', made: true };
+
+        // When - its lockdown goes on
+        const why = await answering(
+            background(),
+            host,
+            at,
+            async () => await Promise.reject(new LateError('it did not finish starting')),
+        ).catch((error: unknown) => error);
+
+        // Then - what the connection crosses is kept under dev, and it is late as it was
+        expect(logins).toStrictEqual([['SHA256:dev', { machine: 'dev' }]]);
+        expect(LateError.in(why)).toBeDefined();
     });
 
     test('a machine this build ships no program for has no door, and is shown with why', async () => {

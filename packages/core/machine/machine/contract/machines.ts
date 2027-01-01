@@ -13,6 +13,7 @@ import {
     logsInput,
     machineInput,
     nameInput,
+    removeInput,
     startInput,
     waits,
 } from './inputs.ts';
@@ -33,6 +34,7 @@ import {
     noKey,
     noMachine,
     noMemory,
+    overMac,
     pressNeeded,
     previewUncoverable,
     previewUnread,
@@ -140,6 +142,7 @@ export const create: Plans<typeof createInput, Machine> = {
         badName,
         thisMacName,
         badSize,
+        overMac,
         lowSpace,
         smallDisk,
         badMount,
@@ -224,15 +227,15 @@ export const stop: Plans<typeof machineInput, Machine> = {
 };
 
 // value: Go's `Delete`, named `remove` here since `delete` is a word of the language.
-export const remove: Plans<typeof nameInput, Deleted> = {
+export const remove: Plans<typeof removeInput, Deleted> = {
     answers: deleted,
     confirm: (input) => ({
         consequence: `the machine ${input.name}, its disk and everything on it`,
     }),
-    errors: [badName, noMachine, running, moved, strange, unproved, changed, hostFailed],
+    errors: [badName, noMachine, running, moved, strange, unproved, changed, untold, hostFailed],
     example: 'machines delete dev --confirm dev',
     far: true,
-    inputs: nameInput,
+    inputs: removeInput,
     knows: 'name',
     mark: 'plans',
     name: 'machines.delete',

@@ -1,8 +1,9 @@
 import { field } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
+import { calledBy } from '../../../../kernel/call/caller.ts';
 import { typedOf } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { markOf, recognised } from '../../../../kernel/confirmation/known.ts';
+import { changed, markOf, recognised, untold } from '../../../../kernel/confirmation/known.ts';
 import type { Known } from '../../../../kernel/confirmation/known.ts';
 import type { Detail } from '../../contract/documents.ts';
 import type { Machine } from '../domain/machine.ts';
@@ -55,6 +56,26 @@ export async function knownBy(machines: Machines, context: Context, raw: string)
     const seen = await seenOf(context, machines.host, machine);
     const fleet = await hosting(machine.name, machines.host.machines(context));
     return knownIn(fleet, machine, seen);
+}
+
+// invariant: a mark given for a machine is held against the machine of that name as it is now: another one made under
+// it since, or a rename, refuses. A machine that deletes always gives one, and one nothing tells from the next is never
+// its.
+export async function meant(
+    machines: Machines,
+    context: Context,
+    { name, seen = '' }: { readonly name: string; readonly seen?: string },
+): Promise<void> {
+    if (seen === '' && calledBy(context) === undefined) {
+        return;
+    }
+    const known = await knownBy(machines, context, name);
+    if (known.seen === '') {
+        throw untold.of(known.name);
+    }
+    if (seen !== known.seen) {
+        throw changed.of(known.name);
+    }
 }
 
 // invariant: a name typed for a call that acts on a machine is judged against that machine as it is now, before the

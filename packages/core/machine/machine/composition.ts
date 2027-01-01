@@ -23,7 +23,7 @@ import { unkept } from './internal/infrastructure/memory/copies.ts';
 import { copiesOn } from './internal/infrastructure/own/copies.ts';
 import { doored } from './internal/infrastructure/own/doored.ts';
 import type { Dial } from './internal/infrastructure/own/doored.ts';
-import { memoryOn } from './internal/infrastructure/own/ground.ts';
+import { memoryOn, processorsOn } from './internal/infrastructure/own/ground.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Root } from './internal/infrastructure/own/host.ts';
@@ -178,13 +178,8 @@ export type OwnFleet = Fleet &
 // value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says; and
 // the copies that may have left something in one.
 export { stores } from './internal/infrastructure/own/copies.ts';
-export {
-    creationOf,
-    inventory,
-    madeBy,
-    store,
-    takenOn,
-} from './internal/infrastructure/own/record.ts';
+export { creationOf, madeBy } from './internal/infrastructure/own/made.ts';
+export { inventory, store, takenOn } from './internal/infrastructure/own/record.ts';
 
 // invariant: a command run on a machine is held to what the machine is then, in every fleet of the engine's own, so a
 // machine stopped or deleted since a read began is said so and never run on.
@@ -214,6 +209,7 @@ function hosted(given: Owned): OwnHost {
         knows,
         locks,
         memory: given.measured === true && given.mac ? memoryOn(given.mac) : undefined,
+        processors: given.measured === true && given.mac ? processorsOn(given.mac) : undefined,
         ssh: given.ssh,
         unshared,
         ...(key !== undefined &&

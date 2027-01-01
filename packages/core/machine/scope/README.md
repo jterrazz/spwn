@@ -9,7 +9,7 @@ What the owner of this Mac lets each machine ask of Spwn, kept, shown, and read 
 
 ## Never
 
-- Decides what a call needs. Each call declares it, and the [gate](../../engine/engine/internal/application/gate.ts) of the engine judges it. A machine reaches it through its [door](../machine/README.md#how-does-a-machine-ask-spwn). With `machines:use` a door lets a machine run commands, open a shell, copy files and read logs. It lets no machine start, change or delete another in this version, whatever the record holds.
+- Decides what a call needs. Each call declares it, and the [gate](../../engine/engine/internal/application/gate.ts) of the engine judges it. A machine reaches it through its [door](../machine/README.md#how-does-a-machine-ask-spwn). With `machines:use` a door lets a machine run commands, open a shell, copy files and read logs. With `machines:manage` it lets it [make machines](../machine/README.md#how-does-a-machine-make-another), and start, stop or delete those it made.
 - Gives a scope by the name of a machine, or for an apply its owner did not make on this computer.
 
 ## What can a file say?
@@ -20,11 +20,11 @@ spwn:
 protected: true
 ```
 
-| Scope             | What it lets the machine ask                |
-| ----------------- | ------------------------------------------- |
-| `machines:view`   | Look at machines. Every machine has it.     |
-| `machines:use`    | Also start and stop them, and run commands. |
-| `machines:manage` | Also create, change and delete them.        |
+| Scope             | What it lets the machine ask                                 |
+| ----------------- | ------------------------------------------------------------ |
+| `machines:view`   | Look at machines. Every machine has it.                      |
+| `machines:use`    | Also run commands in them, and copy files.                   |
+| `machines:manage` | Also create some, then start, stop and delete those it made. |
 
 `protected` keeps every machine from changing or deleting this one. Its owner still can.
 Another word refuses the whole file and names the three.

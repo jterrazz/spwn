@@ -1,3 +1,4 @@
+import { calledBy } from '../../../../kernel/call/caller.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
@@ -11,7 +12,7 @@ import {
     previewUnread,
     unfollowed,
 } from '../../contract/modes.ts';
-import { defaultsOf, overridden } from '../domain/defaults.ts';
+import { defaultsOf, imageKey, overridden, sizeKey } from '../domain/defaults.ts';
 import { InvalidQuantityError } from '../domain/machine.ts';
 import type { Machinefiles, Untied } from './gateway/host.ts';
 import type { Machines } from './machines.ts';
@@ -36,7 +37,7 @@ export async function instance(
     context: Context,
     input: CreateInput,
 ): Promise<Shown> {
-    const ordered = await resolved(machinefiles, context, input);
+    const { ordered, waits } = await resolved(machinefiles, context, input);
     const file = input.from;
     const press = { preview: input.image === '' ? input.preview : '', word: input.press };
     if (press.preview !== '') {
@@ -54,17 +55,22 @@ export async function instance(
     } catch (error) {
         throw unfollowed.because(`${made.id} was made, and follows no ${file}`, error);
     }
-    return made;
+    // invariant: a machine that makes one applies nothing of its file, whatever scope the file gives, secret it needs
+    // or protection it asks: the answer names each key that waits for the owner.
+    return calledBy(context) === undefined || waits.length === 0 ? made : { ...made, waits };
 }
+
+// value: what a create asks once its file is read, and the keys of that file that no create reads.
+export type Resolved = { readonly ordered: CreateInput; readonly waits: readonly string[] };
 
 export async function resolved(
     machinefiles: Machinefiles | undefined,
     context: Context,
     input: CreateInput,
-): Promise<CreateInput> {
+): Promise<Resolved> {
     const file = input.from;
     if (file === '') {
-        return input;
+        return { ordered: input, waits: [] };
     }
     if (machinefiles === undefined) {
         throw hostFailed.because(file, new Error('this build reads no Machinefile for a create'));
@@ -76,6 +82,9 @@ export async function resolved(
         }
         throw badMachinefile.because(file, error);
     });
-    const defaults = defaultsOf(declared);
-    return overridden(input, defaults);
+    const waits = [...declared]
+        .filter(([key, said]) => ![imageKey, sizeKey].includes(key) && !['', 'null'].includes(said))
+        .map(([key]) => key)
+        .toSorted();
+    return { ordered: overridden(input, defaultsOf(declared)), waits };
 }

@@ -4,7 +4,7 @@ import { Restated } from '../../../kernel/failure/restated.ts';
 import { CpuCount } from './count.ts';
 
 export { notRunning, unmade } from './resting.ts';
-export { noMemory, twoMacs } from './room.ts';
+export { noMemory, overMac, twoMacs } from './room.ts';
 
 export const badPath = new Mode({
     code: 'machine.bad-path',

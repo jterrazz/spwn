@@ -9,6 +9,7 @@ import { thisMacName } from '../../contract/modes.ts';
 import { folded } from '../domain/name.ts';
 import type { Machinefiles } from './gateway/host.ts';
 import { instance, resolved } from './instance.ts';
+import { meant } from './known.ts';
 import type { Machines } from './machines.ts';
 import {
     cleaning,
@@ -55,11 +56,8 @@ function making(machines: Machines, given: Making): Handler {
         },
         async (context, input) => {
             await notThisMac(context, given.thisMac, input.name);
-            return await creation(
-                machines,
-                context,
-                await resolved(given.machinefiles, context, input),
-            );
+            const { ordered } = await resolved(given.machinefiles, context, input);
+            return await creation(machines, context, ordered);
         },
     );
 }
@@ -116,7 +114,10 @@ function ending(
         ),
         remove: bindPlan(
             remove,
-            async (context, input) => await machines.delete(context, input),
+            async (context, input) => {
+                await meant(machines, context, input);
+                return await machines.delete(context, input);
+            },
             async (context, input) => await deletion(machines, context, input),
             async (context, input) => {
                 if (asksPerson(context)) {

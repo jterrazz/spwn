@@ -26,7 +26,10 @@ function fleet(shelf: Process, refused: Error) {
         list: async () => await ask(context, router, list, {}),
         names: owned.names,
         remove: async (name: string) =>
-            await ask(typed(given(context), name), router, remove, { name: 'dev' }),
+            await ask(typed(given(context), name), router, remove, {
+                name: 'dev',
+                seen: '',
+            }),
         show: async () => await ask(context, router, read, { name: 'dev' }),
     };
 }

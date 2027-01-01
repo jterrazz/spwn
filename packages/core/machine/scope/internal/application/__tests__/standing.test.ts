@@ -28,7 +28,7 @@ async function standing(damaged = false) {
         {
             disk: async () => await Promise.resolve('mark'),
             find: async () =>
-                await Promise.resolve({ creation, disk: 'mark', id: 'dev', name: 'dev' }),
+                await Promise.resolve({ by: '', creation, disk: 'mark', id: 'dev', name: 'dev' }),
             now: () => new Date('2026-11-30T00:00:00Z'),
             same: (kept, now) => kept === now,
         },

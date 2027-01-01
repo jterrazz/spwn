@@ -1,5 +1,5 @@
 import { channels } from '@spwn/core/engine/engine';
-import { missing, scopeMissing } from '@spwn/core/engine/engine/contract/scoped';
+import { missing, notItsOwn, scopeMissing } from '@spwn/core/engine/engine/contract/scoped';
 import type { Gated } from '@spwn/core/engine/engine/contract/scoped';
 import { realKernel } from '@spwn/core/engine/system';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
@@ -106,6 +106,19 @@ const lacking: Gated = (handler, _tell, refused) => ({
     meta: () => handler.meta(),
 });
 
+// value: a gate that refuses dev the one it did not make, desk.
+const own: Gated = (handler, _tell, refused) => ({
+    invoke: async (context, raw) => {
+        if (raw.includes('desk')) {
+            const why = notItsOwn.of('machines delete desk');
+            await refused?.(context, handler.meta(), raw, why);
+            throw why;
+        }
+        return await handler.invoke(context, raw);
+    },
+    meta: () => handler.meta(),
+});
+
 describe('askers', () => {
     test('every act of the program a machine asks is a line of that machine, and none is its owner’s', async () => {
         // Given - every call, behind a gate that lets dev ask each
@@ -190,6 +203,31 @@ describe('askers', () => {
                 says: 'machine dev could not delete lab: it needs machines:manage',
                 target: 'lab',
             },
+        ]);
+    });
+
+    test('what a machine does to one it made, and the act on another’s it is refused, both name it', async () => {
+        // Given - a gate that lets dev act on lab, which it made, and never on desk
+        const { calls, show } = serving(own);
+
+        // When - it makes lab, stops it and deletes it, then deletes desk
+        await settled(
+            found(calls, 'machines.create').invoke(asked, '{"image":"base","name":"lab"}'),
+        );
+        await settled(found(calls, 'machines.stop').invoke(asked, '{"machine":"lab"}'));
+        for (const name of ['lab', 'desk']) {
+            const raw = `{"name":"${name}","seen":"0123456789abcdef"}`;
+            await settled(found(calls, 'machines.delete').invoke(asked, raw));
+        }
+
+        // Then - each is a line of dev, the refused one with why
+        const lines = await show();
+        expect(lines.map((one) => one.creation)).toStrictEqual(lines.map(() => dev.creation));
+        expect(lines.map((one) => [one.says, one.failure])).toStrictEqual([
+            ['machine dev created a machine', undefined],
+            ['machine dev stopped lab', undefined],
+            ['machine dev deleted lab', undefined],
+            ['machine dev could not delete desk', 'engine.not-its-own'],
         ]);
     });
 

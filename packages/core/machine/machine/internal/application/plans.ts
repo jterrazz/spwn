@@ -1,4 +1,5 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
+import { calledBy } from '../../../../kernel/call/caller.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Standing } from '../../contract/documents.ts';
 import { strange, unproved } from '../../contract/guests.ts';
@@ -14,6 +15,7 @@ import { doubtful } from '../domain/doubt.ts';
 import { deletable } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
 import { whole } from '../domain/made.ts';
+import { knownBy } from './known.ts';
 import { leaving } from './leaving.ts';
 import type { Machines } from './machines.ts';
 import { hosting } from './shown.ts';
@@ -119,7 +121,8 @@ export async function judged(
 }
 
 // invariant: a deletion foretold is refused where the deletion is: a machine that is not there, one that runs, or one
-// whose guest is another. A guest nothing proves is asked about first, and the plan says so.
+// whose guest is another. A guest nothing proves is asked about first, and the plan says so; a machine, which has no
+// person to ask, is refused it, and reads in the plan the mark it deletes by.
 export async function deletion(
     machines: Machines,
     context: Context,
@@ -139,8 +142,15 @@ export async function deletion(
     if (proof === 'other') {
         throw strange.of(machine.name);
     }
+    const asked = calledBy(context) !== undefined;
+    if (asked && proof !== 'proved') {
+        throw unproved.of(machine.name);
+    }
+    const known = asked ? await knownBy(machines, context, machine.id) : undefined;
+    const seen = known?.seen ?? '';
     const asks = `Ask a person its name first: Spwn cannot tell whether it made the guest of ${titled(machine)}`;
     return {
+        ...(seen === '' ? {} : { seen }),
         steps: [...(proof === 'proved' ? [] : [asks]), removal(machine)],
         writes: removed(machine),
     };

@@ -32,7 +32,7 @@ export function looksOnly(context: Context, name: string): boolean {
 
 export const scopeMissing = new Mode({
     code: 'engine.scope-missing',
-    repair: 'ask the owner of this Mac to add that scope under `spwn: scopes` in the Machinefile this machine follows, and to apply it',
+    repair: 'ask the owner of this Mac to give this machine that scope',
     type: refused,
     when: 'the machine that asks was not given the scope this needs',
 });
@@ -63,9 +63,16 @@ export const onItself = new Mode({
     when: 'no machine does this to itself',
 });
 
+export const notItsOwn = new Mode({
+    code: 'engine.not-its-own',
+    repair: 'ask the owner to do it on the Mac; `spwn machines list` says which machine made each one',
+    type: refused,
+    when: 'a machine does this only to the machines it made itself',
+});
+
 export const shielded = new Mode({
     code: 'engine.protected',
-    repair: 'ask the owner to do it on the Mac: `protected` in its Machinefile keeps it from the other machines',
+    repair: 'ask the owner to do it on the Mac: a protected machine is kept from the other machines',
     type: refused,
     when: 'the owner protected this machine, or nobody can tell now that they did not',
 });
@@ -104,6 +111,7 @@ export const gateModes: readonly Mode[] = [
     scopeMissing,
     macOnly,
     onItself,
+    notItsOwn,
     shielded,
     holdsSecret,
     reachesHigher,

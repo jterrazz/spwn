@@ -4,6 +4,7 @@ import { foreseenMark, isPlan } from '../../../../kernel/call/foreseen.ts';
 import { field } from '../../../../kernel/call/meta.ts';
 import { isPlanning, planning } from '../../../../kernel/call/planning.ts';
 import {
+    markNeeded,
     nameNeeded,
     needed,
     wordless,
@@ -66,7 +67,7 @@ function byName(meta: Meta): boolean {
     return meta.names !== '' && meta.names === naming(meta)?.name;
 }
 
-const waiting = new Set([nameNeeded.code, needed.code, wordNeeded.code]);
+const waiting = new Set([markNeeded.code, nameNeeded.code, needed.code, wordNeeded.code]);
 
 type Each = Parameters<Handler['invoke']>[2];
 

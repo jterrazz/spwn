@@ -24,6 +24,14 @@ export function memoryOn(programs: Runner): (context: Context) => Promise<number
         memoryOf(await said(programs, context, ['/usr/sbin/sysctl', '-n', 'hw.memsize']));
 }
 
+// value: the processors this Mac has, none when they are not read.
+export function processorsOn(programs: Runner): (context: Context) => Promise<number | undefined> {
+    return async (context) => {
+        const read = Number(await said(programs, context, ['/usr/sbin/sysctl', '-n', 'hw.ncpu']));
+        return Number.isInteger(read) && read > 0 ? read : undefined;
+    };
+}
+
 export function groundOf(programs: Runner): (context: Context) => Promise<Ground> {
     const memory = memoryOn(programs);
     return async (context) => ({

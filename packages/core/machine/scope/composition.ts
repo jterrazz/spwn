@@ -22,9 +22,10 @@ type Given = Pick<Fleet, 'find' | 'now'> & {
     readonly shelf: Shelf;
 };
 
-// value: the two keys of a Machinefile, and what stands for a machine now, which the gate of the engine judges the calls
-// of a machine by: its creation, its id, its name, its scope, whether that scope is in doubt, and its protection, none when no record names it. `changed` says
-// when a row was written or withdrawn, until what it answers is called; `forget` says it of a machine just forgotten.
+// value: the two keys of a Machinefile, and what stands for a machine now, which the gate of the engine judges the
+// calls of a machine by: the creation that made it, empty for its owner's, its creation, its id, its name, its scope,
+// whether that scope is in doubt, and its protection, none when no record names it. `changed` says when a row was
+// written or withdrawn, until what it answers is called; `forget` says it of a machine just forgotten.
 type Scoping = {
     readonly absent: Mode;
     readonly changed: (told: () => void) => () => void;
@@ -36,6 +37,7 @@ type Scoping = {
     ) => Promise<
         | undefined
         | {
+              readonly by: string;
               readonly creation: string;
               readonly doubted: boolean;
               readonly guarded: boolean;
@@ -76,6 +78,7 @@ export function compose({ absent, builds, find, now, shelf }: Given): Scoping {
             return made === undefined
                 ? undefined
                 : {
+                      by: made.by,
                       creation: made.creation,
                       doubted: damaged || kept !== level,
                       guarded,
