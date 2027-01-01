@@ -6,17 +6,15 @@ import type { Folder, Folders } from '@spwn/primitives/library';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 
 import { visiting } from './shelved.ts';
-import type { Twins } from './twin.ts';
 
 // value: what the folders the owner opens are judged and read with: the files below one, through the one door; the
 // judge of what stands at a path, none refusing every folder; his home; and the folders of the data of this program and
-// of each of its channels, none of which is ever a source; and how a file below one is copied with all it carries.
+// of each of its channels, none of which is ever a source.
 export type Opening = {
     readonly channels?: readonly string[] | undefined;
     readonly data: string;
     readonly home: string;
     readonly judged?: Judge | undefined;
-    readonly twins: (root: string) => Twins;
     readonly visited: Local['visited'];
 };
 
@@ -190,7 +188,7 @@ export function foldersFor(given: Opening): Folders {
             await real(path);
             await unmoved(judge, path);
             await judging(judge, path)(path, ['folder']);
-            return judgedOn(judge, path, await visiting(given.visited, path, given.twins(path)));
+            return judgedOn(judge, path, await visiting(given.visited, path));
         },
         real,
     };

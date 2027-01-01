@@ -280,6 +280,199 @@ pub fn writer(fd: c_int) -> Answer<c_int> {
     Ok(if lock.l_type == libc::F_UNLCK as _ { 0 } else { lock.l_pid })
 }
 
+// value: the bytes a call of the system answers, first asked how many they are, then read whole; one that
+// grew between the two is the system's refusal.
+fn whole(read: impl Fn(*mut u8, usize) -> isize) -> Answer<Vec<u8>> {
+    let size = read(core::ptr::null_mut(), 0);
+    if size < 0 {
+        return Err(refused());
+    }
+    let mut held = vec![0u8; size as usize];
+    if size > 0 {
+        let got = read(held.as_mut_ptr(), held.len());
+        if got < 0 {
+            return Err(refused());
+        }
+        held.truncate(got as usize);
+    }
+    Ok(held)
+}
+
+#[cfg(target_os = "linux")]
+fn listed(fd: c_int, held: *mut u8, size: usize) -> isize {
+    unsafe { libc::flistxattr(fd, held.cast(), size) }
+}
+
+#[cfg(target_os = "macos")]
+fn listed(fd: c_int, held: *mut u8, size: usize) -> isize {
+    unsafe { libc::flistxattr(fd, held.cast(), size, 0) }
+}
+
+#[cfg(target_os = "linux")]
+fn attribute(fd: c_int, name: &CStr, held: *mut u8, size: usize) -> isize {
+    unsafe { libc::fgetxattr(fd, name.as_ptr(), held.cast(), size) }
+}
+
+#[cfg(target_os = "macos")]
+fn attribute(fd: c_int, name: &CStr, held: *mut u8, size: usize) -> isize {
+    unsafe { libc::fgetxattr(fd, name.as_ptr(), held.cast(), size, 0, 0) }
+}
+
+// value: each extended attribute of an open file with its value; a disk that keeps none has none.
+fn attributes(fd: c_int) -> Answer<Vec<(CString, Vec<u8>)>> {
+    let names = match whole(|held, size| listed(fd, held, size)) {
+        Err(libc::ENOTSUP) => return Ok(Vec::new()),
+        told => told?,
+    };
+    let mut held = Vec::new();
+    for name in names.split(|byte| *byte == 0).filter(|name| !name.is_empty()) {
+        let name = CString::new(name).map_err(|_| libc::EINVAL)?;
+        let value = whole(|held, size| attribute(fd, &name, held, size))?;
+        held.push((name, value));
+    }
+    Ok(held)
+}
+
+// invariant: a mark is written by hand: the formatter of the library is linked with the unwinding this door has none of.
+fn mark(kind: &str, said: &str) -> String {
+    let mut held = String::from(kind);
+    held.push(' ');
+    held.push_str(said);
+    held
+}
+
+fn digit(value: u32) -> char {
+    char::from_digit(value, 16).unwrap_or('0')
+}
+
+fn numbered(kind: &str, mut number: u32, base: u32) -> String {
+    let mut digits = vec![digit(number % base)];
+    while number >= base {
+        number /= base;
+        digits.push(digit(number % base));
+    }
+    let mut held = mark(kind, "");
+    held.extend(digits.iter().rev());
+    held
+}
+
+fn valued(kind: &str, name: &str, value: &[u8]) -> String {
+    let mut held = mark(kind, name);
+    held.push(' ');
+    for byte in value {
+        held.push(digit(u32::from(byte >> 4)));
+        held.push(digit(u32::from(byte & 15)));
+    }
+    held
+}
+
+// value: where a Linux keeps the access list of a file: in one attribute, which takes the place of the list here.
+#[cfg(target_os = "linux")]
+const ACCESS: &CStr = c"system.posix_acl_access";
+
+#[cfg(target_os = "linux")]
+fn kind(name: &CStr) -> &'static str {
+    if name == ACCESS { "list" } else { "attribute" }
+}
+
+#[cfg(target_os = "macos")]
+fn kind(_name: &CStr) -> &'static str {
+    "attribute"
+}
+
+#[cfg(target_os = "linux")]
+fn own(_fd: c_int, _stat: &libc::stat) -> Answer<Vec<String>> {
+    Ok(Vec::new())
+}
+
+#[cfg(target_os = "macos")]
+extern "C" {
+    fn acl_get_fd_np(fd: c_int, kind: c_int) -> *mut c_void;
+    fn acl_to_text(list: *mut c_void, size: *mut isize) -> *mut libc::c_char;
+    fn acl_free(held: *mut c_void) -> c_int;
+}
+
+// value: the one kind of access list a Mac keeps, as its `sys/acl.h` numbers it.
+#[cfg(target_os = "macos")]
+const ACL_TYPE_EXTENDED: c_int = 0x100;
+
+// value: what a Mac alone keeps on a file: its flags, and each line of its access list; a file with no list has none.
+#[cfg(target_os = "macos")]
+fn own(fd: c_int, stat: &libc::stat) -> Answer<Vec<String>> {
+    let mut held = vec![numbered("flags", stat.st_flags, 10)];
+    let list = unsafe { acl_get_fd_np(fd, ACL_TYPE_EXTENDED) };
+    if list.is_null() {
+        return match refused() {
+            libc::ENOENT | libc::ENOTSUP | libc::EOPNOTSUPP => Ok(held),
+            number => Err(number),
+        };
+    }
+    let text = unsafe { acl_to_text(list, core::ptr::null_mut()) };
+    let told = if text.is_null() {
+        Err(refused())
+    } else {
+        let said = String::from_utf8(unsafe { CStr::from_ptr(text) }.to_bytes().to_vec());
+        unsafe { acl_free(text.cast()) };
+        said.map_err(|_| libc::EILSEQ)
+    };
+    unsafe { acl_free(list) };
+    held.extend(told?.lines().filter(|line| !line.starts_with("!#")).map(|line| mark("list", line)));
+    Ok(held)
+}
+
+fn stated(fd: c_int) -> Answer<libc::stat> {
+    let mut stat: libc::stat = unsafe { mem::zeroed() };
+    done(unsafe { libc::fstat(fd, &mut stat) })?;
+    Ok(stat)
+}
+
+// value: all an open file carries beside its text and its dates, one line each, the kind then what it is: its mode in
+// octal, its owner and its group by number, its flags on a Mac, its access list, and each attribute by its name, a
+// space and its value in hex.
+pub fn marks(fd: c_int) -> Answer<Vec<String>> {
+    let stat = stated(fd)?;
+    let mut held = vec![
+        numbered("mode", stat.st_mode as u32 & MODE, 8),
+        numbered("owner", stat.st_uid, 10),
+        numbered("group", stat.st_gid, 10),
+    ];
+    held.extend(own(fd, &stat)?);
+    for (name, value) in attributes(fd)? {
+        let said = name.to_str().map_err(|_| libc::EILSEQ)?;
+        held.push(valued(kind(&name), said, &value));
+    }
+    Ok(held)
+}
+
+// invariant: all one open file carries is put on another, no byte of its text, by the system and no program. What the
+// system left out without a word shows when the marks of the two are compared, which is the caller's to do.
+#[cfg(target_os = "macos")]
+pub fn carry(from: c_int, to: c_int) -> Answer<()> {
+    let all = libc::COPYFILE_ACL | libc::COPYFILE_STAT | libc::COPYFILE_XATTR;
+    done(unsafe { libc::fcopyfile(from, to, core::ptr::null_mut(), all) })
+}
+
+// invariant: the mode is set after the owner, which clears two of its bits, and the access list after the mode, which
+// writes over it. A list the folder gave the new file is taken away when the old one has none.
+#[cfg(target_os = "linux")]
+pub fn carry(from: c_int, to: c_int) -> Answer<()> {
+    let (was, is) = (stated(from)?, stated(to)?);
+    if (was.st_uid, was.st_gid) != (is.st_uid, is.st_gid) {
+        done(unsafe { libc::fchown(to, was.st_uid, was.st_gid) })?;
+    }
+    let (held, there) = (attributes(from)?, attributes(to)?);
+    let listed = |all: &[(CString, Vec<u8>)]| all.iter().any(|(name, _)| name.as_c_str() == ACCESS);
+    if listed(&there) && !listed(&held) {
+        done(unsafe { libc::fremovexattr(to, ACCESS.as_ptr()) })?;
+    }
+    done(unsafe { libc::fchmod(to, was.st_mode & MODE) })?;
+    for one in held.iter().filter(|one| !there.contains(one)) {
+        let (name, value) = one;
+        done(unsafe { libc::fsetxattr(to, name.as_ptr(), value.as_ptr().cast(), value.len(), 0) })?;
+    }
+    Ok(())
+}
+
 // invariant: what was typed at a terminal and not read yet is taken, and how much is answered: a line not ended yet
 // shows to no read until line editing is off. The terminal is as it was before this answers, and nothing waits. A
 // process left behind its shell is stopped by the first call, until it is brought back: the settings read after that

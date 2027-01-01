@@ -20,8 +20,7 @@ import { join } from 'node:path';
 import { foldersFor } from '../opened.ts';
 import { program } from '../program.ts';
 import type { Beside } from '../program.ts';
-import { twinsBy } from '../twin.ts';
-import { cleared, real, short } from './support/ground.ts';
+import { cleared, short } from './support/ground.ts';
 import { asked, gitIn, laidOut, lay } from './support/laid.ts';
 
 afterEach(cleared);
@@ -375,7 +374,7 @@ describe('opened', () => {
         // Given - a folder opened while it was the owner's alone, and a door that lets one write in
         const root = realpathSync(folderOf({ 'machinefiles/dev.yaml': dev }));
         const { grounds } = await laidOut();
-        const folders = foldersFor({ ...grounds, judged: judge, twins: twinsBy(real.programs) });
+        const folders = foldersFor({ ...grounds, judged: judge });
         const folder = await folders.open(root);
 
         // When - the folder changes hands, and a change is written

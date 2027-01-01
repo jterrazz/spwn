@@ -31,6 +31,8 @@ runs:
           summary	Lint.
           names
           none
+          touches
+          @team/dev
           usedBy
           @team/dev
           text	kind: plugin
@@ -38,6 +40,8 @@ runs:
           app:
               install:
                   apt: lint
+
+          sum	d8a08509f1def4c6331b604a7d444f310084e948edabb2a93b01cefa544baecb
 
     - command: library new plugin @team/format
       exit: 0
@@ -59,10 +63,14 @@ runs:
           summary	What it is for, in one sentence.
           names
           none
+          touches
+          none
           usedBy
           none
           text	kind: plugin
           summary: 'What it is for, in one sentence.'
+
+          sum	dd2cb8b154c23215f9bdafee2f314e967f0b440bc36d90f7f9efeba3841ae202
 
     - command: sources update team
       exit: 2

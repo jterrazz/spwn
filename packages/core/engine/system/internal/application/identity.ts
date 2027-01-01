@@ -41,7 +41,7 @@ async function rooted(reach: Reach, root: string): Promise<boolean> {
     return live.value.kind === 'folder' && same(held, live.value);
 }
 
-async function opened(reach: Reach, name: string) {
+export async function opened(reach: Reach, name: string) {
     const [dir, base] = await reach.folder(name);
     try {
         const file = await openedFile(reach, dir, base, name);
@@ -69,7 +69,7 @@ async function opened(reach: Reach, name: string) {
 
 type Pair = Awaited<ReturnType<typeof opened>>;
 
-async function close(reach: Reach, pair: Pair): Promise<void> {
+export async function close(reach: Reach, pair: Pair): Promise<void> {
     try {
         await reach.close(pair.file.fd);
     } finally {

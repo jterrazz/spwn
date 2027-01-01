@@ -42,7 +42,6 @@ import { lookoutOn } from './looked.ts';
 import { foldersFor, writableIn } from './opened.ts';
 import { fileOf, held, once, shipped, visiting } from './shelved.ts';
 import type { Carried } from './shelved.ts';
-import { twinsBy } from './twin.ts';
 
 // invariant: git is searched for in `/usr/bin` alone, a folder root owns, on a Mac as on Linux, never on a PATH of the
 // environment, so no variable chooses which git runs. The one other git is Homebrew's by its full path, on a Mac whose
@@ -176,8 +175,7 @@ export function program(grounds: Grounds): Program {
     let sources: ReturnType<typeof sourcesOf> | undefined;
     const { judged, store } = grounds;
     const opening = openingBy(grounds.files);
-    const twins = twinsBy(grounds.programs);
-    const folders = foldersFor({ ...grounds, twins });
+    const folders = foldersFor(grounds);
     const root = grounds.yours?.at ?? (grounds.project === '' ? '.' : grounds.project);
     const lookout = lookedAt(judged, root, async (context) => (await sources?.list(context)) ?? []);
     return {
@@ -195,7 +193,7 @@ export function program(grounds: Grounds): Program {
                 open: async (path) => await visiting(grounds.visited, path),
                 ...(judge && { judge }),
                 project: {
-                    ...held(once(grounds.files, root), grounds.yours?.made, twins(root)),
+                    ...held(once(grounds.files, root), grounds.yours?.made),
                     ...(judged && { writable: writableIn(judged, root) }),
                 },
                 root,

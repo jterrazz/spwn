@@ -1,19 +1,18 @@
+import type { Files } from '@spwn/core/engine/system';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import {
     chmodSync,
     mkdirSync,
     readdirSync,
     readFileSync,
+    rmSync,
     statSync,
-    utimesSync,
     writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
 
 import { swapped } from '../swapped.ts';
-import { twinsBy } from '../twin.ts';
-import type { Twins } from '../twin.ts';
-import { cleared, local, real, short } from './support/ground.ts';
+import { cleared, local, short } from './support/ground.ts';
 
 afterEach(cleared);
 
@@ -40,10 +39,10 @@ async function ground() {
     chmodSync(join(root, file), 0o644);
     mkdirSync(join(above, 'home'), { mode: 0o700 });
     const { visited } = await local(join(above, 'home'), join(above, 'home', 'state'));
-    const replace = async (twins: Twins = twinsBy(real.programs)(root)) => {
+    const replace = async (through: (files: Files) => Files = (files) => files) => {
         await visited(root, async (files) => {
             const text = { data: bytes('is\n'), name: file, was: bytes('was\n') };
-            await swapped(context, files, text, twins);
+            await swapped(context, through(files), text);
         });
     };
     return { at: join(root, file), replace, root };
@@ -52,8 +51,25 @@ async function ground() {
 const names = (root: string): readonly string[] =>
     readdirSync(join(root, 'machinefiles')).toSorted();
 
+const filling = (files: Files): Files =>
+    new Proxy(files, {
+        get: (target, key) => {
+            const held: unknown = Reflect.get(target, key);
+            if (typeof held !== 'function') {
+                return held;
+            }
+            return key === 'twin'
+                ? async (...given: readonly unknown[]) => {
+                      await Reflect.apply(held, target, given);
+                      throw new Error('failed: dev.yaml: ENOSPC');
+                  }
+                : (held.bind(target) as unknown);
+        },
+    });
+
 type Marks = {
     readonly carried: readonly (readonly string[])[];
+    readonly given: readonly (readonly [string, readonly string[]])[];
     readonly kept: readonly (readonly [string, readonly string[]])[];
     readonly locked: readonly (readonly [string, readonly string[], readonly string[], string])[];
 };
@@ -64,6 +80,12 @@ const onMac: Marks = {
         ['/usr/bin/stat', '-f', '%Sp %u %g %Sf'],
         ['/bin/ls', '-le'],
         ['/usr/bin/xattr', '-lx'],
+    ],
+    given: [
+        [
+            'an access list the folder hands down is on the file once, as it was',
+            ['/bin/chmod', '+a', 'group:staff allow write,file_inherit'],
+        ],
     ],
     kept: [
         ['another group', ['/usr/bin/chgrp', 'everyone']],
@@ -94,6 +116,7 @@ const onMac: Marks = {
 // value: the same of a Linux, whose files have rights alone here.
 const onLinux: Marks = {
     carried: [['/usr/bin/stat', '-c', '%A %u %g']],
+    given: [['the group a folder hands down is kept', ['/bin/chmod', 'g+s']]],
     kept: [['rights for everyone', ['/bin/chmod', '0747']]],
     locked: [['read only', ['/bin/chmod', '0444'], ['/bin/chmod', '0644'], 'is read only']],
 };
@@ -142,14 +165,11 @@ describe('twin', () => {
     test('a leftover of ours over an hour old goes with the next change, and no other file', async () => {
         // Given - one of ours that is old, one that is young, and names that are not exactly ours
         const { replace, root } = await ground();
-        const ours = '.spwn-0a1b2c3d-0a1b-4a1b-8a1b-0a1b2c3d4e5f';
-        const young = '.spwn-1a1b2c3d-0a1b-4a1b-8a1b-0a1b2c3d4e5f';
+        const ours = `.spwn-${Bun.randomUUIDv7('hex', Date.now() - 2 * 3_600_000)}`;
+        const young = `.spwn-${Bun.randomUUIDv7()}`;
         const theirs = ['.spwn-notes', `${ours}.yaml`, `x${ours}`];
         for (const name of [ours, young, ...theirs]) {
             writeFileSync(join(root, 'machinefiles', name), 'left\n');
-            if (name !== young) {
-                utimesSync(join(root, 'machinefiles', name), new Date(0), new Date(0));
-            }
         }
 
         // When - the file beside is changed
@@ -162,20 +182,9 @@ describe('twin', () => {
     test('a full disk is said in those words, and nothing stays', async () => {
         // Given - a computer whose disk fills while the new text is written
         const { at, replace, root } = await ground();
-        const programs: Twins['programs'] = {
-            ...real.programs,
-            run: async (asked, command) =>
-                command.program === '/bin/dd'
-                    ? await Promise.resolve({
-                          errors: 'dd: ./x: No space left on device',
-                          exit: 1,
-                          output: '',
-                      })
-                    : await real.programs.run(asked, command),
-        };
 
         // When - the text is replaced
-        const asked = replace({ ...twinsBy(real.programs)(root), programs });
+        const asked = replace(filling);
 
         // Then - it says the disk is full, and the file is as it was, alone
         await expect(asked).rejects.toThrow('the disk is full');
@@ -193,6 +202,23 @@ describe('twin', () => {
         await replace();
 
         // Then - the new file carries the same
+        expect(readFileSync(at, 'utf8')).toBe('is\n');
+        expect(carried(at)).toStrictEqual(before);
+        expect(names(root)).toStrictEqual(['dev.yaml']);
+    });
+
+    test.each(marks.given)('%s', async (_what, command) => {
+        // Given - a folder that gives something of its own to each file made in it, and a file made so
+        const { at, replace, root } = await ground();
+        ran(...command, join(root, 'machinefiles'));
+        rmSync(at);
+        writeFileSync(at, 'was\n');
+        const before = carried(at);
+
+        // When - its text is replaced
+        await replace();
+
+        // Then - the new file carries the same, no less and no more
         expect(readFileSync(at, 'utf8')).toBe('is\n');
         expect(carried(at)).toStrictEqual(before);
         expect(names(root)).toStrictEqual(['dev.yaml']);

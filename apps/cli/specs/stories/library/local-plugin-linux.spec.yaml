@@ -18,7 +18,7 @@ runs:
     - command: library show sample --json
       exit: 0
       stdout: |
-          {"data":{"name":"sample","source":"yours","kind":"plugin","path":"$PROJECT/plugins/sample.yaml","summary":"What it is for, in one sentence.","names":[],"usedBy":[],"text":"kind: plugin\nsummary: 'What it is for, in one sentence.'\n"},"citation":null,"machine":null}
+          {"data":{"name":"sample","source":"yours","kind":"plugin","path":"$PROJECT/plugins/sample.yaml","summary":"What it is for, in one sentence.","names":[],"touches":[],"usedBy":[],"text":"kind: plugin\nsummary: 'What it is for, in one sentence.'\n","sum":"dd2cb8b154c23215f9bdafee2f314e967f0b440bc36d90f7f9efeba3841ae202"},"citation":null,"machine":null}
       stderr: ''
     - command: library copy sample copy
       exit: 0

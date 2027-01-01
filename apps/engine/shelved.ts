@@ -7,7 +7,6 @@ import {
     errNoFile,
     errNoFolder,
     errNotExist,
-    ForeignError,
     noFile,
     noSource,
 } from '@spwn/primitives/library';
@@ -17,7 +16,6 @@ import { dirname } from 'node:path';
 
 import { absent, inTheWay, is, laid } from './laying.ts';
 import { swapped } from './swapped.ts';
-import type { Twins } from './twin.ts';
 
 // value: the store the program carries, embedded when it was built: the bytes of each file by its path in the store.
 export type Carried = ReadonlyMap<string, Uint8Array>;
@@ -74,8 +72,8 @@ async function madeOf(context: Context, files: Opened, made: Made): Promise<File
 // value: a folder as the Library reaches it, through the door: a file read whole below it, never through a link, and a
 // file made only where nothing stands, so a path that holds anything is refused and left as it was. Handed how the
 // folder is made, a folder not there is made when a file is first made in it, and only then; until then it reads as
-// a folder with nothing in it. Handed no way to copy a file with all it carries, it changes none.
-export function held(files: Opened, made?: Made, twins?: Twins): Folder {
+// a folder with nothing in it.
+export function held(files: Opened, made?: Made): Folder {
     const reached = async (): Promise<Files | undefined> => await reachedOf(files, made);
     const making = async (context: Context): Promise<Files> => await madeOf(context, files, made);
     return {
@@ -128,26 +126,19 @@ export function held(files: Opened, made?: Made, twins?: Twins): Folder {
             }
         },
         replace: async (context, name, text) => {
-            if (twins === undefined) {
-                throw new ForeignError('nothing here can copy a file with all it carries', 'kept');
-            }
-            await swapped(context, await files(), { ...text, name }, twins);
+            await swapped(context, await files(), { ...text, name });
         },
     };
 }
 
 // invariant: a folder of the owner's is opened for each read or write and let go when it ends, so the disk it is on may
 // be ejected, and one that came back is read at once. One that is not there is errNoFolder, here and at each read.
-export async function visiting(
-    visited: Local['visited'],
-    root: string,
-    twins?: Twins,
-): Promise<Folder> {
+export async function visiting(visited: Local['visited'], root: string): Promise<Folder> {
     const during = async <Value>(use: (folder: Folder) => Promise<Value>): Promise<Value> => {
         try {
             return await visited(root, async (files) => {
                 const opened = async (): Promise<Files> => await Promise.resolve(files);
-                return await use(held(opened, undefined, twins));
+                return await use(held(opened));
             });
         } catch (error) {
             throw is(error, noFolder) ? errNoFolder : error;

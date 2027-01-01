@@ -2,12 +2,10 @@ import { changed, noFile } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { errMeanwhile, ForeignError } from '@spwn/primitives/library';
-import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 
 import { is } from './laying.ts';
-import { swept, twinned } from './twin.ts';
-import type { Twins } from './twin.ts';
+import { besideName, swept, twinned } from './twin.ts';
 
 // value: a text that takes the place of another: what it says, and what the file must still say.
 export type Text = { readonly data: Uint8Array; readonly was: Uint8Array };
@@ -69,18 +67,17 @@ export async function swapped(
     context: Context,
     files: Files,
     { data, name, was }: Text & { readonly name: string },
-    twins: Twins,
 ): Promise<void> {
-    const aside = join(dirname(name), `.spwn-${randomUUID()}`);
+    const aside = join(dirname(name), besideName());
     const read = await files.read(context, name, most).catch((error: unknown) => {
         throw gone(error);
     });
     if (!same(read.bytes, was)) {
         throw errMeanwhile;
     }
-    await swept(context, files, twins, dirname(name));
+    await swept(context, files, dirname(name));
     try {
-        await twinned(context, files, twins, { aside, data, name });
+        await twinned(context, files, { aside, data, name });
         const made = await files.read(context, aside, most);
         if (!same(made.bytes, data)) {
             throw new ForeignError('the new text was not written whole', 'kept');
