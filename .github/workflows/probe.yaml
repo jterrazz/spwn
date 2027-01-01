@@ -5,13 +5,13 @@ permissions:
     contents: read
 jobs:
     draw:
-        name: Probe ${{ matrix.load }}
+        name: Probe ${{ matrix.what }}
         runs-on: ubuntu-24.04-arm
-        timeout-minutes: 15
+        timeout-minutes: 20
         strategy:
             fail-fast: false
             matrix:
-                load: [0, 2, 3]
+                what: [cause, synthetic, nobackdrop, noshadow, sweep]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
@@ -22,12 +22,10 @@ jobs:
               run: pnpm exec playwright install --with-deps chromium webkit
             - working-directory: apps/desktop
               env:
-                  LOAD: ${{ matrix.load }}
+                  WHAT: ${{ matrix.what }}
               run: |
                   pnpm run build:proof > /dev/null
-                  nproc; free -m | head -2
                   ./node_modules/.bin/vite preview --mode proof --strictPort --host 127.0.0.1 --port 4977 > /dev/null 2>&1 &
                   sleep 4
-                  i=0
-                  while [ "$i" -lt "$LOAD" ]; do node probe/loop.ts load 260 & i=$((i+1)); done
-                  timeout 420 node probe/loop.ts "load$LOAD" 240
+                  if [ "$WHAT" = sweep ]; then node specs/website/window/__setup__/first.ts; fi
+                  timeout 600 node probe/cause.ts "$WHAT" 2>&1 | cut -c1-400
