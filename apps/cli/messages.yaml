@@ -4,7 +4,7 @@ messages:
           id: mac-silent,
           exit: 3,
           says: '{app} on the Mac does not answer',
-          repair: 'open {app} there, or restart this machine',
+          repair: 'open {app} there. If it is open, `{program} machines show <machine>` there says why the door of this machine is shut',
       }
     - { id: opening, exit: 0, says: '{app} is opening. {program} status says when it is open.' }
     - { id: refused-last, exit: 0, says: 'the last time, its engine refused to open' }

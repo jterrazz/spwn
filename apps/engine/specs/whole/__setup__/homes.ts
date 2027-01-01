@@ -157,6 +157,11 @@ export function told(
     return toldBy([...as(how.channel ?? 'next', cli), ...args], home, adds, how);
 }
 
+// value: what the program laid in a machine says there, run from the sources with what its build alone bakes in.
+export function toldInGuest(home: string, args: readonly string[]): Told {
+    return toldBy([process.execPath, '--define', 'SPWN_GUEST:true', cli, ...args], home, {});
+}
+
 // value: a program of the system started in a home as the command line is, which keeps going.
 export function started(
     home: string,
@@ -167,9 +172,8 @@ export function started(
 }
 
 // invariant: a run of the command line that keeps answering is started as `told` starts one, and what it prints is
-// read as it comes; it is interrupted as a person interrupts it, by SIGINT, Ctrl-C, when `interrupt` is called or the
-// proof's file ends, killed two seconds later, and `interrupt` answers its status once it has ended, -1 when a signal
-// ended it.
+// read as it comes; it is interrupted by SIGINT, as Ctrl-C does, when `interrupt` is called or the proof's file ends,
+// killed two seconds later, and `interrupt` answers its status once it has ended, -1 when a signal ended it.
 export function following(
     home: string,
     args: readonly string[],

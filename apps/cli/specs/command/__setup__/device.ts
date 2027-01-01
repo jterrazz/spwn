@@ -75,9 +75,12 @@ export function answering(home: string, handlers: readonly Handler[], below = ''
     };
 }
 
-// value: an engine of a home that keeps the words of each call it is sent, then hangs up.
-export function hearing(home: string): { readonly sent: () => string; readonly stop: () => void } {
-    const state = stateOf(home);
+// value: an engine of a home, or behind its door, that keeps the words of each call it is sent, then hangs up.
+export function hearing(
+    home: string,
+    below = '',
+): { readonly sent: () => string; readonly stop: () => void } {
+    const state = stateOf(home, below);
     let sent = '';
     const listener = Bun.listen({
         socket: {
