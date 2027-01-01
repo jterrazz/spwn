@@ -6,6 +6,7 @@ import type { Order } from '../../../internal/domain/machine.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
 import { barred, closed, heard, laid } from '../../../internal/infrastructure/own/closing.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
+import { renewed } from '../../../internal/infrastructure/own/hostkeys.ts';
 import type { Keys } from '../../../internal/infrastructure/own/lockdown.ts';
 import { flushed } from '../../../internal/infrastructure/own/steps.ts';
 import { owned, pinned, printed, sudoer } from '../owned.ts';
@@ -30,9 +31,13 @@ export const lockedAgain = [
     'as-root /bin/test -f /var/db/spwn/locked',
 ];
 
-// value: the first lockdown of a guest, which puts its host key on its disk before it is pinned, changes its password
-// and says so, and every one after it.
+// value: what a new guest is asked before its first host key is read: its agent answers, then it makes its own.
+export const ownKey = ['true', rooted(renewed)];
+
+// value: the first lockdown of a guest, which makes its own host key and puts it on its disk before it is pinned, changes
+// its password and says so, and every one after it.
 export const lockedDown = [
+    ...ownKey,
     ...lockedAgain.slice(0, 1),
     rooted(flushed(macOS)),
     ...lockedAgain.slice(1),
@@ -94,7 +99,7 @@ export function lockable(
     technology.inside = async (_name, command) => {
         const line = command.join(' ');
         ran.push(line);
-        if (line === lockedDown[0]) {
+        if (line === lockedAgain[0]) {
             return { exit: 0, output: `${printed}\n` };
         }
         const said = await answer?.(line);

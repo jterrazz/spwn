@@ -1,88 +1,28 @@
-import type { Files } from '@spwn/core/engine/system';
 import { planning } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { errMeanwhile } from '@spwn/primitives/library';
-import {
-    chmodSync,
-    mkdirSync,
-    readdirSync,
-    readFileSync,
-    renameSync,
-    statSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
+import { readFileSync, renameSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { swapped } from '../swapped.ts';
+import {
+    between,
+    byRename,
+    bytes,
+    endedWith,
+    failing,
+    file,
+    ground,
+    inPlace,
+    stands,
+} from './support/cut.ts';
 import { base, child, openedFleet, textAt, told } from './support/fleet.ts';
-import { cleared, local, short } from './support/ground.ts';
+import { cleared } from './support/ground.ts';
 import { gitIn } from './support/laid.ts';
 
 afterEach(cleared);
 
 const context = background();
-const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
-const file = 'machinefiles/dev.yaml';
-
-// value: a folder of the owner's with one file, its rights given, and the system's own way to visit it.
-async function ground() {
-    const above = short();
-    const root = join(above, 'fleet');
-    mkdirSync(join(root, 'machinefiles'), { recursive: true });
-    writeFileSync(join(root, file), 'was\n');
-    for (const [at, mode] of [
-        ['', 0o755],
-        ['machinefiles', 0o755],
-        [file, 0o640],
-    ] as const) {
-        chmodSync(join(root, at), mode);
-    }
-    mkdirSync(join(above, 'home'), { mode: 0o700 });
-    const { visited } = await local(join(above, 'home'), join(above, 'home', 'state'));
-    return { root, visited };
-}
-
-// value: what stands in the folder of the file, and what the file says.
-function stands(root: string) {
-    const hidden = readdirSync(join(root, 'machinefiles')).filter((name) => name.startsWith('.'));
-    return {
-        kept: hidden.map((name) => readFileSync(join(root, 'machinefiles', name), 'utf8')),
-        says: readFileSync(join(root, file), 'utf8'),
-    };
-}
-
-type Save = (root: string, text: string) => void;
-
-const inPlace: Save = (root, text) => {
-    writeFileSync(join(root, file), text);
-};
-const byRename: Save = (root, text) => {
-    const aside = join(root, 'machinefiles', 'theirs.tmp');
-    writeFileSync(aside, text, { mode: 0o644 });
-    renameSync(aside, join(root, file));
-};
-
-// value: the files of a folder, with somebody else's save just before the steps of those numbers.
-function between(files: Files, steps: ReadonlyMap<number, () => void>): Files {
-    let step = 0;
-    const named = new Set(['exchange', 'read', 'remove', 'write']);
-    return new Proxy(files, {
-        get: (target, key) => {
-            const held: unknown = Reflect.get(target, key);
-            if (typeof held !== 'function') {
-                return held;
-            }
-            return (...given: readonly unknown[]): unknown => {
-                if (named.has(String(key))) {
-                    step += 1;
-                    steps.get(step)?.();
-                }
-                return Reflect.apply(held, target, given) as unknown;
-            };
-        },
-    });
-}
 
 describe('swapped', () => {
     test('it takes the name, keeps its rights, and leaves nothing beside', async () => {
@@ -179,37 +119,19 @@ describe('swapped', () => {
         expect(stands(root)).toStrictEqual({ kept: [], says: 'theirs\n' });
     });
 
-    test('a second save while the first is put back leaves the last at the name, and the first beside', async () => {
-        // Given - one save before the trade, and one before it is undone
-        const { root, visited } = await ground();
-        const theirs = new Map([
-            [
-                3,
-                () => {
-                    byRename(root, 'first\n');
-                },
-            ],
-            [
-                5,
-                () => {
-                    byRename(root, 'second\n');
-                },
-            ],
-        ]);
+    test.each([
+        ['read', 4],
+        ['removed', 5],
+    ])(
+        'an old text that cannot be %s after the trade goes back to its name',
+        async (_what, step) => {
+            // Given - a disk that fails at that step, once the new text has the name
+            const ended = await endedWith(() => new Map([[step, failing]]));
 
-        // When - the text is replaced
-        const asked = visited(root, async (files) => {
-            await swapped(context, between(files, theirs), {
-                data: bytes('is\n'),
-                name: file,
-                was: bytes('was\n'),
-            });
-        });
-
-        // Then - it is refused, and neither text is lost
-        await expect(asked).rejects.toBe(errMeanwhile);
-        expect(stands(root)).toStrictEqual({ kept: ['first\n'], says: 'second\n' });
-    });
+            // Then - the file is as it was, alone, and the change is to be made again
+            expect(ended).toMatchObject({ kept: [], says: 'was\n', why: errMeanwhile });
+        },
+    );
 
     test('a Machinefile is shown with the file each part comes from, its parents read', async () => {
         // Given - the folder opened in the program as it ships

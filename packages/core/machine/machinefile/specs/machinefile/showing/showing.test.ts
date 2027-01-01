@@ -45,6 +45,10 @@ const texts = new Map([
         "kind: machinefile\nsummary: 'Boss.'\nextends: kept\nspwn: { scopes: ['machines:manage'] }\n",
     ],
     ['@fleet/kept', "kind: machinefile\nsummary: 'Kept.'\nprotected: true\nspwn: [odd]\n"],
+    [
+        '@fleet/open',
+        "kind: machinefile\nsummary: 'Open.'\nextends: kept\nprotected: false\nspwn: {}\n",
+    ],
     ['@fleet/torn', 'kind: [\n'],
 ]);
 
@@ -180,6 +184,16 @@ describe('showing', () => {
         });
         expect(kept).toMatchObject({ others: [{ from: '@fleet/kept', key: 'spwn' }] });
         expect(kept).not.toHaveProperty('scopes');
+    });
+
+    test('a file that lifts the protection of its parent is shown as not protected', async () => {
+        // Given - a parent that protects the machine, and a file over it that does not
+
+        // When - the file is shown
+        const open = await shown('@fleet/open');
+
+        // Then - its own word is the one said
+        expect(open).toMatchObject({ protected: { from: '@fleet/open', value: false } });
     });
 
     test('a Machinefile nobody gives is refused', async () => {

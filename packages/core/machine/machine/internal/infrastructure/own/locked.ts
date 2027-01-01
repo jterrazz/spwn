@@ -37,7 +37,7 @@ export async function lockedStart(
     host.onNetwork.closed(at.name);
     await at.opened
         .start(context, at.name, {
-            lockdown: lockdown(host, at.opened),
+            lockdown: lockdown(host, at.opened, given.kept),
             network: onNetwork ? 'bridged' : 'behind',
             shares: given.shared.shares,
         })

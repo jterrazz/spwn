@@ -107,6 +107,11 @@ const root = object('a machine record', 'One machine the engine of this Mac made
         'the host key its first lockdown printed, pinned; none before its first lockdown',
         label,
     ),
+    host_key_due: optional(
+        bool(),
+        'whether its first start still has to make its own host key, in place of the one of its image; left out once its key is pinned, and for a machine made before Spwn did so',
+        label,
+    ),
     word: optional(
         words,
         'the last thing its owner asked of it, by a start, a restart or a stop; none before the first',
@@ -134,6 +139,7 @@ export const document = new Document({
 // made, then what it holds beside them, each left out when it holds nothing.
 export type Record = Claim & {
     readonly host_key?: string;
+    readonly host_key_due?: boolean;
     readonly lockdown?: boolean;
     readonly mounts?: readonly string[];
     readonly network?: Networking;
@@ -165,6 +171,7 @@ export function written(one: Record): Uint8Array {
             ...filledOr('mounts', one.mounts, one.mounts?.length === 0),
             ...filledOr('network', one.network, false),
             ...filledOr('host_key', one.host_key, one.host_key === ''),
+            ...filledOr('host_key_due', one.host_key_due, one.host_key_due !== true),
             ...filledOr('word', one.word, false),
             ...filledOr('operation', one.operation, one.operation === ''),
         }),

@@ -98,6 +98,7 @@ describe('own', () => {
             true,
             {
                 guest: await technology.identity(context, 'dev'),
+                host_key_due: true,
                 id: 'dev',
                 image: 'sequoia',
                 made: '2026-11-30T09:00:00Z',
@@ -136,6 +137,7 @@ describe('own', () => {
             [{ cpus: 4, memory: 16_384 }, {}],
             {
                 guest: await technology.identity(context, 'dev'),
+                host_key_due: true,
                 id: 'dev',
                 image: 'sequoia',
                 made: '2026-11-30T09:00:00Z',

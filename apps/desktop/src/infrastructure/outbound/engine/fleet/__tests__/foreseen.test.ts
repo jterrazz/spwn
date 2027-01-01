@@ -113,6 +113,8 @@ describe('foreseen', () => {
         ['a scope with no name', records('record scopes ', 'spwn')],
         ['a protection neither held nor lifted', records('record protected maybe', 'protected')],
         ['a record of something else', records('record owner lab ')],
+        ['a scope given by another command', records('sh grant', 'spwn')],
+        ['a protection given by another command', records('sh guard', 'protected')],
     ])('%s gives no preview, for no press may cover it unsaid', async (_, gift) => {
         // Given - a step that gives something in words that cannot be read
         const { seen } = await foreseen({ answer: { ...answered, steps: [step, gift] } });
