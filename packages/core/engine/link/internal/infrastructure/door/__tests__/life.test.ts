@@ -11,16 +11,22 @@ import { Life, usual } from '../life.ts';
 import type { Pulse } from '../life.ts';
 import { SilentError } from '../silent.ts';
 import { book, Held, outcome } from './support/held.ts';
-import { brisk, byHand, faltered, line, stood } from './support/sshd.ts';
+import { brisk, byHand, line, stood } from './support/sshd.ts';
 import type { Line } from './support/sshd.ts';
 
 const none = new Uint8Array();
 const most = 1024;
 
-async function dialed(pulse: Pulse): Promise<{ begun: Promise<true>; on: Line; shell: Shell }> {
-    const { begun, fingerprint, on } = await stood();
+async function dialed(pulse: Pulse): Promise<{
+    begun: Promise<true>;
+    hush: () => void;
+    on: Line;
+    shell: Shell;
+}> {
+    const { begun, fingerprint, hush, on } = await stood();
     const login = { fingerprint, pulse, user: 'admin' };
-    return { begun, on, shell: await guest(background(), on.near, new Held().key, login) };
+    const shell = await guest(background(), on.near, new Held().key, login);
+    return { begun, hush, on, shell };
 }
 
 // value: a stream that hands on nothing and takes what it is written only as the proof lets it.
@@ -127,17 +133,34 @@ describe('life', () => {
     });
 
     test('a guest whose command is silent past five limits, and one gone for half of one, are never cut', async () => {
-        // Given - a guest that runs a command silent for two seconds
-        const { on, shell } = await dialed(brisk);
+        // Given - a guest that runs a silent command, asked for signs of life, and looked at by hand
+        const { look, pulse } = byHand();
+        const { begun, hush, on, shell } = await dialed({ ...pulse, every: brisk.every });
+        const looked = (times: number): void => {
+            for (let looks = 0; looks < times; looks += 1) {
+                look(brisk.every);
+            }
+        };
         const running = shell.run(background(), ['quiet'], none, most);
+        await begun;
 
-        // When - its line is dead twice meanwhile, each time for half the limit
-        await faltered(on);
+        // When - each sign of life comes one look short of the limit, and its line is dead twice for half of it
+        for (let signs = 0; signs < 6; signs += 1) {
+            await once(on.near, 'data');
+            looked(usual.most - 1);
+        }
+        for (const half of [usual.most / 2, usual.most / 2]) {
+            await once(on.near, 'data');
+            on.cut();
+            looked(half);
+            on.mend();
+        }
+        hush();
         const ended = await running;
 
         // Then - the command ends as it chose to
         expect(ended).toMatchObject({ exit: 0 });
-        shell.close();
+        on.near.destroy();
     });
 
     test('a Mac that slept past the limit asks anew, and says a guest gone only after it', () => {

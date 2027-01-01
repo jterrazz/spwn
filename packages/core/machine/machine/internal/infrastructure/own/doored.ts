@@ -1,12 +1,13 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
 import { sameDisk } from '../../../../hypervisor/contract/same.ts';
-import { Doors, waited } from '../../application/doors.ts';
+import { Doors } from '../../application/doors.ts';
 import type { Doorway, Running } from '../../application/doors.ts';
 import type { Fleet } from '../../application/fleet.ts';
-import type { Shell } from '../../application/gateway/guest.ts';
+import type { Reach, Shell } from '../../application/gateway/guest.ts';
 import type { Program } from '../../application/program.ts';
 import { ShutError } from '../../application/shut.ts';
+import { waited } from '../../application/timed.ts';
 import { allowed } from '../../domain/door.ts';
 import type { Host } from './host.ts';
 import { looking } from './lookup.ts';
@@ -17,7 +18,7 @@ import { withoutCancel } from './said.ts';
 
 // value: the dial of a guest's sshd, and what only a door asks of it, which a stand-in may lack.
 type Reached = Partial<Pick<Doorway, 'gone' | 'inward'>> & Shell;
-export type Dial = (context: Context, address: string, fingerprint: string) => Promise<Reached>;
+export type Dial = (...asked: Parameters<Reach>) => Promise<Reached>;
 
 type Given = {
     readonly forget?: (context: Context, creation: string) => Promise<void>;
@@ -26,15 +27,35 @@ type Given = {
     readonly started?: Started | undefined;
 };
 type Started = (context: Context, id: string) => Promise<string | undefined>;
+type Ways = Pick<Given, 'programs' | 'reach'>;
 type Keeping = Pick<Given, 'programs'> & { readonly keep: Fleet['keep'] };
 
-// value: the machines of these records a door may open in once they run: each made whole, by its creation, its disk and
-// its system; a build guest, one whose system is not read yet and one still being made left out.
-export function doorable(records: readonly Record[]): readonly Running[] {
+const unshipped = 'this build of Spwn has no program for it';
+const unpinned = 'no key of its SSH server is pinned';
+const doorless = 'this engine opens no door';
+
+// value: why no door ever opens in the machine of a record, none when one may.
+function barred(one: Record, { programs, reach }: Ways): string | undefined {
+    if ((one.guest ?? '') === '') {
+        return 'Spwn cannot prove it made it';
+    }
+    if (programs?.has(systemOf(one)) !== true) {
+        return unshipped;
+    }
+    if (reach === undefined) {
+        return doorless;
+    }
+    return (one.host_key ?? '') === '' ? unpinned : undefined;
+}
+
+// value: the machines of these records a door may open in once they run: each made whole, by its creation, its disk, its
+// system and what bars its door for good; a build guest, one whose system is not read yet and one still being made left out.
+export function doorable(records: readonly Record[], ways: Ways): readonly Running[] {
     return records
         .filter((one) => !building(one) && one.system !== unread)
         .filter((one) => (one.operation ?? '') === '')
         .map((one) => ({
+            barred: barred(one, ways),
             creation: creationIn(one),
             disk: one.guest ?? '',
             id: one.id,
@@ -42,12 +63,19 @@ export function doorable(records: readonly Record[]): readonly Running[] {
         }));
 }
 
+async function keptOn(host: Host, ways: Ways, context: Context): Promise<readonly Running[]> {
+    const [rows] = await host.book.list(context);
+    return doorable(
+        rows.map((row) => row.document),
+        ways,
+    );
+}
+
 // value: the machines made whole that run now.
 // invariant: the hypervisor is asked what runs only when a record could have a door, so an engine that keeps no machine
 // runs nothing as it opens.
-async function runningOn(host: Host, context: Context): Promise<readonly Running[]> {
-    const [rows] = await host.book.list(context);
-    const made = doorable(rows.map((row) => row.document));
+async function runningOn(host: Host, ways: Ways, context: Context): Promise<readonly Running[]> {
+    const made = await keptOn(host, ways, context);
     if (made.length === 0) {
         return [];
     }
@@ -75,13 +103,14 @@ async function allowedBy(host: Host, context: Context, id: string, shell: Shell)
 async function pinOf(host: Host, context: Context, id: string): Promise<string> {
     const print = await host.pinned(context, id);
     if (print === '') {
-        throw new ShutError('no key of its SSH server is pinned');
+        throw new ShutError(unpinned);
     }
     return print;
 }
 
 // invariant: a door is dialed over a connection of its own, at the address the hypervisor says and under the pinned
-// key alone. Another key that answers is tried again, since an address just leased may still be another guest's.
+// key alone, known as a door's before its first byte, as is the one its program is kept over: until a door stands a
+// guest is owed no more of this engine than after. Another key that answers is tried again, since an address just leased may still be another guest's.
 async function dialed(
     host: Host,
     reach: Dial | undefined,
@@ -90,12 +119,17 @@ async function dialed(
 ): Promise<Doorway> {
     const print = await pinOf(host, context, id);
     if (reach === undefined) {
-        throw new ShutError('this engine opens no door');
+        throw new ShutError(doorless);
     }
-    const { gone, inward, ...shell } = await reach(context, await host.address(context, id), print);
+    const { gone, inward, ...shell } = await reach(
+        context,
+        await host.address(context, id),
+        print,
+        { brings: 'door', machine: id },
+    );
     if (gone === undefined || inward === undefined) {
         await shell.close();
-        throw new ShutError('this engine opens no door');
+        throw new ShutError(doorless);
     }
     const allows = async (asked: Context) => await allowedBy(host, asked, id, shell);
     return { ...shell, allows, gone, inward };
@@ -112,11 +146,12 @@ async function kept(
 ): Promise<string | undefined> {
     const program = programs?.get(system);
     if (program === undefined) {
-        return 'this build of Spwn has no program for it';
+        return unshipped;
     }
     await pinOf(host, context, id);
     const guests = {
-        dial: host.dial.bind(host),
+        dial: async (asked: Context, name: string, print: string) =>
+            await host.dial(asked, name, print, 'door'),
         pinned: host.pinned.bind(host),
     };
     const { full } = await keep(context, id, guests, program);
@@ -130,12 +165,13 @@ function doorsOn(host: Host, keep: Fleet['keep'], { programs, reach }: Given): D
     return new Doors({
         dial: async (context, id) => await dialed(host, reach, context, id),
         keep: async (context, one) => await kept(host, { keep, programs }, context, one),
+        kept: async (context) => await keptOn(host, { programs, reach }, context),
         now: () => performance.now(),
         proved: async (context, one) => {
             const live = await identityOf(await host.open(context), context, one.id);
             return live === '' ? undefined : sameDisk(one.disk, live);
         },
-        running: async (context) => await runningOn(host, context),
+        running: async (context) => await runningOn(host, { programs, reach }, context),
         wait: waited,
     });
 }
@@ -164,7 +200,7 @@ export function doored<T extends Given>(
         },
         stand: (host, keep) => {
             held.doors = doorsOn(host, keep, given);
-            host.shut = held.doors.why;
+            host.shut = held.doors.told;
             return held.doors;
         },
     };

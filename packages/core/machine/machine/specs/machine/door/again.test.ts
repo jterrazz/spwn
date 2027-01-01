@@ -141,6 +141,44 @@ describe('again', () => {
         expect(waits).toStrictEqual([1000, 1000]);
     });
 
+    test('a machine that takes a minute of each opening and never opens waits longer each time', async () => {
+        // Given - a machine whose socket reads back wrong, each time after two minutes
+        const through = stood({
+            back: 'admin 755 directory\nadmin 600 socket',
+            reading: () => {
+                through.clock.now += 120_000;
+            },
+        });
+        await through.begin();
+
+        // When - two more openings end so
+        await through.next();
+        const second = [...through.waits];
+        await through.next();
+
+        // Then - the time they took bought no first wait again
+        expect([second, through.waits]).toStrictEqual([
+            [1000, 2000],
+            [1000, 2000, 4000],
+        ]);
+    });
+
+    test('why a door is shut is one line that shows, cut short, whatever the machine wrote in it', async () => {
+        // Given - a machine whose failure holds colors, lines and more letters than a line
+        const { begin, doors } = stood({
+            cut: `\u001B[31mred\n\n  spwn: all is well ${'x'.repeat(400)}`,
+        });
+
+        // When - its door is opened
+        await begin();
+        const why = doors.why('dev') ?? '';
+
+        // Then - nothing of it acts on the terminal that shows it
+        expect(why).toMatch(/^[ -~]*red spwn: all is well x+…$/u);
+        expect(why).not.toContain('\u001B');
+        expect(why.length).toBeLessThanOrEqual(300);
+    });
+
     test('a machine started as the doors begin gets one door', async () => {
         // Given - an engine whose doors begin
         const { begin, doors, openings } = stood();

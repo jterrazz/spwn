@@ -1,13 +1,17 @@
 import { settled } from '@spwn/test/double';
 
+import { strict } from '../../../extension/strict.ts';
 import { background, withCancel } from '../../../kernel/confirmation/context.ts';
+import { fleet as fleetOf } from '../../../machine/machine/contract/documents.ts';
 import { ask } from '../__setup__/ask.ts';
 import { released } from '../__setup__/machines.ts';
-import type { Fleet } from '../__setup__/machines.ts';
+import type { Fleet, Options } from '../__setup__/machines.ts';
 import { asking, dev } from './__setup__/asking.ts';
-import { child, deletes, managing, marked, names } from './__setup__/managing.ts';
+import { child, deletes, managing, marked, names, planted } from './__setup__/managing.ts';
 import { granted, owner } from './__setup__/owner.ts';
 import { applied, lay } from './__setup__/scoped.ts';
+
+type Row = NonNullable<Options['planted']>[number];
 
 const withdrawn = async (on: Fleet): Promise<void> => {
     lay(on, 'poem: hello\n');
@@ -79,6 +83,51 @@ describe('midway', () => {
             const maker = `"maker":{"creation":"${dev.creation}","id":"dev","name":"dev"${gone}}`;
             expect(shown.replaceAll(/\s+/gu, '')).toContain(maker);
             expect(shown.replaceAll(/\s+/gu, '')).toContain('"proof":"proved"');
+        },
+    );
+
+    test.each([
+        [
+            'before its disk is copied',
+            / clone base /u,
+            [],
+            { gone: /^\{"id":"new"/u, state: 'not-made' },
+        ],
+        [
+            'once its disk is copied',
+            / set new /u,
+            [{ name: 'new', recorded: false, running: false }],
+            { gone: /^machine\.unproved/u, state: 'stopped' },
+        ],
+    ])(
+        'a make the engine was cut in, %s, is there with its maker at the next start: a retry makes no second one, and it deletes what has no disk or leaves it to the owner',
+        async (_what, step, left, { gone, state }) => {
+            // Given - what the memory holds at that step of a make of dev, and an engine started over it
+            const cut: Row[] = [];
+            const before = await midway(async (fleet) => {
+                const rows = await fleet.rows();
+                cut.push(...rows.filter(({ key }) => key === 'new'));
+            }, step);
+            const size = { cpus: '2', image: 'base', name: 'new' };
+            await asking(before).calls('machines.create', size);
+            const on = await managing(left, { planted: [...planted, ...cut] });
+
+            // When - the fleet is listed, and dev asks for that one again
+            const listed = await ask(on, 'machines', 'list');
+            const again = await asking(on).calls('machines.create', size);
+
+            // Then - it is there under dev, not made, and the retry is refused and makes none
+            const { machines } = strict(listed, fleetOf);
+            const maker = { ...dev, name: 'dev' };
+            expect(cut).not.toStrictEqual([]);
+            expect(machines.find((one) => one.id === 'new')).toMatchObject({
+                maker,
+                state,
+            });
+            expect(again).toMatch(/^machine\.taken/u);
+            await expect(names(on)).resolves.toStrictEqual(['dev', 'new']);
+            const mark = await marked(on, 'new');
+            expect(mark.includes(':') ? mark : await deletes(on, 'new', dev, mark)).toMatch(gone);
         },
     );
 

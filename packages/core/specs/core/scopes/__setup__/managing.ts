@@ -21,7 +21,7 @@ const record = JSON.stringify({
     source: `ghcr.io/cirruslabs/ubuntu@sha256:${'2'.repeat(64)}`,
     system: 'linux',
 });
-const planted = [{ document: encoder.encode(record), key: 'base', store: 'machine.images' }];
+export const planted = [{ document: encoder.encode(record), key: 'base', store: 'machine.images' }];
 
 // value: dev and the image base; then lab, which dev made.
 const maker: Laid = { name: 'dev', running: false, whole: true };

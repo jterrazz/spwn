@@ -334,6 +334,8 @@ for embedding: each is built on its own system, and Linux hands its own to the M
    When the first word matches, ignoring a leading `v`, check the installed
    SHA-256 against the sum embedded with this build. Only an exact match
    skips the write. An unreadable sum stops the update.
+   A program that does not answer but has that very sum is made runnable
+   and asked once more. Still silent, the update fails and writes nothing.
 2. Check the packed program's bytes against the build sum. Write a
    `.new` sibling and check its SHA-256 in the guest before renaming.
    A failure can leave staging data.
@@ -430,7 +432,8 @@ What fails keeps the door shut, and `spwn machines show` says it on the line `do
 | `its connection ended, and Spwn opens it…`  | Wait: Spwn tries again, later each time                 |
 
 Another disk, no pinned key, no program and no room shut the door until the machine or Spwn
-starts again. Anything else is [tried again](internal/domain/door.ts), five minutes apart at most.
+starts again. What the record of the machine says alone, no identity, no program or no key, is
+said from the first answer; `Spwn is opening it` is said only past those. Anything else is [tried again](internal/domain/door.ts), five minutes apart at most.
 
 The [caller](../../kernel/call/caller.ts) is the creation the engine read before it opened
 the socket. Deleting the machine ends its connection, its calls and its watches at once, and
@@ -440,6 +443,12 @@ account `agent` cannot enter the folder.
 **A Mac that does not answer is said so.** sshd leaves its socket behind after a cut, and
 a program that dials it reaches nobody. The command in the machine stops after twenty silent
 seconds and says to open Spwn on the Mac, or to read there why the door is shut.
+
+**A socket removed inside the machine is not noticed.** The connection still stands, so the Mac
+keeps saying that the door is open. Restart the machine to get its socket back.
+
+**A door that fails fast waits longer each time.** Only the time it stood open counts: after a
+minute of it, the next wait starts again from one second.
 
 ### How does a machine enter another?
 
@@ -484,7 +493,7 @@ spwn machines delete tmp-build --seen <seen> --yes
 ```
 
 The plan of the delete gives `seen`, the mark of that very machine. A machine made again under the
-same name has another mark, and is left alone.
+same name has another mark, and is left alone. Only a machine confirms so. On the Mac you type the name.
 
 | A machine asks                                         | Spwn                                                 |
 | ------------------------------------------------------ | ---------------------------------------------------- |
@@ -492,7 +501,7 @@ same name has another mark, and is left alone.
 | The same of any other, of itself or of a protected one | Refuses it, and says to ask the owner                |
 | For a file that gives scopes, plugins or sign-ins      | Makes the machine, and lists what is left in `waits` |
 | For a path, a mount or a bridged network               | Refuses it                                           |
-| For more processors or memory than this Mac has        | Refuses it, as it does for you, and says what it has |
+| For more processors or memory than this Mac has        | Refuses it, and says what this Mac has               |
 
 **What it made outlives it.** Delete the maker and its machines stay, for you to delete.
 `spwn machines list` says who made each one, in `maker` with `--json`. Neither

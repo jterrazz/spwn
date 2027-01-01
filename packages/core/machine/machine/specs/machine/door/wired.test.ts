@@ -67,6 +67,24 @@ describe('wired', () => {
         end();
     });
 
+    test('each connection of a door is dialed as one from its first byte, that of a start as a command', async () => {
+        // Given - dev, whose start dials it for its steps
+        const { brought, end, openings, typed } = await wired(ships);
+
+        // When - it is started, and its door opens
+        await typed('machines', 'start', 'dev');
+        await once(() => openings.length === 1);
+
+        // Then - what was dialed once it ran is a door's, its program's included, kept by its name, and a command is a command's
+        const first = brought.indexOf('dev door');
+        expect(first).toBeGreaterThan(0);
+        expect([new Set(brought.slice(0, first)), new Set(brought.slice(first))]).toStrictEqual([
+            new Set(['dev command']),
+            new Set(['dev door']),
+        ]);
+        end();
+    });
+
     test('a machine this build ships no program for has no door, and is shown with why', async () => {
         // Given - a build with no program
         const { end, openings, typed } = await wired(new Map());
@@ -163,10 +181,11 @@ describe('wired', () => {
         end();
     });
 
-    test('only a machine made whole may have a door', () => {
-        // Given - the record of a machine, then a build guest, one of an unread system and one still being made
+    test('only a machine made whole may have a door, and its record alone says what bars it', () => {
+        // Given - the record of a machine, one with no identity, no program and no pinned key, then a build guest, one of an unread system and one still being made
         const whole = {
             guest: 'disk',
+            host_key: 'ssh-ed25519 A',
             id: 'dev',
             image: 'base',
             made: '2027-01-01T00:00:00Z',
@@ -175,16 +194,33 @@ describe('wired', () => {
         };
 
         // When - each is asked for
-        const may = doorable([
-            whole,
-            { ...whole, image: 'base@sha256:0' },
-            { ...whole, system: 'unread' },
-            { ...whole, operation: 'token' },
-        ]);
+        const ways = {
+            programs: ships,
+            reach: async () => await Promise.reject(new Error('never dialed')),
+        };
+        const may = doorable(
+            [
+                whole,
+                { ...whole, guest: '' },
+                { ...whole, system: 'darwin' },
+                { ...whole, host_key: '' },
+                { ...whole, image: 'base@sha256:0' },
+                { ...whole, system: 'unread' },
+                { ...whole, operation: 'token' },
+            ],
+            ways,
+        );
 
-        // Then - the first alone, by its creation and its disk
+        // Then - the first four, by creation and disk, each but the first with why no door ever opens in it
+        const one = { creation: 'dev@20270101T000000Z', disk: 'disk', id: 'dev', system: 'linux' };
         expect(may).toStrictEqual([
-            { creation: 'dev@20270101T000000Z', disk: 'disk', id: 'dev', system: 'linux' },
+            { ...one, barred: undefined },
+            { ...one, barred: 'Spwn cannot prove it made it', disk: '' },
+            { ...one, barred: 'this build of Spwn has no program for it', system: 'darwin' },
+            { ...one, barred: 'no key of its SSH server is pinned' },
+        ]);
+        expect(doorable([whole], { programs: ships })).toStrictEqual([
+            { ...one, barred: 'this engine opens no door' },
         ]);
     });
 

@@ -24,10 +24,10 @@ machines of the owner, nor give a machine more than it has.
   its size are used, and nothing else of it. The answer lists the other keys in `waits`:
   they wait for the owner, scopes, protection, sign-ins and secrets among them.
 - A machine gives no path of the Mac, no mount and no bridged network, and fetches no image.
-- No machine gets more processors or memory than this Mac has, whoever asks. This is what is
-  possible, and no quota. A disk keeps the rule of free room it had.
+- A machine gives none more processors or memory than this Mac has. This is what is possible, and
+  no quota. The owner's own calls are not held to it. A disk keeps the rule of free room it had.
 - A machine deletes by a mark, never by a name: it reads `seen` in the plan, then gives it back with
-  `--yes`. The mark stands for one creation and one disk. The disk is proved as for the owner,
+  `--yes`. The mark stands for the creation and the name. The disk is proved apart, as for the owner,
   and any doubt leaves the machine to the owner.
 - What a machine made is never cleared by `machines cleanup` with no name, nor by the nightly rule.
 - A create that has begun ends whole when its maker loses its scope, is renamed or is given a secret.

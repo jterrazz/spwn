@@ -6,7 +6,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { UnansweredError } from '../../application/gateway/transport.ts';
 import type { Transport } from '../../application/gateway/transport.ts';
 import { guarded } from './guarded.ts';
-import type { Guard } from './guarded.ts';
+import type { Given, Known } from './guarded.ts';
 import { agreed, algorithms, Enclave, signer, signing } from './key.ts';
 import type { Key } from './key.ts';
 import { asking, Life, usual } from './life.ts';
@@ -41,10 +41,10 @@ function handshakeFailed(error: unknown): Error {
 export async function connected(
     context: Context,
     client: Dialer,
-    config: ClientConfig & { readonly sock: Duplex },
+    config: ClientConfig & Known & { readonly sock: Duplex },
     refused: () => Error | undefined,
-): Promise<Guard> {
-    return await new Promise<Guard>((resolve, reject) => {
+): Promise<Given> {
+    return await new Promise((resolve, reject) => {
         const cut = (): void => {
             client.end();
             reject(handshakeFailed(new Error('the context ended')));
@@ -64,10 +64,6 @@ export async function connected(
                 );
             }
         });
-        client.on('ready', () => {
-            context.signal.removeEventListener('abort', cut);
-            resolve(guard);
-        });
         client.on('error', (error) => {
             context.signal.removeEventListener('abort', cut);
             reject(refused() ?? handshakeFailed(error));
@@ -76,7 +72,11 @@ export async function connected(
             reject(refused() ?? handshakeFailed(new Error('the connection closed')));
         });
         client.connect(config);
-        const guard = guarded(client, config.sock);
+        const given = guarded(client, config.sock, config);
+        client.on('ready', () => {
+            context.signal.removeEventListener('abort', cut);
+            resolve(given);
+        });
     });
 }
 

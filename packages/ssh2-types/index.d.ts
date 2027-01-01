@@ -81,6 +81,7 @@ declare module 'ssh2' {
     export interface Opening {
         packetSize: number;
         sender: number;
+        window: number;
     }
 
     export interface Protocol {
@@ -92,6 +93,7 @@ declare module 'ssh2' {
             CHANNEL_OPEN: (protocol: Protocol, asked: Opening) => void;
             CHANNEL_OPEN_CONFIRMATION: (protocol: Protocol, asked: Opening) => void;
             CHANNEL_OPEN_FAILURE: (...said: unknown[]) => void;
+            CHANNEL_WINDOW_ADJUST: (protocol: Protocol, recipient: number, room: number) => void;
             GLOBAL_REQUEST: (
                 ...said: [protocol: Protocol, name: string, answered: boolean, data: unknown]
             ) => void;
@@ -99,8 +101,10 @@ declare module 'ssh2' {
         channelData: (recipient: number, data: Buffer) => void;
         channelEOF: (recipient: number) => void;
         channelExtData: (recipient: number, data: Buffer, type: number) => void;
+        channelOpen: (type: string, id: number, room: number, size: number) => void;
         channelOpenConfirm: (to: number, from: number, window: number, packet: number) => void;
         channelOpenFail: (recipient: number, reason: number, why: string) => void;
+        channelWindowAdjust: (recipient: number, room: number) => void;
         openssh_forwardedStreamLocal: (
             ...opens: [sender: number, window: number, packet: number, on: { socketPath: string }]
         ) => void;
@@ -110,6 +114,7 @@ declare module 'ssh2' {
 
     export interface Opened {
         incoming: { state: string; window: number };
+        outgoing: { window: number };
         type: string;
     }
 
@@ -151,7 +156,7 @@ declare module 'ssh2' {
             callback: (error: Error | undefined) => void,
         ) => Dialer;
     }
-    export const Client: new () => Dialer;
+    export const Client: { new (): Dialer; prototype: Dialer };
 
     export interface PublicKeyContext {
         accept: () => void;
@@ -199,6 +204,7 @@ declare module 'ssh2' {
     }
 
     export interface Connection {
+        _chanMgr: NonNullable<Dialer['_chanMgr']>;
         _protocol: Protocol;
         end: () => Connection;
         on: <Event extends keyof ConnectionEvents>(

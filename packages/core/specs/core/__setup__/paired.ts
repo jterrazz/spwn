@@ -92,18 +92,20 @@ function sending(calls: readonly Handler[], families: RegExp | undefined): reado
 // under the context that door made. Nothing here builds that context. The link is answered with no word of the owner,
 // as the shipped engine answers it, unless the proof gives one to the loop that answers: no link carries a word, so
 // that is the one way a proof reaches what stands behind a confirmation. The families a proof names have their channels
-// put on at both ends, so the Mac that answers is the one that refuses their calls.
+// put on at both ends, so the Mac that answers is the one that refuses their calls. The Mac that asks describes the same
+// calls, or those `older` makes of them, as one on an earlier build.
 export async function pairedMac(
     on: Fleet,
     worded: (context: Context) => Context = (context) => context,
     families?: RegExp,
+    older: (calls: readonly Handler[]) => readonly Handler[] = (calls) => calls,
 ): Promise<Far> {
     const far = await mini();
     await pair(on.calls, await far.key.public(background()), 'mini');
     await pair(far.core.calls, await on.key.public(background()), 'studio');
-    const described = channels(sending(on.calls, families));
-    const answers = on.core.link(build, described, on.calls);
-    const asks = far.core.link(build, described, far.core.calls);
+    const described = sending(on.calls, families);
+    const answers = on.core.link(build, channels(described), on.calls);
+    const asks = far.core.link(build, channels(older(described)), far.core.calls);
     const [context, cancel] = withCancel(background());
     ending(cancel);
     const [near, end] = await connection();

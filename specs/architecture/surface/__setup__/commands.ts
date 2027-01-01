@@ -22,6 +22,7 @@ import { diagnostics } from './diagnostics.ts';
 function optionText(form: string, meta: Meta): string {
     const alternatives = form.replaceAll('|-', ', -').replaceAll(' | <', ' | --confirm <');
     const words = alternatives
+        .replace('[--seen <seen> [--yes]]', '[--seen <seen>] [--seen <seen> --yes]')
         .replaceAll(/\[(?<flag>[^\]]+)\](?<repeat>\.\.\.)?/gu, '`$<flag>$<repeat>`')
         .replaceAll(' | ', '` or `');
     if (meta.yesFor !== undefined) {

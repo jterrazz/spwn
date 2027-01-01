@@ -34,7 +34,7 @@ What changes for you in each version of Spwn, newest first. The page of each
 - The key `update-at` does nothing now. A file that has it still works, and `spwn machinefile validate` tells you that you can delete it.
 - A Machinefile can say `spwn: { scopes: [machines:manage] }` and `protected: true`. Spwn shows them in the plan and keeps them when you apply the file yourself. Spwn checks them each time a machine asks. Spwn 0.2.0 refuses a whole file that has one of these keys, so update each computer before you add them to a file you share.
 - **A machine can make its own machines.** Give it `machines:manage`, and `spwn machines create`, `start`, `stop` and `delete` work in it, on the machines it made and no other. `spwn machines list` says who made each one. [See what it may do](packages/core/machine/machine/README.md#how-does-a-machine-make-another).
-- No machine is given more processors or memory than your Mac has: `spwn machines create` says how much it has.
+- A machine cannot give one it makes more processors or memory than your Mac has: the refusal says how much it has. Your own calls are unchanged.
 - The window shows a machine under the one that made it. Its page says who made it, what it made, what it may do and what it did or was refused. Delete one that made others, and the sheet names those that stay.
 - The window says what a file lets its machines do before you create one, and gives it with that same click. The Overview of a machine shows what it was given.
 - A machine created in the window from a file of your own is set up by the same click, as with the files of Spwn. When Spwn cannot tell in advance what the file does, you still review it after creation.

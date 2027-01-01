@@ -31,7 +31,7 @@ export async function askedOf(
         one.state === 'not-made'
             ? undefined
             : await host.proof?.(context, one).catch((): Judged => ({ proof: 'unread' }));
-    const door = one.state === 'running' ? host.shut?.(one.id) : undefined;
+    const door = one.state === 'running' ? await host.shut?.(context, one.id) : undefined;
     return { ...(door === undefined ? {} : { door }), ...(seen === '' ? {} : { seen }), ...judged };
 }
 

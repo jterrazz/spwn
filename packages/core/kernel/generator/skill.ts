@@ -1,6 +1,6 @@
 import { brick, told, verb } from '../call/call.ts';
 import type { Meta } from '../call/call.ts';
-import { namesLeftOut, usage, written } from '../command/usage.ts';
+import { confirmedByMark, namesLeftOut, usage, written } from '../command/usage.ts';
 import { exit } from '../failure/failure.ts';
 
 const ask = 'ask the person first';
@@ -25,7 +25,10 @@ function confirmLine(meta: Meta): string {
         return `- \`--confirm\`: type \`<${meta.names}>\` again to confirm what the call does, or the machine's name when no \`<${meta.names}>\` is named. Without it the call says what it would do and stops: ${ask}.\n`;
     }
     if (meta.names !== '') {
-        return `- \`--confirm\`: type \`<${meta.names}>\` again to confirm what the call does. Without it the call says what it would do and stops: ${ask}.\n`;
+        const marked = confirmedByMark(meta)
+            ? '- `--yes`: only after `--seen`, and only typed in a machine, which confirms by that mark and never by the name.\n'
+            : '';
+        return `- \`--confirm\`: type \`<${meta.names}>\` again to confirm what the call does. Without it the call says what it would do and stops: ${ask}.\n${marked}`;
     }
     if (meta.when !== '') {
         return `- \`--confirm\`: with \`--${meta.when} ${meta.word}\`, type \`${meta.word}\` again to confirm what it opens. Without it the call lists what it opens and stops: ${ask}.\n`;

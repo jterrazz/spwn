@@ -1,8 +1,10 @@
-import { EventEmitter } from 'node:events';
+import { EventEmitter, getEventListeners } from 'node:events';
 import { Client } from 'ssh2';
 
-import { background } from '../../../../../../kernel/confirmation/context.ts';
-import { Shell } from '../guest.ts';
+import { background, withCancel } from '../../../../../../kernel/confirmation/context.ts';
+import { guest, Shell } from '../guest.ts';
+import { Held, refusal } from './support/held.ts';
+import { line, sshd } from './support/sshd.ts';
 
 // value: a session of ssh2 as a shell runs one command on it, answered by hand: what it was written and handed at its
 // end, whether it is full, and whether its command was killed.
@@ -74,6 +76,30 @@ describe('guest', () => {
             cause: why,
             message: 'it did not start the command: its connection closed, or its sshd refused it',
         });
+    });
+
+    test('a guest that hung up before a command refuses it, and holds nothing of what asked', async () => {
+        // Given - a connection whose library throws as a command is asked, and one who may still give up
+        const client = new Client();
+        const why = new Error('Not connected');
+        Reflect.set(client, 'exec', () => {
+            throw why;
+        });
+        const [context, cut] = withCancel(background());
+
+        // When - the command is asked, then given up
+        const said = await new Shell(client)
+            .run(context, ['true'], new Uint8Array(), 1024)
+            .catch((error: unknown) => error);
+        const held = getEventListeners(context.signal, 'abort').length;
+        cut();
+
+        // Then - it is said as any command that never started, and nothing waited for the end of its context
+        expect(said).toMatchObject({
+            cause: why,
+            message: 'it did not start the command: its connection closed, or its sshd refused it',
+        });
+        expect(held).toBe(0);
     });
 
     test('every value of a byte a command prints is answered as it is, never read as text', async () => {
@@ -203,5 +229,43 @@ describe('guest', () => {
             channel.ended?.byteOffset,
             channel.ended?.byteLength,
         ]).toStrictEqual([0, true, 8, 32]);
+    });
+
+    test('a guest that gives four gigabytes of room and reads nothing is sent four megabytes', async () => {
+        // Given - a guest that gives all that room, then more, and reads nothing of what comes
+        const { fingerprint, on } = sshd((channel, command, protocol) => {
+            const confirm = protocol.channelOpenConfirm.bind(protocol);
+            protocol.channelOpenConfirm = (to, from, _room, size) => {
+                confirm(to, from, 2 ** 32 - 1, size);
+            };
+            if (command.includes('cat')) {
+                protocol.channelWindowAdjust(channel.outgoing.id, 2 ** 31);
+                return;
+            }
+            channel.exit(0);
+            channel.end();
+        });
+        const { far, near } = await line();
+        on(far);
+        const login = { fingerprint, user: 'admin' };
+        const shell = await guest(background(), near, new Held().key, login);
+        await shell.run(background(), ['true'], new Uint8Array(), 1024);
+        let sent = 0;
+        async function* film(): AsyncGenerator<Uint8Array> {
+            while (sent < 2 ** 26) {
+                sent += 2 ** 18;
+                yield await Promise.resolve(new Uint8Array(2 ** 18));
+            }
+        }
+
+        // When - a command is handed sixty-four
+        const running = refusal(shell.run(background(), ['cat'], film(), 1024));
+        await Bun.sleep(200);
+        const waiting = sent;
+        shell.close();
+        await running;
+
+        // Then - it took what it may be believed to have room for, and the rest was never read
+        expect(waiting).toBeWithin(2 ** 21, 2 ** 24);
     });
 });

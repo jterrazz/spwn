@@ -67,12 +67,11 @@ const pages: readonly Page[] = [
     },
 ];
 
-// value: the calls of the hosts the outcomes are asked of: one held in memory that the outcomes change in order, whose
-// watch ticks once more with nothing changed, which a watch tells nothing of, one unplugged, two macOS running beside a
-// third, one with no room beside the machine that runs, one whose machine made cannot follow its Machinefile, one whose Machinefile is refused when read, a Mac whose
+// value: the calls of the hosts asked: one held in memory that the outcomes change in order, whose watch ticks once
+// more with nothing changed, one unplugged, two macOS running beside a third, one with no room beside the machine that
+// runs, one whose machine made cannot follow its Machinefile, one whose Machinefile is refused when read, a Mac whose
 // start is not read locked down, machines whose delete is refused for their guest, and machines whose start fails
-// unpinned, unreached, crowded or on a shared folder swapped, and one whose make finds its record taken by another
-// before its guest.
+// unpinned, unreached, crowded or on a shared folder swapped, and one whose make finds its record taken.
 function hosts() {
     const host = new Host({ name: 'dev', state: 'stopped' }, { name: 'lab', state: 'running' });
     host.changes = [
@@ -201,7 +200,7 @@ const lines = [
     'machines.create | machine.no-key | onKeyless | machines create box --image base | 2 |  | machine.no-key: base',
     'machines.delete | confirmation.needed | onHost | machines delete lab | 2 |  | confirmation.name-needed: the machine lab, its disk and everything on it',
     'machines.list | nothing was deleted without the word | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
-    'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: --yes is not an option here. Usage: spwn machines delete <name> [--seen <seen>] [--plan] [--confirm <name>] [--json]',
+    'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: --yes is not an option here. Usage: spwn machines delete <name> [--seen <seen> [--yes]] [--plan] [--confirm <name>] [--json]',
     'machines.delete | another name typed | onHost | machines delete lab --confirm dev | 2 |  | confirmation.mismatch: dev, where the command acts on lab',
     'machines.list | nothing was deleted without the name | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.delete | machine.running | onHost | machines delete lab --confirm lab | 2 |  | machine.running: lab',
@@ -333,9 +332,10 @@ describe('machines', () => {
         // When - every outcome is asked through the command derived from its declaration
         const [got, want] = await told(outcomes);
 
-        // Then - only the closed command has neither, and `swept` and `reach` prove what no person's command can show
+        // Then - only the closed command has neither, and `swept`, `reach` and `bounds` prove what no person's command can show
         expect(got).toStrictEqual(want);
         expect(unproved(outcomes, calls.onHost)).toStrictEqual([
+            'machines.create declares machine.over-mac and no specification proves it',
             'machines.rebuild has no specification of its success',
             'machines.rebuild destroys, and no specification proves it asks first',
             'machines.cleanup declares confirmation.untold and no specification proves it',

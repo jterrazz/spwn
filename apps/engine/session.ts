@@ -7,7 +7,7 @@ import { toldLine } from '@spwn/core/kernel/command/wire';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
-import { badName } from '@spwn/core/machine/machine/contract/modes';
+import type { Mode } from '@spwn/core/kernel/failure/mode';
 import type { Duplex } from 'node:stream';
 
 import { guest } from './address.ts';
@@ -22,12 +22,18 @@ import { given } from './held.ts';
 import { unreached } from './modes.ts';
 
 // value: what a session of a machine goes through: the ssh agent of this Mac, which asks at each signature whether the
-// host key of a session may be signed for, and the connection to the port 22 of a machine.
+// host key of a session may be signed for, and the way to the port 22 of a machine, handed with the refusal of what is
+// no name of one: the machine zone says it, and only the program that composes the core reaches that zone.
 export type Ways = {
     readonly agent?:
         | ((context: Context, connection: Connection, trusting?: Trusting) => Promise<void>)
         | undefined;
-    readonly dial?: ((context: Context, address: string) => Promise<Duplex>) | undefined;
+    readonly dial?:
+        | undefined
+        | {
+              readonly to: (context: Context, address: string) => Promise<Duplex>;
+              readonly unnamed: Mode;
+          };
 };
 
 type Given = Faced &
@@ -112,7 +118,8 @@ function fieldOf(answer: unknown, name: string): string {
 // invariant: a session of a machine goes where the gate let it alone: the machine it names is judged before its address
 // is read or anything is dialled, and the session is a call that lasts, cut as soon as what let it is over. It is one
 // line of the journal as it opens, a session whatever it runs: its bytes cross encrypted from end to end, so the engine
-// never takes the word of a machine for what it does there.
+// never takes the word of a machine for what it does there. While one is open, the connection of the door of its machine
+// has the share of time of a command, and that of a door before and after.
 export class Sessions {
     readonly #given: Given;
     readonly #open = new Set<Opened>();
@@ -135,7 +142,8 @@ export class Sessions {
             return;
         }
         if (machine === '' || machine.includes(' ')) {
-            const named = badName.of(JSON.stringify(machine));
+            const unnamed = this.#given.dial?.unnamed ?? unreached;
+            const named = unnamed.of(JSON.stringify(machine));
             connection.write(failing(named));
             return;
         }
@@ -248,6 +256,7 @@ export class Sessions {
             signed: false,
         };
         this.#open.add(opened);
+        const over = connection.carries?.();
         try {
             if (!context.signal.aborted) {
                 connection.write(opening);
@@ -263,6 +272,7 @@ export class Sessions {
             });
         } finally {
             this.#open.delete(opened);
+            over?.();
         }
     }
 
@@ -273,7 +283,7 @@ export class Sessions {
                 `${fieldOf(given(raw), 'machine')} at ${JSON.stringify(address)}: not the address of a guest`,
             );
         }
-        const socket = await dial(context, address);
+        const socket = await dial.to(context, address);
         return socket.on('error', () => undefined);
     }
 }

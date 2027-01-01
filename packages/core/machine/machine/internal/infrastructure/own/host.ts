@@ -9,7 +9,7 @@ import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { running as active, silent as quiet } from '../../../../hypervisor/contract/modes.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
-import type { Shell } from '../../application/gateway/guest.ts';
+import type { Brings, Reach, Shell } from '../../application/gateway/guest.ts';
 import type { Host as Gateway, Sized } from '../../application/gateway/host.ts';
 import { Moves } from '../../application/moves.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
@@ -29,7 +29,7 @@ import type { Knows } from './imaged.ts';
 import { leftover } from './leftover.ts';
 import { enteredBehind, ownKeys, readBack, sealedFor, unaddressed } from './linux.ts';
 import { fingerprint, pinnedIn } from './lockdown.ts';
-import type { Keys, Reach } from './lockdown.ts';
+import type { Keys } from './lockdown.ts';
 import { behindStart, locatedAt, lockedHere, lockedStart, networkFor } from './locked.ts';
 import { marked } from './mark.ts';
 import { document, hostKeyOf, lockedFor, store, verified } from './record.ts';
@@ -75,7 +75,7 @@ export class Host {
     readonly changes = observing(this);
     readonly #files = new SSHFiles();
     readonly moves = new Moves();
-    shut: ((id: string) => string | undefined) | undefined;
+    shut: ((context: Context, id: string) => Promise<string | undefined>) | undefined;
     readonly watchSignal = this.changes.signal;
     readonly watch = this.changes.watch;
     readonly recorded = async (context: Context) => await recorded(this, context);
@@ -117,13 +117,14 @@ export class Host {
 
     // invariant: a machine is dialed at the address its hypervisor says it runs at, and only under the print handed:
     // the address proves nothing, the host key that answers does.
-    async dial(context: Context, name: string, print: string): Promise<Shell> {
+    async dial(context: Context, name: string, print: string, brings?: Brings): Promise<Shell> {
         if (this.reach === undefined) {
             throw new Error('this engine dials no machine');
         }
         const [kept] = await this.book.get(context, name);
         verified(kept);
-        const shell = await this.reach(context, await this.address(context, name), print);
+        const at = await this.address(context, name);
+        const shell = await this.reach(context, at, print, { brings, machine: name });
         return attended(this, { context, name }, shell);
     }
 

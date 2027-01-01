@@ -140,7 +140,7 @@ describe('managed', () => {
         ['cpus', '512', 'machine.over-mac: 512 processors asked, this Mac has 8'],
         ['memory', '64G', 'machine.over-mac: 64G of memory asked, this Mac has 16G'],
     ])(
-        'a size this Mac does not have is refused, and the refusal says the bound: %s',
+        'a size this Mac does not have is refused to a machine, which reads the bound, and never to the owner: %s',
         async (key, size, says) => {
             // Given - a Mac of 8 processors and 16 gigabytes
             const has = new Map([
@@ -160,12 +160,13 @@ describe('managed', () => {
                 [key]: size,
                 name: 'new',
             });
-            const owner = await on.run('machines', 'create', 'new', ...words);
+            const none = await names(on);
+            const [exit] = await on.run('machines', 'create', 'new', ...words);
 
-            // Then - both are refused alike, and none is made
+            // Then - dev is refused and made none, and the owner has his as before
             expect(asked).toContain(says);
-            expect(owner.at(-1)).toContain(says);
-            await expect(names(on)).resolves.toStrictEqual(['dev']);
+            expect([none, exit]).toStrictEqual([['dev'], 0]);
+            await expect(names(on)).resolves.toStrictEqual(['dev', 'new']);
         },
     );
 
