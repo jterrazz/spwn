@@ -199,9 +199,9 @@ async function sourced(
 ): Promise<Guest> {
     const { image } = asked.order;
     try {
-        await imaged(context, host, image);
         const guests = await opened.guests(context);
         const source = guests.find((guest) => guest.name === image);
+        await imaged(context, host, image, source !== undefined);
         if (source === undefined) {
             const absent = asked.held ? imageDeleted : noImage;
             throw asked.failed === undefined

@@ -1,5 +1,6 @@
 import type { Duplex } from 'node:stream';
 
+import { ForbiddenError } from './forbidden.ts';
 import { SilentError } from './silent.ts';
 
 // value: the sign of life of a connection: how often it is asked and looked for, in milliseconds, how many looks in a
@@ -44,7 +45,7 @@ export class Life {
     #looks = 0;
     #off: (() => void) | undefined;
     #queued = 0;
-    #why: SilentError | undefined;
+    #why: Error | undefined;
 
     constructor(stream: Duplex, far: string, pulse: Pulse) {
         this.#far = far;
@@ -55,6 +56,11 @@ export class Life {
             this.#looks = 0;
         };
         stream.on('data', heard);
+        stream.once('error', (error) => {
+            if (error instanceof ForbiddenError) {
+                this.#why = error;
+            }
+        });
         stream.once('close', () => {
             this.#off?.();
             stream.off('data', heard);
@@ -65,8 +71,16 @@ export class Life {
     }
 
     // value: why the connection was ended here, none while its far end lives or when something else ended it.
-    why(): SilentError | undefined {
+    why(): Error | undefined {
         return this.#why;
+    }
+
+    // invariant: a connection this Mac is done with is over, whether or not its far end ever ends its own side.
+    leave(): void {
+        this.#off?.();
+        this.#off = this.#pulse.next(() => {
+            this.#stream.destroy();
+        }, this.#pulse.every);
     }
 
     #next(): void {

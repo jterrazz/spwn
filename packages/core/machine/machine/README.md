@@ -395,6 +395,46 @@ A machine made by an earlier Spwn keeps the key it has, so an update never
 changes what your `ssh` knows of it. To give it a key of its own, save your
 work and make the machine again.
 
+## How does a machine ask Spwn?
+
+Type `spwn machines list` in a machine: it prints every machine, as on the Mac.
+This version lets a machine look, and refuses the rest with the scope it lacks.
+
+Each machine made whole that runs has a [door](internal/application/doors.ts), one
+private socket in the home of `admin` that leads to the engine over an SSH
+connection of its own. No port opens, and no key or name is kept in the machine.
+An opening goes in this order:
+
+1. The disk is the one its record keeps, and the host key is the pinned one.
+2. The guest program is the one of this build. It is replaced with no restart.
+3. The folder is made `0700`, the process of the door before is ended, and the
+   socket it left is removed.
+4. The socket opens, then its owner and modes are read back.
+
+What fails keeps the door shut, and `spwn machines show` says it on the line `door`:
+
+| It says                                     | Do this                                                 |
+| ------------------------------------------- | ------------------------------------------------------- |
+| `this build of Spwn has no program for it`  | Use an installed build. One made from source ships none |
+| `its disk is full…`                         | Free some room in it, then restart it                   |
+| `no key of its SSH server is pinned`        | Restart it, so Spwn reads its key again                 |
+| `the SSH server of the machine forbids it…` | Allow the setting it names, then wait                   |
+| `its disk is not proved to be the one…`     | Do not trust it. Somebody replaced its disk             |
+| `Spwn cannot prove it made it`              | No identity of its disk was kept. Make a new machine    |
+| `its connection ended, and Spwn opens it…`  | Wait: Spwn tries again, later each time                 |
+
+Another disk, no pinned key, no program and no room shut the door until the machine or Spwn
+starts again. Anything else is [tried again](internal/domain/door.ts), five minutes apart at most.
+
+The [caller](../../kernel/call/caller.ts) is the creation the engine read before it opened
+the socket. Deleting the machine ends its connection, its calls and its watches at once, and
+a machine made again under its name begins with its own. Only `admin` can connect: the
+account `agent` cannot enter the folder.
+
+**A Mac that does not answer is said so.** sshd leaves its socket behind after a cut, and
+a program that dials it reaches nobody. The command in the machine stops after twenty silent
+seconds and says to open Spwn on the Mac, or to read there why the door is shut.
+
 ## Which files can the guest change?
 
 `--mount code/app,notes` names **writable** folders relative to your

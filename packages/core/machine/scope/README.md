@@ -9,7 +9,7 @@ What the owner of this Mac lets each machine ask of Spwn, kept, shown, and read 
 
 ## Never
 
-- Decides what a call needs. Each call declares it, and the [gate](../../engine/engine/internal/application/gate.ts) of the engine judges it. No machine can reach the engine in this version.
+- Decides what a call needs. Each call declares it, and the [gate](../../engine/engine/internal/application/gate.ts) of the engine judges it. A machine reaches it through its [door](../machine/README.md#how-does-a-machine-ask-spwn), which lets only `machines:view` through in this version, whatever the record holds.
 - Gives a scope by the name of a machine, or for an apply its owner did not make on this computer.
 
 ## What can a file say?

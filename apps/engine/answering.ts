@@ -1,12 +1,14 @@
 import { brick, field } from '@spwn/core/kernel/call/call';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
+import { calledBy } from '@spwn/core/kernel/call/caller';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { kept } from '@spwn/core/kernel/secret/screen';
 
 import type { Acts } from './ended.ts';
-import { closedOn, write } from './serve.ts';
+import { writeFor } from './quiet.ts';
+import { closedOn } from './serve.ts';
 import type { Logged } from './serve.ts';
 import { counting, Spent } from './spent.ts';
 
@@ -30,12 +32,14 @@ function about(meta: Meta, raw: string, typed: (word: string) => string): string
 }
 
 // invariant: a call is one line of the log, written once it ended, whether it read or acted: its name, what it ended on
-// (`answered`, or `refused:` with its code alone, never its input), what it is about, how long it lasted in
-// milliseconds, and the slowest program it ran, by its first two words and its milliseconds, when it ran any.
+// (`answered`, or `refused:` with its code alone, never its input), what it is about, the machine that asked when one
+// did, how long it lasted in milliseconds, and the slowest program it ran, by its first two words and its milliseconds,
+// when it ran any.
 export function logging(handler: Handler, logged: Logged & Pick<Acts, 'typed'>): Handler {
     return {
         invoke: async (context, input, each) => {
             const meta = handler.meta();
+            const caller = calledBy(context);
             const spent = new Spent();
             const began = logged.now();
             const told = (ended: string): void => {
@@ -44,9 +48,9 @@ export function logging(handler: Handler, logged: Logged & Pick<Acts, 'typed'>):
                     spent.slowest === undefined
                         ? ''
                         : `, slowest child ${spent.slowest.argv} ${String(spent.slowest.ms)} ms`;
-                write(logged.log, logged.now(), {
+                writeFor(caller, logged, {
                     about: brick(meta),
-                    says: `${meta.name} ${ended}${target === '' ? '' : ` on ${target}`} in ${String(logged.now() - began)} ms${child}`,
+                    says: `${meta.name} ${ended}${caller === undefined ? '' : ` for ${caller.id}`}${target === '' ? '' : ` on ${target}`} in ${String(logged.now() - began)} ms${child}`,
                 });
             };
             try {

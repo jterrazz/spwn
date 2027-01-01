@@ -13,7 +13,7 @@ import { planning } from '../../../kernel/call/planning.ts';
 import { operating, operatingOn } from '../../../kernel/command/operation.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import { released } from '../__setup__/machines.ts';
-import { asking } from './__setup__/asking.ts';
+import { asking, dev } from './__setup__/asking.ts';
 import { full, inputs, planted, secrets } from './__setup__/planted.ts';
 import { applied, manages, scoped } from './__setup__/scoped.ts';
 
@@ -93,7 +93,8 @@ describe('hidden', () => {
         // Given - every opened call, which fails in each way it declares and in one it does not
         const { metas, on } = await opened();
         const log: string[] = [];
-        const { through } = asking(on, undefined, log);
+        const charged: string[] = [];
+        const { through } = asking(on, dev, log, charged);
         const read: string[] = [];
 
         // When - dev asks each once per failure, then for its plan
@@ -116,13 +117,13 @@ describe('hidden', () => {
             }
         }
 
-        // Then - none of the words left, and the owner reads them all on the Mac
+        // Then - none of the words left, and the owner reads them all on the Mac, each line charged to dev
         expect(read.length).toBeGreaterThan(metas.size * 2);
         expect(
             read.filter((text) => leaked(text).length > 0 || /\bdoctor\b/u.test(text)),
         ).toStrictEqual([]);
         expect(read[0]).toContain('engine.untold-failure');
-        expect(log.length).toBeGreaterThan(metas.size);
+        expect([log.length > metas.size, ...new Set(charged)]).toStrictEqual([true, dev.creation]);
         expect(log.every((line) => leaked(line).length === secrets.length)).toBe(true);
     });
 

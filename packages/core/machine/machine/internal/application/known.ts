@@ -17,19 +17,21 @@ async function seenOf(context: Context, host: Host, one: Machine): Promise<strin
     return creation === '' ? '' : markOf(creation, one.name);
 }
 
-// value: what a machine shown says for the question of its delete: its mark, whose its guest is, and the mark of a doubt about it. A reading that fails
-// is said unread, never proved, and leaves the machine shown.
+// value: what a machine shown says of its door when it is shut, and for the question of its delete: its mark, whose its
+// guest is, and the mark of a doubt about it. A reading that fails is said unread, never proved, and leaves the machine
+// shown.
 export async function askedOf(
     context: Context,
     host: Host,
     one: Machine,
-): Promise<Pick<Detail, 'doubt' | 'proof' | 'seen'>> {
+): Promise<Pick<Detail, 'door' | 'doubt' | 'proof' | 'seen'>> {
     const seen = await seenOf(context, host, one);
     const judged =
         one.state === 'not-made'
             ? undefined
             : await host.proof?.(context, one).catch((): Judged => ({ proof: 'unread' }));
-    return { ...(seen === '' ? {} : { seen }), ...judged };
+    const door = one.state === 'running' ? host.shut?.(one.id) : undefined;
+    return { ...(door === undefined ? {} : { door }), ...(seen === '' ? {} : { seen }), ...judged };
 }
 
 // value: a machine as a person and a program each know it, beside the fleet it is in: a build guest is no other

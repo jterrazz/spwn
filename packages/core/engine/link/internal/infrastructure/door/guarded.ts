@@ -1,0 +1,157 @@
+import type { Duplex } from 'node:stream';
+import type { Dialer, Opened, Protocol } from 'ssh2';
+
+import { ForbiddenError } from './forbidden.ts';
+import { Pace } from './pace.ts';
+
+// value: the smallest packet a far end may ask for, the most channels it may hold at once, and the most bytes that
+// wait for it to read: sshd asks for 32 KiB, and is given 2 MiB a channel.
+const leastPacket = 4096;
+const mostChannels = 64;
+const mostUnsent = 64 * 1024 * 1024;
+
+// value: how long one turn of reading should take, in milliseconds, and the fewest and the most bytes it reads.
+const turnMs = 10;
+const few = 4 * 1024;
+const many = 64 * 1024;
+
+// value: what being handed bytes costs beside the reading of them, in milliseconds, so bytes sent one by one are paid for.
+const handed = 0.01;
+
+// value: what ssh names a channel that was not opened for want of room, and the one kind of extended data there is.
+const shortage = 4;
+const stderr = 1;
+
+// value: the share of this program's time the reading of one connection may take, and of all of them together: a
+// command may bring a whole file, and a door brings only what is asked.
+const burst = 50;
+const command = { all: new Pace(3 / 4, burst), share: 1 / 2 };
+const door = { all: new Pace(1 / 4, burst), share: 1 / 10 };
+
+// value: the guard of one connection, told once it became a door.
+export type Guard = { readonly door: () => void };
+
+function packet(size: number): void {
+    if (size < leastPacket) {
+        throw new ForbiddenError(`asked for packets of ${String(size)} bytes`);
+    }
+}
+
+// invariant: data comes on a channel that stands open, before its end and within its window.
+function allowed(channel: Opened | true | undefined, data: Buffer): Opened {
+    if (typeof channel !== 'object') {
+        throw new ForbiddenError('sent data on a channel that is not open');
+    }
+    if (channel.incoming.state !== 'open') {
+        throw new ForbiddenError('sent data after it said it had ended');
+    }
+    if (data.length > channel.incoming.window) {
+        throw new ForbiddenError('sent more than it was allowed');
+    }
+    return channel;
+}
+
+// invariant: every message is checked before the library acts on it, since the library loops for ever on packets of no
+// byte, keeps without bound what is past a window, and ends this program on errors sent after an end.
+function checked(protocol: Protocol, channels: NonNullable<Dialer['_chanMgr']>): void {
+    const { _handlers: own } = protocol;
+    const { CHANNEL_DATA, CHANNEL_EXTENDED_DATA, CHANNEL_OPEN, CHANNEL_OPEN_CONFIRMATION } = own;
+    const { GLOBAL_REQUEST } = own;
+    own.CHANNEL_OPEN = (on, asked) => {
+        packet(asked.packetSize);
+        const { _count: standing } = channels;
+        if (standing >= mostChannels) {
+            on.channelOpenFail(asked.sender, shortage, '');
+            return;
+        }
+        CHANNEL_OPEN(on, asked);
+    };
+    own.CHANNEL_OPEN_CONFIRMATION = (on, asked) => {
+        packet(asked.packetSize);
+        CHANNEL_OPEN_CONFIRMATION(on, asked);
+    };
+    own.CHANNEL_DATA = (on, recipient, data) => {
+        allowed(channels.get(recipient), data);
+        CHANNEL_DATA(on, recipient, data);
+    };
+    own.CHANNEL_EXTENDED_DATA = (on, recipient, data, type) => {
+        if (allowed(channels.get(recipient), data).type !== 'session' || type !== stderr) {
+            throw new ForbiddenError('sent errors nobody asked for');
+        }
+        CHANNEL_EXTENDED_DATA(on, recipient, data, type);
+    };
+    own.GLOBAL_REQUEST = (on, name, answered, data) => {
+        if (name !== 'hostkeys-00@openssh.com') {
+            GLOBAL_REQUEST(on, name, answered, data);
+        } else if (answered) {
+            on.requestFailure();
+        }
+    };
+}
+
+// invariant: what came in is read piece by piece, in its order, each paid for before the next and as long as the one
+// before says a short turn takes; the connection is left unread while a piece waits, and ends on what one may not hold,
+// with why, which whoever holds the connection is told by its stream.
+function inTurns(
+    stream: Duplex,
+    read: (data: Buffer, from: number, to: number) => { cost: number; wait: number },
+): Protocol['parse'] {
+    let piece = few;
+    const turn = (data: Buffer, from: number, to: number): void => {
+        let at = from;
+        while (at < to && !stream.destroyed) {
+            const end = Math.min(at + piece, to);
+            const { cost, wait } = read(data, at, end);
+            piece = Math.min(many, Math.max(few, Math.floor((piece * turnMs) / cost)));
+            at = end;
+            if (wait > 0) {
+                stream.pause();
+                setTimeout(() => {
+                    ending(data, end, to);
+                }, wait);
+                return;
+            }
+        }
+        stream.resume();
+    };
+    const ending = (data: Buffer, from: number, to: number): void => {
+        try {
+            turn(data, from, to);
+        } catch (error) {
+            stream.destroy(error instanceof Error ? error : new Error(String(error)));
+        }
+    };
+    return ending;
+}
+
+// invariant: a far end is never trusted to speak ssh as it should, a machine's administrator writing what its sshd
+// says: what it may not send ends its connection at that very message, what it does not read is bounded, and what it
+// costs to read is a share of the time, its connection left unread meanwhile. A library without the insides this stands
+// on is no connection.
+export function guarded(client: Dialer, stream: Duplex): Guard {
+    const { _chanMgr: channels, _protocol: protocol } = client;
+    if (channels === undefined || protocol === undefined) {
+        throw new Error('the ssh library is not the one its guard was written for');
+    }
+    checked(protocol, channels);
+    let { all, share } = command;
+    let own = new Pace(share, burst);
+    const parse = protocol.parse.bind(protocol);
+    const read = (data: Buffer, from: number, to: number) => {
+        const began = performance.now();
+        if (stream.writableLength > mostUnsent) {
+            throw new ForbiddenError('read nothing of what it asked for');
+        }
+        parse(data, from, to);
+        const at = performance.now();
+        const cost = at - began + handed;
+        return { cost, wait: Math.max(own.spent(at, cost), all.spent(at, cost)) };
+    };
+    protocol.parse = inTurns(stream, read);
+    return {
+        door: () => {
+            ({ all, share } = door);
+            own = new Pace(share, burst);
+        },
+    };
+}

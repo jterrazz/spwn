@@ -8,6 +8,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
 import {
     holdsSecret,
+    looksOnly,
     macOnly,
     missing,
     onItself,
@@ -86,10 +87,11 @@ export class Gate {
         if (scope === undefined || scope === 'never' || this.#scopes === undefined) {
             throw macOnly.of(said);
         }
-        const asker = await this.#scopes.now(context, caller.id);
-        if (asker === undefined || asker.creation !== caller.creation) {
+        const stood = await this.#scopes.now(context, caller.id);
+        if (stood === undefined || stood.creation !== caller.creation) {
             throw unknownAsker.of(said);
         }
+        const asker: Stood = looksOnly(context) ? { ...stood, scope: 'machines:view' } : stood;
         met?.({ creation: asker.creation, id: caller.id, name: asker.name });
         if (order.indexOf(asker.scope) < order.indexOf(scope.needs)) {
             throw scopeMissing.of(missing(said, asker.id, scope.needs));

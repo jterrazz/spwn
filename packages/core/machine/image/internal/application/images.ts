@@ -255,13 +255,15 @@ export class Images {
         return recorded && held.machinefile !== '' && locks(name, held);
     }
 
-    // value: whether this build fetched or built the image of that name, so knows how its login was set.
-    async knows(context: Context, name: string): Promise<boolean> {
-        if (this.known.some((one) => one.name === name)) {
+    // value: whether this build fetches or built the image of that name, so knows how its login was set; once a guest
+    // is `there`, only the record of a fetch or a build that ended says it is that image.
+    async knows(context: Context, name: string, there = false): Promise<boolean> {
+        const fetches = this.known.some((one) => one.name === name);
+        if (fetches && !there) {
             return true;
         }
         const [held, recorded] = await saying(name, this.store.recorded(context, name));
-        return recorded && held.machinefile !== '' && held.fetched !== '';
+        return recorded && held.fetched !== '' && (fetches || held.machinefile !== '');
     }
 
     // invariant: before a person is asked the name, what the delete would refuse is refused, so they are asked once, with

@@ -5,6 +5,8 @@ import type { Channel, ChannelError, ClientConfig, Dialer } from 'ssh2';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { UnansweredError } from '../../application/gateway/transport.ts';
 import type { Transport } from '../../application/gateway/transport.ts';
+import { guarded } from './guarded.ts';
+import type { Guard } from './guarded.ts';
 import { agreed, algorithms, Enclave, signer, signing } from './key.ts';
 import type { Key } from './key.ts';
 import { asking, Life, usual } from './life.ts';
@@ -35,14 +37,14 @@ function handshakeFailed(error: unknown): Error {
 }
 
 // invariant: a client of the link is connected within the handshake's limit, both keys proved, on the tuple its lists
-// allow, or refused with what failed; the context ends it at any time.
+// allow, or refused with what failed; the context ends it at any time. Its guard stands before its first byte is read.
 export async function connected(
     context: Context,
     client: Dialer,
-    config: ClientConfig,
+    config: ClientConfig & { readonly sock: Duplex },
     refused: () => Error | undefined,
-): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
+): Promise<Guard> {
+    return await new Promise<Guard>((resolve, reject) => {
         const cut = (): void => {
             client.end();
             reject(handshakeFailed(new Error('the context ended')));
@@ -64,7 +66,7 @@ export async function connected(
         });
         client.on('ready', () => {
             context.signal.removeEventListener('abort', cut);
-            resolve();
+            resolve(guard);
         });
         client.on('error', (error) => {
             context.signal.removeEventListener('abort', cut);
@@ -74,6 +76,7 @@ export async function connected(
             reject(refused() ?? handshakeFailed(new Error('the connection closed')));
         });
         client.connect(config);
+        const guard = guarded(client, config.sock);
     });
 }
 
@@ -196,6 +199,7 @@ export class Way implements Transport {
 
     close(): void {
         this.conn.end();
+        this.#life.leave();
     }
 }
 

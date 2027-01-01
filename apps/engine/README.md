@@ -120,6 +120,11 @@ A closing connection with pending bytes can be cut after five seconds.
   the connection that leaves the most unread is cut without a word. What its
   call did stays done.
 
+[Each machine](door.ts) has limits of its own, so one that floods slows no other and not you:
+32 connections and 16 calls at once, 8 of them watches, 20 calls a second, and 64 KiB for a
+request. A connection that asks nothing for ten seconds is closed. What is past a limit
+is answered `engine.busy`, or closed when no call was read.
+
 These limits do not cover everything the engine can use:
 
 - the work of the calls themselves, and an answer while it is made
@@ -263,6 +268,9 @@ codes and durations. The machine or first argument can appear, screened and
 shortened. So can the [slowest child](spent.ts), including the program name,
 its first argument after screening and elapsed time. Screening cannot
 guarantee that all private text disappears.
+
+A machine causes at most [30 short lines an hour](quiet.ts). What is left out is counted, and the
+count is written when it asks again after that hour. Your own lines are never left out.
 
 The [log](log.ts) uses a `0700` folder and creates files at `0600`. It
 rejects links, files with multiple names and files accessible to others.

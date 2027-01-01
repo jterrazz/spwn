@@ -28,6 +28,7 @@ import {
     reachGuest as reachGuestDoor,
 } from './internal/infrastructure/door/guest.ts';
 import type { Shell } from './internal/infrastructure/door/guest.ts';
+import type { Inward } from './internal/infrastructure/door/inward.ts';
 import type { Key } from './internal/infrastructure/door/key.ts';
 import { open as openDoor, reach as reachDoor } from './internal/infrastructure/door/network.ts';
 
@@ -37,6 +38,7 @@ export type { Asked, Dialed, Greeted, Peer, Transport };
 
 // value: a guest's own sshd this Mac dialed under the host key pinned for it, and what one command run there gave.
 export type { Shell };
+export type { Inward } from './internal/infrastructure/door/inward.ts';
 export type { Ran } from './internal/infrastructure/door/ran.ts';
 
 // value: what the engine hands the brick: the build it runs, the channels of the program, every call of the program
@@ -170,9 +172,16 @@ function doorOf(given: Given, link: Joined, key: Key): Door {
 }
 
 // value: a guest's sshd as a machine is run through: one command's output as the very bytes it wrote, whole or
-// refused past the most.
+// refused past the most; the connections made to a socket of it, each handed as it comes; and its end, with why it was
+// ended here when it was.
 export type Guest = {
     readonly close: () => Promise<void>;
+    readonly gone: Promise<Error | undefined>;
+    readonly inward: (
+        context: Context,
+        path: string,
+        take: (connection: Inward) => void,
+    ) => Promise<void>;
     readonly run: (
         context: Context,
         words: readonly string[],
@@ -193,6 +202,10 @@ export function guestDial(
             close: async () => {
                 reached.close();
                 await Promise.resolve();
+            },
+            gone: reached.gone,
+            inward: async (...asked) => {
+                await reached.inward(...asked);
             },
             run: async (ran, words, input) =>
                 await reached.run(ran, words, input ?? new Uint8Array(), login.most),

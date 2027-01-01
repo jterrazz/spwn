@@ -26,8 +26,6 @@ import { answered, ended, flushed, folder, looked, marked, printed, told } from 
 import { unanswered } from './window.ts';
 import type { Window } from './window.ts';
 
-export type { Shell } from '../../application/gateway/guest.ts';
-
 // value: the steps of a lockdown that are the same for every guest, in their order, after its print and its flush: that
 // flush is asked again once the marker is left.
 const closing: readonly Admin[] = [barred, heard, folder, laid, closed, marked, looked, told];

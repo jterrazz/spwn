@@ -26,6 +26,21 @@ import type { Declared } from './switches.ts';
 // value: whether Spwn made the machine of that name, as the record the engine of this Mac keeps of it says.
 export type Made = (context: Context, machine: string) => Promise<boolean>;
 
+// value: what answers each connection a machine makes at its door, for the machine the engine read on this Mac.
+export type Doored = (
+    context: Context,
+    answer: (
+        context: Context,
+        connection: {
+            readonly close: () => void;
+            readonly drained: () => Promise<void>;
+            readonly read: () => Promise<Uint8Array | undefined>;
+            readonly write: (bytes: Uint8Array) => void;
+        },
+        caller: { readonly creation: string; readonly id: string },
+    ) => void,
+) => Promise<void>;
+
 // value: whether a host key, its line `ssh-ed25519` then its key, is pinned for a machine of this Mac.
 export type Pinned = (context: Context, hostKey: string) => Promise<boolean>;
 
@@ -59,7 +74,7 @@ export type Fleet = Partial<Reached> & {
     readonly looking?: Looking;
     readonly wake?: () => void;
     // value: by the name of a read, what tells it that what it reads changed with no act of Spwn, while it is watched.
-    readonly folders?: Folders;
+    readonly folders?: Folders | undefined;
     // value: the creation of the machine a word names, its id, an `@`, then when its record was written, which every
     // record the engine keeps about it is keyed by; none keys each by the word.
     readonly creation?: (context: Context, machine: string) => Promise<string>;
@@ -81,6 +96,8 @@ export type Fleet = Partial<Reached> & {
     // value: whether a host key is pinned for a machine of this Mac, which the agent of the owner's ssh asks before it
     // keeps a binding; none says no host key is.
     readonly pinned?: Pinned;
+    // value: begins to answer at the door of each machine, and ends with the context; none opens none.
+    readonly doors?: Doored | undefined;
     readonly place?: (context: Context, machine: string) => Promise<Document>;
     readonly spell?: (context: Context) => Promise<void>;
     // value: what an engine that died left halfway, settled once this one answers; false when it cannot be tried now, so

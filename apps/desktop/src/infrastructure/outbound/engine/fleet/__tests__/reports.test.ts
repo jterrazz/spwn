@@ -78,6 +78,21 @@ describe('reports', () => {
         });
     });
 
+    test('a line a machine asked that kept no name is said of a machine, never of the owner', () => {
+        // Given - an act and a refusal of a machine nobody named
+        const by = { actor: 'machine', at: '2026-12-31T09:00:00Z', target: 'lab' };
+        const lines = [
+            { ...by, call: 'machines.start', outcome: 'done' },
+            { ...by, call: 'machines.delete', outcome: 'refused' },
+        ];
+
+        // When - the window reads them
+        const said = (linesOf({ damaged: [], lines }) ?? []).map(description);
+
+        // Then - each is a machine's
+        expect(said).toStrictEqual(['a machine started lab', 'a machine could not delete lab']);
+    });
+
     test('a background job named known does not become a category', () => {
         // Given - an individual automation and a folded group with identical names
         const jobs = jobsOf({
