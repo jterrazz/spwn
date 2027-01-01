@@ -7,6 +7,7 @@ import { gb, plural } from '../../../../application/fleet/said.ts';
 import { asksAgain, unlisted } from '../../../../application/fleet/setup.ts';
 import { shortName } from '../pages/library/title.ts';
 import { Worded } from '../parts/worded.tsx';
+import { CreationPlan } from '../ui/dialogs.tsx';
 
 type Step = {
     readonly does: string;
@@ -121,22 +122,14 @@ export function Steps({
     readonly steps: readonly Step[];
 }): ReactElement {
     return (
-        <ol
-            aria-label={label}
-            className={label === undefined ? 'conseq job-steps' : 'conseq job-steps reviewed-after'}
-        >
-            {steps.map(({ detail, does, named }) => (
-                <li key={does}>
-                    <span>
-                        <Worded said={does} />
-                    </span>
-                    {detail === undefined ? null : (
-                        <span data-named={named}>
-                            <Worded said={detail} />
-                        </span>
-                    )}
-                </li>
-            ))}
-        </ol>
+        <CreationPlan
+            label={label}
+            steps={steps.map(({ detail, does, named }) => ({
+                id: does,
+                title: <Worded said={does} />,
+                named,
+                detail: detail === undefined ? undefined : <Worded said={detail} />,
+            }))}
+        />
     );
 }

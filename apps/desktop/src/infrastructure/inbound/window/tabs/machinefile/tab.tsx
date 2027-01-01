@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
@@ -26,6 +26,7 @@ import { Worded } from '../../parts/worded.tsx';
 import type { Announce } from '../../shell/context.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { TabModule } from '../../shell/modules.ts';
+import { CopyTemplate } from '../../shell/studio.tsx';
 import { MachinefileBody } from './body.tsx';
 import { useOpeners } from './openers.tsx';
 import type { Openers } from './openers.tsx';
@@ -33,47 +34,19 @@ import { appliedOf } from './picked.ts';
 import type { Chosen } from './picked.ts';
 import { usePicks } from './picks.tsx';
 import type { Picks } from './picks.tsx';
-import type { Pressed, Unfolded } from './pressed.ts';
+import type { Pressed } from './pressed.ts';
 import { NoFile, Reading, restedOf, restingOf } from './resting.tsx';
 import { useReview } from './review.tsx';
 import { seenOf } from './seen.ts';
 import type { Repair, Seen } from './seen.ts';
 import { Selection } from './selection.tsx';
+import { useUnfolded } from './unfolded.ts';
 import { useUpdates } from './updates.ts';
 
 import sheet from './machinefile.css?inline';
 
 function valueOf<T>(read: Read<T>, none: T): T {
     return read.kind === 'read' ? read.value : none;
-}
-
-function useUnfolded(): Unfolded {
-    const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-    const toggle = useCallback((what: string): void => {
-        setOpen((before) => {
-            const after = new Set(before);
-            if (after.has(what)) {
-                after.delete(what);
-            } else {
-                after.add(what);
-            }
-            return after;
-        });
-    }, []);
-    return useMemo(() => {
-        const under = (prefix: string): ReadonlySet<string> =>
-            new Set(
-                [...open]
-                    .filter((one) => one.startsWith(prefix))
-                    .map((one) => one.slice(prefix.length)),
-            );
-        return {
-            areas: under('area:'),
-            detail: open.has('detail'),
-            settings: under('setting:'),
-            toggle,
-        };
-    }, [open, toggle]);
 }
 
 const none = (): void => undefined;
@@ -231,6 +204,14 @@ function useDrawn(machine: string): Drawn {
     };
 }
 
+function Advice({ said }: { readonly said: string }): null | ReactElement {
+    return said === '' ? null : (
+        <p role="alert">
+            <Worded said={said} />
+        </p>
+    );
+}
+
 function LocalTab({ machine }: { readonly machine: string }): ReactElement {
     const { announce, ask, begin, fleet, open } = usePage();
     const { drawn, openers } = useOpeners();
@@ -267,12 +248,11 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
             <style href="window-machinefile" precedence="tab">
                 {sheet}
             </style>
+            {machinefile?.follows === true && seen.library !== undefined ? (
+                <CopyTemplate id={seen.library} />
+            ) : null}
             {seen.reread === undefined ? <Reading file={file} /> : null}
-            {expired || advice === '' ? null : (
-                <p role="alert">
-                    <Worded said={advice} />
-                </p>
-            )}
+            <Advice said={expired ? '' : advice} />
             {resting !== undefined && machinefile === undefined ? (
                 <Stopped known={resting === 'stopped'} />
             ) : (

@@ -56,9 +56,9 @@ describe('used', () => {
         const result = await listed(value, 'spare');
 
         // Then - names, None, and the unread one never said unused; no column of sizes and no dash
-        const rows = [...result.html.text.matchAll(/<tr>.*?<\/tr>/gsu)].map(([row]) =>
-            row.replaceAll(/<[^>]*>/gu, '|'),
-        );
+        const rows = [
+            ...result.html.text.matchAll(/<article class="sp-system-card">.*?<\/article>/gsu),
+        ].map(([row]) => row.replaceAll(/<[^>]*>/gu, '|'));
         const row = (name: string) => rows.find((one) => one.includes(`|${name}|`)) ?? '';
         expect(row('macos')).toMatch(/macOS.*builder, photos, web/su);
         expect(row('spare')).toMatch(/Nothing uses it.*None/su);

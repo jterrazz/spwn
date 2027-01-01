@@ -469,9 +469,6 @@
     top: 75%;
     bottom: auto;
 }
-.in:has(> .grps[data-alone]) {
-    max-width: 1000px;
-}
 .grps[data-alone] .tbl.fleet td {
     height: 80px;
     font-size: 14px;

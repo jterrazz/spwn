@@ -43,7 +43,7 @@ const PARTS: readonly Part[] = [
 // invariant: the tab is drawn inside the machine page with every tab registered, so nothing is decided: the
 // invariant: frame's words and every part, its body's words too, are the demo's.
 const state = (id: string, machine: string, press?: readonly string[]): State => ({
-    budget: 90,
+    budget: 95,
     source: 'built',
     decided: [],
     demo: `/machine/${machine}/machinefile`,

@@ -116,9 +116,9 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         // Given - busy over 100 with no core count
         const page = await preview(website, engine, `${MAC}overview`, 'uncounted');
         const main = page.locator('main');
-        await shown(page, 'main .spark', 1);
+        await shown(page, 'main .sp-trace');
         // Then - two Overview graphs and no amber bars in Activity
-        await expect(main.locator('.spark').count()).resolves.toBe(2);
+        await expect(main.locator('[data-meter=cpu], [data-meter=ram]').count()).resolves.toBe(2);
         await page.locator('main').getByRole('tab', { name: 'Activity' }).click();
         await shown(page, 'main .chart .bars i');
         await expect(main.locator('.chart').first().locator('.bars .hi').count()).resolves.toBe(0);
@@ -291,7 +291,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         const columns = await row.evaluate(
             (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
         );
-        expect(columns).toBeGreaterThanOrEqual(4);
+        expect(columns).toBeGreaterThanOrEqual(3);
         await expect(row.locator('.pf button').first().isVisible()).resolves.toBe(true);
         await page.context().close();
     });

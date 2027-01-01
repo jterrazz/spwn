@@ -143,7 +143,7 @@ describe('harness', () => {
         // When - it is opened as every state is
         await builtAt(page, website.origin, { ...self(), route: '#/extensions' });
         const [cards, reading] = [
-            await page.locator('main .ecard').count(),
+            await page.locator('main [role=tab].sp-tab').count(),
             await page.locator('main [aria-busy=true]').count(),
         ];
         await page.context().close();
@@ -281,7 +281,8 @@ describe('harness', () => {
             const tabs = Array.from({ length: 60 }, (_, at) => `<button>Tab ${at}</button>`);
             await page.setContent(`
                 <style>
-                    nav { overflow-x: scroll; white-space: nowrap; width: 300px; }
+                    nav { overflow-x: auto; scrollbar-width: none; white-space: nowrap; width: 300px; }
+                    nav button { appearance: none; width: 64px; height: 32px; }
                     span { display: inline-block; position: relative; }
                     .moved span::after { content: ""; inset: 0; position: absolute; }
                 </style>

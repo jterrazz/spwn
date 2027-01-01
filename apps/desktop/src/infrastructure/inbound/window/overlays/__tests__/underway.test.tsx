@@ -241,7 +241,7 @@ describe('underway', () => {
 
                 // When - its owner tries again
                 await visitor.click(button('Try again'));
-                await visitor.see(heading('Spawn a computer'));
+                await visitor.see(heading('New machine'));
                 asked.push(
                     document.activeElement?.getAttribute('role'),
                     document.querySelector('[role=option][aria-selected=true]'),

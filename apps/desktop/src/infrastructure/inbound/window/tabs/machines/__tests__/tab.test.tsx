@@ -53,7 +53,7 @@ describe('tab', () => {
     test('draws its machines as the Machines card, without the device row or a box, and Spawn here', async () => {
         // Given - the Mac mini's tab
         const result = await component.render(tab('mac-mini'), async (visitor) => {
-            await visitor.see(heading('Its machines'));
+            await visitor.see(heading('Guests on Mac mini'));
         });
 
         // Then - its four machines, no checkbox, no device row, Spawn here offered

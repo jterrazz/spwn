@@ -7,6 +7,7 @@ import type { CreationDefaults, Fleet, Job } from '../../../../application/fleet
 import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
+import { I } from '../shell/controls.tsx';
 import { CommandLine } from './command.tsx';
 import { CountField, NameFields, OnField } from './fields.tsx';
 import { enteredIn } from './focus.ts';
@@ -127,7 +128,7 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
             ? spawn.refusal
             : spawn.batch === undefined
               ? undefined
-              : 'The source or device used for this request is unavailable. Reopen the Library to choose one.';
+              : 'The source or device used for this request is unavailable. Reopen Machinefiles to choose one.';
         return <Notice close={close} message={message ?? nothingOf(view)} root={root} />;
     }
     const command = commandOf(spawnCall(view, entry, spawn, sheet.source), built);
@@ -197,7 +198,7 @@ function Ready(props: ReadyProps): ReactElement {
     return (
         <Over close={close} submit={entered}>
             <div
-                aria-labelledby="sh-t"
+                aria-labelledby="new-machine-title"
                 aria-modal="true"
                 className={solo ? 'sheet wide enter' : 'sheet xl enter'}
                 ref={root}
@@ -205,7 +206,11 @@ function Ready(props: ReadyProps): ReactElement {
                 tabIndex={-1}
             >
                 <div className="sheader">
-                    <h2>Spawn a computer</h2>
+                    <h2 id="new-machine-title">New machine</h2>
+                    <span className="spawn-host">
+                        <I n="device" />
+                        <span>{props.device.name}</span>
+                    </span>
                 </div>
                 <Entries
                     {...props}

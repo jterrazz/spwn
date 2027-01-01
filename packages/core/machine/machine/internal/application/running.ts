@@ -22,7 +22,7 @@ export const unsaid: Said = async () => {
 // invariant: every start of a machine, its owner's and the engine's own, is this one: started, brought to the program this
 // build ships and handed the secrets approved for it, or stopped again when it cannot be kept. It answers what whoever
 // asked the start should know. The whole of it is one step of its machine, so no act on another one waits for it.
-export async function booted(
+async function booted(
     context: Context,
     host: Host,
     started: Machine,

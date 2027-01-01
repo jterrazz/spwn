@@ -1,0 +1,108 @@
+html:root {
+    color-scheme: light;
+    --font: var(
+        --jd-type-sans-family,
+        Geist,
+        -apple-system,
+        BlinkMacSystemFont,
+        'Helvetica Neue',
+        sans-serif
+    );
+    --mono: var(--jd-type-mono-family, ui-monospace, monospace);
+    --paper: var(--jd-surface-raised, #fff);
+    --canvas: var(--jd-surface-canvas, #fff);
+    --panel: var(--jd-surface-panel, #fafafa);
+    --t1: var(--jd-text-primary, #0a0a0a);
+    --t2: var(--jd-text-secondary, #303030);
+    --t3: var(--jd-text-tertiary, #595959);
+    --t4: var(--jd-text-quiet, #707070);
+    --subtle: var(--jd-surface-subtle, #f2f2f2);
+    --accent: var(--t1);
+    --cream: var(--subtle);
+    --cpu: var(--jd-data-series-1, #3293ff);
+    --memory: var(--jd-data-series-2, #a575ff);
+    --disk: var(--jd-data-series-3, #00a78b);
+    --amber: var(--jd-data-alert, #ff6015);
+    --track: var(--jd-surface-track, #ebebeb);
+    --edge: var(--jd-line-edge, #dedede);
+    --hair: var(--jd-line-hair, #eaeaea);
+    --shadow: var(--jd-shadow-card, 0 1px 2px #00000007);
+    --lift: var(--jd-shadow-lift, 0 0 0 1px var(--edge), 0 2px 3px #00000006);
+    --focus: var(--jd-line-focus, #005aff);
+    --ok: var(--jd-status-success, #00753b);
+    --warn: var(--jd-status-warning, #bf3900);
+    --bad: var(--jd-status-danger, #db002a);
+    --busy: var(--jd-status-busy, #004ddf);
+    --ink: var(--jd-surface-ink, #000);
+    --inverse: var(--jd-text-inverse, white);
+    --desk: var(--canvas);
+    --s0: var(--paper);
+    --surface: var(--paper);
+    --s1: var(--panel);
+    --s2: var(--subtle);
+    --s3: var(--track);
+    --place: var(--accent);
+    --acc: var(--ink);
+    --onacc: var(--inverse);
+    --over: var(--t2);
+    --press: var(--t3);
+    --scrim: #00000045;
+    --r-card: var(--jd-radius-card, 17px);
+    --r-ctl: var(--jd-radius-control, 9px);
+    --bar: var(--cpu);
+    --peak: var(--amber);
+    --f-body: var(--jd-type-body, 14px/21px var(--font));
+    --f-page: var(--jd-type-page, 660 31px/37px var(--font));
+    --f-title: var(--jd-type-title, 600 15px/21px var(--font));
+    --f-fig: var(--jd-type-figure, 620 32px/36px var(--font));
+    --stack: 24px;
+    --control-motion: 150ms cubic-bezier(0.2, 0.72, 0.24, 1);
+    --reveal: 420ms cubic-bezier(0.18, 0.75, 0.22, 1);
+    --live: #00ba58;
+}
+html:root[data-appearance='night'] {
+    color-scheme: dark;
+    --paper: var(--jd-surface-raised, #141414);
+    --canvas: var(--jd-surface-canvas, #000);
+    --panel: var(--jd-surface-panel, #0a0a0a);
+    --t1: var(--jd-text-primary, #fafafa);
+    --t2: var(--jd-text-secondary, #d4d4d4);
+    --t3: var(--jd-text-tertiary, #aaa);
+    --t4: var(--jd-text-quiet, #949494);
+    --subtle: var(--jd-surface-subtle, #242424);
+    --amber: var(--jd-data-alert, #ff9245);
+    --cpu: var(--jd-data-series-1, #479cff);
+    --memory: var(--jd-data-series-2, #ad84ff);
+    --disk: var(--jd-data-series-3, #21d3c4);
+    --track: var(--jd-surface-track, #333);
+    --edge: var(--jd-line-edge, #ffffff26);
+    --hair: var(--jd-line-hair, #ffffff1a);
+    --ink: var(--jd-surface-ink, #fafafa);
+    --inverse: var(--jd-text-inverse, #0a0a0a);
+    --focus: var(--jd-line-focus, #64adff);
+    --ok: var(--jd-status-success, #54d49b);
+    --warn: var(--jd-status-warning, #ffa05a);
+    --bad: var(--jd-status-danger, #ff8490);
+    --busy: var(--jd-status-busy, #80baff);
+    --scrim: #0008;
+    --lift: var(--jd-shadow-lift, 0 1px 4px #0005, 0 0 0 1px #fff1);
+    --shadow: var(--jd-shadow-card, 0 2px 5px #0001);
+}
+
+.btn.pri {
+    border-radius: var(--r-pill);
+    padding-inline: var(--sp4);
+}
+.ph h1 {
+    letter-spacing: -0.05em;
+}
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --control-motion: 0s;
+        --reveal: 0s;
+    }
+}
+[data-motion='reduce'] * {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+}

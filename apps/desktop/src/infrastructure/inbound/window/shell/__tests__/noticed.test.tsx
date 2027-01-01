@@ -20,7 +20,7 @@ function Named({ route }: { readonly route: Route }): ReactElement {
 }
 
 const PAGES: readonly PageModule[] = [
-    { Page: Named, routes: ['overview', 'machine', 'journal', 'machines'] },
+    { Page: Named, routes: ['overview', 'machine', 'journal', 'settings', 'machines'] },
 ];
 
 // value: a shell of the process that hears each notice clicked, and those that listen to it now.
@@ -181,8 +181,8 @@ describe('noticed', () => {
     });
 
     test.each([
-        ['elsewhere', ['Journal'], '#/journal'],
-        ['elsewhere and back', ['Journal', 'Machines'], '#/machines'],
+        ['elsewhere', ['Settings'], '#/settings'],
+        ['elsewhere and back', ['Settings', 'Machines'], '#/machines'],
     ])(
         'a notice clicked before the machines are read is dropped once the person goes %s',
         async (_where, pages, last) => {

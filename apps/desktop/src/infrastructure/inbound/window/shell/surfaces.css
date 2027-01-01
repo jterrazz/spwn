@@ -1,0 +1,759 @@
+:where(:root, .win, .over, .jd-palette-sheet, .jd-scope) {
+    --jd-well: color-mix(in srgb, var(--jd-text-primary) 3%, var(--jd-surface-canvas));
+    --jd-hover: color-mix(in srgb, var(--jd-text-primary) 10%, var(--jd-surface-canvas));
+    --jd-section-font: 600 16px/22px var(--jd-type-sans-family);
+    --jd-label-font: 500 13px/18px var(--jd-type-sans-family);
+}
+html:root
+    .win
+    .main
+    :is(
+        .answer,
+        .wg,
+        .stile,
+        .capc,
+        .sp-system-card,
+        .pcard,
+        .st-card,
+        .build-empty,
+        .sp-pulse,
+        .sp-unit,
+        .unchecked,
+        .grp,
+        .journal-entry
+    ),
+html:root .win .main .in > .sx > .blk,
+html:root .win .main .in > .blk {
+    border-radius: var(--jd-radius-card);
+    border-color: transparent;
+    background-color: var(--jd-surface-card);
+    box-shadow: none;
+}
+html:root .main .in :is(.sxh h2, .st-card h3, .build-list-head h2) {
+    font: var(--jd-section-font);
+    letter-spacing: -0.025em;
+}
+html:root .win .main :is(.answer, .wg, .sp-allocation, .st-card) {
+    padding: var(--jd-page-inset);
+}
+html:root
+    .win
+    .main
+    :is(
+        .answer,
+        .st-compose,
+        .sp-systems,
+        .pgrid,
+        .grps,
+        .wgrid,
+        .answers,
+        .st-sequence,
+        .caps,
+        .sums
+    ) {
+    gap: var(--jd-page-nav-gap);
+}
+html:root
+    .win
+    .main
+    :is(
+        .setrow,
+        .rrow,
+        .recorded,
+        .day,
+        .row,
+        .tbl td,
+        .tbl th,
+        .pcard .pf,
+        .sp-image-actions,
+        .sp-stats > *
+    ) {
+    border-color: var(--jd-line-hair);
+    box-shadow: none;
+}
+html:root .win .main :is(.setrow, .recorded, .rrow, .day) {
+    padding: 14px var(--jd-page-inset);
+    border-radius: 0;
+}
+html:root .win .main :is(.tbl, .recorded, .sp-legend, .sp-stats, .readings, .fig) {
+    font-variant-numeric: tabular-nums;
+}
+html:root .win .main .tbl th {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    color: var(--jd-text-tertiary);
+}
+html:root .win .main .tbl tbody tr:has(.nbtn):is(:hover, :focus-within),
+html:root
+    .win
+    .main
+    :is(.journal-entry, .pcard, .stile, .capc):is(button, [role='button'], a):hover {
+    background-color: var(--jd-hover);
+}
+html:root
+    .win
+    .main
+    :is(
+        .fsearch,
+        .fsel,
+        .st-compose input:not([type='checkbox'], [type='radio'], [type='range']),
+        .st-compose select,
+        .st-title select,
+        .st-compose textarea
+    ),
+html:root .over :is(.fld input, .fld select, .fld textarea) {
+    background: var(--jd-well);
+    color: var(--jd-text-primary);
+    border: 1px solid var(--jd-line-edge);
+    border-radius: var(--jd-radius-field);
+    box-shadow: none;
+    font-size: 13px;
+}
+html:root .win .main :is(.fsearch, .fsel, .st-title select) {
+    height: var(--jd-size-control);
+}
+html:root .win .main .fsearch input {
+    font-size: 13px;
+    background: transparent;
+}
+html:root
+    .win
+    .main
+    :is(.fsearch, .fsel, .st-compose input, .st-compose select, .st-compose textarea):focus-within,
+html:root .over .fld :is(input, textarea, select):focus {
+    outline: 2px solid var(--jd-line-focus);
+    outline-offset: 2px;
+}
+html:root .win .main :is(.fbar, .chiprow) {
+    gap: var(--jd-page-label-gap);
+}
+html:root .win .main .chiprow .fchip {
+    border: 0;
+    border-radius: 8px;
+    min-height: 28px;
+    padding-inline: 9px;
+    background: transparent;
+    color: var(--jd-text-tertiary);
+    font-weight: 500;
+}
+html:root .win .main .chiprow .fchip:is(.solid, :hover) {
+    background: var(--jd-hover);
+    color: var(--jd-text-primary);
+}
+html:root .win .main .seg {
+    background: var(--jd-surface-card);
+    box-shadow: inset 0 0 0 1px var(--jd-line-hair);
+    padding: 2px;
+    border-radius: 10px;
+}
+html:root .win .main .seg button {
+    min-height: 26px;
+    border-radius: 8px;
+    padding-inline: 9px;
+}
+html:root
+    .win
+    .main
+    :is(.mh .btn, .sp-image-actions .st-btn, .st-title .st-btn, .next-actions .btn, .ph .btn),
+html:root .over .ft .btn {
+    min-height: var(--jd-size-control);
+    border-radius: 20px;
+    font: var(--jd-label-font);
+}
+html:root .win .main :is(.answer, .pcard, .st-compose, .wg) :is(.btn.sm, .st-btn:not(.st-dark)) {
+    border-radius: 9px;
+    font-weight: 500;
+}
+html:root .win .main .in:has(> .headwrap > .mh, > .study, > .asof > .ph) {
+    padding-top: 12px;
+    row-gap: var(--jd-page-content-gap);
+}
+html:root .win .main .in > .headwrap:has(> .mh) {
+    padding: 0;
+    background: none;
+    border: 0;
+    gap: var(--jd-page-nav-gap);
+}
+html:root .win .main .headwrap .mh .nm h1 {
+    font-size: 22px;
+    line-height: 28px;
+}
+html:root .win .main .headwrap .mh .facts {
+    margin-top: var(--jd-page-caption-gap);
+    line-height: 18px;
+}
+html:root .win .main .headwrap .mh .scope-label {
+    font-size: 12px;
+}
+html:root .win .main .headwrap .mh .ph .acts {
+    gap: var(--jd-page-label-gap);
+}
+html:root .win .main .headwrap .mh .ph .acts .btn.more {
+    width: 34px;
+    padding: 0;
+}
+html:root .win .main .headwrap:has(> .mh) .sp-local {
+    border: 0;
+    padding: 3px;
+    background: color-mix(in srgb, var(--jd-text-primary) 7%, var(--jd-surface-canvas));
+}
+html:root .win .main .in .answer {
+    align-content: start;
+}
+html:root .win .main .answer > .open-place {
+    font: var(--jd-section-font);
+    letter-spacing: -0.02em;
+}
+html:root .win .main .answer .sxh h2 {
+    font: var(--jd-label-font);
+}
+html:root .win .main .answer .sx {
+    gap: var(--jd-page-label-gap);
+}
+html:root .win .main .answer .blk {
+    border-radius: 12px;
+    border-color: transparent;
+    box-shadow: none;
+}
+html:root .win .main .answer :is(.sxh p, .t2, .tx p) {
+    font-size: 13px;
+    line-height: 19px;
+}
+html:root .win .main .answer .quiet-answer {
+    color: var(--jd-text-tertiary);
+}
+html:root .win .main .sp-instruments {
+    border-radius: 0 0 var(--jd-radius-card) var(--jd-radius-card);
+}
+html:root .win .main .study .st-title h1 {
+    font: 600 22px/28px var(--jd-type-sans-family);
+    letter-spacing: -0.04em;
+}
+html:root .win .main .study .st-title {
+    margin-bottom: var(--jd-page-nav-gap);
+}
+html:root .win .main .study .st-switch {
+    border-radius: 12px;
+    background: var(--jd-surface-card);
+    padding: 3px;
+    gap: 2px;
+    margin-bottom: var(--jd-page-content-gap);
+}
+html:root .win .main .st-switch .st-btn {
+    font: var(--jd-label-font);
+    padding: 0 11px;
+    min-height: 30px;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--jd-text-tertiary);
+}
+html:root .win .main .st-switch .st-btn:hover {
+    color: var(--jd-text-primary);
+}
+html:root .win .main .st-switch .st-btn[aria-pressed='true'] {
+    background: light-dark(white, #242424);
+    box-shadow: 0 1px 3px #0002;
+    color: var(--jd-text-primary);
+}
+html:root .win .main .st-sequence .st-card + .st-card:before {
+    display: none;
+}
+html:root .win .main .st-compose .st-card h3 {
+    margin: 0 0 12px;
+}
+html:root .win .main .st-compose .st-card label {
+    font-size: 12px;
+    color: var(--jd-text-secondary);
+}
+html:root .win .main .st-compose > aside {
+    gap: var(--jd-page-group-gap);
+}
+html:root .win .main :is(.st-title select, .fsel) {
+    padding-block: 0;
+    line-height: 18px;
+}
+html:root .win .main .answer > div:has(> .current-load) {
+    min-height: 48px;
+}
+html:root .win .main .answer .load-history .chart {
+    border: 0;
+}
+html:root .win .main .answer .sxh .acts {
+    align-self: flex-end;
+}
+html:root :is(.jd-menu, .jd-popover, .win .menu, .over .menu) {
+    border-radius: 14px;
+    border-color: var(--jd-line-hair);
+    box-shadow:
+        0 12px 36px #0002,
+        0 2px 6px #0001;
+}
+html:root :is(.jd-menu .jd-menu-item, .win .menu button) {
+    border-radius: 9px;
+    font-size: 13px;
+    min-height: 32px;
+}
+html:root :is(.jd-dialog-sheet, .over .sheet, .over .palb, .jd-palette .jd-palette-sheet) {
+    border-radius: 22px;
+    border-color: var(--jd-line-edge);
+}
+html:root :is(.over .palb .pi, .jd-palette-option) {
+    min-height: 40px;
+    font: 500 14px/20px var(--jd-type-sans-family);
+    border-radius: 10px;
+}
+html:root :is(.over .palb .pg2, .jd-palette-group-label, .over .spw .lst .lcap) {
+    font: 500 12px/16px var(--jd-type-sans-family);
+    color: var(--jd-text-tertiary);
+    letter-spacing: 0;
+}
+html:root :is(.over .palb .command-search, .jd-palette-search) {
+    height: 64px;
+    border-color: var(--jd-line-hair);
+}
+html:root :is(.over .palb .pf2, .jd-palette-foot, .over .sheet .ft, .jd-dialog-foot) {
+    border-color: var(--jd-line-hair);
+}
+html:root :is(.over .sheet .sheader h2, .jd-dialog-title) {
+    font: var(--jd-type-section);
+    letter-spacing: -0.035em;
+}
+html:root .over .spw .lst button {
+    border-radius: 10px;
+    font-size: 13px;
+}
+html:root .over .spw .job-plan {
+    border-radius: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+    html:root
+        :is(.win .main, .over)
+        :is(
+            .fchip,
+            .caption,
+            .jd-menu-item,
+            .pi,
+            .jd-palette-option,
+            .jd-input,
+            .fsel,
+            .fsearch,
+            .setrow,
+            .nbtn,
+            .st-switch button
+        ) {
+        transition:
+            background-color 0.14s ease,
+            color 0.14s ease,
+            border-color 0.14s ease;
+    }
+}
+html:root .win .main .sp-allocation {
+    background: var(--jd-surface-card);
+}
+html:root .win .main .seg {
+    background: color-mix(in srgb, var(--jd-text-primary) 9%, var(--jd-surface-canvas));
+    box-shadow: none;
+}
+html:root .win .main .seg button[aria-pressed='true'] {
+    background: var(--jd-surface-canvas);
+    color: var(--jd-text-primary);
+    box-shadow: 0 1px 3px #0002;
+}
+html:root[data-appearance='night']
+    .win
+    .main
+    :is(.seg button[aria-pressed='true'], .st-switch .st-btn[aria-pressed='true']) {
+    background: #292929;
+}
+html:root .win .main .st-compose .st-card select {
+    min-height: 36px;
+    padding-block: 0;
+    line-height: 18px;
+}
+html:root
+    .win
+    .main
+    .in
+    :is(
+        .answer,
+        .wg,
+        .stile,
+        .capc,
+        .sp-system-card,
+        .pcard,
+        .st-card,
+        .build-empty,
+        .sp-pulse,
+        .sp-unit,
+        .unchecked,
+        .grp,
+        .journal-entry,
+        .computer,
+        .build-actions button,
+        .bulk
+    ),
+html:root .win .main .in > :is(.blk, .sx > .blk),
+html:root .win .main .in > .sx > .blk {
+    border-color: transparent;
+    box-shadow: 0 0 0 1px var(--jd-line-frame);
+}
+html:root .win .main .in .grp > .sp-allocation {
+    box-shadow: inset 0 -1px var(--jd-line-hair);
+}
+html:root
+    .win
+    .main
+    .in
+    :is(
+        .sp-instruments .sp-plot,
+        .cmdline,
+        .conseq,
+        .plan,
+        .st-print,
+        .st-catalog,
+        .st-old,
+        .st-added
+    ) {
+    border-color: transparent;
+    box-shadow: 0 0 0 1px var(--jd-line-hair);
+}
+html:root .win .main .in .sp-local,
+html:root .win .main .study .st-switch,
+html:root .win .main .seg {
+    box-shadow: inset 0 0 0 1px var(--jd-line-frame);
+}
+html:root .win .top .find {
+    box-shadow: inset 0 0 0 1px var(--jd-line-edge);
+}
+html:root
+    .win
+    .main
+    .in
+    :is(.row, .setrow, .rrow, .recorded, .tbl tbody tr, .day)
+    + :is(.row, .setrow, .rrow, .recorded, .day) {
+    box-shadow: inset 0 1px var(--jd-line-hair);
+    border-top-color: transparent;
+}
+html:root .win .main .in .tbl tbody tr + tr td {
+    box-shadow: inset 0 1px var(--jd-line-hair);
+    border-top-color: transparent;
+}
+html:root .win .main .in .tbl th {
+    background-color: var(--jd-well);
+    color: var(--jd-text-secondary);
+}
+html:root .win .main .in .tbl tbody tr:has(.cbx:checked) {
+    background: var(--jd-hover);
+}
+html:root .win .main .in .bulk {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--jd-surface-card);
+    border-radius: 14px;
+    padding: 8px 14px;
+    flex-wrap: wrap;
+}
+html:root .win .main .in .bulk b {
+    margin-right: auto;
+    font: var(--jd-label-font);
+}
+html:root .win .main .in .bulk .btn {
+    min-height: 30px;
+    font: var(--jd-label-font);
+    border-radius: 9px;
+}
+html:root .win .main .in :is(.unchecked, .nowhere) {
+    padding: var(--jd-page-inset);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+html:root .win .main .in :is(.unchecked, .nowhere) h2 {
+    margin: 0;
+    font: var(--jd-section-font);
+    letter-spacing: -0.02em;
+}
+html:root .win .main .in :is(.unchecked, .nowhere) p {
+    margin: 0;
+    font: var(--jd-type-caption);
+    color: var(--jd-text-tertiary);
+}
+html:root .win .main .in :is(.unchecked, .nowhere) > .btn {
+    margin-top: 8px;
+    min-height: 32px;
+    border-radius: 20px;
+    padding: 0 14px;
+    font: var(--jd-label-font);
+}
+html:root
+    .win
+    .main
+    .in
+    :is(
+        .btn:not(.pri, .ghost, .dng),
+        .pcard .pf .btn,
+        .sp-image-actions .st-btn,
+        .st-title .st-btn,
+        .st-compose aside .st-btn:not(.st-dark),
+        .fchip:not(.solid),
+        .chip.pv
+    ) {
+    border-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--jd-line-frame);
+}
+html:root
+    .win
+    .main
+    .in
+    :is(.st-card, .sp-system-card, .pcard, .answer, .wg)
+    :is(.btn, .st-btn):enabled:hover:not(.pri, .st-dark, .dng),
+html:root .win .main .in :is(.btn:not(.pri, .ghost, .dng), .fchip, .chiprow .fchip):enabled:hover {
+    box-shadow: inset 0 0 0 1px var(--jd-line-edge);
+    background-color: var(--jd-hover);
+}
+html:root
+    .win
+    .main
+    .in
+    :is(.build-actions button, .journal-entry, .capc, .stile, .pcard):is(
+        button,
+        [role='button'],
+        a
+    ):hover,
+html:root .win .main .in .pcard:focus-within {
+    box-shadow: 0 0 0 1px var(--jd-line-edge);
+    background-color: var(--jd-hover);
+}
+html:root .win .main .in > .row select,
+html:root .win .main .in .hold select,
+html:root .over .sheet .sbody :is(.inp, select:not(.switch-target select), textarea) {
+    background-color: var(--jd-well);
+    color: var(--jd-text-primary);
+    border-radius: 10px;
+    border: 1px solid var(--jd-line-edge);
+    padding: 6px 12px;
+    min-height: 34px;
+    font: var(--jd-type-caption);
+}
+html:root .win .main .in select:not(.switch-target select) {
+    padding-block: 0;
+}
+html:root .win .main .in .st-catalog {
+    padding: 10px;
+    background: var(--jd-well);
+    border-radius: 12px;
+    margin-top: 12px;
+}
+html:root .win .main .in .st-catalog input {
+    width: 100%;
+    margin-bottom: 8px;
+}
+html:root .win .main .in .st-catalog button {
+    padding: 10px;
+    gap: 12px;
+    text-align: left;
+    border-radius: 9px;
+    font: var(--jd-type-caption);
+}
+html:root .win .main .in .st-catalog button:hover {
+    background: var(--jd-hover);
+}
+html:root .win .main .in .st-catalog button b {
+    min-width: min(110px, 25%);
+    font-weight: 550;
+}
+html:root .win .main .in .st-tags button {
+    border: 1px solid var(--jd-line-frame);
+    border-radius: 8px;
+    min-height: 28px;
+}
+html:root .win .main .in .computer {
+    padding: clamp(20px, 3vw, 32px);
+    border-radius: 18px;
+}
+html:root .win .main .in .computer h1 {
+    font-size: 26px;
+    line-height: 32px;
+    letter-spacing: -0.04em;
+}
+html:root .win .main .in .computer-main {
+    max-width: min(100%, 52ch);
+}
+html:root .win .main .in .computer-main p {
+    max-width: 48ch;
+    font-size: 14px;
+    line-height: 21px;
+}
+html:root .win .main .in .computer-acts {
+    gap: 12px;
+}
+html:root .win .main .in .two-up h2 {
+    font: var(--jd-section-font);
+    letter-spacing: -0.025em;
+}
+html:root .win .main .in .two-up .can li {
+    line-height: 1.55;
+}
+html:root .win .main .in .quiet summary,
+html:root .win .main .in .disc {
+    font-size: 13px;
+    text-underline-offset: 3px;
+}
+html:root
+    body
+    :is(.over .sheet, .over .palb, .jd-dialog .jd-dialog-sheet, .jd-palette .jd-palette-sheet) {
+    border-color: transparent;
+    box-shadow:
+        0 0 0 1px var(--jd-line-edge),
+        0 20px 72px #0004,
+        0 6px 20px #0002;
+}
+html:root
+    body
+    :is(.mmenu, .pop.enter, .act-result, .jd-menu, .jd-popover, #location-card, #family-picker) {
+    border-radius: 14px;
+    border-color: transparent;
+    box-shadow:
+        0 0 0 1px var(--jd-line-edge),
+        0 10px 32px #0003,
+        0 2px 6px #0002;
+}
+html:root body .mmenu {
+    padding: 5px;
+}
+html:root body .mmenu button {
+    min-height: 34px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+html:root body .mmenu button:enabled:hover {
+    background-color: var(--jd-hover);
+}
+html:root body .over .sheet .sbody {
+    gap: 12px;
+    padding: 22px;
+}
+html:root body .over .sheet .sbody > h2 {
+    font: var(--jd-type-section);
+    letter-spacing: -0.03em;
+}
+html:root body .over .sheet .sbody > p {
+    font: var(--jd-type-caption);
+    line-height: 20px;
+}
+html:root body .over .sheet .sbody > label:has(> .inp) {
+    display: grid;
+    gap: 6px;
+    margin-top: 4px;
+    font: var(--jd-label-font);
+}
+html:root body .over .sheet .sbody .inp {
+    width: 100%;
+    height: 36px;
+}
+html:root body .over .sheet .sbody + .ft {
+    padding: 12px 22px 20px;
+    gap: 8px;
+}
+html:root body .over .sheet :is(.conseq, .cmdline, .job-plan) {
+    box-shadow: inset 0 0 0 1px var(--jd-line-frame);
+    border-radius: 12px;
+}
+html:root body .over .sheet .cmdline code {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    max-height: 120px;
+    overflow: auto;
+}
+html:root body .over .sheet .conseq li + li {
+    box-shadow: inset 0 1px var(--jd-line-hair);
+}
+html:root body :is(.over .sheet .ft, .jd-dialog-foot) button:not(.pri, [data-variant='primary']) {
+    border-color: var(--jd-line-edge);
+}
+html:root
+    body
+    :is(
+        .over .sheet .inp,
+        .win .main select:not(.switch-target select) .matrix .combination,
+        .win .main .pcard .page .card .model
+    ):focus-visible {
+    outline: 2px solid var(--jd-line-focus);
+    outline-offset: 2px;
+}
+html:root .win .main .in .recorded {
+    padding: 0;
+}
+html:root .win .main .in .recorded summary {
+    margin: 0;
+    padding: 12px var(--jd-page-inset);
+    min-height: 44px;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    box-shadow: none;
+}
+html:root .win .main .in .recorded summary :is(time, .t3) {
+    font-size: 12px;
+}
+html:root .win .main .in .recorded[open] summary {
+    background-color: var(--jd-hover);
+}
+html:root .win .main .in .recorded pre {
+    margin: 0;
+    padding: 12px var(--jd-page-inset);
+    background-color: var(--jd-well);
+    box-shadow: inset 0 1px var(--jd-line-hair);
+    color: var(--jd-text-secondary);
+}
+html:root .win .main .in .day {
+    font: var(--jd-label-font);
+    padding: 10px var(--jd-page-inset);
+    background: var(--jd-well);
+}
+html:root .win .main .in .swt[aria-checked='false'],
+html:root .win .main .in .swt[aria-checked='mixed'] {
+    background-color: var(--jd-hover);
+    box-shadow: inset 0 0 0 1px var(--jd-line-edge);
+}
+html:root .win .main .in .swt[aria-disabled='true'] {
+    opacity: 0.64;
+    cursor: default;
+}
+html:root .win .main .in .swt[aria-checked='mixed'] {
+    box-shadow: inset 0 0 0 1px var(--jd-line-selected);
+}
+html:root .win .main .in .answer .load-history,
+.win .main .in .answer .blk.pad {
+    border-radius: 12px;
+}
+html:root .win .main .in .answer .blk.pad {
+    box-shadow: inset 0 0 0 1px var(--jd-line-hair);
+}
+html:root .win .main .in .answer .blk.pad .chart {
+    box-shadow: none;
+}
+html:root .win .main .in .st-catalog + input,
+html:root .win .main .in input:has(+ .st-catalog) {
+    width: 100%;
+}
+html:root .win .main .in .build-actions button:focus-visible,
+html:root .win .main .in .journal-entry:focus-visible {
+    outline: 2px solid var(--jd-line-focus);
+    outline-offset: 3px;
+}
+
+html:root[data-appearance='day'] :is(.win, .over) {
+    --jd-well: var(--jd-surface-group);
+    --jd-hover: var(--jd-surface-hover);
+}
+html:root[data-appearance='day'] .win .main .in .sp-local {
+    background: var(--jd-surface-well);
+}
+html:root[data-appearance='day'] .win .main .in .sp-local .sp-tab[aria-selected='true'] {
+    background: var(--jd-surface-thumb);
+    color: var(--jd-text-primary);
+}

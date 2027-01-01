@@ -1,21 +1,21 @@
 {
     "flat": {
-        "section01.x": 288,
-        "section01.y": 236,
-        "section01.w": 1096,
-        "section01.h": 130,
-        "section02.x": 288,
-        "section02.y": 398,
-        "section02.w": 1096,
+        "section01.x": 290,
+        "section01.y": 227,
+        "section01.w": 1116,
+        "section01.h": 133,
+        "section02.x": 290,
+        "section02.y": 392,
+        "section02.w": 1116,
         "section02.h": 92,
-        "origin01.x": 1230.28,
-        "origin01.y": 453,
-        "origin01.w": 60.36,
+        "origin01.x": 1254.25,
+        "origin01.y": 447,
+        "origin01.w": 58.7,
         "origin01.h": 18
     },
     "size": {
-        "height": 876,
-        "width": 1416
+        "height": 900,
+        "width": 1440
     },
-    "text": "Command post 3 Machines Library Journal Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Mac mini › domekitchen-linux › Storage Find or do… ⌘K domekitchen-linux Running Software developer's computer Linux on Mac mini up 3 d Open terminal ⋯ Overview Machinefile 1 Accounts Activity Storage Ports Servers What its disk holds 120 GB in all Caches 7 GB Everything else 64 GB Free 49 GB Storage on domekitchen-linux On By default Turn off…"
+    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Devices › Mac mini › domekitchen-linux › Storage Storage across machines Search ⌘K New machine Guest machine domekitchen-linux Mac mini domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build Running Software developer's computer Linux on Mac mini up 3 d Machinefile Software developer's computer System Linux Device on Mac mini Uptime 3 d CPU 8 cores Memory 16 GB Open terminal ⋯ Overview Machinefile 1 Accounts Activity Storage Ports Servers What its disk holds 120 GB in all Caches 7 GB Everything else 64 GB Free 49 GB Storage on domekitchen-linux On By default Turn off…"
 }

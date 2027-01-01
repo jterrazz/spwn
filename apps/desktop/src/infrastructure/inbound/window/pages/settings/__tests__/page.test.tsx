@@ -238,16 +238,16 @@ describe('page', () => {
             },
         );
 
-        // Then - each switch is mixed, marked unmeasured and disabled
+        // Then - each switch is mixed, linked to an explanation and disabled
         const switches = [...result.html.text.matchAll(/<button[^>]*role="switch"[^>]*>/gu)].map(
             (one) => ({
                 mixed: one[0].includes('aria-checked="mixed"'),
                 disabled: one[0].includes('aria-disabled="true"'),
-                unmeasured: one[0].includes('data-unmeasured'),
+                described: one[0].includes('aria-describedby'),
             }),
         );
         expect(switches).toStrictEqual(
-            Array.from({ length: 4 }, () => ({ disabled: true, mixed: true, unmeasured: true })),
+            Array.from({ length: 4 }, () => ({ disabled: true, mixed: true, described: true })),
         );
         expect(result.content.text.match(/Only the Spwn app can change it\./gu)).toHaveLength(4);
     });
@@ -272,7 +272,7 @@ describe('page', () => {
         // Then - the first switch is mixed and unmeasured
         const [first] = [...result.html.text.matchAll(/<button[^>]*role="switch"[^>]*>/gu)];
         expect(first?.[0]).toContain('aria-checked="mixed"');
-        expect(first?.[0]).toContain('data-unmeasured');
+        expect(first?.[0]).toContain('aria-describedby');
     });
 
     test('the row of Local Network asks by the shell, says what macOS answered, and offers System Settings once an ask is held', async () => {

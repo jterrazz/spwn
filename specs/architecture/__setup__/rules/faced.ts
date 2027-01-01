@@ -221,7 +221,12 @@ function faceReaches(tree: Tree, face: string, { specifier, target }: Edge): boo
 
 // value: what is wrong with one import of a file of a desktop app, or nothing.
 function faceImport(tree: Tree, face: string, file: string, edge: Edge): string | undefined {
-    if (proves(tree, file, edge.specifier)) {
+    // invariant: only the offline document port may bind this pure reader. A page never calls the kernel.
+    const bindsDraft =
+        file === 'apps/desktop/src/composition/documents.ts' &&
+        edge.specifier === '@spwn/core/kernel/schema/draft' &&
+        localPath(edge.target) === 'packages/core/kernel/schema/draft.ts';
+    if (bindsDraft || proves(tree, file, edge.specifier)) {
         return undefined;
     }
     const drawn = misdrawn(standingOf(face, file), file, edge.specifier);

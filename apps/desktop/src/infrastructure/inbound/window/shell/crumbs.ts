@@ -1,25 +1,28 @@
 import { HOME } from '../../../../application/routes/route.ts';
 import type { Route } from '../../../../application/routes/route.ts';
+import { tabOf } from './modules.ts';
 import { deviceOf } from './view.ts';
 import type { ShellView } from './view.ts';
 
 export type Crumb = { readonly label: string; readonly to?: Route };
 
 const PAGES: Readonly<Partial<Record<Route['page'], string>>> = {
+    build: 'Machinefiles',
+    compose: 'Machinefile Editor',
     devices: 'Devices',
     extension: 'Extensions',
     extensions: 'Extensions',
-    images: 'Library',
+    images: 'Machinefiles',
     journal: 'Journal',
-    library: 'Library',
+    library: 'Machinefiles',
     machines: 'Machines',
-    overview: 'Command post',
+    overview: 'Home',
     settings: 'Settings',
 };
 
 const CORE_TABS: Readonly<Record<string, string>> = {
     machinefile: 'Machinefile',
-    machines: 'Machines',
+    machines: 'Guests',
     overview: 'Overview',
 };
 
@@ -60,19 +63,50 @@ function ofMachine(view: ShellView, machine: string, tab: string): readonly Crum
 
 export function crumbs(route: Route, view: ShellView): readonly Crumb[] {
     switch (route.page) {
+        case 'journal': {
+            return [{ label: 'Settings', to: { page: 'settings' } }, { label: 'Journal' }];
+        }
         case 'health': {
-            return [{ label: 'Command post', to: HOME }, { label: 'Health' }];
+            return [{ label: 'Home', to: HOME }, { label: 'Health' }];
         }
         case 'rules': {
-            return [{ label: 'Command post', to: HOME }, { label: 'Rules' }];
+            return [{ label: 'Home', to: HOME }, { label: 'Rules' }];
         }
         case 'machine': {
-            return ofMachine(view, route.machine, route.tab);
+            const chain = ofMachine(view, route.machine, route.tab);
+            return chain.length ? [{ label: 'Devices', to: { page: 'devices' } }, ...chain] : [];
+        }
+        case 'compose': {
+            return [
+                { label: 'Machinefiles', to: { page: 'build', query: {} } },
+                { label: 'Machinefile Editor' },
+            ];
+        }
+        case 'library': {
+            return [
+                { label: 'Machinefiles', to: { page: 'build', query: {} } },
+                { label: 'Templates' },
+            ];
+        }
+        case 'extensions': {
+            return [{ label: 'Extensions' }];
+        }
+        case 'extension': {
+            return [
+                { label: 'Extensions', to: { page: 'extensions' } },
+                { label: view.extensions[tabOf(route.id)] ?? tabWord(route.id) },
+            ];
+        }
+        case 'images': {
+            return [
+                { label: 'Machinefiles', to: { page: 'build', query: {} } },
+                { label: 'OS Images' },
+            ];
         }
         case 'machinefile': {
             // invariant: a Machinefile's page always names it in its last crumb, by its id while the Library is not read.
             const name = view.machinefiles[route.id] ?? route.id;
-            return [{ label: 'Library', to: { page: 'library', query: {} } }, { label: name }];
+            return [{ label: 'Machinefiles', to: { page: 'build', query: {} } }, { label: name }];
         }
         default: {
             const label = PAGES[route.page];

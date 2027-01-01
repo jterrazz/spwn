@@ -19,7 +19,7 @@ export type TabItem = {
 // value: the names of Spwn's own tabs, in their order after Overview.
 const CORE: readonly (readonly [id: string, label: string])[] = [
     ['machinefile', 'Machinefile'],
-    ['machines', 'Machines'],
+    ['machines', 'Guests'],
 ];
 
 const tabbedOf = (seat: Seat): Tabbed => ({

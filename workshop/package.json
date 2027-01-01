@@ -1,0 +1,30 @@
+{
+    "name": "@spwn/workshop-host",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "check": "tsc --noEmit",
+        "build": "vite build --mode review",
+        "start": "design start",
+        "test": "node ../packages/test/run/unmoved.ts vitest --run"
+    },
+    "devDependencies": {
+        "@jterrazz/design": "0.5.1",
+        "@napi-rs/canvas": "^1.2.1",
+        "@puppeteer/browsers": "3.3.3",
+        "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@typescript/typescript6": "^6.0.2",
+        "@vitejs/plugin-react": "6.4.0",
+        "oxc-parser": "^0.165.1",
+        "playwright": "1.63.0",
+        "puppeteer-core": "26.3.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "serve-sim": "0.1.51",
+        "typescript": "6.0.3",
+        "vite": "~8.4.6",
+        "vitest": "5.1.2"
+    }
+}

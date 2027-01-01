@@ -38,9 +38,9 @@ describe('measure', () => {
         // Given - the state drawn by the proof build, in the frame its reference was recorded in
         const { page } = await opened(await browserOf(engine), width);
         await builtAt(page, website.origin, state);
-        // invariant: on a phone the machine's tab bar draws its right arrow after it measures the overflow.
+        // invariant: on a phone the machine's tab bar shows its selection after measuring the labels.
         if (state.lot === 'machine' && width === 390) {
-            await shown(page, '.tabwrap .tarr.r');
+            await shown(page, '.sp-tabs [aria-selected=true]');
         }
         const drawn = await measured(page, state.parts, 'built', state.over);
         const reference = recorded(state, engine, width);

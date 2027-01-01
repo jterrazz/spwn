@@ -1,21 +1,21 @@
 {
     "flat": {
         "section01.x": 16,
-        "section01.y": 268,
+        "section01.y": 308,
         "section01.w": 358,
-        "section01.h": 152,
+        "section01.h": 155,
         "section02.x": 16,
-        "section02.y": 444,
+        "section02.y": 487,
         "section02.w": 358,
-        "section02.h": 108,
+        "section02.h": 109,
         "origin01.x": 32,
-        "origin01.y": 523,
-        "origin01.w": 248,
+        "origin01.y": 567,
+        "origin01.w": 248.95,
         "origin01.h": 18
     },
     "size": {
         "height": 844,
         "width": 390
     },
-    "text": "Command post 3 Machines Library Journal Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Mac mini › domekitchen-linux › Storage Find or do… ⌘K domekitchen-linux Running Software developer's computer Linux on Mac mini up 3 d Open terminal ⋯ Overview Machinefile 1 Accounts Activity Storage Ports Servers What its disk holds 120 GB in all Caches 7 GB Everything else 64 GB Free 49 GB Storage on domekitchen-linux On By default Turn off…"
+    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Devices › Mac mini › domekitchen-linux › Storage Storage across machines Search ⌘K New machine Guest machine domekitchen-linux Mac mini domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build Running Software developer's computer Linux on Mac mini up 3 d Machinefile Software developer's computer System Linux Device on Mac mini Uptime 3 d CPU 8 cores Memory 16 GB Open terminal ⋯ Overview Machinefile 1 Accounts Activity Storage Ports Servers What its disk holds 120 GB in all Caches 7 GB Everything else 64 GB Free 49 GB Storage on domekitchen-linux On By default Turn off…"
 }

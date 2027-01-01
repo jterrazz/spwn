@@ -4,7 +4,7 @@ import type { Shell } from '../../../../../application/gateway/shell.ts';
 import { module as library } from '../../pages/library/page.tsx';
 import { module as machine } from '../../pages/machine/page.tsx';
 import { module as machinefile } from '../../tabs/machinefile/tab.tsx';
-import { Overlaid } from '../overlaid.tsx';
+import { WithEditor } from './given.tsx';
 import { workstation } from './oneclick.ts';
 
 export type Simulated = ReturnType<typeof workstation>;
@@ -54,7 +54,7 @@ export async function spawn(
     let list = false;
     let line: null | string | undefined;
     await component.render(
-        <Overlaid
+        <WithEditor
             clock={() => 0}
             fleet={fleet}
             pages={[library, machine]}
@@ -78,7 +78,7 @@ export async function spawn(
                 await visitor.fill(field('Image'), 'debian');
             }
             if (fault.startsWith('batch')) {
-                await visitor.click(button('2'));
+                await visitor.click(field('2'));
                 await visitor.click(button('Download and spawn 2 machines'));
             } else if (fault === 'create only') {
                 await visitor.click(content('Details'));
@@ -104,7 +104,7 @@ export async function visited(fault: string) {
     globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
     let page = '';
     await component.render(
-        <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
+        <WithEditor clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
         async (visitor) => {
             await visitor.see(heading('Previous'));
             page = document.querySelector('main')?.textContent ?? '';

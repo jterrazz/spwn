@@ -138,7 +138,7 @@ describe('bodies', () => {
             }),
         );
         // Then - only the installation count remains
-        expect(result.content.text).toContain('7 installed');
+        expect(result.content.text).toContain('7 extensions installed');
         expect(result.content.text).not.toMatch(/also a tab|Open on/u);
     });
 

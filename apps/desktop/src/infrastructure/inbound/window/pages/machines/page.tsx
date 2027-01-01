@@ -7,16 +7,15 @@ import type { Call } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { checkNamed } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
-import { useOverlays } from '../../overlays/overlaid.tsx';
-import { Dated } from '../../parts/dated.tsx';
+import { ReadCaption } from '../../parts/dated.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
-import { Icon } from '../../parts/icons.tsx';
 import { Refusal } from '../../parts/refused.tsx';
 import { useSteady } from '../../parts/steady.ts';
 import { Bones } from '../../parts/wait.tsx';
 import { Worded } from '../../parts/worded.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { focusHeading } from '../../shell/holding.ts';
+import { Allocation } from '../../shell/insights.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { cardsOf, filtering } from './cards.ts';
 import type { Card } from './cards.ts';
@@ -155,6 +154,7 @@ function Empty({ set }: { readonly set: Setter }): ReactElement {
 }
 
 function Cards({
+    seen,
     acts,
     cards,
     checked,
@@ -162,6 +162,7 @@ function Cards({
     selection,
 }: {
     readonly acts: Acts;
+    readonly seen: ReturnType<typeof useFleetwide>['seen'];
     readonly cards: readonly Card[];
     readonly checked: string | undefined;
     readonly now: number;
@@ -173,9 +174,14 @@ function Cards({
         <div className="grps" data-alone={alone || undefined}>
             {cards.map((card) => (
                 <div className={card.first ? 'blk grp first' : 'blk grp'} key={card.device}>
+                    <Allocation
+                        capacity={seen.usage(card.device, 'memory')?.max}
+                        device={seen.devices.find((d) => d.id === card.device)}
+                        operations={seen.operations}
+                    />
                     <FleetTable
                         acts={acts}
-                        drawn={{ alone, kids: true, quiet: !card.first, select: selection }}
+                        drawn={{ alone, kids: true, quiet: false, select: selection }}
                         rows={card.rows}
                     />
                 </div>
@@ -186,24 +192,7 @@ function Cards({
 }
 
 function Head({ count }: { readonly count: number }): ReactElement {
-    const overlays = useOverlays();
-    return (
-        <PageHead
-            actions={
-                <Button
-                    icon={<Icon name="plus" />}
-                    press={() => {
-                        overlays.spawn();
-                    }}
-                    weight="primary"
-                >
-                    Spawn a computer
-                </Button>
-            }
-            sub={<Dated>{countOf(count)}</Dated>}
-            title="Machines"
-        />
-    );
+    return <PageHead sub={countOf(count)} title="Machines" />;
 }
 
 function Unread({ said }: { readonly said: string }): ReactElement {
@@ -214,9 +203,21 @@ function Unread({ said }: { readonly said: string }): ReactElement {
     );
 }
 
+function useActs(act: Act): Acts {
+    const { open } = usePage();
+    return {
+        act: useSteady((verb) => {
+            act(verb.call);
+        }),
+        open: useSteady((row) => {
+            open({ machine: row.id, page: 'machine', tab: 'overview' });
+        }),
+    };
+}
+
 function Machines({ route }: { readonly route: Route }): ReactElement {
     const query: Query = 'query' in route ? route.query : {};
-    const { filter, open } = usePage();
+    const { filter } = usePage();
     const { checked, devices, seen, view } = useFleetwide();
     const { act, refused } = useActing(view);
     const rows = useMemo(() => rowsOf(seen), [seen]);
@@ -225,14 +226,7 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
     const set: Setter = (key, value) => {
         filter({ page: 'machines', query: written(query, key, value) });
     };
-    const acts: Acts = {
-        act: useSteady((verb) => {
-            act(verb.call);
-        }),
-        open: useSteady((row) => {
-            open({ machine: row.id, page: 'machine', tab: 'overview' });
-        }),
-    };
+    const acts = useActs(act);
     if (devices.kind === 'waiting') {
         return <Bones />;
     }
@@ -246,6 +240,10 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
                 {sheet}
             </style>
             <Head count={rows.length} />
+            <ReadCaption isDrawn>
+                Each device hosts its own machines. Allocation shows reserved memory for the whole
+                device, even when you filter the list. The rows show usage.
+            </ReadCaption>
             <Filters
                 check={query.check === undefined ? undefined : checkName(seen, query.check)}
                 devices={rows.filter((row) => row.head).map((row) => [row.device, row.name])}
@@ -265,6 +263,7 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
                     cards={cards}
                     checked={checked}
                     now={seen.now}
+                    seen={seen}
                     selection={selection}
                 />
             )}

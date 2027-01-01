@@ -1,12 +1,6 @@
 import type { Counted, Decided, Part, State } from '../state.ts';
 
-// invariant: the Guide of the first launch, measured against the demo's
-// invariant: `guide.html`, a mock which draws the Guide over the demo's own window. The mock reads its state from the words
-// invariant: before the `#`, where a state's `demo` cannot name them, so each state is recorded alone, with its own
-// invariant: words given to the recorder beside the file and its record taken from a dry run:
-// invariant:   stories:record --states …/states/guide.ts --demo '<demo>/guide.html?<the words of MOCK>' --out <dry>
-// invariant: then `<dry>/guide/<id>.*.json` is copied to `reference/guide/`. The built page takes the same words after
-// invariant: `?guide` (`__setup__/guided.ts`), drawn over the Command post as the mock is.
+// invariant: first launch is measured inside the Graphite window for each set of permission answers.
 // value: the words of the mock each state is recorded from, by its id.
 const MOCK = {
     close: 'g=a3&s=3',
@@ -70,7 +64,7 @@ function state(id: keyof typeof MOCK, decided: readonly Decided[] = []): State {
     const words = MOCK[id].replace(/^g=a3&?/u, '');
     return {
         // value: only the four steps with corrected permission wording use the measured desktop.
-        source: id.startsWith('reach') || id === 'ready-missing' ? 'built' : 'demo',
+        source: 'built',
         counted: SAID,
         decided,
         demo: '/overview',

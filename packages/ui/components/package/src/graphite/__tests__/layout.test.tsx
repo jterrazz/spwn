@@ -27,7 +27,7 @@ describe('layout', () => {
         // Then - the head is the demo's structure, the tile first when there is one
         expect([list, machine]).toStrictEqual([
             '<header class="ph"><div style="flex: 1 1 0%; min-width: 0px;"><h1>Machines</h1><p>12 machines</p></div></header>',
-            '<header class="ph"><span class="htile"><svg></svg></span><div style="flex: 1 1 0%; min-width: 0px;"><h1>domekitchen-linux</h1></div><div class="acts"><button class="btn" type="button">Stop</button></div></header>',
+            '<header class="ph"><span class="htile"><svg></svg></span><div style="flex: 1 1 0%; min-width: 0px;"><h1>domekitchen-linux</h1></div><div class="acts"><button class="jd-button btn" data-size="md" data-variant="secondary" type="button">Stop</button></div></header>',
         ]);
     });
 

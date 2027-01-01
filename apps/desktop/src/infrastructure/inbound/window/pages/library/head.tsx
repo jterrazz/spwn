@@ -1,13 +1,13 @@
-import { PageHead, Tabs } from '@spwn/components/graphite';
+import { PageHead } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import type { Route } from '../../../../../application/routes/route.ts';
 import { Cut } from '../../parts/dated.tsx';
-import { Icon } from '../../parts/icons.tsx';
+import { AdaptiveTabs } from '../../shell/adaptive.tsx';
 
-export type Tab = 'gallery' | 'images';
+export type Tab = 'build' | 'gallery' | 'images';
 
-// value: the Library's head: its name and its two tabs, Gallery and System images.
+// value: the Machinefiles navigation is shared by the editor shelf, templates and system images.
 export function Head({
     date,
     open,
@@ -19,20 +19,30 @@ export function Head({
 }): ReactElement {
     return (
         <div className="headwrap">
-            <PageHead sub={<Cut date={date} />} title="Library" />
-            <Tabs
-                arrows={{
-                    left: { icon: <Icon name="back" />, label: 'Show the tabs on the left' },
-                    right: { icon: <Icon name="fwd" />, label: 'Show the tabs on the right' },
-                }}
+            <PageHead sub={<Cut date={date} />} title="Machinefiles" />
+            <p className="sp-caption">
+                {tab === 'build'
+                    ? 'Open a folder or start a draft. Editing a file leaves your machines unchanged.'
+                    : tab === 'images'
+                      ? 'A system image supplies the operating system for a new machine. Check which bases are ready on this device before you build.'
+                      : 'Explore available Machinefiles. Spawn one as supplied or customize a copy.'}
+            </p>
+            <AdaptiveTabs
                 items={[
-                    { id: 'gallery', label: 'Gallery' },
-                    { id: 'images', label: 'System images' },
+                    { id: 'build', label: 'Files' },
+                    { id: 'gallery', label: 'Templates' },
+                    { id: 'images', label: 'OS Images' },
                 ]}
                 label="Sections"
                 open={tab}
                 pick={(id) => {
-                    open(id === 'images' ? { page: 'images' } : { page: 'library', query: {} });
+                    open(
+                        id === 'build'
+                            ? { page: 'build', query: {} }
+                            : id === 'images'
+                              ? { page: 'images' }
+                              : { page: 'library', query: {} },
+                    );
                 }}
             />
         </div>

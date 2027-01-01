@@ -92,13 +92,13 @@ function Opened(opened: Acting): ReactElement {
         <>
             {heard.library.kind === 'read' ? null : (
                 <header className="ph">
-                    <h1>Library</h1>
+                    <h1>Machinefiles</h1>
                     <p>
                         <Cut />
                     </p>
                 </header>
             )}
-            <Stated label="Reading the Library" read={heard.library}>
+            <Stated label="Reading Machinefiles" read={heard.library}>
                 {(library) => <Found {...opened} library={library} />}
             </Stated>
         </>
@@ -130,6 +130,7 @@ function Drawn(drawn: Acting): ReactElement {
             now={now}
             open={open}
             operations={valueOf(heard.operations) ?? []}
+            personal={route.page === 'build'}
             query={'query' in route ? route.query : {}}
             spawn={spawn}
             unlisted={<Unlisted act={act} built={built} read={heard.unlisted} />}
@@ -171,7 +172,7 @@ function Library(): ReactElement {
                 {...acts}
                 built={fleet.built}
                 filter={(query) => {
-                    filter({ page: 'library', query });
+                    filter({ page: route.page === 'build' ? 'build' : 'library', query });
                 }}
                 heard={heard}
                 images={fleet.images}
@@ -187,4 +188,7 @@ function Library(): ReactElement {
     );
 }
 
-export const module: PageModule = { Page: Library, routes: ['library', 'images', 'machinefile'] };
+export const module: PageModule = {
+    Page: Library,
+    routes: ['build', 'library', 'images', 'machinefile'],
+};

@@ -3,3 +3,4 @@
 @import './light.css' (prefers-color-scheme: light);
 @import './elements.css';
 @import './components.css';
+@import './controls.css';

@@ -3,7 +3,7 @@ import type { Part, State } from '../state.ts';
 // value: the Extensions page, each part drawn by the same selector on both sides.
 const PAGE_PARTS: readonly Part[] = [
     ['head', '.ph', '.ph'],
-    ['card', '.egrid .ecard', '.egrid .ecard'],
+    ['card', '[role=tab].sp-tab', '[role=tab].sp-tab'],
     ['detail', '#ext-detail', '#ext-detail'],
 ];
 

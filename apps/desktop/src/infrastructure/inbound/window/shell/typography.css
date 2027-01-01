@@ -1,0 +1,76 @@
+html:root .win .main .in :is(.ph, .st-title, .computer-main) h1,
+html:root .win .main .in > .headwrap:has(> .sp-caption) .ph h1,
+html:root .win .main .in .headwrap .mh .nm h1 {
+    font: var(--jd-type-page);
+    letter-spacing: var(--jd-tracking-page);
+}
+html:root .win .main .in > .sx > .sxh h2,
+html:root
+    .win
+    .main
+    .in
+    :is(#ext-detail > .sxh, .build-list-head, .two-up > section, .sp-hero-body, .asof .sxh)
+    h2 {
+    font: var(--jd-type-section);
+    letter-spacing: var(--jd-tracking-section);
+}
+html:root .win .main .in .sp-pulse-head h2 {
+    font: var(--jd-type-section);
+    font-size: 22px;
+    line-height: 28px;
+    letter-spacing: var(--jd-tracking-section);
+}
+html:root
+    .win
+    .main
+    .in
+    :is(
+        .answer > .open-place,
+        .st-card h3,
+        .sp-checks > summary,
+        .wgh > b,
+        .wgh > .wt,
+        .stile .sth > b,
+        .capc .hd > b,
+        .pcard .job-title,
+        .sp-image-body h3,
+        .sp-all-title > .st-btn,
+        .unchecked h2,
+        .st-compose aside h2,
+        .build-empty b,
+        .build-actions button b
+    ) {
+    font: var(--jd-type-group);
+    letter-spacing: var(--jd-tracking-group);
+}
+html:root .win .main .in :is(.answer .sxh h2, .day, .shh) {
+    font: var(--jd-type-name);
+    letter-spacing: var(--jd-tracking-text);
+}
+html:root .win .main .in .sp-all-title small {
+    font: var(--jd-type-caption);
+    letter-spacing: normal;
+    color: var(--jd-text-tertiary);
+}
+html:root .win .main .in .sx.calm .verdict {
+    font: var(--jd-type-section);
+    letter-spacing: var(--jd-tracking-section);
+}
+
+html:root .win .main .in .capc .hd {
+    min-height: 21px;
+}
+html:root .win .main .in .read-caption {
+    display: grid;
+}
+.read-caption > span {
+    grid-area: 1 / 1;
+    min-width: 0;
+}
+.read-caption:has(.dated) > span:first-child {
+    visibility: hidden;
+}
+html:root .win .main .in .read-caption .dated.alone {
+    position: static;
+    font: inherit;
+}

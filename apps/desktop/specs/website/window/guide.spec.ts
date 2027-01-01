@@ -6,7 +6,7 @@ import { opened } from './__setup__/kept.ts';
 
 afterAll(closed);
 
-const OVERVIEW = { hash: '#/overview', heading: 'Command post', section: 'Devices' } as const;
+const OVERVIEW = { hash: '#/overview', heading: 'Home', section: 'Devices' } as const;
 const PERMISSIONS = {
     hash: '#/settings',
     heading: 'Settings',

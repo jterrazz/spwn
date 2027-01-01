@@ -119,11 +119,11 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
             route: 'machine/mac-mini-old/overview',
             width: 1440,
         });
-        await shown(load, 'main .scale-line');
+        await shown(load, 'main .sp-trace');
         await shown(away, 'main .wg.dim .share i');
 
         // Then - a mark stands out 3 to 1, a text 4.5 to 1
-        const line = await contrastOf(load.locator('main .scale-line'), 'border-bottom-color');
+        const line = await contrastOf(load.locator('main .sp-trace path').nth(2), 'stroke');
         const share = await contrastOf(
             away.locator('main .wg.dim .share i').first(),
             'background-color',
@@ -155,7 +155,7 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
         await expect(
             ringOn('.facts > :not(button) .lnk', '.facts > :has(.lnk)'),
         ).resolves.toStrictEqual(whole);
-        await expect(ringOn('.tabs [aria-selected="false"]')).resolves.toStrictEqual(whole);
+        await expect(ringOn('.sp-tabs [aria-selected="false"]')).resolves.toStrictEqual(whole);
         await page.context().close();
     });
 
@@ -166,7 +166,8 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
             route: 'overview',
             width: SMALL.width,
         });
-        const open = page.locator('.nav .ni[aria-current="page"]');
+        await page.getByRole('button', { name: 'Show sidebar' }).click();
+        const open = page.locator('.sp-nav [aria-current="page"]');
         const other = page
             .locator('.nav .ni:not([aria-current="page"], .child)', {
                 hasText: 'Mac mini',
@@ -176,8 +177,8 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
         const groundOf = async (part: typeof open) =>
             await part.evaluate((one) => getComputedStyle(one).backgroundColor);
 
-        // Then - the pointed row has no ground, and the count stands out of the open one
-        await expect(groundOf(other)).resolves.toMatch(/rgba\(0, 0, 0, 0\)|transparent/u);
+        // Then - the hover and selected surfaces remain distinct.
+        await expect(groundOf(other)).resolves.not.toBe(await groundOf(open));
         await expect(groundOf(open.locator('.nb').first())).resolves.not.toBe(await groundOf(open));
         await page.context().close();
     });
@@ -190,9 +191,9 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
             width: SMALL.width,
         });
         await stalled(page);
-        await textIn(page, ['.wg', /\d+\s*GB free/u]);
+        await textIn(page, ['.sp-meter', /\d+\s*GB free/u]);
         const placesOf = async () =>
-            await page.locator('.wg').evaluateAll((cards) =>
+            await page.locator('.wg, .sp-meter').evaluateAll((cards) =>
                 cards.map((one) => {
                     const { x, y } = one.getBoundingClientRect();
                     return [Math.round(x), Math.round(y)];
@@ -241,9 +242,7 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
 
         // Then - no tab offers it, nothing is red, and nothing asks to read again
         await expect(page.getByRole('tab', { name: 'Automations' }).count()).resolves.toBe(0);
-        await expect(
-            page.locator('.uline').evaluate((one) => one.getBoundingClientRect().width),
-        ).resolves.toBe(0);
+        await expect(page.locator('.sp-tabs [aria-selected=true]').count()).resolves.toBe(0);
 
         // Then - the words are the whole answer, with no picture beside them
         await expect(page.locator('main .empty').innerHTML()).resolves.toBe(

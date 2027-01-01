@@ -119,7 +119,7 @@ describe('need', () => {
 
         // Then - the verb is disabled, or the place is said in place of a verb
         expect(busy.html.text).toContain(
-            '<button class="btn sm" disabled="" type="button">Free space…</button>',
+            '<button class="jd-button btn sm" data-size="sm" data-variant="secondary" disabled="" type="button">Free space…</button>',
         );
         expect(elsewhere.html.text).toContain('<span class="t3 small">In its Machinefile</span>');
     });

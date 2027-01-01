@@ -50,11 +50,10 @@ describe('keys', () => {
             });
             const menu = await page.getByRole('menu').isVisible();
             await page.keyboard.press('Escape');
+            await page.getByRole('button', { exact: true, name: 'Search' }).click();
             await page
-                .getByRole('button', { name: 'Find or do (⌘K)', exact: true })
-                .first()
-                .click();
-            await page.getByRole('combobox').fill('rebuild domekitchen-macos');
+                .getByRole('combobox', { name: 'Find or do' })
+                .fill('rebuild domekitchen-macos');
             const match = page.getByRole('option', { name: /Rebuild domekitchen-macos/u });
             const blocked = await match.isDisabled();
             const footer = await page.getByRole('dialog').getByRole('status').textContent();
