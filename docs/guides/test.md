@@ -220,7 +220,7 @@ runs the Rust on throwaway files and sockets. Run `make door` before the
 `make hardened` builds the engine and tries to make a stranger's file run through it.
 
 **A Mac can be missing.** GitHub cancels a job after about fifteen minutes when it finds no Mac for it. The jobs on a Mac
-wait for each other, one at a time across both workflows. A pull request from a fork asks for no Mac, and `main` proves it
+wait for each other, one at a time across both workflows, in two lines: one for pull requests, one for `main`. A pull request from a fork asks for no Mac, and `main` proves it
 after the merge. `make mac-test` takes half an hour there, so only `main` and the day run it. The [daily run](../../specs/architecture/played/macs.test.ts) makes up for a Mac nobody found.
 
 **A draft asks for no Mac.** Mark the pull request ready and its Mac jobs start on the head as it is, without a push.
