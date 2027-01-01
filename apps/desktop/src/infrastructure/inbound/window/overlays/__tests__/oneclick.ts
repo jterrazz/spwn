@@ -3,8 +3,8 @@ import {
     clock,
     holding,
     line,
+    tellChange,
 } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
-import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import type { Transport } from '../../../../outbound/engine/watched.ts';
@@ -12,9 +12,10 @@ import { accounted, atEnd } from './accounts.ts';
 import { linesOf } from './ended.ts';
 import { foresees, stepsOf } from './foreseen.ts';
 import { later } from './later.ts';
+import { claim, file, pairOf } from './paired.ts';
+import type { Tell } from './paired.ts';
 import { refusalOf } from './refusing.ts';
 
-const file = '@spwn/developer';
 export const digest = '0123456789abcdef';
 const step = {
     key: 'plugins',
@@ -24,17 +25,6 @@ const step = {
 const script =
     'run the install script of @spwn/ruff, fetched from https://ruff.example as the install runs, of the plugin sha256:1';
 const status = { open: true, pid: 70, since: '2026-12-01T10:00:00Z' };
-const claim = {
-    id: 'creating',
-    call: 'machines.create',
-    target: { kind: 'machine', name: 'lab-2' },
-    started: 1,
-    cancellable: true,
-    steps: [],
-    state: 'running',
-    label: 'Creating Lab',
-};
-
 function planOf(id: string, fault: string) {
     return {
         file,
@@ -178,8 +168,6 @@ function replyTo(fault: string) {
     return { reply, guest, op };
 }
 
-type Tell = (data: unknown) => void;
-
 // value: a computer made again under the same name is another operation, begun later.
 function claimed(op: { id: string; made: number; started: number }) {
     op.made += 1;
@@ -188,51 +176,14 @@ function claimed(op: { id: string; made: number; started: number }) {
     return { ...claim, id: op.id, started: op.started };
 }
 
-// value: two computers of one press: both made and the first start held, or the second creation refused.
-function pairOf(fault: string) {
-    const names: string[] = [];
-    const made = () =>
-        names.map((name, index) => ({
-            ...claim,
-            id: `creating-${String(index)}`,
-            target: { kind: 'machine', name: name.toLowerCase() },
-        }));
-    const machines = () =>
-        names.map((name) => ({ name, id: name.toLowerCase(), state: 'stopped' }));
-    const reads: Record<string, (input: object) => unknown> = {
-        'operations.list': () => ({
-            operations: made().map((one) => ({ ...one, state: 'done', ended: 3 })),
-        }),
-        'machines.show': (input) =>
-            machines().find((one) => one.id === textOf(input, 'name')) ?? {},
-        'machinefile.list': (input) => ({
-            machine: textOf(input, 'machine'),
-            files: [{ file, source: '@spwn', matches: false }],
-        }),
-    };
-    const answer = (call: string, input: object, tell: Tell): boolean => {
-        if (call === 'machines.create') {
-            names.push(textOf(input, 'name') ?? '');
-            tell({ operation: made().at(-1) });
-            if (fault === 'batch refused' && names.length === 2) {
-                names.pop();
-                tell({ failure: { code: 'machine.no-image', when: 'Image unavailable' } });
-            } else {
-                tell({ answer: machines().at(-1) });
-            }
-            return true;
-        }
-        const read = reads[call];
-        if (read) {
-            tell({ answer: read(input) });
-        }
-        return read !== undefined || call === 'machines.start';
-    };
-    return { answer, machines };
-}
-
 const RUNS = new Set(['installed', 'settled', 'unfinished', 'unread']);
 const runs = (fault: string): boolean => RUNS.has(fault);
+// value: the machines that stand before the press.
+const before = (fault: string, guest: { readonly state: string }): readonly object[] =>
+    runs(fault) || ['cut', 'existing', 'expired', 'fileless'].includes(fault)
+        ? [{ ...guest, name: 'Previous', state: runs(fault) ? 'running' : guest.state }]
+        : [];
+const STALE = { failure: { code: 'machine.preview-unread', when: 'Not shown here' } };
 // value: the calls that are left without an answer.
 const unheard = (fault: string, call: string): boolean =>
     ['facts.watch', 'operations.watch'].includes(call) ||
@@ -243,17 +194,14 @@ export function workstation(fault = '', seed = 1) {
     const [engine, time] = [holding(), clock()];
     const { reply, guest, op } = replyTo(fault);
     const pair = fault.startsWith('batch') ? pairOf(fault) : undefined;
-    let known: readonly object[] =
-        runs(fault) || ['cut', 'existing', 'expired', 'fileless'].includes(fault)
-            ? [{ ...guest, name: 'Previous', state: runs(fault) ? 'running' : guest.state }]
-            : [];
-    const machines = () => pair?.machines() ?? known;
-    let refused = 0;
+    let known = before(fault, guest);
+    const list = () => ({ answer: { machines: pair?.machines() ?? known } });
+    let [refused, listRevision] = [0, 0];
     const silent = () => fault === 'silent' && engine.of('machines.start').length > 0;
     const act = (call: string, tell: Tell): void => {
         if (call === 'machines.create' && fault === 'foreseen stale' && refused === 0) {
             refused += 1;
-            tell({ failure: { code: 'machine.preview-unread', when: 'Not shown here' } });
+            tell(STALE);
             return;
         }
         if (call === 'machines.create') {
@@ -265,7 +213,8 @@ export function workstation(fault = '', seed = 1) {
         const answer = reply(call, '');
         known = [{ ...guest }];
         if (!silent()) {
-            void changed(engine, 'machines.list', { answer: { machines: machines() } });
+            listRevision += 1;
+            void changed(engine, 'machines.list', list(), { rev: listRevision });
         }
         for (const one of engine.of('operations.watch')) {
             one.tell(line({ each: op }));
@@ -280,9 +229,12 @@ export function workstation(fault = '', seed = 1) {
             heard(line(data));
         };
         const refusal = refusalOf(fault, call, guest.id);
-        if (call === 'machines.list') {
+        // invariant: a new watch says the revision it holds, and is told the list when it changed since.
+        if (call === 'facts.watch' && listRevision > 0) {
+            tellChange({ input, tell: heard }, 'machines.list', list(), { rev: listRevision });
+        } else if (call === 'machines.list') {
             if (!silent()) {
-                tell({ answer: { machines: machines() } });
+                tell(list());
             }
         } else if (!unheard(fault, call) && pair?.answer(call, input, tell) !== true) {
             if (call === 'machines.create' || call === 'machines.start') {

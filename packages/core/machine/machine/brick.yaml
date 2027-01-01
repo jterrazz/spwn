@@ -36,6 +36,7 @@ handed:
     - random
     - reach
     - root
+    - scoped
     - shelf
     - ssh
     - started

@@ -28,10 +28,10 @@ import { clean, disk, find, lines, start } from '../domain/machine.ts';
 import type { Cleanup, Machine, Order } from '../domain/machine.ts';
 import { runs, whole } from '../domain/made.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
-import type { Host, Running, Sized } from './gateway/host.ts';
-import { askedOf } from './known.ts';
+import { detailed, ungiven } from './detailed.ts';
+import type { Scoped } from './detailed.ts';
+import type { Host, Running } from './gateway/host.ts';
 import { gone } from './leaving.ts';
-import { leftoverOf } from './leftover.ts';
 import { measured } from './measured.ts';
 import { Names, renamed } from './names.ts';
 import { unreachable } from './reaching.ts';
@@ -57,6 +57,7 @@ export class Machines {
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
     readonly #said: Said;
+    readonly #scoped: Scoped;
     readonly #unplaced: Unplaced;
     readonly #names = new Names();
 
@@ -67,6 +68,7 @@ export class Machines {
         readonly pages: readonly Page[];
         readonly reaching?: Reaching;
         readonly said?: Said;
+        readonly scoped?: Scoped;
         readonly unplaced?: undefined | Unplaced;
         readonly unshared: readonly string[];
     }) {
@@ -76,6 +78,7 @@ export class Machines {
         this.pages = given.pages;
         this.reaching = given.reaching ?? unreachable;
         this.#said = given.said ?? unsaid;
+        this.#scoped = given.scoped ?? ungiven;
         this.#unplaced = given.unplaced ?? (() => undefined);
         this.unshared = given.unshared;
     }
@@ -83,20 +86,8 @@ export class Machines {
     // invariant: missing measurements leave a machine visible.
     async read(context: Context, input: NameInput): Promise<Detail> {
         const machine = await this.machine(context, input.name);
-        const { id, name, state } = machine;
-        const asked = await askedOf(context, this.host, machine);
-        const leftover = await leftoverOf(this.host, context, machine);
-        const { cpus, memory } = await this.host.sized(context, id).catch((): Sized => ({}));
-        return {
-            id,
-            name,
-            state,
-            ...(cpus === undefined ? {} : { cpus }),
-            ...(memory === undefined ? {} : { memory }),
-            ...leftover,
-            ...asked,
-            pages: this.pages.map(ordered),
-        };
+        const told = await detailed(context, this.host, this.#scoped, machine);
+        return { ...told, pages: this.pages.map(ordered) };
     }
 
     readonly run: Running = async (context, name, command, input) => {

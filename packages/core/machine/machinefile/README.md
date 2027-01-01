@@ -77,16 +77,16 @@ restricted reader.
 
 ## How does inspection differ from execution?
 
-| Question                       | Call                                                                             |
-| ------------------------------ | -------------------------------------------------------------------------------- |
-| Which file supplies a value?   | `machinefile.explain` reads the chain.                                           |
-| What is a file made of?        | `machinefile.show` gives the image, size, packs and plugins, each with its file. |
-| Can the file be planned?       | `machinefile.validate` checks the file and reports key refusals.                 |
-| Where does the machine differ? | `machinefile.diff` gives rows by key. `--files` describes writes at file level.  |
-| What work would run?           | `machinefile.plan` shows the steps and digest for an ordinary apply.             |
-| What may run now?              | `machinefile.apply` checks the target, selection, digest and consent.            |
-| What would a new machine get?  | `machinefile.preview` plans the file for a system with no machine.               |
-| Is that what it gets?          | `machinefile.covered` holds a new machine's plan to its preview.                 |
+| Question                       | Call                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------- |
+| Which file supplies a value?   | `machinefile.explain` reads the chain.                                                   |
+| What is a file made of?        | `machinefile.show` gives the image, size, scopes, packs and plugins, each with its file. |
+| Can the file be planned?       | `machinefile.validate` checks the file and reports key refusals.                         |
+| Where does the machine differ? | `machinefile.diff` gives rows by key. `--files` describes writes at file level.          |
+| What work would run?           | `machinefile.plan` shows the steps and digest for an ordinary apply.                     |
+| What may run now?              | `machinefile.apply` checks the target, selection, digest and consent.                    |
+| What would a new machine get?  | `machinefile.preview` plans the file for a system with no machine.                       |
+| Is that what it gets?          | `machinefile.covered` holds a new machine's plan to its preview.                         |
 
 `spwn machinefile explain` reads file values and their origins without
 calling the owners. It adds no machine values or defaults. A free-text

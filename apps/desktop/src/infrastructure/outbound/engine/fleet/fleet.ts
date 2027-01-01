@@ -16,10 +16,12 @@ import { aimedAt } from './aimed.ts';
 import { askedOnce, heardAt, textOf } from './asked.ts';
 import { causeRead } from './cause.ts';
 import { choicesOf } from './choices.ts';
+import { composingOf } from './composed.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, machinefileOf, permissionsOf } from './documents.ts';
 import { doingOf } from './doing.ts';
 import type { Doing } from './doing.ts';
+import { foldersOf } from './folders.ts';
 import { plansOf } from './foreseen.ts';
 import { gateOf } from './gate.ts';
 import { knownNow } from './identified.ts';
@@ -188,6 +190,7 @@ export function engineFleet(source: Link): Fleet {
             read: choicesOf,
         }),
         canReview: local,
+        composing: composingOf({ link, store }),
         followed: followedOn(link),
         ...plansOf(link, (id) => targetsOf(gate.acting()).local(id)),
         built: gate.built,
@@ -219,13 +222,14 @@ export function engineFleet(source: Link): Fleet {
     };
 }
 // value: the extensions the engine has, and what each may do.
-function listed(store: Store): Pick<Fleet, 'extensions' | 'permissions' | 'unlisted'> {
+function listed(store: Store): Pick<Fleet, 'extensions' | 'folders' | 'permissions' | 'unlisted'> {
     return {
         extensions: store.follow({
             call: 'extensions.list',
             read: extensionsOf,
             what: 'extensions',
         }),
+        folders: store.follow({ call: 'library.list', read: foldersOf, what: 'a Library' }),
         permissions: store.follow({
             call: 'permissions.list',
             read: permissionsOf,

@@ -13,6 +13,7 @@ const shown: Job = {
     foreseen: {
         coverable: true,
         digest: 'first',
+        gives: { protection: false, scopes: [] },
         notices: [],
         plugins: [],
         steps: [],

@@ -1,6 +1,6 @@
 import type { Fleet, Job } from './gateway.ts';
 import type { Call } from './model.ts';
-import { imaged } from './setup.ts';
+import { covers, imaged } from './setup.ts';
 
 export type Pressed = {
     readonly call: Call;
@@ -51,7 +51,7 @@ export async function prepareCreation(
 
     const job = shown && imaged(shown, call.inputs.image);
     const seen = job?.foreseen;
-    if (seen?.coverable !== true) {
+    if (seen === undefined || !covers(job)) {
         return { kind: 'ready', creation: { call, job, presses: [] } };
     }
     const presses = Array.from({ length: count }, sources.press);

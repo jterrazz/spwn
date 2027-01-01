@@ -15,6 +15,21 @@ const NATIVE = readFileSync(
 
 // value: the forms the words of every act do not show, each input the window may add given.
 const MORE: readonly Call[] = [
+    {
+        inputs: {
+            add: ['@spwn/bun'],
+            cpus: '4',
+            disk: '60G',
+            drop: ['@spwn/git'],
+            extends: '@yours/base',
+            image: '@spwn/ubuntu-24.04',
+            memory: '8G',
+            name: '@yours/web',
+            own: 'true',
+            seen: '6f5f',
+        },
+        name: 'library.change',
+    },
     { inputs: { for: 'domekitchen-linux', name: 'timezone', value: 'off' }, name: 'settings.set' },
     {
         inputs: { for: 'domekitchen-linux', name: 'timezone', seen: '6f5f' },
@@ -50,6 +65,7 @@ describe('wired', () => {
         const asked = [
             'awake.keep',
             'awake.off',
+            'library.change',
             'machinefile.apply',
             'servers.enable',
             'settings.set',

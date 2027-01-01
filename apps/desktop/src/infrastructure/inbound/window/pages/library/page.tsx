@@ -11,6 +11,7 @@ import { Cut } from '../../parts/dated.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { useAct } from './acted.ts';
+import { Build } from './build.tsx';
 import { Gallery } from './gallery.tsx';
 import type { Heard } from './heard.ts';
 import { checksOf, useHeard, valueOf, viewOf } from './heard.ts';
@@ -121,24 +122,30 @@ function Drawn(drawn: Acting): ReactElement {
     if (route.page === 'machinefile') {
         return <Opened {...drawn} />;
     }
-    return (
-        <Gallery
-            devices={valueOf(heard.devices) ?? []}
-            docs={docs}
-            filter={filter}
-            library={heard.library}
-            now={now}
-            open={open}
-            operations={valueOf(heard.operations) ?? []}
-            personal={route.page === 'build'}
-            query={'query' in route ? route.query : {}}
-            spawn={spawn}
-            unlisted={<Unlisted act={act} built={built} read={heard.unlisted} />}
-        />
-    );
+    const every = {
+        devices: valueOf(heard.devices) ?? [],
+        docs,
+        filter,
+        open,
+        operations: valueOf(heard.operations) ?? [],
+        query: 'query' in route ? route.query : {},
+        spawn,
+    };
+    if (route.page === 'build') {
+        return (
+            <Build
+                act={act}
+                date={stampOf(heard.folders, now)}
+                every={{ ...every, entries: valueOf(heard.library) ?? [] }}
+                folders={heard.folders}
+                unlisted={<Unlisted act={act} built={built} read={heard.unlisted} />}
+            />
+        );
+    }
+    return <Gallery {...every} library={heard.library} now={now} />;
 }
 
-// invariant: the Library reads the fleet gateway alone, and asks every act through the Ask port, begun in the page's
+// invariant: the Library reads the fleet gateway alone, and asks every act through the Ask port but a change of a file, begun in the page's
 // work so that a failure is said in the live region; a Machinefile the Library does not hold says so in its place.
 // invariant: Docs opens a page only through the app's shell, and no `Shell` field opens one yet: until it does, a
 // press says nothing it did not do.

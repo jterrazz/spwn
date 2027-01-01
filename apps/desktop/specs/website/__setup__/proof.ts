@@ -4,7 +4,7 @@
 // invariant: changed by hand, on `?real&store#/library` on the Library of this tree's store, on `?real&kept#/machines` on the list kept at the last opening, which
 // invariant: an engine then answers (`watched.ts`), on `?real&signs#/machine/dev/accounts` on sign-ins that wait at their page (`signing.ts`), on `?real&long#/journal` on a journal of a
 // invariant: thousand lines and on `?real&late=300#/journal` on an engine whose words come late (`loaded.ts`), and on `?guide#/overview` with the Guide of the first launch over it, staged by the other words of the address
-// invariant: (`guided.ts`); on any other address the harness's self-test page, which the harness measures against itself and runs its checks on. Each word of its
+// invariant: (`guided.ts`), and on `?real&folders=two#/build` on folders the owner opened (`foldered.ts`); on any other address the harness's self-test page, which the harness measures against itself and runs its checks on. Each word of its
 // invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px, `?mac` says a generic "Mac" glued to the
 // invariant: word before it in the markup, `?wide` scrolls sideways, `?lone` leaves a card alone on its row, `?error` throws, `?styled` draws a style sheet in its
 // invariant: column, `?bare` draws no h1, `?wordy` passes the word budget, and `?careless` loses the focus when a confirmation is cancelled. `?foundation` draws
@@ -25,6 +25,7 @@ import type {
 import type { Timer } from '../../../src/infrastructure/outbound/engine/watched.ts';
 import { fixtureFleet } from '../../../src/infrastructure/outbound/fixture/fleet.ts';
 import { realFleet } from '../../../src/infrastructure/outbound/fixture/real.ts';
+import { stagedBy } from './composed.ts';
 import { crowded } from './crowd.ts';
 import { foundation } from './foundation.ts';
 import { guided } from './guided.ts';
@@ -223,6 +224,16 @@ const TABS = import.meta.glob<TabModule>(
 
 const variantOf = (calm: boolean) => (ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn');
 
+const timer: Timer = {
+    after: (ms, then) => {
+        const waiting = globalThis.setTimeout(then, ms);
+        return () => {
+            globalThis.clearTimeout(waiting);
+        };
+    },
+    now: () => new Date(),
+};
+
 async function shell(page: Document): Promise<void> {
     const root = page.createElement('div');
     // value: the mount draws no box, so the frame fills the page as the demo's `.root` fills its body.
@@ -232,15 +243,6 @@ async function shell(page: Document): Promise<void> {
     // value: the demo's calm preview (`#/overview?calm=1`, F11 A) is the fleet when nothing is wrong: its fixture.
     const calm =
         new URLSearchParams(globalThis.location.hash.split('?')[1] ?? '').get('calm') === '1';
-    const timer: Timer = {
-        after: (ms, then) => {
-            const waiting = globalThis.setTimeout(then, ms);
-            return () => {
-                globalThis.clearTimeout(waiting);
-            };
-        },
-        now: () => new Date(),
-    };
     const signs = signingBy(ASKED.has('signs'));
     const inner =
         'wrap' in signs
@@ -248,6 +250,7 @@ async function shell(page: Document): Promise<void> {
             : ASKED.has('store')
               ? stored
               : stalledBy(ASKED.get('stall'), timer);
+    const staged = stagedBy(ASKED);
     const drawn = ASKED.has('real')
         ? realFleet(timer, {
               macs: {
@@ -258,6 +261,7 @@ async function shell(page: Document): Promise<void> {
               ...signs,
               wrap: loadedBy(ASKED, timer, inner),
               ...keptBy(ASKED.get('kept')),
+              ...staged.engine,
           })
         : fixtureFleet({
               timer,
@@ -274,6 +278,7 @@ async function shell(page: Document): Promise<void> {
         {
             clock: () => Date.now(),
             fleet,
+            ...staged.app,
             pages: registered(PAGES),
             tabs: registered(TABS),
         },

@@ -13,11 +13,15 @@ export type Written = { readonly does: string; readonly run: string; readonly ro
 // value: one thing only the computer can say, by the engine's kind of it.
 export type Unknown = { readonly kind: string; readonly says: string };
 
+// value: what the same press gives the computer: the words of Spwn it may say, and whether only its owner changes it.
+export type Gives = { readonly protection: boolean; readonly scopes: readonly string[] };
+
 // value: everything a job does on a computer that does not exist yet, under the digest that names it all.
 // invariant: `unknown` is what the owner agrees not to know. `aheadOf` says it and `coverable` is the engine's own
 // invariant: word on whether one press may be offered, and nothing here reads a sentence to decide it.
 export type Foreseen = {
     readonly digest: string;
+    readonly gives: Gives;
     readonly plugins: readonly Brought[];
     readonly steps: readonly Written[];
     readonly notices: readonly string[];

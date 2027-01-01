@@ -9,9 +9,6 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
     typeof value === 'object' && value !== null;
 
-// value: the reads kept by the engine that no page of the window watches yet.
-const owed = ['machinefile.show'];
-
 // value: whether what a contract exports says how fresh its answer is.
 async function isFresh(at: string): Promise<boolean> {
     const [file = '', name = ''] = at.split('#');
@@ -29,6 +26,6 @@ describe('kept', () => {
         );
 
         // Then - none is asked on a timer of the window, and none is watched that the engine does not keep
-        expect([...new Set(fresh.flat())].toSorted()).toStrictEqual([...FACTS, ...owed].toSorted());
+        expect([...new Set(fresh.flat())].toSorted()).toStrictEqual([...FACTS].toSorted());
     }, 20_000);
 });

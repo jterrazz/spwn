@@ -66,6 +66,31 @@ function applying(call: Call, mine: Mine): readonly Asking[] | undefined {
         : undefined;
 }
 
+const VALUES = ['image', 'extends', 'cpus', 'memory', 'disk', 'own', 'seen'] as const;
+
+// invariant: a change names the text it was read from, so none can be made blind over what somebody wrote since.
+function changing(call: Call): readonly Asking[] | undefined {
+    if (!given(call, ['name', 'seen'], ['add', 'drop', ...VALUES])) {
+        return undefined;
+    }
+    const lists = (['add', 'drop'] as const)
+        .map((key) => [key, list(call, key)] as const)
+        .filter(([, names]) => names.length > 0);
+    const values = VALUES.map((key) => [key, text(call, key)] as const).filter(
+        ([, value]) => value !== '',
+    );
+    return [
+        {
+            call: call.name,
+            input: { name: text(call, 'name'), ...Object.fromEntries(values) },
+            lists: Object.fromEntries(lists),
+            said: text(call, 'name'),
+            target: '',
+            word: 'yes',
+        },
+    ];
+}
+
 function single(key: 'machine' | 'name', word: 'typed' | 'yes') {
     return (call: Call, mine: Mine) => {
         const id = call.inputs[key];
@@ -116,6 +141,9 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                   },
               ]
             : undefined,
+    // value: packages/primitives/library/contract, `library.change` (confirm): {name} and what it changes, made on nothing
+    // value: named. What it adds and drops are lists.
+    'library.change': changing,
     // value: packages/core/machine/machinefile/contract/machinefile.ts, `apply` (confirm): {seen}, on a machine, the file it
     // value: follows. A picked plan carries the same ordered only list, and removal requires a typed name.
     'machinefile.apply': applying,
@@ -135,6 +163,8 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                   `Renamed to ${text(call, 'name')}`,
               )
             : undefined,
+    // value: packages/primitives/library/contract, `sources.remove` (confirm): {name}.
+    'sources.remove': (call) => ending(direct(call, ['name'], 'yes'), 'Folder closed'),
     // value: packages/primitives/library/contract, `sources.update` (plans): {name}, made on nothing named.
     'sources.update': (call) =>
         ending(direct(call, ['name'], 'yes'), `Updated ${text(call, 'name')}`),

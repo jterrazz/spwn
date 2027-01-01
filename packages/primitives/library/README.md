@@ -140,6 +140,12 @@ for files of this folder, it opens as `fleet`. Otherwise it takes the
 folder's own name in lowercase. `--name` decides otherwise, and the answer
 then says which name the files expect.
 
+A name already used, reserved or not writable is refused, and `--name` gives
+another. `--free` takes the nearest free name instead, such as `work-2`, and
+never refuses for a name. The window opens folders this way, because nobody
+can type a name in the macOS panel. An accent loses its mark and keeps its
+letter, so `Été de Jean` becomes `ete-de-jean`.
+
 Only `machinefiles/`, `packs/`, `plugins/`, `images/` and `templates/` are
 read. Anything else at the root is left aside, except a singular such as
 `plugin/`, which is reported as a likely mistake. A file with a fault is
@@ -150,7 +156,8 @@ so its disk can be ejected.
 A folder is refused with `library.folder-foreign` when it, a kind folder or a
 file read belongs to someone else, can be written by others, is a link or has
 a second name, or when its path leads elsewhere than when you opened it. Each
-refusal names the path and the way to set it right. The root of the disk, your home itself and the data of Spwn
+refusal names the path and the way to set it right. A folder that is gone says so. One
+that stands and cannot be read says whether your rights or macOS keep it closed. The root of the disk, your home itself and the data of Spwn
 are never opened. Your own source is read without the check on who may write.
 
 `spwn library new plugin @fleet/x` and `spwn library copy <entry> @fleet/x`

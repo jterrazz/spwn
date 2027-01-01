@@ -88,8 +88,8 @@ export function readFailure(one: Pick<Source, 'name'>, error: unknown): Error {
 }
 
 // invariant: every source, as the tree lists them: yours, what ships, then each shared source the record holds. One
-// shared source that cannot be read is told apart and refuses none of the others; a record that was tampered with
-// refuses the whole read. One that is not `wanted` is not reached at all.
+// shared source that cannot be read, or whose record nothing of Spwn ever writes, is told apart, never reached, and
+// refuses none of the others. One that is not `wanted` is not reached at all.
 export async function all(
     sources: Sources,
     context: Context,
@@ -107,11 +107,6 @@ export async function all(
         { name: shipped, tree: sources.shipped },
     ];
     for (const one of followed.filter((held) => wanted(held))) {
-        try {
-            recorded(one);
-        } catch (error) {
-            throw readFailure(one, error);
-        }
         try {
             every.push({ name: one.name, ...(await followedAt(sources, context, one)) });
         } catch (error) {

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import type { Fleet, Unlisted } from '../../../../../application/fleet/gateway.ts';
+import type { Fleet, Folder, Unlisted } from '../../../../../application/fleet/gateway.ts';
 import type {
     Device,
     Image,
@@ -23,6 +23,7 @@ const NONE: Follow<readonly Unlisted[]> = () => () => undefined;
 // value: what the Library reads, each as its source answered it.
 export type Heard = {
     readonly devices: Read<readonly Device[]>;
+    readonly folders: Read<readonly Folder[]>;
     readonly health: Read<Served<readonly MachineChecks[]>>;
     readonly images: Read<readonly Image[]>;
     readonly library: Read<readonly LibraryEntry[]>;
@@ -33,6 +34,7 @@ export type Heard = {
 
 export function useHeard(fleet: Fleet, asked = 0) {
     const devices = useRead(fleet.devices);
+    const folders = useRead(fleet.folders);
     const health = useRead(fleet.health);
     const images = useRead(fleet.images, asked);
     const library = useRead(fleet.library);
@@ -40,8 +42,8 @@ export function useHeard(fleet: Fleet, asked = 0) {
     const operations = useRead(fleet.operations);
     const unlisted = useRead(fleet.unlisted ?? NONE);
     return useMemo(
-        () => ({ devices, health, images, library, needs, operations, unlisted }),
-        [devices, health, images, library, needs, operations, unlisted],
+        () => ({ devices, folders, health, images, library, needs, operations, unlisted }),
+        [devices, folders, health, images, library, needs, operations, unlisted],
     );
 }
 
@@ -53,9 +55,10 @@ export const checksOf = (heard: Heard): readonly MachineChecks[] => {
 
 // invariant: an act is said from the fleet as it was last read and the source's usual times alone.
 export function viewOf(heard: Heard, fleet: Fleet, now: number): View {
-    const images = valueOf(heard.images);
+    const [folders, images] = [valueOf(heard.folders), valueOf(heard.images)];
     return {
         devices: valueOf(heard.devices) ?? [],
+        ...(folders === undefined ? {} : { folders }),
         ...(images === undefined ? {} : { images }),
         library: valueOf(heard.library) ?? [],
         now,

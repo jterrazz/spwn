@@ -154,6 +154,8 @@ const lines = [
     'sources.open | done, an empty folder of a name to mend | world | sources open /work/Plain_Notes | 0 | {"name":"plain-notes","path":"/work/Plain_Notes","files":0,"faults":[]} | ',
     'sources.open | done, called as he says | live | sources open /work/fleet --name fleet | 0 | {"name":"fleet","path":"/work/fleet","files":3,"faults":["machinefiles/torn.yaml: it is no YAML: 1:1: it is not YAML: did not find expected node content"]} | ',
     'sources.open | done, called otherwise than its files do | fresh | sources open /work/fleet --name tools | 0 | {"name":"tools","path":"/work/fleet","files":3,"faults":["machinefiles/torn.yaml: it is no YAML: 1:1: it is not YAML: did not find expected node content"],"expects":"fleet"} | ',
+    'sources.open | library.taken, open already when the next free name is asked | live | sources open /work/fleet --free | 2 |  | library.taken: /work/fleet is open as fleet',
+    'sources.open | library.bad-name, asked by name with the next free one | world | sources open /work/fleet --name Fleet --free | 2 |  | library.bad-name: Fleet',
     'sources.open | library.bad-name | world | sources open /work/fleet --name Fleet | 2 |  | library.bad-name: Fleet',
     'sources.open | library.reserved | world | sources open /work/fleet --name spwn | 2 |  | library.reserved: spwn',
     'sources.open | library.taken | live | sources open /work/fleet --name other | 2 |  | library.taken: /work/fleet is open as fleet',

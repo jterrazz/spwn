@@ -90,6 +90,10 @@ export const openInput = {
         help: 'the name its files are then given, @<name>/...; the one its files use when absent',
         how: 'flag',
     },
+    free: {
+        help: 'with no name given, take the next free one, never refused for its name',
+        how: 'switch',
+    },
 } as const;
 
 export const removeInput = {

@@ -175,26 +175,32 @@ function fetchingOf({ source, view }: Spawning, image: string | undefined) {
     return { downloads: live && isMissing(view, image), fetches: live && !isHere(view, image) };
 }
 
-function Ready(props: ReadyProps): ReactElement {
-    const { close, entry, going, reason, root, sheet } = props;
-    const { view, spawn } = sheet;
+// value: what the sheet reads of the file chosen, and what the press does with it: nothing while anything is waited for.
+function useReady({ entry, going, reason, root, sheet }: ReadyProps) {
     const job = useJob(sheet, entry);
-    const live = sheet.source === 'engine';
-    const solo = spawnable(view).length === 1;
-    const waiting = job === undefined && !going ? 'Reading the tools in this file…' : reason;
+    const reading = job === undefined;
+    const waiting = reading && !going ? 'Reading the tools in this file…' : reason;
     const closed = waiting !== undefined;
     const go = (): void => {
         if (!closed) {
             sheet.go(job ?? undefined);
         }
     };
-    const read = useDefaults(
-        { ...sheet, defaults: job === null ? sheet.defaults : undefined },
-        entry,
-    );
+    const defaults = job === undefined || job?.defaults !== undefined ? undefined : sheet.defaults;
+    const read = useDefaults({ ...sheet, defaults }, entry);
     const known = job?.defaults ?? read;
-    const { downloads, fetches } = fetchingOf(sheet, spawn.options?.image ?? known.image);
+    const { downloads, fetches } = fetchingOf(sheet, sheet.spawn.options?.image ?? known.image);
     const entered = enteredIn({ fetches, go, root });
+    return { closed, downloads, entered, fetches, go, job, known, reading, waiting };
+}
+
+function Ready(props: ReadyProps): ReactElement {
+    const { close, going, root, sheet } = props;
+    const { view, spawn } = sheet;
+    const ready = useReady(props);
+    const { closed, downloads, entered, fetches, go, job, known, reading, waiting } = ready;
+    const live = sheet.source === 'engine';
+    const solo = spawnable(view).length === 1;
     return (
         <Over close={close} submit={entered}>
             <div
@@ -221,7 +227,7 @@ function Ready(props: ReadyProps): ReactElement {
                     solo={solo}
                 />
                 <Refused said={spawn.refusal} />
-                <Waiting said={waiting} wait={going || job === undefined} />
+                <Waiting said={waiting} wait={going || reading} />
                 <Foot
                     close={close}
                     closed={closed}

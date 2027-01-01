@@ -232,13 +232,12 @@ describe('swapped', () => {
                     source: 'fleet',
                 },
             ],
-            others: [
-                { from: '@fleet/keep', key: 'spwn' },
-                { from: '@fleet/keep', key: 'protected' },
-            ],
+            others: [],
             path: join(root, 'machinefiles/keep.yaml'),
             plugins: [{ from: '@fleet/shared', name: '@spwn/node', source: 'spwn' }],
+            protected: { from: '@fleet/keep', value: true },
             refused: [],
+            scopes: { from: '@fleet/keep', names: ['machines:use'] },
             size: { cpus: 2, from: '@fleet/keep', memory: '4G' },
             writable: true,
         });

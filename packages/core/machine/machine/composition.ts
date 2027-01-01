@@ -136,7 +136,7 @@ export function over(host: Host, pages: readonly Page[], given: Given = {}): Fle
 
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
 export type Owned = Reads &
-    Pick<FleetPorts, 'clock' | 'programs' | 'started' | 'unplaced'> & {
+    Pick<FleetPorts, 'clock' | 'programs' | 'scoped' | 'started' | 'unplaced'> & {
         readonly monotonic?: () => number;
         readonly random?: Random;
         readonly pressure?: (context: Context, disk: number) => Promise<string>;
@@ -223,10 +223,7 @@ function hosted(given: Owned): OwnHost {
 
 // value: the two operations available to cleanup, bound to the benches that have been tracking guest ages.
 function cleanupOf(benches: Pick<OwnHost['benches'], 'inspect' | 'remove'>) {
-    return {
-        inspect: benches.inspect.bind(benches),
-        remove: benches.remove.bind(benches),
-    };
+    return { inspect: benches.inspect.bind(benches), remove: benches.remove.bind(benches) };
 }
 
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
@@ -261,6 +258,7 @@ export function own(given: Owned): OwnFleet {
         },
         made: async (context, name) => await host.made(context, name),
         marks: new Marks(copiesOn(given.shelf, given.clock), given.random ?? randomBytes),
+        scoped: given.scoped,
         started: door.given.started,
         unplaced: given.unplaced,
         warn: given.warn,

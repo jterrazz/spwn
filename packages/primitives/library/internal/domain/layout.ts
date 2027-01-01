@@ -8,10 +8,11 @@ import { named } from './name.ts';
 // folder, its manifest inside it, `plugins/<base>/plugin.yaml` (`inside`).
 export type Entry = { readonly base: string; readonly kind: Kind; readonly inside?: boolean };
 
-// value: an entry as a read of its source tells it: its own sentence and name, what is wrong with it, and whether its
+// value: an entry as a read of its source tells it: its own sentence and name, the names it gives, what is wrong with it, and whether its
 // file could not be read at all, when it says neither.
 export type ListedEntry = Entry & {
     readonly faults: readonly string[];
+    readonly names: readonly string[];
     readonly summary: string;
     readonly title: string;
     readonly unread?: true;
@@ -80,12 +81,12 @@ function words(error: unknown): string {
 export function judged(
     kind: Kind,
     raw: Uint8Array,
-): { faults: readonly string[]; summary: string; title: string } {
+): Pick<ListedEntry, 'faults' | 'names' | 'summary' | 'title'> {
     let document: ReadonlyMap<string, Plain>;
     try {
         document = documentOf(raw);
     } catch (error) {
-        return { faults: [`it is no YAML: ${words(error)}`], summary: '', title: '' };
+        return { faults: [`it is no YAML: ${words(error)}`], names: [], summary: '', title: '' };
     }
     const says: string[] = [];
     const kept = document.get('kind');
@@ -107,7 +108,8 @@ export function judged(
             '`format` is no key of a file of the Library: a file says its kind and no number, so remove the line',
         );
     }
-    for (const reference of namesOf(document)) {
+    const names = namesOf(document);
+    for (const reference of names) {
         try {
             named(reference);
         } catch {
@@ -119,6 +121,7 @@ export function judged(
     const [value, title] = [document.get('summary'), document.get('title')];
     return {
         faults: says,
+        names,
         summary: typeof value === 'string' ? value : '',
         title: typeof title === 'string' ? title.trim() : '',
     };

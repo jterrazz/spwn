@@ -8,6 +8,8 @@ import { list } from '../../../../application/fleet/viewed.ts';
 export type Asking = {
     readonly call: string;
     readonly input: Readonly<Record<string, string>>;
+    // value: the inputs that hold more than one value, each a list.
+    readonly lists?: Readonly<Record<string, readonly string[]>>;
     readonly said: string;
     // value: beside a yes, the text its question had typed, which the process alone checks.
     readonly checked?: boolean;

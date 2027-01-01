@@ -65,17 +65,22 @@ const tool = (
 const MOST = 4;
 
 // value: the tools of a job by name, the first few when it installs many. The rest are one press away, word for word.
-function toolsOf(job: Job, library: readonly LibraryEntry[]): Step {
+// value: what the file installs, no step at all when it installs nothing.
+function toolsOf(job: Job, library: readonly LibraryEntry[]): readonly Step[] {
     const all = (job.foreseen?.plugins.map(({ name }) => ({ name })) ?? job.tools).map((each) =>
         tool(each, library),
     );
     const names = all.length > MOST ? all.slice(0, MOST - 1) : all;
     const more = all.length - names.length;
-    return {
-        does: `Install ${plural(all.length, 'tool')}`,
-        detail: names.join(' · ') + (more > 0 ? ` and ${String(more)} more` : ''),
-        named: true,
-    };
+    return all.length === 0
+        ? []
+        : [
+              {
+                  does: `Install ${plural(all.length, 'tool')}`,
+                  detail: names.join(' · ') + (more > 0 ? ` and ${String(more)} more` : ''),
+                  named: true,
+              },
+          ];
 }
 
 function after({ count, job, library }: Told): readonly Step[] {
@@ -84,7 +89,7 @@ function after({ count, job, library }: Told): readonly Step[] {
         return job === null ? [{ does: `Leave ${one ? 'it' : 'them'} stopped` }] : [];
     }
     const rest: readonly Step[] = [
-        toolsOf(job, library),
+        ...toolsOf(job, library),
         ...unlisted(job).map((name) => ({
             does: `Install ${name.replace('@spwn/', '')}`,
             detail: 'Spwn can’t list what’s inside yet',

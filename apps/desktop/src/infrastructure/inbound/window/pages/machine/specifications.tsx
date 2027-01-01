@@ -4,6 +4,9 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { Fact, Seat } from './machine.ts';
 
+// invariant: a fact an answer gives a better name stays the same control, so the keyboard is never moved off it.
+export const placeOf = (fact: Fact): string => (fact.kind === 'text' ? fact.text : fact.kind);
+
 export function FactOf({ fact }: { readonly fact: Fact }): ReactElement {
     const { open } = usePage();
     if (fact.kind === 'text') {
@@ -28,8 +31,8 @@ export function Specifications({ facts, seat }: { facts: readonly Fact[]; seat: 
         seat.kind === 'machine' ? [servedOf(seat.machine.cpus), servedOf(seat.machine.memory)] : [];
     return (
         <div className="header-specs">
-            {facts.map((fact, i) => (
-                <div key={i}>
+            {facts.map((fact) => (
+                <div key={placeOf(fact)}>
                     <small>
                         {fact.kind === 'on'
                             ? 'Device'
