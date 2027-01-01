@@ -64,7 +64,7 @@ export type Given = {
 
 // value: the words of a command as one line a POSIX shell reads back into the same words, each quoted whole; a word
 // holding a NUL, or no word, is refused.
-export { quoted } from './internal/infrastructure/door/guest.ts';
+export { quoted } from './internal/infrastructure/door/quoted.ts';
 
 // value: a session carried between two streams and a machine's port 22 at an address, as bytes: what `internal pipe`
 // does for the owner's ssh, and the connection to that port alone.
@@ -192,10 +192,20 @@ export type Guest = {
 export function guestDial(
     key: Key,
     login: { readonly most: number; readonly user: string },
-): (context: Context, address: string, fingerprint: string) => Promise<Guest> {
-    return async (context, address, fingerprint) => {
+): (
+    context: Context,
+    address: string,
+    fingerprint: string,
+    what?: { readonly brings?: 'command' | 'door' | undefined; readonly machine?: string },
+) => Promise<Guest> {
+    return async (context, address, fingerprint, { brings, machine } = {}) => {
         const at = address.includes(':') ? `[${address}]:22` : `${address}:22`;
-        const reached = await reachGuestDoor(context, at, key, { fingerprint, user: login.user });
+        const reached = await reachGuestDoor(context, at, key, {
+            brings,
+            fingerprint,
+            user: login.user,
+            who: machine,
+        });
         return {
             close: async () => {
                 reached.close();

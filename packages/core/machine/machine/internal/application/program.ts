@@ -20,6 +20,7 @@ import {
     hello,
     programPath,
     replace,
+    runnable,
     sum,
     summed,
     swap,
@@ -155,6 +156,10 @@ export class Keeper {
         if (answered && said === '' && (await this.#current(context, shell, machine))) {
             return { written: false };
         }
+        if (!answered && (await this.#current(context, shell, machine).catch(() => false))) {
+            await this.#again(context, shell, machine);
+            return { written: false };
+        }
         try {
             await this.#write(context, shell, machine, answered);
             return { written: true };
@@ -163,6 +168,20 @@ export class Keeper {
                 throw error;
             }
             return { full: answered ? 'answers' : 'silent', written: false };
+        }
+    }
+
+    // invariant: a program that holds the bytes of this build and does not answer is not written again, a hundred
+    // megabytes that would change nothing: it is let run and asked once more, and one still silent fails the keep.
+    async #again(context: Context, shell: Shell, { name }: Machine): Promise<void> {
+        await run(context, shell, runnable()).catch(() => undefined);
+        const { error, said } = await this.#hello(context, shell);
+        if (error !== undefined || said !== '') {
+            const why = error?.message ?? said;
+            throw unreached.because(
+                name,
+                new Error(`its program has the bytes of this Spwn and does not answer: ${why}`),
+            );
         }
     }
 

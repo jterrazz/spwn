@@ -10,6 +10,7 @@ import {
     hello,
     programPath,
     replace,
+    runnable,
     staged,
     sum,
     swap,
@@ -58,7 +59,7 @@ function digest(bytes: Uint8Array): string {
 // value: a guest held in memory, the shell a keep is handed: the files of the home the engine logs in as, the host key
 // print it answers with, and what it was asked. `cut` keeps only the first half of what a write is handed, as a
 // connection dropped midway; `lies` answers a sum of other bytes; `breaks` names the steps that exit 1, `swap` or
-// `back`; `refuses` is what a write that leaves half of its bytes says, as a disk that fills; `mute` answers no hello from a program put in place, as one that hangs; `leave` is called when a program put
+// `back`; `refuses` is what a write that leaves half of its bytes says, as a disk that fills; `mute` answers no hello from a program put in place, as one that hangs; `sealed` lets no program run, until it is let run or for good; `leave` is called when a program put
 // in place is asked its version, as the caller giving up then, and a command asked under a context that ended is
 // refused. Any other command exits 127, as a shell does for a program it does not have.
 export class Guest {
@@ -70,6 +71,7 @@ export class Guest {
     lies = false;
     mute = false;
     refuses = '';
+    sealed: 'always' | 'once' | undefined;
     readonly asked: (readonly string[])[] = [];
     readonly print: string;
     readonly ran: string[] = [];
@@ -125,6 +127,7 @@ export class Guest {
             [replace(), () => this.#swap(false)],
             [back(), () => this.#back()],
             [discard(), () => this.#discard()],
+            [runnable(), () => this.#unsealed()],
         ];
         const step = steps.find(([asked]) => same(words, asked));
         return step === undefined ? said(127, '', `sh: ${words[0] ?? ''}: not found\n`) : step[1]();
@@ -138,6 +141,11 @@ export class Guest {
                 : given.slice(),
         );
         return this.refuses === '' ? said(0) : said(1, '', this.refuses);
+    }
+
+    #unsealed(): Said {
+        this.sealed = this.sealed === 'always' ? this.sealed : undefined;
+        return said(0);
     }
 
     #discard(): Said {
@@ -187,6 +195,9 @@ export class Guest {
         const program = this.#files.get(programPath);
         if (program === undefined) {
             return said(127, '', `sh: ${programPath}: not found\n`);
+        }
+        if (this.sealed !== undefined) {
+            return said(126, '', `sh: ${programPath}: Permission denied\n`);
         }
         if (this.#swapped && this.mute) {
             throw new Error('the hello was cut by its time');

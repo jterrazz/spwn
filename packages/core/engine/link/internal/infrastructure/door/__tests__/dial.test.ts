@@ -8,6 +8,7 @@ import { dial } from '../dial.ts';
 import { answer } from '../door.ts';
 import type { Door } from '../door.ts';
 import { book, Held, outcome, pair } from './support/held.ts';
+import { hostile } from './support/slowed.ts';
 
 // value: a folder of the proof's own under the short temporary folder, so a socket's path stays under 104 bytes.
 function scratch(): string {
@@ -110,5 +111,27 @@ describe('dial', () => {
         // Then - the ask is unanswered, not refused, and the act the far Mac began was done
         expect(said).toBeInstanceOf(UnansweredError);
         expect([before, did]).toStrictEqual([[], ['done']]);
+    });
+
+    // invariant: a paired Mac that turned hostile ends its own connection, and never holds this program: the library loops
+    // for ever on packets of no byte.
+    test('a paired Mac that asks for packets of no byte is ended with why', async () => {
+        // Given - a door, and a Mac it knows whose library asks for packets of no byte
+        const context = background();
+        const mini = new Held();
+        const studio = new Held();
+        const [near, far] = await pair();
+
+        // When - it opens the link
+        const answered = outcome(answer({ key: mini.key, recognize: book(studio) }, context, far));
+        const dialed = await hostile(
+            async () => await outcome(dial(context, near, studio.key, mini.fingerprint)),
+        );
+
+        // Then - its connection is ended with why, and it has no link
+        expect(String(await answered)).toContain(
+            'the connection was ended, since the other side asked for packets of 0 bytes',
+        );
+        expect(dialed).toBeInstanceOf(Error);
     });
 });

@@ -5,6 +5,7 @@ import { dev, lab } from './support/doored.ts';
 import { Far, hostKey, sessioned } from './support/sessioned.ts';
 
 const encoder = new TextEncoder();
+const login = encoder.encode('a signature of its host key');
 
 // value: every byte a machine read of its connection until it ended.
 async function rest(machine: Dialled): Promise<Buffer> {
@@ -31,6 +32,30 @@ async function quiet(): Promise<string> {
     return 'stands';
 }
 
+// value: everything a machine reads of a new connection, once it wrote a line on it.
+async function told(on: ReturnType<typeof sessioned>, line: string): Promise<string> {
+    const machine = on.engine();
+    machine.write(encoder.encode(line));
+    return Buffer.from((await machine.read()) ?? []).toString();
+}
+
+// value: a machine whose command in another was cut, its login signed before or not yet, and a fresh connection to the agent.
+async function wasCut(signed: boolean) {
+    const on = sessioned(new Far([login]));
+    const machine = on.pipe();
+    machine.write(encoder.encode('box\n'));
+    await machine.read();
+    await machine.read();
+    on.agent();
+    const [signs] = on.signed;
+    const before = signed && (await signs?.(hostKey, login, true));
+    on.cut();
+    await machine.read();
+    await Bun.sleep(5);
+    on.agent();
+    return { before, on, signs: on.signed.at(-1) };
+}
+
 describe('session', () => {
     test('a machine the gate refuses reads why, and nothing was read of the other nor dialled', async () => {
         // Given - a gate that is shut
@@ -45,7 +70,7 @@ describe('session', () => {
         // Then - it reads the refusal and the end, and the journal holds it for the other machine
         expect(said).toContain('"code":"specimen.inner"');
         expect(after).toHaveLength(0);
-        expect([on.ran, on.dialled]).toStrictEqual([[], []]);
+        expect([on.ran, on.dialled, on.far.carries]).toStrictEqual([[], [], 0]);
         expect(on.kept).toStrictEqual(['dev machines.ssh box specimen.inner']);
     });
 
@@ -96,13 +121,17 @@ describe('session', () => {
         const machine = on.pipe();
         await asked(machine);
 
+        const during = on.far.carries;
+
         // When - the gate takes it back
         on.cut();
         const after = await rest(machine);
+        await ticks();
 
-        // Then - both sides ended
+        // Then - both sides ended, and its door carries a session no more
         expect(after).toHaveLength(0);
         expect(on.far.stream.destroyed).toBe(true);
+        expect([during, on.far.carries]).toStrictEqual([1, 0]);
     });
 
     test('a machine that reads slowly holds back the other, and the engine keeps one piece of it', async () => {
@@ -170,7 +199,7 @@ describe('session', () => {
         const after = await rest(machine);
 
         // Then - it reads why, then the end, and nothing ran
-        expect(said).toContain('"code":"engine.unnamed"');
+        expect(said).toContain('"code":"machine.bad-name"');
         expect(after).toHaveLength(0);
         expect([on.ran, on.dialled]).toStrictEqual([[], []]);
     });
@@ -321,5 +350,28 @@ describe('session', () => {
 
         // Then - those past the bytes of a machine are closed
         expect(said.filter((how) => how === 'cut')).toHaveLength(2);
+    });
+
+    // invariant: a command that was cut is asked again only to learn why: the second asking is answered or refused, and
+    // starts, opens and signs nothing, whatever the gate says by then.
+    test.each([
+        ['signed for, then let', { open: true, says: '"machine":"box"', signed: true }],
+        ['not signed for yet, then let', { open: true, says: '"machine":"box"', signed: false }],
+        ['refused', { open: false, says: '"code":"specimen.inner"', signed: true }],
+    ])('a cut command %s as it is asked again opens and signs nothing', async (_, row) => {
+        // Given - a command of dev in box, then cut
+        const { open, says, signed } = row;
+        const { before, on, signs } = await wasCut(signed);
+        on.gate.open = open;
+
+        // When - dev asks the same words again, then its agent for a signature
+        const said = await told(on, '{"call":"machines.exec","input":{"machine":"box"}}\n');
+        const after = await signs?.(hostKey, login, true);
+
+        // Then - it reads the answer, box was dialled once in all, and nothing was signed since the cut
+        expect(said).toContain(says);
+        expect([before, after]).toStrictEqual([signed, false]);
+        expect(on.dialled).toHaveLength(1);
+        expect([on.far.carries, on.far.stream.destroyed]).toStrictEqual([0, true]);
     });
 });

@@ -34,6 +34,7 @@ export type Doored = (
         context: Context,
         connection: {
             readonly close: () => void;
+            readonly carries?: () => () => void;
             readonly drained: () => Promise<void>;
             readonly read: () => Promise<Uint8Array | undefined>;
             readonly write: (bytes: Uint8Array) => void;

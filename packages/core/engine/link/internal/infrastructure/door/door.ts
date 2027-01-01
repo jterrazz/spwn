@@ -12,6 +12,7 @@ import type {
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { carry } from './carried.ts';
 import type { Serving } from './carried.ts';
+import { guarded } from './guarded.ts';
 import { judge } from './judge.ts';
 import type { Judged, Recognize } from './judge.ts';
 import { agreed, algorithms, broke, hostKeyOf, signer, signing, strict } from './key.ts';
@@ -175,6 +176,7 @@ function serverOf(answering: Answering, host: ParsedKey, ready: () => void): Lis
         ...asking(answering.door.pulse ?? usual),
     });
     server.on('connection', (connection) => {
+        guarded(connection, answering.socket);
         connection.on('ready', ready);
         welcome(answering, connection);
     });
