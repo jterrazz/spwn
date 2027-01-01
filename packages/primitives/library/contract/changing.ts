@@ -104,3 +104,26 @@ export const notKept = new Worded(unreadable, {
     repair: 'read the cause, take away what it names if you do not need it, or change the file yourself',
     when: 'the new file could not carry all the old one does, so nothing was written and the file is as it was',
 });
+
+// value: every way a change to a file is refused for what that file, its parents or its disk are, by its name: several
+// share a code, and only their sentence tells one from another.
+export const unwritten = {
+    byHand,
+    diskFull,
+    diskRigid,
+    faultFirst,
+    fileLocked,
+    inherited,
+    meanwhile,
+    notHeld,
+    notInPack,
+    notKept,
+    packUnread,
+    parentFirst,
+    parentUnread,
+    rightsMoved,
+    rightsUnknown,
+    throughPack,
+    unreachablePiece,
+    valueRefused,
+} as const;

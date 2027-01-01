@@ -61,6 +61,7 @@ export {
     taken,
     unkept,
 } from './contract/modes.ts';
+export { unwritten } from './contract/changing.ts';
 export { kinds } from './internal/domain/kind.ts';
 
 // value: what a program hands the Library: what ships with it; the folder of the project, where it lies and held by

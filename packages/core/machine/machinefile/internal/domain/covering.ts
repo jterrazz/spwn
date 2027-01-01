@@ -163,13 +163,14 @@ function nearestOf(real: Held, seen: readonly Held[], met: ReadonlySet<number>):
     );
 }
 
-// value: the previewed step Spwn keeps for itself (`record`) that differs from the plan's by the machine alone, the last
-// word of its command, which no preview can name. It answers its place, -1 for none.
-function recordedOf(real: Held, seen: readonly Held[], met: ReadonlySet<number>): number {
+// invariant: a step Spwn keeps for itself (`record`), as what a machine may ask of it, is the previewed one when they
+// differ by the machine alone: the last word of its command, which no preview can name, and its name in the sentence.
+// Who pressed read what it gives, and this press made the machine. It answers its place, -1 for none.
+function recordedOf(real: Held, seen: readonly Held[], from: number): number {
     const act = JSON.stringify(real.run.slice(0, -1));
     return seen.findIndex(
         (one, index) =>
-            !met.has(index) &&
+            index >= from &&
             one.key === real.key &&
             one.run[0] === 'record' &&
             JSON.stringify(one.run.slice(0, -1)) === act,
@@ -193,12 +194,6 @@ function strangenesses(
         return at;
     });
     return strangers.map((one, index) => {
-        const kept = recordedOf(one, seen, taken);
-        if (kept !== -1) {
-            taken.add(kept);
-            const says = `${one.key}: ${headline(one.does)}: shown before the machine existed, and done only by an apply of its own`;
-            return { about: one.key, key: one.key, kind: 'notice', says };
-        }
         const move = moves[index] ?? -1;
         const at = move === -1 ? nearestOf(one, seen, taken) : move;
         taken.add(at);
@@ -224,7 +219,8 @@ export function uncovered(
     const met = new Set<number>();
     let from = 0;
     for (const one of real) {
-        const at = shownAt(seen, one, { from, mark });
+        const same = shownAt(seen, one, { from, mark });
+        const at = same === -1 && one.run[0] === 'record' ? recordedOf(one, seen, from) : same;
         if (at === -1) {
             strangers.push(one);
         } else {

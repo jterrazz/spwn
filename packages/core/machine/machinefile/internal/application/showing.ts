@@ -6,7 +6,7 @@ import type { Given } from '../../contract/documents.ts';
 import { libraryName } from '../../contract/machinefile.ts';
 import { noFile, notInLibrary } from '../../contract/modes.ts';
 import type { Composition, Size } from '../../contract/showing.ts';
-import { listedIn, scalarIn, wordOf } from '../domain/composition.ts';
+import { guardOf, listedIn, scalarIn, scopesOf, wordOf } from '../domain/composition.ts';
 import { parentsOf } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import { chainOf } from './chain.ts';
@@ -167,11 +167,14 @@ function piecesOf(given: ReadonlyMap<string, Given>): readonly string[] {
 function partsOf(given: ReadonlyMap<string, Given>) {
     const [from, asked] = [wordOf(given.get(image)), sizeOf(given.get(size))];
     const [inPacks, inPlugins] = [listedIn(given.get(packs)), listedIn(given.get(plugins))];
+    const [scopes, guard] = [scopesOf(given.get('spwn')), guardOf(given.get('protected'))];
     const read = new Map<string, unknown>([
         [image, from],
         [packs, inPacks],
         [plugins, inPlugins],
         [size, asked],
+        ['spwn', scopes],
+        ['protected', guard],
     ]);
     return {
         listed: { packs: inPacks ?? [], plugins: inPlugins ?? [] },
@@ -181,6 +184,8 @@ function partsOf(given: ReadonlyMap<string, Given>) {
         scalars: {
             ...(from && { image: from }),
             ...(asked && { size: asked }),
+            ...(scopes && { scopes }),
+            ...(guard && { protected: guard }),
         },
     };
 }

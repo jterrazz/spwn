@@ -20,7 +20,7 @@ const absent = new Mode({
 
 const keys = [
     greeting,
-    ...['image', 'packs', 'plugins', 'size'].map((name) =>
+    ...['image', 'packs', 'plugins', 'protected', 'size', 'spwn'].map((name) =>
         defineKey({
             name,
             wanted: wire.any(),
@@ -40,6 +40,11 @@ const texts = new Map([
         "kind: machinefile\nsummary: 'Base.'\nsize: { cpus: 4, memory: 8GB }\npacks: [tools, '@spwn/git']\n",
     ],
     ['@fleet/loop', "kind: machinefile\nsummary: 'Loop.'\nextends: loop\ngreeting: hi\n"],
+    [
+        '@fleet/boss',
+        "kind: machinefile\nsummary: 'Boss.'\nextends: kept\nspwn: { scopes: ['machines:manage'] }\n",
+    ],
+    ['@fleet/kept', "kind: machinefile\nsummary: 'Kept.'\nprotected: true\nspwn: [odd]\n"],
     ['@fleet/torn', 'kind: [\n'],
 ]);
 
@@ -161,6 +166,20 @@ describe('showing', () => {
         });
         expect(own).toMatchObject({ file: 'dev.yaml', refused: [], writable: false });
         expect(own).not.toHaveProperty('change');
+    });
+
+    test('a Machinefile says the scopes and the protection it gives, each with the file that says it', async () => {
+        // Given - a file that gives a scope and takes its protection from its parent, whose own scopes are of no form
+        const [boss, kept] = [await shown('@fleet/boss'), await shown('@fleet/kept')];
+
+        // Then - both are said beside their file, and what is of no form stays among the other keys
+        expect(boss).toMatchObject({
+            others: [],
+            protected: { from: '@fleet/kept', value: true },
+            scopes: { from: '@fleet/boss', names: ['machines:manage'] },
+        });
+        expect(kept).toMatchObject({ others: [{ from: '@fleet/kept', key: 'spwn' }] });
+        expect(kept).not.toHaveProperty('scopes');
     });
 
     test('a Machinefile nobody gives is refused', async () => {
