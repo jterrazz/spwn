@@ -14,7 +14,7 @@ export function useDecision() {
             name === undefined
                 ? {
                       title: 'Replace the current draft?',
-                      detail: 'Unsaved changes will be lost. Cancel to save or export a copy first.',
+                      detail: 'Unsaved changes will be lost. Cancel to save the draft or copy its YAML first.',
                       accept,
                   }
                 : {

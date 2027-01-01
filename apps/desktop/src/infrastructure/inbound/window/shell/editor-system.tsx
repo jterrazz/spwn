@@ -4,14 +4,12 @@ import { AS_TYPED } from '../parts/typed.ts';
 import { Btn, I } from './controls.tsx';
 import { useBook } from './draft-window.tsx';
 import type { Machinefile } from './drafts.ts';
-import { useFolder } from './folder-context.tsx';
 import { parents } from './selections.ts';
 
 type Fields = { doc: Machinefile; update: (next: Machinefile) => void };
 
 function ParentPicker({ ids, change }: { ids: string[]; change: (names: string[]) => void }) {
     const { catalogue } = useBook();
-    const { folder } = useFolder();
     const [value, setValue] = useState('');
     const list = useId();
 
@@ -29,9 +27,6 @@ function ParentPicker({ ids, change }: { ids: string[]; change: (names: string[]
                 value={value}
             />
             <datalist id={list}>
-                {folder?.files.map((file) => (
-                    <option key={file.name} value={`@${folder.alias}/${file.name}`} />
-                ))}
                 {Object.keys(catalogue.machinefiles).map((name) => (
                     <option key={name} value={`@spwn/${name}`} />
                 ))}
@@ -126,29 +121,30 @@ function ImagePicker({ doc, update }: Fields) {
 
 function Resources({ doc, update }: Fields) {
     const { size } = doc;
+    function change(field: 'cpus' | 'disk' | 'memory', value: string) {
+        if (value === '') {
+            const { [field]: _omitted, ...others } = size ?? {};
+            update({ ...doc, size: others });
+            return;
+        }
+        const next = field === 'cpus' ? Number(value) : value;
+        update({ ...doc, size: { ...size, [field]: next } });
+    }
     return (
         <div className="mf-sizing">
             <ImagePicker doc={doc} update={update} />
             {size ? (
-                (['cpus', 'memory', 'disk'] as const).map((field, index) => (
+                (['cpus', 'memory', 'disk'] as const).map((field) => (
                     <label key={field}>
-                        {['Cores', 'RAM · GiB', 'Disk · GB'][index]}
+                        {{ cpus: 'Cores', memory: 'RAM', disk: 'Disk' }[field]}
                         <input
                             {...AS_TYPED}
-                            min="1"
                             onChange={(e) => {
-                                update({
-                                    ...doc,
-                                    size: {
-                                        ...size,
-                                        [field]: index
-                                            ? `${e.target.value}G`
-                                            : Number(e.target.value),
-                                    },
-                                });
+                                change(field, e.target.value);
                             }}
-                            type="number"
-                            value={String(size[field]).replace(/G$/u, '')}
+                            placeholder="Unset"
+                            type={field === 'cpus' ? 'number' : 'text'}
+                            value={size[field] ?? ''}
                         />
                     </label>
                 ))
@@ -186,6 +182,11 @@ export function SystemFields({ doc, update }: Fields) {
                 System
             </h3>
             <Resources doc={doc} update={update} />
+            {doc.size && (
+                <p className="mf-hint">
+                    Use M, G or T. Disk must be in whole gigabytes. Leave a field blank to omit it.
+                </p>
+            )}
             <input
                 {...AS_TYPED}
                 aria-label="Summary"

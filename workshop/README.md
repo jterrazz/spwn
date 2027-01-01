@@ -29,7 +29,7 @@ The script assembles the fixture-only desktop and the static catalogue in `.arti
 
 The desktop and the Workshop share Graphite through `@spwn/components`. Vite and the CLI derive inspector values from the same desktop stylesheet at load time. The button adapter maps Spwn weights to the web kit. Float maps theme roles to desktop CSS variables. The UI boundary accepts the web kit, React and local view modules. Routing, engine reads and command dispatch belong to the window. Keep Workshop declarations and the fixture host out of release builds.
 
-Machinefiles saves drafts for the current window. Download YAML before closing the window to keep a draft. Spawning from a template uses the installed original. Drafts never silently replace a registered Machinefile.
+Machinefiles saves drafts for the current window. Choose **Copy YAML** and paste the text into a file to keep a draft after closing the window. Spawning from a template uses the installed original. Drafts never silently replace a registered Machinefile.
 
 Update the package in both workspace manifests together and regenerate the lockfile.
 

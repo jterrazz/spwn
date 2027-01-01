@@ -5,13 +5,12 @@ import { Btn } from './controls.tsx';
 import type { ComposerState } from './draft-session.ts';
 import { useTitles } from './draft-window.tsx';
 import { sized } from './drafts.ts';
-import { countLabel } from './selections.ts';
+import { countLabel, sizeLabel } from './selections.ts';
 
 type Props = Pick<ComposerState, 'disabled' | 'editing' | 'model' | 'reason'>;
 function Summary({ model }: Pick<Props, 'model'>) {
     const jobNames = useTitles();
     const { key, doc, name, rename } = model;
-    const { size } = doc;
     return (
         <>
             {' '}
@@ -45,11 +44,7 @@ function Summary({ model }: Pick<Props, 'model'>) {
                     value={name}
                 />
             </label>
-            <p>
-                {size
-                    ? `${countLabel(size.cpus, 'core')} · ${size.memory} RAM · ${size.disk} disk`
-                    : 'No size in this file'}
-            </p>
+            <p>{sizeLabel(doc) || 'No size in this file'}</p>
             <p>
                 {countLabel(doc.plugins?.length ?? 0, 'direct plugin')} ·{' '}
                 {countLabel(Object.keys(doc.checks ?? {}).length, 'check')}
@@ -76,7 +71,9 @@ function Onward({ editing, model: { base, changed } }: Pick<Props, 'editing' | '
     );
 }
 export function DraftActions({ model, disabled, editing, reason }: Props) {
-    const { changed, annotated, note, showReview, save, download } = model;
+    const { changed, annotated, note, showReview, save, copy, copying } = model;
+    const modified = changed || annotated;
+    const canEstimate = sized(model.doc);
     return (
         <aside className="st-card">
             <Summary model={model} />
@@ -85,7 +82,7 @@ export function DraftActions({ model, disabled, editing, reason }: Props) {
                     reason ||
                     (editing
                         ? 'Return to Design to use your edits.'
-                        : changed || annotated
+                        : modified
                           ? 'Local draft · the original is unchanged.'
                           : 'Matches the source file.')}
             </p>
@@ -94,16 +91,16 @@ export function DraftActions({ model, disabled, editing, reason }: Props) {
                     Save draft
                 </Btn>
                 <Btn
-                    cls={changed || annotated ? 'st-dark' : ''}
-                    disabled={disabled}
-                    i="download"
-                    onClick={download}
+                    cls={modified ? 'st-dark' : ''}
+                    disabled={disabled || copying}
+                    i="copy"
+                    onClick={copy}
                 >
-                    Export YAML
+                    Copy YAML
                 </Btn>
             </div>
             <Btn
-                disabled={disabled || !sized(model.doc)}
+                disabled={disabled || !canEstimate}
                 i="eye"
                 onClick={() => {
                     showReview(true);
@@ -111,8 +108,11 @@ export function DraftActions({ model, disabled, editing, reason }: Props) {
             >
                 Preview on a device
             </Btn>
-            {!sized(model.doc) && (
-                <p className="note">Device estimates need an image and a size in this file.</p>
+            {!canEstimate && (
+                <p className="note">
+                    For a device estimate, specify an image, a positive core count, RAM and disk in
+                    this file.
+                </p>
             )}
             <details className="sp-notes">
                 <summary>About this draft</summary>
@@ -122,7 +122,7 @@ export function DraftActions({ model, disabled, editing, reason }: Props) {
                 </p>
             </details>
             <Onward editing={editing} model={model} />
-            {changed && <p>Export YAML to use this draft outside Spwn.</p>}
+            {changed && <p>Paste the copied YAML into a file to keep it outside Spwn.</p>}
         </aside>
     );
 }

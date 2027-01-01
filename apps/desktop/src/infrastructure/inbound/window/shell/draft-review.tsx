@@ -5,8 +5,9 @@ import { servedOf } from '../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../application/fleet/rules.ts';
 import { usePage } from './context.tsx';
 import { Btn, useValue, value } from './controls.tsx';
+import { useDefinitions } from './draft-window.tsx';
 import type { Sized } from './drafts.ts';
-import { useDefinitions } from './folder-context.tsx';
+import { gigabytes } from './drafts.ts';
 import { explainPlugins } from './requests.ts';
 import { methodOf, pluginName } from './selections.ts';
 
@@ -36,8 +37,8 @@ function useCapacity(doc: Sized, id: string, count: number) {
     const { fleet } = usePage();
     const devices = useValue(fleet.devices) ?? [];
     const d = devices.find((x) => x.id === id) ?? devices[0];
-    const ram = Number(doc.size.memory.slice(0, -1)) * count;
-    const disk = Number(doc.size.disk.slice(0, -1)) * count;
+    const ram = gigabytes(doc.size.memory) * count;
+    const disk = gigabytes(doc.size.disk) * count;
     const current = d?.reach === 'ok';
     const ops = useValue(fleet.operations);
     const cpu = useHour(d, 'cpu');
@@ -64,7 +65,7 @@ function useWarnings(doc: Sized, { current, disk, space, ram, memory, free }: Ca
         exceeds(ram, memory) && 'Requested RAM exceeds total memory if all copies run together.',
         exceeds(ram, free) &&
             'Not enough free RAM to run every copy now. You can leave them stopped.',
-        unresolved.length > 0 && `Missing from this snapshot · ${unresolved.join(', ')}`,
+        unresolved.length > 0 && `Missing from the catalogue · ${unresolved.join(', ')}`,
         doc.image !== '@spwn/ubuntu-24.04' &&
             'Review image compatibility with the selected plugins.',
     ].filter((item): item is string => typeof item === 'string');

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 
 import type { Documents } from '../../../../application/gateway/documents.ts';
-import { usePage } from './context.tsx';
+import { useBegin, usePage } from './context.tsx';
 import { route, useValue } from './controls.tsx';
 import { useDecision } from './draft-decisions.tsx';
 import { opening, original, useBook } from './draft-window.tsx';
@@ -81,17 +82,30 @@ export function useEditor() {
     };
 }
 
-function download(name: string, source: string) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([source], { type: 'text/yaml' }));
-    a.download = `${name.replaceAll(/[^a-z0-9-]/gu, '') || 'machine'}.yaml`;
-    a.click();
-    setTimeout(() => {
-        URL.revokeObjectURL(a.href);
-    }, 1000);
+function useClipboard(say: Dispatch<SetStateAction<string>>) {
+    const begin = useBegin();
+    const [copying, wait] = useState(false);
+    function copy(source: string) {
+        const pending = 'Copying YAML…';
+        wait(true);
+        say(pending);
+        begin(async () => {
+            let result = 'YAML copied.';
+            try {
+                await navigator.clipboard.writeText(source);
+            } catch {
+                result = 'Could not copy. Open YAML and copy the text manually.';
+            }
+            // invariant: an edit or a different draft may have replaced the status during the write.
+            say((current) => (current === pending ? result : current));
+            wait(false);
+        });
+    }
+    return { copy, copying };
 }
 
-function useDraftActions(say: Say) {
+function useDraftActions(say: Dispatch<SetStateAction<string>>) {
+    const { copy, copying } = useClipboard(say);
     const ask = useDecision();
     const { active, catalogue, documents, change, saved, store } = useBook();
     const { key, name, trace, doc } = active;
@@ -127,16 +141,15 @@ function useDraftActions(say: Say) {
                 sessionStorage.setItem('spwn-machinefiles-v1', JSON.stringify(next));
                 say('Saved for this window.');
             } catch {
-                say('Saved in memory only. Download a copy before leaving.');
+                say('Saved in memory only. Copy the YAML to a file before leaving.');
             }
         });
     }
     return {
         save,
-        download: () => {
-            withText((source) => {
-                download(name, source);
-            });
+        copying,
+        copy: () => {
+            withText(copy);
         },
     };
 }

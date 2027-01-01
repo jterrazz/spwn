@@ -22,7 +22,7 @@ export function Head({
             <PageHead sub={<Cut date={date} />} title="Machinefiles" />
             <p className="sp-caption">
                 {tab === 'build'
-                    ? 'Open a folder or start a draft. Editing a file leaves your machines unchanged.'
+                    ? 'Import YAML or start a draft. Editing a copy leaves your machines unchanged.'
                     : tab === 'images'
                       ? 'A system image supplies the operating system for a new machine. Check which bases are ready on this device before you build.'
                       : 'Explore available Machinefiles. Spawn one as supplied or customize a copy.'}

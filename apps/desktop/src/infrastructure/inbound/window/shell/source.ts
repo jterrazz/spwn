@@ -9,7 +9,7 @@ export function renderSource(
 ): string {
     const next = documents.edit(source, after);
     if (new TextEncoder().encode(next).length > 500_000) {
-        throw new Error('The edited YAML exceeds 500 KB. Shorten it before exporting.');
+        throw new Error('The edited YAML exceeds 500 KB. Shorten it before saving or copying.');
     }
     return next;
 }

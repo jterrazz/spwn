@@ -1,7 +1,7 @@
 import type { Documents } from '../../../../application/gateway/documents.ts';
 
 export type PluginUse = string | { name: string; via?: string };
-type Size = { cpus: number; memory: string; disk: string };
+type Size = { cpus?: number; memory?: string; disk?: string };
 
 export type Machinefile = {
     [key: string]: unknown;
@@ -11,11 +11,11 @@ export type Machinefile = {
     extends?: null | string | string[];
     packs?: string[];
     plugins?: PluginUse[];
-    size?: Size;
+    size?: null | Size;
     checks?: Record<string, string>;
 };
 
-export type Sized = Machinefile & { image: string; size: Size };
+export type Sized = Machinefile & { image: string; size: Required<Size> };
 
 export type List = 'packs' | 'plugins';
 type SavedFile = {
@@ -49,27 +49,45 @@ function pluginNames(value: unknown): boolean {
     return uniqueNames(names);
 }
 
-function capacity(value: unknown): boolean {
+// invariant: the engine reads just the shape of the defaults. Creation flags can override each quantity.
+function validSize(value: unknown): boolean {
+    if (value === null) {
+        return true;
+    }
     return (
-        text(value) &&
-        /^[1-9]\d*G$/u.test(value) &&
-        Number.isSafeInteger(Number(value.slice(0, -1)))
+        record(value) &&
+        Object.entries(value).every(([key, amount]) =>
+            key === 'cpus'
+                ? Number.isInteger(amount)
+                : (key === 'disk' || key === 'memory') && typeof amount === 'string',
+        )
     );
 }
 
-function validSize(value: unknown): boolean {
-    return (
-        record(value) &&
-        typeof value.cpus === 'number' &&
-        Number.isSafeInteger(value.cpus) &&
-        value.cpus > 0 &&
-        capacity(value.memory) &&
-        capacity(value.disk)
-    );
+// value: the device reports capacity in gigabytes. A missing or unusable amount cannot be estimated.
+export function gigabytes(amount: string | undefined): number {
+    if (amount === undefined || !/^[1-9][0-9]{0,5}[MGT]$/u.test(amount)) {
+        return 0;
+    }
+    const value = Number(amount.slice(0, -1));
+    if (amount.endsWith('M')) {
+        return value / 1024;
+    }
+    return amount.endsWith('T') ? value * 1024 : value;
 }
 
 export function sized(doc: Machinefile): doc is Sized {
-    return text(doc.image) && validSize(doc.size);
+    const { image, size } = doc;
+    const disk = gigabytes(size?.disk);
+    return (
+        text(image) &&
+        size?.cpus !== undefined &&
+        Number.isSafeInteger(size.cpus) &&
+        size.cpus > 0 &&
+        gigabytes(size.memory) > 0 &&
+        disk > 0 &&
+        Number.isInteger(disk)
+    );
 }
 
 function fields(x: Record<string, unknown>): string {
@@ -102,7 +120,7 @@ export function problem(x: unknown): string {
         return 'Choose a system image or omit the image field.';
     }
     if (x.size !== undefined && !validSize(x.size)) {
-        return 'Use a positive core count and whole G values such as 8G.';
+        return 'Use only cpus (an integer), memory and disk (text) in size. Each field is optional.';
     }
     return fields(x);
 }

@@ -3,7 +3,7 @@ import type { Dispatch, ReactNode, SetStateAction } from 'react';
 
 import type { Documents } from '../../../../application/gateway/documents.ts';
 import { parseDraft, restoreDrafts } from './drafts.ts';
-import type { Machinefile, Saved } from './drafts.ts';
+import type { List, Machinefile, Saved } from './drafts.ts';
 import { catalogueOf } from './templates.ts';
 import type { Catalogue } from './templates.ts';
 
@@ -105,4 +105,21 @@ export function useBook(): Book {
         throw new Error('Editing a draft needs the document reader of the window.');
     }
     return book;
+}
+
+export function useDefinitions() {
+    const { catalogue } = useBook();
+    function lookup(list: List, id: string) {
+        const name = id.slice(6);
+        return id.startsWith('@spwn/') && Object.hasOwn(catalogue[list], name)
+            ? catalogue[list][name]
+            : undefined;
+    }
+    function available(list: List) {
+        return Object.entries(catalogue[list]).map(([name, value]) => ({
+            id: `@spwn/${name}`,
+            value,
+        }));
+    }
+    return { lookup, available };
 }

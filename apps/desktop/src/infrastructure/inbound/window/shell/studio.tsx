@@ -5,7 +5,7 @@ import { Computer } from '../ui/computer.tsx';
 import { usePage } from './context.tsx';
 import { Btn, I, route } from './controls.tsx';
 import { useEditor } from './draft-session.ts';
-import { FolderShelf } from './folder-shelf.tsx';
+import { sizeLabel } from './selections.ts';
 import { sourceOf } from './source.ts';
 
 function NewFile() {
@@ -118,9 +118,12 @@ function Files() {
                     <I n="file-code" />
                     <b>{name}</b>
                     <span>
-                        {file.doc.image?.split('/').pop() ?? 'No explicit image'}
-                        {file.doc.size &&
-                            ` · ${file.doc.size.cpus} cores · ${file.doc.size.memory} RAM`}
+                        {[
+                            file.doc.image?.split('/').pop() ?? 'No explicit image',
+                            sizeLabel(file.doc),
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
                     </span>
                 </button>
             ))}
@@ -142,7 +145,6 @@ export function DraftShelf() {
     const { saved, resume } = useEditor();
     return (
         <div className="build-shelf">
-            <FolderShelf />
             <StartingPoints />
             <div className="build-list-head">
                 <h2>Drafts</h2>
@@ -150,7 +152,7 @@ export function DraftShelf() {
             </div>
             <Files />{' '}
             <p className="build-note">
-                Drafts stay in this window until you close it. Export YAML to keep a copy.
+                Drafts stay in this window until you close it. Copy the YAML into a file to keep it.
             </p>
         </div>
     );

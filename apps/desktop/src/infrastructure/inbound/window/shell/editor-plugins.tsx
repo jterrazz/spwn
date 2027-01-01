@@ -2,8 +2,8 @@ import { useState } from 'react';
 
 import { AS_TYPED } from '../parts/typed.ts';
 import { Btn, I } from './controls.tsx';
+import { useDefinitions } from './draft-window.tsx';
 import type { List, Machinefile, PluginUse } from './drafts.ts';
-import { useDefinitions } from './folder-context.tsx';
 import { explainPlugins } from './requests.ts';
 import {
     changeMethod,
@@ -28,7 +28,7 @@ function Selected({ doc, update, item }: Fields & { item: PluginUse }) {
         <div className="mf-software-row">
             <span className="mf-label">
                 {id.replace(/^@spwn\//u, '')}
-                {!definition && <small>Outside the open catalogue</small>}
+                {!definition && <small>Outside the built-in catalogue</small>}
                 {options && <small>Edit this selection and its options in YAML.</small>}
             </span>
             {methods.length > 0 && (
@@ -77,7 +77,7 @@ function Reasons({ doc }: { doc: Machinefile }) {
                     Direct requests, packs and their known dependencies. Parent files, platform
                     choices and installed software are outside this view.
                 </p>
-                {unknown.length > 0 && <p>Unavailable in this snapshot · {unknown.join(', ')}</p>}
+                {unknown.length > 0 && <p>Unavailable in the catalogue · {unknown.join(', ')}</p>}
                 {indirect.length === 0 && (
                     <p>No other requirements found in the available definitions.</p>
                 )}

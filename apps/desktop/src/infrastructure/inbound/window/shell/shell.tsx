@@ -18,7 +18,6 @@ import type { Announce, PageContext } from './context.tsx';
 import { DraftDecisions } from './draft-decisions.tsx';
 import { phone, useDrawer } from './drawer.ts';
 import type { Drawer } from './drawer.ts';
-import { FolderProvider } from './folder-context.tsx';
 import { focusHeading } from './holding.ts';
 import { useKeys } from './keys.ts';
 import { pageOf, tabsOf } from './modules.ts';
@@ -253,18 +252,16 @@ export function Shell(shown: Shown): ReactElement {
                 <style href={`window-level-${level}`} key={level} precedence={level} />
             ))}
             <Skip />
-            <FolderProvider>
-                <DraftDecisions>
-                    <Window
-                        address={address}
-                        drawer={drawer}
-                        nav={nav}
-                        open={open}
-                        page={page}
-                        shown={shown}
-                    />
-                </DraftDecisions>
-            </FolderProvider>
+            <DraftDecisions>
+                <Window
+                    address={address}
+                    drawer={drawer}
+                    nav={nav}
+                    open={open}
+                    page={page}
+                    shown={shown}
+                />
+            </DraftDecisions>
             <div aria-live="polite" className="vh-only" id="live" role="status">
                 {spoken(said)}
             </div>

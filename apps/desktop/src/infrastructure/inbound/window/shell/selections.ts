@@ -4,6 +4,16 @@ export function countLabel(count: number, unit: string): string {
     return `${count} ${unit}${count === 1 ? '' : 's'}`;
 }
 
+export function sizeLabel({ size }: Machinefile) {
+    return [
+        size?.cpus === undefined ? '' : countLabel(size.cpus, 'core'),
+        size?.memory !== undefined && size.memory !== '' ? `${size.memory} RAM` : '',
+        size?.disk !== undefined && size.disk !== '' ? `${size.disk} disk` : '',
+    ]
+        .filter(Boolean)
+        .join(' · ');
+}
+
 export const pluginName = (item: PluginUse): string =>
     typeof item === 'string' ? item : item.name;
 export const methodOf = (item: PluginUse): string =>

@@ -21,10 +21,10 @@ settings:
 `;
 
 describe('source', () => {
-    test('invalid bytes cannot become replacement characters on export', async () => {
+    test('invalid bytes cannot become replacement characters when copying', async () => {
         // Given - a file with invalid UTF-8 bytes
         const bad = { size: 2, arrayBuffer: async () => new Uint8Array([0xc3, 0x28]).buffer };
-        // When - the folder is read
+        // When - the file is read
         const result = sourceOf(bad);
         // Then - it refuses the bytes instead of rewriting them
         await expect(result).rejects.toThrow(/encoded data|encoding|UTF-8/iu);
@@ -51,6 +51,27 @@ describe('source', () => {
         );
         // Then - the only edit is the new method
         expect(edited).toBe(original.replace('"mise"', '"apt"'));
+    });
+
+    test.each([
+        ['null', null, false],
+        ['{}', {}, false],
+        ['{cpus: 4}', { cpus: 4 }, false],
+        ['{memory: 8G}', { memory: '8G' }, false],
+        ['{cpus: 4, memory: 8192M, disk: 1T}', { cpus: 4, memory: '8192M', disk: '1T' }, true],
+    ] as const)('preserves the engine size %s exactly', (mapping, expected, canEstimate) => {
+        // Given - the image is fixed, but defaults may come from a parent
+        const original = `kind: machinefile\nimage: '@spwn/ubuntu-24.04'\nsize: ${mapping} # capacity\n`;
+        // When - an imported draft is reopened from session storage
+        const doc = parseDraft(original);
+        const saved = restoreDrafts(
+            JSON.stringify({ one: { origin: 'import', doc, source: original } }),
+        );
+        // Then - missing defaults are not filled and only complete sizes can be estimated
+        expect(doc.size).toStrictEqual(expected);
+        expect(saved.one?.doc).toStrictEqual(doc);
+        expect(renderSource(original, doc)).toBe(original);
+        expect(sized(doc)).toBe(canEstimate);
     });
 
     test('a partial file can be edited without adding an image or resources', () => {
@@ -109,8 +130,12 @@ describe('source', () => {
         'plugins: [{via: mise}]',
         'plugins: [&p node, *p]',
         'extends: [base, 3]',
-        'size: { memory: 4G }',
-        'size: null',
+        'size: { memory: 4 }',
+        'size: { disk: null }',
+        'size: { cpus: "4" }',
+        'size: { cpus: 2.5 }',
+        'size: { extra: 1 }',
+        'size: []',
         'image: []',
     ])('invalid selections fail before drawing (%s)', (record) => {
         // Given - a malformed definition
@@ -141,7 +166,7 @@ describe('source', () => {
         const bad = { ...first, source: 'kind: plugin' };
         // When - the window restores its drafts
         const drafts = restoreDrafts(JSON.stringify({ first, bad }));
-        // Then - it cannot download content that did not match the edited file
+        // Then - it cannot copy content that did not match the edited file
         expect(drafts).toStrictEqual({ first });
     });
 });
