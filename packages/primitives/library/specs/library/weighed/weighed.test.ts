@@ -168,6 +168,137 @@ describe('weighed', () => {
         expect(said).toContain(missing('gone'));
     });
 
+    test.each(['@fleet/gone', 'gone'])(
+        'a fault about the piece dropped is not left: %s',
+        async (said) => {
+            // Given - a file whose lint asks a plugin that is nowhere, once the file lists it no more
+            const given = world({
+                verdict: (_file, raw) => ({
+                    given: new Map(),
+                    reached: [],
+                    refused: [
+                        raw?.includes('- gone') === true ? missing('gone') : `lint asks ${said}.`,
+                    ],
+                }),
+            });
+            given.fleet.files.set(
+                'machinefiles/web.yaml',
+                bytes('kind: machinefile\nsummary: Web.\nplugins:\n  - gone\n  - lint\n'),
+            );
+
+            // When - it is dropped
+            const refused = await refusedBy(given, '@fleet/web', { drop: ['@fleet/gone'] });
+
+            // Then - nothing is written, and the fault is named
+            expect(refused).toContain(`lint asks ${said}`);
+            expect(given.fleet.text('machinefiles/web.yaml')).toContain('gone');
+        },
+    );
+
+    test('a fault copied with a list is named in the parent it came from', async () => {
+        // Given - a file that takes from its parent a list with a plugin that is nowhere
+        const given = world({
+            verdict: (file, raw) => {
+                const holder = raw?.includes('plugins:') === true ? file : '@fleet/base';
+                const plugins = { document: '["gone"]', file: holder };
+                return {
+                    given: new Map([['plugins', plugins]]),
+                    reached: [],
+                    refused: [missing('gone')],
+                };
+            },
+        });
+
+        // When - a plugin is added to a copy of that list
+        const said = await refusedBy(given, '@fleet/web', { add: ['@spwn/git'], own: 'true' });
+
+        // Then - the parent is the one to repair
+        expect(said).toContain(`@fleet/base: ${missing('gone')}`);
+    });
+
+    test('a new parent that gives rights is said with them when the old ones cannot be known', async () => {
+        // Given - a file whose parent is gone, and a parent that lets the machine ask something
+        const spwn = { document: '{"scopes":["read"]}', file: '@fleet/base' };
+        const given = world({
+            verdict: (_file, raw) =>
+                raw?.includes('@fleet/old') === true
+                    ? lost
+                    : { given: new Map([['spwn', spwn]]), reached: [], refused: [] },
+        });
+        given.fleet.files.set(
+            'machinefiles/web.yaml',
+            bytes("kind: machinefile\nsummary: Web.\nextends: '@fleet/old'\n"),
+        );
+
+        // When - the change is foretold
+        const plan = await planOf(given, '@fleet/web', { extends: '@fleet/base' });
+
+        // Then - what the machine may ask from now on is there, with its file
+        expect(plan).toContain(
+            'From now on `spwn` is {"scopes":["read"]}, from @fleet/base, and `protected` is not set',
+        );
+    });
+
+    test('nothing is said of the rights of a file nobody can read after the change either', async () => {
+        // Given - a file that builds on the one that changes, and on a parent that is gone
+        const given = world({ verdict: (file) => (file === '@fleet/web' ? lost : undefined) });
+        given.fleet.files.set(
+            'machinefiles/other.yaml',
+            bytes('kind: machinefile\nsummary: Other.\n'),
+        );
+
+        // When - the one that changes is given a parent
+        const plan = await planOf(given, '@fleet/base', { extends: '@fleet/other' });
+
+        // Then - the file is named at fault, and no right of it is foretold
+        expect(plan).toContain('so the change is not proved on them: @fleet/web');
+        expect(plan).not.toContain('From now on');
+    });
+
+    test('a fault two parents share is named in the new one', async () => {
+        // Given - a file whose old and new parents list the same plugin that is nowhere
+        const given = world({
+            verdict: (_file, raw) => {
+                const holder = raw?.includes('@fleet/old') === true ? '@fleet/old' : '@fleet/base';
+                const plugins = { document: '["gone"]', file: holder };
+                return {
+                    given: new Map([['plugins', plugins]]),
+                    reached: [],
+                    refused: [missing('gone')],
+                };
+            },
+        });
+        given.fleet.files.set(
+            'machinefiles/web.yaml',
+            bytes("kind: machinefile\nsummary: Web.\nextends: '@fleet/old'\n"),
+        );
+
+        // When - its parent is replaced
+        const said = await refusedBy(given, '@fleet/web', { extends: '@fleet/base' });
+
+        // Then - the new parent is the one to repair
+        expect(said).toContain(`@fleet/base: ${missing('gone')}`);
+    });
+
+    test('a change that is not of a parent says nothing of rights, of a file it made readable too', async () => {
+        // Given - a file nobody can read until the one it builds on changes
+        const seen: string[] = [];
+        const given = world({
+            verdict: (file) => {
+                seen.push(file);
+                const isFirst = seen.filter((one) => one === '@fleet/web').length === 1;
+                return file === '@fleet/web' && isFirst ? lost : undefined;
+            },
+        });
+
+        // When - a plugin is added there
+        const plan = await planOf(given, '@fleet/base', { add: ['@spwn/git'] });
+
+        // Then - the file was judged, and no right is foretold
+        expect(seen).toContain('@fleet/web');
+        expect(plan).not.toContain('From now on');
+    });
+
     test('a change that hides one fault and adds to the file is refused as a file already at fault', async () => {
         // Given - the same file
         const given = faulty(['gone', 'lost']);

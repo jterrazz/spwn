@@ -122,6 +122,25 @@ describe('touched', () => {
         expect(shown.unread).toStrictEqual(['away']);
     });
 
+    test('a machine on a file of a source that cannot be read is named, and one on a file that is gone is not', async () => {
+        // Given - a shared folder that is away, and a machine on a file of each folder
+        const given = world({
+            away: true,
+            following: followed(
+                { file: '@away/web', machine: 'one' },
+                { file: '@fleet/gone', machine: 'two' },
+            ),
+        });
+
+        // When - a change is foretold
+        const said = await toldBy(given);
+
+        // Then - the first alone may follow it
+        expect(said).toContain(
+            'These machines may follow it too, nobody can read what they follow: one',
+        );
+    });
+
     test('a piece that is not in the file is said so when it is dropped', async () => {
         // Given - a file that does not list git
         const { library, yours } = world();

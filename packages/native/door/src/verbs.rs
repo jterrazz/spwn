@@ -448,7 +448,8 @@ pub fn marks(fd: c_int) -> Answer<Vec<String>> {
 
 // invariant: all one open file carries is put on another, no byte of its text, by the system and no program. What the
 // system left out without a word shows when the marks of the two are compared, which is the caller's to do. The access
-// list is put whole by hand, since the system leaves there what the folder gave the new file.
+// list is put whole by hand, since the system leaves there what the folder gave the new file, and so is each attribute it
+// wrote otherwise, as it does the mark of a download.
 #[cfg(target_os = "macos")]
 pub fn carry(from: c_int, to: c_int) -> Answer<()> {
     let [had, given] = [from, to].map(|fd| unsafe { acl_get_fd_np(fd, ACL_TYPE_EXTENDED) });
@@ -461,7 +462,12 @@ pub fn carry(from: c_int, to: c_int) -> Answer<()> {
         put?;
     }
     let all = libc::COPYFILE_STAT | libc::COPYFILE_XATTR;
-    done(unsafe { libc::fcopyfile(from, to, core::ptr::null_mut(), all) })
+    done(unsafe { libc::fcopyfile(from, to, core::ptr::null_mut(), all) })?;
+    let there = attributes(to)?;
+    for (name, value) in attributes(from)?.iter().filter(|one| !there.contains(one)) {
+        unsafe { libc::fsetxattr(to, name.as_ptr(), value.as_ptr().cast(), value.len(), 0, 0) };
+    }
+    Ok(())
 }
 
 // invariant: the mode is set after the owner, which clears two of its bits, and the access list after the mode, which

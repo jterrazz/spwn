@@ -7,7 +7,7 @@ exports:
   - targets:     [ arm64-macos ]
     symbols:     [ dyld_stub_binder,
                    ___error,
-                   _acl_free, _acl_get_fd_np, _acl_init, _acl_set_fd, _acl_to_text, _fcopyfile, _fgetxattr, _flistxattr, _fstat,
+                   _acl_free, _acl_get_fd_np, _acl_init, _acl_set_fd, _acl_to_text, _fcopyfile, _fgetxattr, _flistxattr, _fsetxattr, _fstat,
                    _close, _closedir, _fchdir, _fchmod, _fcntl, _fdopendir, _flock, _fstatat, _getpeername,
                    _getpgid, _getpwuid_r, _getsid, _getuid, _getsockname, _getsockopt, _linkat, _mkdirat, _openat, _read, _readdir,
                    _readlinkat, _renameat, _renameatx_np, _symlinkat, _tcflow, _tcgetattr, _tcsetattr, _unlinkat,
