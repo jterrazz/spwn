@@ -24,10 +24,11 @@ type Given = Pick<Fleet, 'find' | 'now'> & {
 
 // value: the two keys of a Machinefile, and what stands for a machine now, which the gate of the engine judges the calls
 // of a machine by: its creation, its id, its name, its scope, whether that scope is in doubt, and its protection, none when no record names it. `changed` says
-// when a row was written or withdrawn, until what it answers is called.
+// when a row was written or withdrawn, until what it answers is called; `forget` says it of a machine just forgotten.
 type Scoping = {
     readonly absent: Mode;
     readonly changed: (told: () => void) => () => void;
+    readonly forget: () => Promise<void>;
     readonly keys: readonly Key[];
     readonly now: (
         context: Context,
@@ -61,6 +62,10 @@ export function compose({ absent, builds, find, now, shelf }: Given): Scoping {
     return {
         absent,
         changed: (told) => standing.changed(told),
+        forget: async () => {
+            standing.tell();
+            await Promise.resolve();
+        },
         keys: keysOf(standing),
         now: async (context, machine) => {
             const { damaged, guarded, kept, level, made } = await standing.now(

@@ -9,11 +9,10 @@ import { changed } from '../../../../../kernel/confirmation/known.ts';
 import { cleaned, copying } from '../../../__tests__/machine/copying.ts';
 import { Host } from '../../../__tests__/machine/host.adapter.ts';
 import { limited } from '../../../__tests__/machine/limited.ts';
-import { altered, pastFull, reachLines } from '../../../__tests__/machine/machines/reached.ts';
+import { reachLines, stopped } from '../../../__tests__/machine/machines/reached.ts';
 import { outcomesOf, told, unproved } from '../../../__tests__/machine/outcomes.ts';
 import { rebuilding } from '../../../__tests__/machine/rebuilding.ts';
 import { over } from '../../../composition.ts';
-import { unknownCopy } from '../../../contract/cancelled.ts';
 import type { Page } from '../../../contract/documents.ts';
 import { moved, strange, unproved as unidentified } from '../../../contract/guests.ts';
 import type { CopyInput } from '../../../contract/inputs.ts';
@@ -282,6 +281,8 @@ function reachable(
         reaching: {
             address: async () => await Promise.resolve('192.168.64.9'),
             config: '/state/ssh/config',
+            hostKey: async () => await Promise.resolve(''),
+            keyShared: async () => await Promise.resolve(false),
             pinned,
             spell: async () => {
                 await Promise.resolve();
@@ -312,11 +313,12 @@ describe('machines', () => {
         const calls = {
             ...hosts(),
             onCopy: copies(async (context, input) => await c.copier.copy(context, input)),
-            onDoubt: copies(
-                async (_, input) => await Promise.reject(unknownCopy.of(input.destination)),
+            ...Object.fromEntries(
+                Object.entries(stopped).map(([on, why]) => [
+                    on,
+                    copies(async () => await Promise.reject(why)),
+                ]),
             ),
-            onAltered: copies(async () => await Promise.reject(altered)),
-            onCrowded: copies(async () => await Promise.reject(pastFull)),
             onLeft: copies(async (_, input) => await c.copier.copy(left, input)),
             onReach: reachable(
                 async (_context, name) =>
@@ -331,12 +333,14 @@ describe('machines', () => {
         // When - every outcome is asked through the command derived from its declaration
         const [got, want] = await told(outcomes);
 
-        // Then - only the closed command has neither a success nor a confirmation. `swept` proves the doubt of a cleanup.
+        // Then - only the closed command has neither, and `swept` and `reach` prove what no person's command can show
         expect(got).toStrictEqual(want);
         expect(unproved(outcomes, calls.onHost)).toStrictEqual([
             'machines.rebuild has no specification of its success',
             'machines.rebuild destroys, and no specification proves it asks first',
             'machines.cleanup declares confirmation.untold and no specification proves it',
+            'machines.ssh declares machine.shared-host-key and no specification proves it',
+            'machines.exec declares machine.shared-host-key and no specification proves it',
         ]);
     });
 

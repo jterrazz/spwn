@@ -74,6 +74,51 @@ describe('inward', () => {
         expect(after).toBeUndefined();
     });
 
+    test('a connection of one socket never reaches what listens on another', async () => {
+        // Given - a guest with two sockets, each listened to
+        const other = '/home/admin/door/agent.sock';
+        const { emit, shell } = guest((_at, done) => {
+            done();
+        });
+        const taken: string[] = [];
+        for (const at of [path, other]) {
+            await shell.inward(background(), at, () => {
+                taken.push(at);
+            });
+        }
+
+        // When - a program connects to the second
+        emit(
+            'unix connection',
+            { socketPath: other },
+            () => channel().stream,
+            () => undefined,
+        );
+
+        // Then - the second alone takes it
+        expect(taken).toStrictEqual([other]);
+    });
+
+    test('a write smaller than what the channel holds back is waited for too', async () => {
+        // Given - a guest that takes its bytes a moment later
+        const held: (() => void)[] = [];
+        const stream = new Duplex({
+            read: () => undefined,
+            write: (_chunk, _encoding, done) => {
+                held.push(done);
+            },
+        });
+        const connection = inwardOver(stream);
+
+        // When - a few bytes are written, and taken later
+        connection.write(bytes('few'));
+        const drained = connection.drained();
+        held[0]?.();
+
+        // Then - the wait ends
+        await expect(drained).resolves.toBeUndefined();
+    });
+
     test('a socket the guest refuses is an error, and one it never answers ends with its caller', async () => {
         // Given - a guest that refuses, and another that says nothing
         const refusing = guest((_at, done) => {

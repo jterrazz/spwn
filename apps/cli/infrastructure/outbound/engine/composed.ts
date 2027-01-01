@@ -1,3 +1,4 @@
+import { login } from '@spwn/core';
 import type { realKernel } from '@spwn/core/engine/system';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Program } from '@spwn/core/kernel/command/command';
@@ -10,6 +11,7 @@ import type { Desktop, Engine } from '../../../application/gateway/engine.ts';
 import { Socket } from './engine.ts';
 import type { Bound } from './engine.ts';
 import { patient } from './patient.ts';
+import { loginThrough } from './through.ts';
 
 type Asked = {
     readonly bound: Bound;
@@ -51,11 +53,20 @@ function engineAt(given: Asked): Socket {
 }
 
 // value: what a command typed here asks. On a Mac it is the engine, what answers without it and the app; in a guest the
-// engine of its Mac alone, whether its door is there or not, and never an engine or an app of the guest's own.
+// engine of its Mac alone, whether its door is there or not, and never an engine or an app of the guest's own; and the ssh
+// that enters a machine from here, which in a guest goes through that door.
 export function askedHere(
     given: Asked,
     onMac: { readonly alone: Engine; readonly desktop: Desktop },
-): { readonly alone?: Engine; readonly desktop: Desktop; readonly engine: Socket } {
-    const beside = given.guest ? { desktop: onTheMac } : onMac;
+): {
+    readonly alone?: Engine;
+    readonly desktop: Desktop;
+    readonly engine: Socket;
+    readonly login: typeof login;
+} {
+    const { guest, kernel, place } = given;
+    const beside = guest
+        ? { desktop: onTheMac, login: loginThrough(place, kernel.self.executable) }
+        : { ...onMac, login };
     return { ...beside, engine: engineAt(given) };
 }

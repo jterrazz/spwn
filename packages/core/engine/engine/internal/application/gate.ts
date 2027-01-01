@@ -1,7 +1,7 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Meta } from '../../../../kernel/call/call.ts';
 import type { Caller } from '../../../../kernel/call/caller.ts';
-import type { Needed, Scoped, Spared } from '../../../../kernel/call/opened.ts';
+import type { Needed, Scoped } from '../../../../kernel/call/opened.ts';
 import { spelledOf } from '../../../../kernel/call/spelled.ts';
 import { isNamed, typedOf } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -38,16 +38,22 @@ export type Scopes = {
     readonly now: (context: Context, machine: string) => Promise<Stood | undefined>;
 };
 
-// value: a call a machine asks, as the gate judges it; `met` is told who asks, by its name now, as soon as that is known.
+// value: a call a machine asks, as the gate judges it; `met` is told who asks, by its name now, as soon as that is known,
+// and `held` keeps the creation each machine it reaches had, for a call that is judged again while it runs.
 type Asked = {
     readonly caller: Caller;
+    readonly held?: Map<string, string>;
     readonly met?: (asker: Caller) => void;
     readonly meta: Meta;
     readonly raw: string;
 };
 
-// value: whether a machine holds a secret of the owner; a doubt says that it does.
-export type Holds = (context: Context, creation: string) => Promise<boolean>;
+// value: whether a machine holds a secret of the owner, a doubt saying that it does; and when a secret was given or
+// taken back, until what it answers is called.
+export type Secrets = {
+    readonly changed: (told: () => void) => () => void;
+    readonly holds: (context: Context, creation: string) => Promise<boolean>;
+};
 
 const order: readonly Needed[] = ['machines:view', 'machines:use', 'machines:manage'];
 
@@ -61,16 +67,22 @@ function personal(context: Context, meta: Meta, scope: Scoped, raw: string): boo
 // read before, and what is not known refuses. Nothing here opens a call to a machine but the scope its declaration
 // says.
 export class Gate {
-    readonly #holds: Holds;
     readonly #scopes: Scopes | undefined;
+    readonly #secrets: Secrets;
 
-    constructor(scopes: Scopes | undefined, holds: Holds) {
+    constructor(scopes: Scopes | undefined, secrets: Secrets) {
         this.#scopes = scopes;
-        this.#holds = holds;
+        this.#secrets = secrets;
     }
 
+    // value: says when anything a judgement reads may be another: a scope, a protection, a machine or a secret.
     changed(told: () => void): () => void {
-        return this.#scopes?.changed(told) ?? (() => undefined);
+        const unwatch = [this.#scopes?.changed(told), this.#secrets.changed(told)];
+        return () => {
+            for (const each of unwatch) {
+                each?.();
+            }
+        };
     }
 
     // invariant: the name a machine has now, read here whatever name came with it, and none when it cannot be read or
@@ -81,7 +93,7 @@ export class Gate {
     }
 
     async judge(context: Context, asked: Asked): Promise<Scoped> {
-        const { caller, met, meta, raw } = asked;
+        const { caller, held, met, meta, raw } = asked;
         const { scope } = meta;
         const said = spelledOf(meta.name);
         if (scope === undefined || scope === 'never' || this.#scopes === undefined) {
@@ -91,7 +103,9 @@ export class Gate {
         if (stood === undefined || stood.creation !== caller.creation) {
             throw unknownAsker.of(said);
         }
-        const asker: Stood = looksOnly(context) ? { ...stood, scope: 'machines:view' } : stood;
+        const asker: Stood = looksOnly(context, meta.name)
+            ? { ...stood, scope: 'machines:view' }
+            : stood;
         met?.({ creation: asker.creation, id: caller.id, name: asker.name });
         if (order.indexOf(asker.scope) < order.indexOf(scope.needs)) {
             throw scopeMissing.of(missing(said, asker.id, scope.needs));
@@ -100,43 +114,69 @@ export class Gate {
             throw macOnly.of(`${said}, asked this way`);
         }
         for (const name of scope.on(raw)) {
-            await this.#reaches(context, { asker, name, said, scope, scopes: this.#scopes });
+            await this.#reaches(context, {
+                asker,
+                held,
+                name,
+                said,
+                scope,
+                scopes: this.#scopes,
+            });
         }
         return scope;
     }
 
-    // invariant: the name of the Mac is refused as a name nobody holds, so no answer tells it apart.
+    // invariant: the name of the Mac is refused as a name nobody holds, so no answer tells it apart. A machine made again
+    // under the name of one a call reached is another machine: that call finds it gone. What a machine holds keeps
+    // nothing from that machine itself.
     async #reaches(
         context: Context,
         asked: {
             readonly asker: Stood;
+            readonly held: Map<string, string> | undefined;
             readonly name: string;
             readonly said: string;
             readonly scope: Scoped;
             readonly scopes: Scopes;
         },
     ): Promise<void> {
-        const { asker, name, said, scope, scopes } = asked;
+        const { asker, held, name, said, scope, scopes } = asked;
         if (name === thisMac) {
             throw macOnly.of(said);
         }
         const one = await scopes.now(context, name);
-        if (one === undefined) {
+        if (one === undefined || (held?.get(name) ?? one.creation) !== one.creation) {
             throw scopes.absent.of(name);
         }
-        const spares = (what: Spared): boolean => scope.spares.includes(what);
-        if (spares('itself') && one.creation === asker.creation) {
+        held?.set(name, one.creation);
+        const itself = one.creation === asker.creation;
+        if (scope.spares.includes('itself') && itself) {
             throw onItself.of(`${said} ${name}`);
         }
-        if (spares('protected') && one.guarded) {
+        if (scope.spares.includes('protected') && one.guarded) {
             throw shielded.of(`${said} ${name}`);
         }
-        const above = order.indexOf(one.scope) > order.indexOf(asker.scope);
-        if (spares('higher') && (one.doubted || above)) {
-            throw reachesHigher.of(`${said} ${name}`);
+        if (!itself) {
+            await this.#enters(context, { asker, one, said: `${said} ${name}`, scope });
         }
-        if (spares('secret') && (await this.#holds(context, one.creation))) {
-            throw holdsSecret.of(`${said} ${name}`);
+    }
+
+    async #enters(
+        context: Context,
+        asked: {
+            readonly asker: Stood;
+            readonly one: Stood;
+            readonly said: string;
+            readonly scope: Scoped;
+        },
+    ): Promise<void> {
+        const { asker, one, said, scope } = asked;
+        const above = order.indexOf(one.scope) > order.indexOf(asker.scope);
+        if (scope.spares.includes('higher') && (one.doubted || above)) {
+            throw reachesHigher.of(said);
+        }
+        if (scope.spares.includes('secret') && (await this.#secrets.holds(context, one.creation))) {
+            throw holdsSecret.of(said);
         }
     }
 }

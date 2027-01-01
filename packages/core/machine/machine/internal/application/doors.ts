@@ -1,14 +1,25 @@
 import { withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { unlessEnded } from '../../../../kernel/confirmation/racing.ts';
-import { FailureError } from '../../../../kernel/failure/failure.ts';
-import { differs, forbidden, placed, prepare, readBack, told, waitAfter } from '../domain/door.ts';
+import {
+    differs,
+    forbidden,
+    placed,
+    prepare,
+    readBack,
+    told,
+    waitAfter,
+    ways,
+} from '../domain/door.ts';
+import type { Way } from '../domain/door.ts';
 import type { Shell } from './gateway/guest.ts';
-import { ShutError } from './shut.ts';
+import { ShutError, wordsOf } from './shut.ts';
 import { limited, within } from './timed.ts';
 
-// value: one connection a program of a guest opened on the socket of its door.
+// value: one connection a program of a guest opened on the socket of its door. `carries` says that a session the engine
+// allowed crosses it, until what it answers is called: what it brings is then a command's.
 export type Inward = {
+    readonly carries?: () => () => void;
     readonly close: () => void;
     readonly drained: () => Promise<void>;
     readonly read: () => Promise<Uint8Array | undefined>;
@@ -38,8 +49,8 @@ export type Running = Caller & {
     readonly system: string;
 };
 
-// value: what answers one connection of a machine until it ends or its context does.
-export type Answer = (context: Context, connection: Inward, caller: Caller) => void;
+// value: what answers one connection of a machine, by the way it came, until it ends or its context does.
+export type Answer = (context: Context, connection: Inward, caller: Caller, way: Way) => void;
 
 export type DoorPorts = {
     // value: a new connection to a machine, by the key pinned for it.
@@ -90,26 +101,22 @@ async function refused(context: Context, shell: Doorway, error: unknown): Promis
     });
 }
 
-// value: why a step failed, in the words its cause said, a code of the engine left out.
-function wordsOf(error: unknown): string {
-    if (error instanceof FailureError) {
-        return error.said() === '' ? error.mode.when : error.said();
-    }
-    return error instanceof Error ? error.message : String(error);
-}
-
 async function socketOf(
     context: Context,
     shell: Doorway,
     { system }: Running,
-    take: (connection: Inward) => void,
+    take: (connection: Inward, way: Way) => void,
 ): Promise<void> {
     const path = placed(await said(context, shell, prepare()));
     if (path === undefined) {
         throw new Error('the machine did not say where its socket goes');
     }
     try {
-        await shell.inward(context, path, take);
+        for (const [way, at] of ways(path)) {
+            await shell.inward(context, at, (connection) => {
+                take(connection, way);
+            });
+        }
     } catch (error) {
         throw await refused(context, shell, error);
     }
@@ -119,10 +126,10 @@ async function socketOf(
     }
 }
 
-// invariant: each machine made whole that runs has one door, a private socket in it that leads to this engine over a
+// invariant: each machine made whole that runs has one door, private sockets in it that lead to this engine over a
 // connection of its own, which the engine opens: nothing listens on a port. A door opens only on the very disk its
 // record keeps, over the key pinned for it, with the program of this build in it, and only when its folder and its
-// socket read back as the user's alone. It is opened after each start, and again after a cut or a step that failed,
+// sockets read back as the user's alone. It is opened after each start, and again after a cut or a step that failed,
 // each time later, only while its machine runs: nothing but another disk, no pinned key, no program or no room for it
 // keeps it shut until the next start. What stands in the way is kept, inert and cut, for whoever shows the machine. A caller is the creation the
 // opening read on this Mac, held beside its connection: nothing a guest writes names it.
@@ -268,12 +275,12 @@ export class Doors {
         const [lived, leave] = withCancel(context);
         const caller = { creation: one.creation, id: one.id };
         try {
-            await socketOf(lived, shell, one, (connection) => {
+            await socketOf(lived, shell, one, (connection, way) => {
                 if (held.why !== undefined || lived.signal.aborted) {
                     connection.close();
                     return;
                 }
-                answer(lived, connection, caller);
+                answer(lived, connection, caller, way);
             });
             held.why = undefined;
             const from = this.#given.now();

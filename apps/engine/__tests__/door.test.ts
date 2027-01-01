@@ -59,7 +59,10 @@ describe('door', () => {
         const who = read('who', async () => await Promise.resolve({}));
         const named: Handler = {
             invoke: async (context) =>
-                await Promise.resolve({ asker: calledBy(context), looks: looksOnly(context) }),
+                await Promise.resolve({
+                    asker: calledBy(context),
+                    looks: looksOnly(context, 'machines.start'),
+                }),
             meta: () => who.meta(),
         };
         const through = door([...every(ran), named]);

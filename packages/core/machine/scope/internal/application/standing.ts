@@ -63,7 +63,7 @@ export class Standing {
         this.#fleet = fleet;
     }
 
-    // value: says when a row was written or dropped, until what it answers is called.
+    // value: says when a row was written or dropped, or a machine is gone, until what it answers is called.
     changed(told: () => void): () => void {
         this.#told.add(told);
         return () => {
@@ -102,9 +102,13 @@ export class Standing {
             const at = this.#fleet.now().toISOString();
             await this.#rows.write(context, { ...said, at, creation: made.creation });
         }
+        this.tell();
+        return true;
+    }
+
+    tell(): void {
         for (const told of this.#told) {
             told();
         }
-        return true;
     }
 }

@@ -20,13 +20,14 @@ export type Refused = (context: Context, meta: Meta, raw: string, why: unknown) 
 
 const looking = Symbol('engine.looking');
 
-// invariant: what is asked in it may only look, whatever scope its machine was given, and nothing takes it off.
-export function lookingOnly(context: Context): Context {
-    return withValue(context, looking, true);
+// invariant: what is asked in it only looks, whatever its machine's scope, for good, but the calls `but` names.
+export function lookingOnly(context: Context, but: readonly string[] = []): Context {
+    return withValue(context, looking, but);
 }
 
-export function looksOnly(context: Context): boolean {
-    return value(context, looking) === true;
+export function looksOnly(context: Context, name: string): boolean {
+    const but = value(context, looking);
+    return Array.isArray(but) && !but.includes(name);
 }
 
 export const scopeMissing = new Mode({

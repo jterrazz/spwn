@@ -31,15 +31,20 @@ async function engineOver(
 ) {
     const openings: Opened[] = [];
     const calls: Called[] = [];
-    const brought: (string | undefined)[] = [];
+    const brought: string[] = [];
     const fleet = own({
         clock: () => made,
         key: lined(deviceLine()[0]),
         knows: async () => await Promise.resolve(true),
         open: async () => await Promise.resolve(fake(technology)),
         programs,
-        reach: async (_context, _address, _print, brings) => {
-            brought.push(brings);
+        reach: async (
+            _context,
+            _address,
+            _print,
+            { brings = 'command', machine = 'its key' } = {},
+        ) => {
+            brought.push(`${machine} ${brings}`);
             const { allows, ...door } = dialed(sshd, [], openings);
             return await Promise.resolve({
                 ...door,

@@ -66,7 +66,8 @@ A call it was refused is kept too, a read as well. The same call refused for
 the same reason is one line a day for each machine, which counts. Its `at` is
 the last refusal. `target` is the only part of its input a line can hold,
 short and screened. One nobody can read is left out, and the line is kept.
-No line of a machine holds manager output or `part`.
+A copy between two other machines names both, as `box to lab`, and one that had begun when it was
+cut or refused has a line of its own. `exec` and `ssh` read the same there, as a session opened. No line of a machine holds manager output or `part`.
 
 ## How long does it stay?
 

@@ -2,6 +2,7 @@ import { missingOf } from '@spwn/core/engine/engine/contract/scoped';
 import type { Refused } from '@spwn/core/engine/engine/contract/scoped';
 import { brick, isPanic, isPlanning } from '@spwn/core/kernel/call/call';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
+import { calledBy } from '@spwn/core/kernel/call/caller';
 import {
     recordedTarget,
     recording,
@@ -27,6 +28,7 @@ export type Keep = (
     error: unknown,
     detail?: {
         readonly actor: 'need-fix' | 'you';
+        readonly begun: boolean;
         readonly needs?: string;
         readonly took: number;
     },
@@ -103,6 +105,8 @@ async function journal(
             const needs = done ? undefined : missingOf(error);
             await kept.keep(unended(context), name, error, {
                 actor: name === 'needs.fix' ? 'need-fix' : 'you',
+                // value: an act is timed from where it begins, and one the gate refused never is.
+                begun: held instanceof Timing,
                 ...(needs === undefined ? {} : { needs }),
                 took: held instanceof Timing ? held.took : 0,
             });
@@ -115,24 +119,36 @@ async function journal(
     }
 }
 
+// invariant: a copy a machine asks may name the machine itself beside the other: its line is about the other, and about
+// both, in the order of the copy, when it is between two others. Any other act on several machines names none.
+function others(context: Context, name: string, machines: readonly string[]): readonly string[] {
+    const caller = calledBy(context);
+    if (name !== 'machines.cp' || caller === undefined || machines.length < 2) {
+        return machines;
+    }
+    const apart = machines.filter((one) => one !== caller.id && one !== caller.name);
+    return [[...new Set(apart.length === 0 ? machines : apart)].join(' to ')];
+}
+
 // invariant: an act that ended well and named no machine itself is about the one its words name, so its line is never
-// silent about which; one refused may have named what is no machine, and one of a secret says its own.
+// silent about which; one refused may have named what is no machine, and one of a secret says its own. One a machine
+// asked names what the gate found, so its line says it however it ended.
 function about(context: Context, name: string, input: string): void {
-    const [only, ...others] = naming[name]?.(given(input)) ?? [];
-    if (only !== undefined && others.length === 0 && recordedTarget(context) === undefined) {
+    const [only, ...more] = others(context, name, naming[name]?.(given(input)) ?? []);
+    if (only !== undefined && more.length === 0 && recordedTarget(context) === undefined) {
         recordTarget(context, name, only);
     }
 }
 
 // value: the one machine a call refused to a machine names, none when it names several, a secret, or cannot be read.
-function aimedAt(meta: Meta, raw: string): string | undefined {
+function aimedAt(context: Context, meta: Meta, raw: string): string | undefined {
     const { scope, secret } = meta;
     if (scope === undefined || scope === 'never' || secret === true) {
         return undefined;
     }
     try {
-        const [only, ...others] = scope.on(raw);
-        return others.length === 0 ? only : undefined;
+        const [only, ...more] = others(context, meta.name, scope.on(raw));
+        return more.length === 0 ? only : undefined;
     } catch {
         return undefined;
     }
@@ -142,7 +158,7 @@ function aimedAt(meta: Meta, raw: string): string | undefined {
 export function refusing(kept: Journal): Refused {
     return async (asked, meta, raw, why) => {
         const context = recording(asked, meta.name, meta.secret);
-        const target = aimedAt(meta, raw);
+        const target = aimedAt(context, meta, raw);
         if (target !== undefined) {
             recordTarget(context, meta.name, target);
         }
@@ -169,6 +185,9 @@ export function journaled(handler: Handler, kept: Journal): Handler {
                 out = await handler.invoke(context, input, each);
             } catch (error) {
                 if (!isPanic(error)) {
+                    if (secret !== true && calledBy(parent) !== undefined) {
+                        about(context, name, input);
+                    }
                     await journal(kept, context, name, error);
                 }
                 throw error;
@@ -178,6 +197,27 @@ export function journaled(handler: Handler, kept: Journal): Handler {
             }
             await journal(kept, context, name, undefined);
             return out;
+        },
+        meta: () => handler.meta(),
+    };
+}
+
+// invariant: a session a machine was not let open leaves a line as a refused act does, though one a person asks, and
+// one that opens elsewhere (`session.ts`), leave none here.
+export function unopened(handler: Handler, kept: Journal): Handler {
+    return {
+        invoke: async (context, input, each) => {
+            try {
+                return await handler.invoke(context, input, each);
+            } catch (error) {
+                if (calledBy(context) !== undefined && !isPanic(error)) {
+                    const { name, secret } = handler.meta();
+                    const act = recording(context, name, secret);
+                    about(act, name, input);
+                    await journal(kept, act, name, error);
+                }
+                throw error;
+            }
         },
         meta: () => handler.meta(),
     };

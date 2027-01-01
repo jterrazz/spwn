@@ -3,7 +3,16 @@ import { at, dev, settled, stood } from '../../../__tests__/machine/door/stood.t
 import type { Running } from '../../../internal/application/doors.ts';
 
 const barred = 'Spwn cannot prove it made it';
-const opening = ['proved', 'keep', 'dial', 'sh', `socket ${at}`, 'stat'];
+const opening = [
+    'proved',
+    'keep',
+    'dial',
+    'sh',
+    `socket ${at}`,
+    `socket ${at.replace('engine', 'pipe')}`,
+    `socket ${at.replace('engine', 'agent')}`,
+    'stat',
+];
 
 describe('doors', () => {
     test('a running machine gets its door in order, and its caller is the creation this Mac read', async () => {
@@ -20,6 +29,21 @@ describe('doors', () => {
             { creation: dev.creation, id: 'dev' },
         ]);
         expect(doors.why('dev')).toBeUndefined();
+    });
+
+    test('each connection comes with the socket it was made on', async () => {
+        // Given - a door open
+        const { begin, calls, openings } = stood();
+        await begin();
+
+        // When - a program of the machine connects to each socket
+        for (const way of ['pipe', 'engine', 'agent'] as const) {
+            openings[0]?.call(way);
+        }
+
+        // Then - each is told from the others, of the same machine
+        expect(calls.map((each) => each.way)).toStrictEqual(['pipe', 'engine', 'agent']);
+        expect(new Set(calls.map((each) => each.caller.creation)).size).toBe(1);
     });
 
     test('a start before the engine answers opens nothing', async () => {

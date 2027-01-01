@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { login } from '../../composition.ts';
@@ -34,6 +34,64 @@ function configured(place: string): string {
         ].join('\n'),
     );
     return config;
+}
+
+const key = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKdHCmQ1nX6E1rIw7Bp4Ag8Fz2uJ3c5Wl3P5vXy5S8bN';
+
+// value: what the words of a machine that reaches another by its door, in a folder whose name a shell would read as
+// more, must be to the real ssh, line by line as `ssh -G` says them.
+const held = (place: string): readonly string[] => [
+    'user admin',
+    'hostkeyalias lab',
+    `identityagent ${place}/agent.sock`,
+    'identityfile none',
+    `knownhostscommand /bin/echo lab ${key}`,
+    'userknownhostsfile none',
+    'globalknownhostsfile none',
+    'stricthostkeychecking true',
+    'passwordauthentication no',
+    'kbdinteractiveauthentication no',
+    'forwardagent no',
+];
+
+// invariant: the words `login` gives in a machine are run by the system's own ssh: what it says of them with `-G`, by
+// what is missing, then a command, which asks the machine's own program for a session to the other and ends with it.
+export function enteredByTheRealSsh(
+    folders: Folders,
+): Dialed & { readonly unread: readonly string[] } {
+    const place = join(folders.folder('spwn-door'), 'a "$(id) b');
+    mkdirSync(place);
+    const program = join(place, 'spwn');
+    writeFileSync(
+        program,
+        String.raw`#!/bin/sh
+printf '%s\n' "$*" >> "$(dirname "$0")/dialed"
+exit 1
+`,
+    );
+    chmodSync(program, 0o755);
+    // value: the agent's path holds no dollar, which ssh would read as a variable.
+    const beside = join(place, '..');
+    const at = { agent: join(beside, 'agent.sock'), program };
+    const reached = { address: '192.0.2.1', config: '', hostKey: key, machine: 'lab' };
+    const [ssh = '', ...words] = login(reached, ['true'], false, at);
+    const ran = (...argv: readonly string[]) =>
+        Bun.spawnSync([ssh, ...argv], {
+            env: { HOME: beside, PATH: '/usr/bin:/bin' },
+            stderr: 'pipe',
+            stdin: 'ignore',
+            stdout: 'pipe',
+        });
+    const read = ran('-G', ...words)
+        .stdout.toString()
+        .split('\n');
+    const { exitCode } = ran(...words);
+    const dialed = join(place, 'dialed');
+    return {
+        dialed: existsSync(dialed) ? readFileSync(dialed, 'utf8').split('\n').filter(Boolean) : [],
+        exits: [exitCode ?? -1],
+        unread: held(beside).filter((line) => !read.includes(line)),
+    };
 }
 
 // invariant: the words `login` gives are run by the system's own ssh as they are, with an environment given whole whose

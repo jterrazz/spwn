@@ -153,6 +153,9 @@ dials `door/engine.sock` when the folder and the socket are its user's alone, `s
 engine is started. With no door, it says to look on the Mac. A Mac that stays [silent for twenty seconds](infrastructure/outbound/engine/patient.ts)
 ends the command with exit code 3.
 
+`spwn machines exec` and `ssh` run the `ssh` of the machine, which this same program carries
+[through that door](infrastructure/outbound/engine/through.ts). `spwn machines cp` is a call like any other.
+
 A Spwn installed in that machine keeps working: its app and its own command ask the engine beside it, on
 `engine.sock`. The program Spwn laid there never does.
 See the [two engines of one machine](../engine/specs/whole/facts/guest.test.ts).

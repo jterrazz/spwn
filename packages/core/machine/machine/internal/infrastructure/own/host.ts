@@ -32,7 +32,7 @@ import { fingerprint, pinnedIn } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
 import { behindStart, locatedAt, lockedHere, lockedStart, networkFor } from './locked.ts';
 import { marked } from './mark.ts';
-import { document, lockedFor, store, verified } from './record.ts';
+import { document, hostKeyOf, lockedFor, store, verified } from './record.ts';
 import type { Record } from './record.ts';
 import { is } from './said.ts';
 import { shares, still } from './shares.ts';
@@ -111,9 +111,7 @@ export class Host {
     }
 
     async pinned(context: Context, name: string): Promise<string> {
-        const [kept] = await this.book.get(context, name);
-        verified(kept);
-        const key = kept?.host_key ?? '';
+        const key = await hostKeyOf(context, this.book, name);
         return key === '' ? '' : fingerprint(key);
     }
 
@@ -125,7 +123,8 @@ export class Host {
         }
         const [kept] = await this.book.get(context, name);
         verified(kept);
-        const shell = await this.reach(context, await this.address(context, name), print, brings);
+        const at = await this.address(context, name);
+        const shell = await this.reach(context, at, print, { brings, machine: name });
         return attended(this, { context, name }, shell);
     }
 

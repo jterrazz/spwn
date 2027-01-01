@@ -7,16 +7,21 @@ import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Device } from '../../../../device/composition.ts';
 import type { Findings } from '../../../../findings/composition.ts';
 import { compose as composeLink, overSSH } from '../../../../link/composition.ts';
-import type { Link } from '../../../../link/composition.ts';
+import type { Link, Trusting } from '../../../../link/composition.ts';
 import type { Runner } from '../../../../system/contract/local.ts';
 import { doorsOf } from '../../application/doors.ts';
 import type { Doors } from '../../application/doors.ts';
 import type { Home } from '../../application/installed.ts';
 import type { Pinned } from '../../application/machinery.ts';
 
-// value: the link of this Mac as the engine holds it: its ssh agent over one connection, and its one join.
+// value: the link of this Mac as the engine holds it: its ssh agent over one connection, which signs by what it is
+// handed, and by the host keys of the machines otherwise, and its one join.
 export type Linked = {
-    readonly agent: (context: Context, connection: Connection) => Promise<void>;
+    readonly agent: (
+        context: Context,
+        connection: Connection,
+        trusting?: Trusting,
+    ) => Promise<void>;
     readonly link: (
         build: Build,
         channels: readonly Description[],
@@ -36,8 +41,8 @@ export function linked(
 ): Linked {
     let one: Link | undefined;
     return {
-        agent: async (context, connection) => {
-            await one?.agent(context, connection, held.pinned);
+        agent: async (context, connection, trusting) => {
+            await one?.agent(context, connection, trusting ?? { pinned: held.pinned });
         },
         link: (build, described, answered) => {
             if (one !== undefined) {

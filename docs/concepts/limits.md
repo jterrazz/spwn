@@ -7,7 +7,7 @@ Know these before you count on a machine for real work.
 | Three macOS machines at once       | Two at most. macOS sets this limit, and counts the machines of other programs too |
 | Rebuilding a machine in place      | Make a new one from the same file                                                 |
 | Managing another Mac from this one | Not open. Spwn can only check that both builds are compatible                     |
-| Starting a machine from another    | Not yet. In a machine, `spwn` shows your machines and changes none                |
+| Starting a machine from another    | Not yet. In a machine, `spwn` can enter your machines, but starts or changes none |
 | Updating Spwn from the app         | [Update it by hand](../guides/update.md)                                          |
 
 ## When a machine is slow to start

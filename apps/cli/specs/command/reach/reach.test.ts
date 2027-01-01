@@ -1,7 +1,9 @@
 import { login } from '@spwn/core';
+import { realKernel, terminal } from '@spwn/core/engine/system';
 import type { Meta } from '@spwn/core/kernel/call/call';
 import { bind } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { exec, ssh } from '@spwn/core/machine/machine/contract/machines';
 import { unpinned } from '@spwn/core/machine/machine/contract/modes';
 import { describe, expect, test } from 'vitest';
@@ -48,6 +50,19 @@ function reaching(
             await Promise.resolve();
         },
     };
+}
+
+// value: a person whose sessions run for real, as the terminal of the command line runs them.
+class Typing extends Person {
+    readonly #terminal = terminal(
+        realKernel(() => {
+            throw new Error('the command line ended');
+        }),
+    );
+
+    override async session(context: Context, program: string, args: readonly string[]) {
+        return await this.#terminal.attend(context, { args, program });
+    }
 }
 
 async function reachedRun(
@@ -102,6 +117,42 @@ describe('reach', () => {
 
         // Then - the supplied command ran and its status reached the caller
         expect([person.ran, exit]).toStrictEqual([['test-login build'], 3]);
+    });
+
+    test('a computer with no ssh is told which program to install, as a refusal', async () => {
+        // Given - a person whose computer holds no ssh where it is looked for
+        const person = new Typing({ here: true });
+        const [exit, , err] = await reachedBy(
+            () => ['/nowhere/bin/ssh', 'build'],
+            person,
+            reaching([]),
+            'machines',
+            'ssh',
+            'build',
+        );
+
+        // Then - it reads a sentence that names it and the repair
+        expect(exit).toBe(2);
+        expect(err).toMatch(/: \/nowhere\/bin\/ssh\n {2}repair: install the program/u);
+    });
+
+    test('a machine that reaches another hands its login the host key its Mac told it', async () => {
+        // Given - an engine that answers a machine, with a pin and no file
+        const person = new Person({ exits: 0, here: true });
+        const pin = { config: '', hostKey: 'ssh-ed25519 AAAA' };
+        await reachedBy(
+            (got, words) => ['test-login', got.hostKey ?? 'none', ...(words ?? [])],
+            person,
+            reaching([], false, pin),
+            'machines',
+            'exec',
+            'build',
+            '--',
+            'true',
+        );
+
+        // Then - its login holds the pin
+        expect(person.ran).toStrictEqual(['test-login ssh-ed25519 AAAA|true']);
     });
 
     // invariant: `machines ssh` and `machines exec` run the owner's ssh on Spwn's own configuration alone, `-t` for a

@@ -1,6 +1,6 @@
-import { buildGuestOf, idOf, imagePath, nextGuestOf, pinned } from '@spwn/core';
+import { badName, buildGuestOf, idOf, imagePath, nextGuestOf, pinned } from '@spwn/core';
 import { home } from '@spwn/core/engine/engine';
-import { carry } from '@spwn/core/engine/link';
+import { carry, sshd } from '@spwn/core/engine/link';
 import { codesign, realKernel, rootAsked, rootPlan } from '@spwn/core/engine/system';
 import { linksOf, socket } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
@@ -110,8 +110,8 @@ async function served(): Promise<FailureError | number> {
             ? core
             : await new Process({
                   ...handed(core),
-                  beats: core.beats,
                   data: place.data,
+                  dial: { to: sshd, unnamed: badName },
                   held,
                   home: shipping.home,
                   keep: made.keep,

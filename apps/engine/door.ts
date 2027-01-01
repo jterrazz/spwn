@@ -9,12 +9,16 @@ import { serve, toldLine } from '@spwn/core/kernel/command/wire';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from './bounded.ts';
+import { within } from './carried.ts';
+import type { Fits, Inward } from './carried.ts';
+import { itsOwn, used } from './own.ts';
 import { writeFor } from './quiet.ts';
 import { closedOn, tracked } from './serve.ts';
 import type { Logged } from './serve.ts';
+import type { Sessions } from './session.ts';
 
 type Doors = NonNullable<Core['doors']>;
-type Inward = Parameters<Parameters<Doors>[1]>[1];
+type Way = Parameters<Parameters<Doors>[1]>[3];
 
 // value: the most one machine has of the engine: the bytes of what it asks on a connection, the calls at once and how
 // many of them watch, its connections open, the bytes, the connections and the calls of a second, with a few seconds of
@@ -76,7 +80,7 @@ function taken(rate: Rate, { each, saved }: Each, now: number, size = 1): boolea
 function attended(
     connection: Inward,
     { alive: every, bytes, silent }: Most,
-    { fits, wait }: { readonly fits: (size: number) => boolean; readonly wait: Given['wait'] },
+    { fits, wait }: { readonly fits: Fits; readonly wait: Given['wait'] },
 ) {
     let left = bytes;
     let begun = false;
@@ -125,8 +129,9 @@ function attended(
 }
 
 // invariant: each connection of a machine is one call, asked as the machine the engine itself read on this Mac, through
-// the same guarded calls as the owner's, and which may only look, whatever scope its owner stored for it: the gate
-// refuses the rest. What one machine holds is counted for it alone, by its creation, across its
+// the same guarded calls as the owner's, and which may only look but for the calls `used` names, whatever scope its owner
+// stored for it: the gate refuses the rest. A session and the agent that signs its login come by their own sockets
+// (`session.ts`), and are counted as the rest is. What one machine holds is counted for it alone, by its creation, across its
 // doors: past it, it is refused, and neither the owner nor another machine waits for it.
 export class Door {
     readonly #handlers: readonly Handler[];
@@ -134,10 +139,16 @@ export class Door {
     readonly #machines = new Map<string, Machine>();
     readonly #most: Most;
     readonly #running = new Set<Promise<void>>();
+    readonly #sessions: Sessions | undefined;
 
-    constructor(calls: readonly Handler[], logged: Given, asked: Most = most) {
+    constructor(
+        calls: readonly Handler[],
+        logged: Given & { readonly sessions?: Sessions | undefined },
+        asked: Most = most,
+    ) {
         this.#logged = logged;
         this.#most = asked;
+        this.#sessions = logged.sessions;
         this.#handlers = calls.map((handler) => this.#counted(handler));
     }
 
@@ -148,7 +159,7 @@ export class Door {
         });
     };
 
-    readonly answer = (context: Context, connection: Inward, caller: Caller): void => {
+    readonly answer = (context: Context, connection: Inward, caller: Caller, way: Way): void => {
         const machine = this.#machine(caller.creation);
         const { connections, connectionsEach, saved } = this.#most;
         if (
@@ -161,36 +172,63 @@ export class Door {
         }
         machine.connections += 1;
         tracked(this.#running, async () => {
-            await this.#served(context, connection, { caller, machine });
+            await this.#served(callingAs(lookingOnly(context, used), caller), connection, {
+                machine,
+                way,
+            });
         });
     };
 
     async #served(
         context: Context,
         connection: Inward,
-        { caller, machine }: { readonly caller: Caller; readonly machine: Machine },
+        { machine, way }: { readonly machine: Machine; readonly way: Way },
     ): Promise<void> {
-        const { bytesEach: each, saved } = this.#most;
-        const one = attended(connection, this.#most, {
-            fits: (size) => {
-                const fit = taken(machine.rates.bytes, { each, saved }, this.#logged.now(), size);
-                if (!fit) {
-                    this.#refused(machine, caller, 'sends more than it may');
-                }
-                return fit;
-            },
-            wait: this.#logged.wait,
-        });
-        tracked(this.#running, one.timed);
         const unwatch = closedOn(context, connection.close);
         try {
-            await serve(callingAs(lookingOnly(context), caller), one.connection, this.#handlers);
+            await this.#answered(context, connection, { machine, way });
         } finally {
             unwatch();
-            one.done();
+            connection.close();
             machine.connections -= 1;
             machine.told &&= machine.connections > 0;
         }
+    }
+
+    async #answered(
+        context: Context,
+        connection: Inward,
+        { machine, way }: { readonly machine: Machine; readonly way: Way },
+    ): Promise<void> {
+        if (way === 'pipe') {
+            await this.#sessions?.pipe(context, connection, (handler) => this.#counted(handler));
+            return;
+        }
+        const fits = this.#fitting(context, machine);
+        if (way === 'agent') {
+            await this.#sessions?.agent(context, { ...connection, read: within(connection, fits) });
+            return;
+        }
+        const one = attended(connection, this.#most, { fits, wait: this.#logged.wait });
+        tracked(this.#running, one.timed);
+        try {
+            await serve(context, one.connection, this.#handlers);
+        } finally {
+            one.done();
+        }
+    }
+
+    // value: whether the bytes a machine sent fit what it may send in a second, its sessions apart.
+    #fitting(context: Context, machine: Machine): Fits {
+        const { bytesEach: each, saved } = this.#most;
+        return (size) => {
+            const fit = taken(machine.rates.bytes, { each, saved }, this.#logged.now(), size);
+            const caller = calledBy(context);
+            if (!fit && caller !== undefined) {
+                this.#refused(machine, caller, 'sends more than it may');
+            }
+            return fit;
+        };
     }
 
     #counted(handler: Handler): Handler {
@@ -199,7 +237,7 @@ export class Door {
                 const caller = calledBy(context) ?? { creation: '', id: '' };
                 const machine = this.#machine(caller.creation);
                 const { calls, callsEach, saved, watches } = this.#most;
-                const { follows, watch } = handler.meta();
+                const { follows, name, watch } = handler.meta();
                 const watching = watch || follows ? 1 : 0;
                 if (
                     machine.calls >= calls ||
@@ -212,7 +250,7 @@ export class Door {
                 machine.calls += 1;
                 machine.watches += watching;
                 try {
-                    return await handler.invoke(context, raw, each);
+                    return await handler.invoke(context, itsOwn(name, raw, caller), each);
                 } finally {
                     machine.calls -= 1;
                     machine.watches -= watching;

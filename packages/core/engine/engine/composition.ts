@@ -2,7 +2,6 @@ import type { Extension } from '../../extension/extension.ts';
 import { Router } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import type { Build, Description } from '../../kernel/channel/channel.ts';
-import type { Connection } from '../../kernel/command/lines.ts';
 import type { Section } from '../../kernel/configuration/configuration.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Store } from '../../kernel/record/record.ts';
@@ -47,6 +46,7 @@ import { historyStores, openHistories } from './internal/infrastructure/books/hi
 import { keeping, remembering } from './internal/infrastructure/books/remembering.ts';
 import { hardwareOf } from './internal/infrastructure/devices/hardware.ts';
 import { linked, outbound } from './internal/infrastructure/link/linked.ts';
+import type { Linked } from './internal/infrastructure/link/linked.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 import { namesOf, preferenceTarget } from './internal/infrastructure/process/preferences.ts';
 import { gating } from './internal/infrastructure/process/scoped.ts';
@@ -131,7 +131,7 @@ export type Core = Pick<ReturnType<typeof beaten>['program'], 'beats'> &
         // value: the calls the pages of every part the engine holds declare as acts, the core's own and the extensions',
         // each once and in the order of their names: the acts a face may let through to the engine.
         readonly acts: readonly string[];
-        readonly agent: (context: Context, connection: Connection) => Promise<void>;
+        readonly agent: Linked['agent'];
         // value: the creation of the machine a word names, its id or its name.
         readonly creation: (context: Context, machine: string) => Promise<string>;
         // value: begins to answer at the door of each machine, none where none has one.
@@ -219,7 +219,7 @@ export function over(
     const { acting, aged, end, last, program } = beaten(listing(world, machinery), bricks);
     Object.assign(late, { aged, last });
     families = judged(held.core, program.calls);
-    const gate = gating(program.calls, machinery?.scopes?.(), secrets.holds);
+    const gate = gating(program.calls, machinery?.scopes?.(), secrets);
     peers.list(...gate.calls.map(peered));
     return {
         ...linked(devices, needs, {

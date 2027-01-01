@@ -48,7 +48,7 @@ The [gate](internal/application/gate.ts) reads the machine's scope from the memo
 each call. It judges before the call waits, again when its turn comes, and for each
 call that runs inside another one. A [watch](internal/infrastructure/process/scoped.ts) is judged
 before each document, and ends at once when its scope is withdrawn. A call that has
-begun runs to its end.
+begun runs to its end, but a session or a copy in another machine, which is cut like a watch.
 
 | The machine asks                                          | It is told                                                     |
 | --------------------------------------------------------- | -------------------------------------------------------------- |

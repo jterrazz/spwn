@@ -1,9 +1,15 @@
-import { sourceChanged } from '../../../contract/big.ts';
+import { closedPath, sourceChanged } from '../../../contract/big.ts';
+import { unknownCopy } from '../../../contract/cancelled.ts';
 import { pastRoom } from '../../../internal/domain/copy.ts';
 
-// value: how a copy ends when its disk has no room for it, and when its file changes as it is read.
-export const pastFull = pastRoom('build:~/report.pdf', 2 ** 31, 1.5 * 2 ** 30);
-export const altered = sourceChanged.of('Documents/report.pdf');
+// value: how a copy ends when its file changes as it is read, its disk has no room for it, its machine never said how it
+// went, and its path is closed to the machine's user.
+export const stopped = {
+    onAltered: sourceChanged.of('Documents/report.pdf'),
+    onCrowded: pastRoom('build:~/report.pdf', 2 ** 31, 1.5 * 2 ** 30),
+    onDoubt: unknownCopy.of('build:left.pdf'),
+    onShut: closedPath.of('build:/root/report.pdf'),
+};
 
 // value: a word too long to call a machine by.
 const long = 'x'.repeat(65);
@@ -37,6 +43,7 @@ export function reachLines(mac: string): readonly string[] {
         `machines.cp | machine.too-big | onCopy | machines cp ${mac}/Projects/site build:. | 2 |  | machine.too-big: Projects/site: it holds more than the limit of 256 MiB`,
         `machines.cp | machine.no-room | onCrowded | machines cp ${report} build:. | 2 |  | machine.no-room: build:~/report.pdf: it needs 2 GiB and the disk there has 1.5 GiB free`,
         `machines.cp | machine.source-changed | onAltered | machines cp ${report} build:. | 2 |  | machine.source-changed: Documents/report.pdf`,
+        `machines.cp | machine.closed-path | onShut | machines cp ${report} build:/root | 2 |  | machine.closed-path: build:/root/report.pdf`,
         `machines.cp | machine.bad-name | onCopy | machines cp ${report} ${long}:. | 2 |  | machine.bad-name: ${long}`,
         `machines.cp | machine.no-machine | onCopy | machines cp ${report} ghost:. | 2 |  | machine.no-machine: ghost`,
         `machines.cp | machine.not-running | onCopy | machines cp ${report} off:. | 2 |  | machine.not-running: off`,

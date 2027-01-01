@@ -1,4 +1,5 @@
 import type { Acts, Plans } from '../../../kernel/call/call.ts';
+import { sharedHostKey } from './alike.ts';
 import { uncopied } from './cancelled.ts';
 import { copied, reached } from './documents.ts';
 import type { Copied, Reached } from './documents.ts';
@@ -34,7 +35,7 @@ export const copy: Plans<typeof copyInput, Copied> = {
 
 export const ssh: Acts<typeof machineInput, Reached> = {
     answers: reached,
-    errors: [badName, noMachine, elsewhere, ...idle, unpinned, hostFailed],
+    errors: [badName, noMachine, elsewhere, ...idle, unpinned, sharedHostKey, hostFailed],
     example: 'machines ssh dev',
     inputs: machineInput,
     mark: 'acts',
@@ -46,7 +47,16 @@ export const ssh: Acts<typeof machineInput, Reached> = {
 
 export const exec: Acts<typeof execInput, Reached> = {
     answers: reached,
-    errors: [badName, badCommand, noMachine, elsewhere, ...idle, unpinned, hostFailed],
+    errors: [
+        badName,
+        badCommand,
+        noMachine,
+        elsewhere,
+        ...idle,
+        unpinned,
+        sharedHostKey,
+        hostFailed,
+    ],
     example: 'machines exec dev -- uname -a',
     inputs: execInput,
     mark: 'acts',

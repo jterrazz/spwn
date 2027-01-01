@@ -400,18 +400,18 @@ work and make the machine again.
 ## How does a machine ask Spwn?
 
 Type `spwn machines list` in a machine: it prints every machine, as on the Mac.
-This version lets a machine look, and refuses the rest with the scope it lacks.
+With `machines:use` it also [enters the others](#how-does-a-machine-enter-another). This version refuses the rest.
 
-Each machine made whole that runs has a [door](internal/application/doors.ts), one
-private socket in the home of `admin` that leads to the engine over an SSH
+Each machine made whole that runs has a [door](internal/application/doors.ts), three
+private sockets in the home of `admin` that lead to the engine over an SSH
 connection of its own. No port opens, and no key or name is kept in the machine.
 An opening goes in this order:
 
 1. The disk is the one its record keeps, and the host key is the pinned one.
 2. The guest program is the one of this build. It is replaced with no restart.
 3. The folder is made `0700`, the process of the door before is ended, and the
-   socket it left is removed.
-4. The socket opens, then its owner and modes are read back.
+   sockets it left are removed.
+4. The sockets open, then their owner and modes are read back.
 
 What fails keeps the door shut, and `spwn machines show` says it on the line `door`:
 
@@ -443,6 +443,38 @@ keeps saying that the door is open. Restart the machine to get its socket back.
 
 **A door that fails fast waits longer each time.** Only the time it stood open counts: after a
 minute of it, the next wait starts again from one second.
+
+### How does a machine enter another?
+
+Give it `machines:use`, then type there what you type on the Mac:
+
+```sh
+spwn machines exec lab -- make test
+spwn machines ssh lab
+spwn machines cp report.txt lab:/tmp/
+spwn machines cp lab:/tmp/result.txt .
+```
+
+A path with no machine is of the machine you type in, never of the Mac. Exit codes, a terminal
+and its size, standard input and binary data pass as they do on the Mac.
+
+| Socket        | It carries                                                                      |
+| ------------- | ------------------------------------------------------------------------------- |
+| `engine.sock` | Each call and its answer, copies included                                       |
+| `pipe.sock`   | One [session](../../../../apps/engine/session.ts) to the port 22 of one machine |
+| `agent.sock`  | The signature of the login of that session, and of nothing else                 |
+
+The `ssh` of the machine is given [options alone](internal/domain/ssh.ts): no file, no address, no key
+but the public one of the host it must meet. The gate of the engine judges before the session
+is dialled, and again at each signature.
+
+**Take the scope away and what runs is cut**, as when either machine is deleted or made again, or the
+other is given a secret. `ssh` then ends with exit code 255. A command with no terminal keeps running there. What the command left in the other machine stays there. The Journal has one line for
+each session and each copy, cut ones included, with the machine that asked. A command and a shell are both
+a session there.
+
+Two machines made from one image may share a [host key](contract/alike.ts). `exec` and `ssh` are refused to a machine
+whose key is also another's. `cp` still works.
 
 ## Which files can the guest change?
 
@@ -504,6 +536,9 @@ follow links at the path itself. Use trusted paths.
   read is refused too (`machine.source-changed`): copy it again once nothing
   writes to it. A guest with no SHA-256 program is
   checked by size alone, and the answer says so.
+- A copy enters a guest as its user `admin`. A path `admin` may not open, one
+  below a folder it may not enter included, is refused as such
+  (`machine.closed-path`), never as a failure of the host nor as an empty place.
 
 An existing directory takes the source under its own name. An occupied
 target requires `--overwrite`. **Overwrite replaces the destination

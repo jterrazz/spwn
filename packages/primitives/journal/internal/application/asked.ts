@@ -20,6 +20,8 @@ const every = 256;
 const ranks = 1_000_000;
 export const targetLimit = 64;
 export const sentenceLimit = 512;
+// value: the longest target of a copy a machine asked between two others, each of 63 characters, with ` to ` between.
+const endsLimit = 130;
 
 // value: what a refusal is kept under, before the day it is of, apart from the acts, which are kept under their time.
 const refusals = 'refused/';
@@ -36,9 +38,13 @@ export function safe(value: string | undefined, limit: number): value is string 
     );
 }
 
-export function metadataOf(target: string | undefined, sentence: string | undefined) {
+export function metadataOf(
+    target: string | undefined,
+    sentence: string | undefined,
+    limit = targetLimit,
+) {
     return {
-        ...(safe(target, targetLimit) ? { target } : {}),
+        ...(safe(target, limit) ? { target } : {}),
         ...(safe(sentence, sentenceLimit) ? { sentence } : {}),
     };
 }
@@ -47,15 +53,15 @@ export function metadataOf(target: string | undefined, sentence: string | undefi
 const unseen = /\p{Cn}|\u034F|\u115F|\u1160|\u17B4|\u17B5|\u2800|\u3164|\uFFA0/u;
 
 // invariant: a word a machine chose, its name or its target, is kept only when a person can read it.
-function readable(value: string | undefined): value is string {
-    return safe(value, targetLimit) && !unseen.test(value) && /[^\p{M}\p{Z}]/u.test(value);
+function readable(value: string | undefined, limit = targetLimit): value is string {
+    return safe(value, limit) && !unseen.test(value) && /[^\p{M}\p{Z}]/u.test(value);
 }
 
 const unnamed = 'with no readable name';
 
 // value: the name the gate read for the machine, its id when that one is unsafe to show.
 function nameOf({ id, name }: Caller): string {
-    return [name, id].find(readable) ?? unnamed;
+    return [name, id].find((one) => readable(one)) ?? unnamed;
 }
 
 // invariant: the creation is the gate's word and no secret, whatever its shape, so it is never screened.
@@ -92,6 +98,11 @@ function shown({ times, took, ...line }: StoredAsked): Line {
 
 const isRefusal = (key: string): boolean => key.startsWith(refusals);
 
+// value: whether a line only counts with others of its kind: a refusal, but for a copy that had begun.
+function counts({ call, outcome }: StoredAsked, detail: Detail | undefined): boolean {
+    return outcome === refusedThen && !(call === 'machines.cp' && detail?.begun === true);
+}
+
 // value: the lines asked by machines, on a store of their own.
 export class AskedLines {
     readonly #book: Book<StoredAsked>;
@@ -102,7 +113,8 @@ export class AskedLines {
     }
 
     // invariant: the line is the machine's the context names, never one it sent, and holds none of its words but a target
-    // that is safe. What it was refused is one line a day for each call and reason, counted.
+    // that is safe. What it was refused is one line a day for each call and reason, counted,
+    // and a copy that had begun a line of its own, which names its ends.
     async keep(
         context: Context,
         asked: {
@@ -115,6 +127,7 @@ export class AskedLines {
         const { caller, detail, now } = asked;
         const { at, call, failure, outcome, sentence } = asked.line;
         const target = recordedTarget(context);
+        const limit = call === 'machines.cp' ? endsLimit : targetLimit;
         const line: StoredAsked = {
             at,
             call,
@@ -123,11 +136,11 @@ export class AskedLines {
             machine: nameOf(caller),
             ...(detail?.needs === undefined ? {} : { needs: detail.needs }),
             outcome,
-            ...metadataOf(readable(target) ? target : undefined, sentence),
+            ...metadataOf(readable(target, limit) ? target : undefined, sentence, limit),
         };
         const pass = this.#appended;
         this.#appended += 1;
-        if (outcome === refusedThen) {
+        if (counts(line, detail)) {
             await this.#counted(context, line);
         } else {
             const took = detail?.took === undefined ? {} : { took: String(detail.took) };

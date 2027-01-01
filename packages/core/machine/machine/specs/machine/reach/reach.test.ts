@@ -1,3 +1,4 @@
+import { callingAs } from '../../../../../kernel/call/caller.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
@@ -21,6 +22,11 @@ function reaching(asked: string[]): Reaching {
     return {
         address: async () => await Promise.resolve('192.168.64.9'),
         config: '/state/ssh/config',
+        hostKey: async (_context, name) => {
+            asked.push(`host key ${name}`);
+            return await Promise.resolve(`ssh-ed25519 ${name}`);
+        },
+        keyShared: async (_context, hostKey) => await Promise.resolve(hostKey.includes('twin')),
         pinned: async (_context, name) => {
             asked.push(`pinned ${name}`);
             return await Promise.resolve(`SHA256:${name}`);
@@ -155,6 +161,33 @@ describe('reach', () => {
         ]);
     });
 
+    test('a machine that reaches another is told its host key, and no ssh file of this Mac is written', async () => {
+        // Given - a running machine of a fleet the engine reaches
+        const asked: string[] = [];
+        const { calls } = over(new Host({ name: 'box', state: 'running' }), [], {
+            reaching: reaching(asked),
+        });
+        const reach = calls.find((one) => one.meta().name === 'machines.ssh');
+
+        // When - the owner enters it, then a machine does
+        const owner = await reach?.invoke(context, '{"machine":"box"}');
+        const before = asked.splice(0);
+        const machine = await reach?.invoke(
+            callingAs(context, { creation: 'dev@1', id: 'dev' }),
+            '{"machine":"box"}',
+        );
+
+        // Then - the owner's answer names his ssh configuration and no key, the machine's the key and no path
+        expect([owner, before]).toStrictEqual([
+            { address: '192.168.64.9', config: '/state/ssh/config', machine: 'box' },
+            ['pinned box', 'spell'],
+        ]);
+        expect([machine, asked]).toStrictEqual([
+            { address: '192.168.64.9', config: '', hostKey: 'ssh-ed25519 box', machine: 'box' },
+            ['pinned box', 'host key box'],
+        ]);
+    });
+
     test("a delete writes Spwn's own ssh files again, so no block is left for a machine gone", async () => {
         // Given - a stopped machine of a fleet the engine reaches
         const asked: string[] = [];
@@ -238,6 +271,37 @@ describe('reach', () => {
             ['pinned box', 'spell', 'pinned box', 'spell'],
             'machine.bad-command',
         ]);
+    });
+
+    test('a machine that asks enters no machine whose host key is another one too, and the owner enters it still', async () => {
+        // Given - a machine made from an image that holds its host key, like another
+        const machines = new Machines({
+            host: new Host({ name: 'twin', state: 'running' }),
+            pages: [],
+            reaching: reaching([]),
+            unshared,
+        });
+        const dev = callingAs(context, { creation: 'dev@1', id: 'dev' });
+
+        // When - dev asks to enter it both ways, then the owner does
+        const ways = [
+            async () => await ssh(machines, dev, { machine: 'twin' }),
+            async () => await exec(machines, dev, { command: ['uname'], machine: 'twin' }),
+        ];
+        const told: unknown[] = [];
+        for (const way of ways) {
+            try {
+                told.push(await way());
+            } catch (error) {
+                told.push(held(error)?.mode.code);
+            }
+        }
+
+        // Then - dev is refused, since a login signed for one would open the other; the owner has it
+        expect(told).toStrictEqual(['machine.shared-host-key', 'machine.shared-host-key']);
+        await expect(ssh(machines, context, { machine: 'twin' })).resolves.toMatchObject({
+            machine: 'twin',
+        });
     });
 
     test('ssh and exec take a machine by its name as by its id, and answer its id alone', async () => {

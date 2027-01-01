@@ -218,10 +218,12 @@ export type Program = {
 };
 
 // value: how the owner's ssh reaches a machine of this Mac: its name, the host it is written as in Spwn's own ssh
-// configuration, that file, and the address of the machine now, which `internal pipe` carries a session to.
+// configuration, that file, and the address of the machine now, which `internal pipe` carries a session to. A machine
+// that asks is told the host key pinned for it in place of those two, since it reaches it through the door alone.
 export type Reached = {
     readonly address: string;
     readonly config: string;
+    readonly hostKey?: string | undefined;
     readonly machine: string;
 };
 
@@ -229,4 +231,5 @@ export const reached = wire.document('Reached', {
     machine: wire.text(),
     address: wire.text(),
     config: wire.text(),
+    hostKey: wire.sometimes(wire.text()),
 });

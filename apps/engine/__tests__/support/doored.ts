@@ -4,6 +4,7 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { Door, most } from '../../door.ts';
+import type { Sessions } from '../../session.ts';
 import { joined } from './specimens.ts';
 
 export const dev = { creation: 'dev@20261130T000000Z', id: 'dev' };
@@ -26,7 +27,7 @@ async function heard(machine: Dialled): Promise<string> {
 }
 
 // value: a wait the end of its signal cuts short.
-async function wait(ms: number, cancelled?: AbortSignal): Promise<void> {
+export async function wait(ms: number, cancelled?: AbortSignal): Promise<void> {
     const { promise, resolve } = Promise.withResolvers<undefined>();
     const ended = (): void => {
         resolve(undefined);
@@ -41,7 +42,11 @@ async function wait(ms: number, cancelled?: AbortSignal): Promise<void> {
 
 // value: a door over those calls, its limits those of the engine but the ones a proof says, and a machine that writes
 // words on a connection of it; the log it fills, and a clock the proof moves.
-export function door(calls: readonly Handler[], limits: Partial<typeof most> = {}) {
+export function door(
+    calls: readonly Handler[],
+    limits: Partial<typeof most> = {},
+    sessions?: Sessions,
+) {
     const lines: string[] = [];
     const clock = { now: 0 };
     const logged = {
@@ -54,10 +59,10 @@ export function door(calls: readonly Handler[], limits: Partial<typeof most> = {
         now: () => clock.now,
         wait,
     };
-    const { answer } = new Door(calls, logged, { ...most, ...limits });
+    const { answer } = new Door(calls, { ...logged, sessions }, { ...most, ...limits });
     const opens = (caller = dev, context: Context = background()) => {
         const [here, there] = joined();
-        answer(context, { ...here, drained }, caller);
+        answer(context, { ...here, drained }, caller, 'engine');
         return { ...there, said: heard(there) };
     };
     const writes = (words: string, caller = dev, context: Context = background()) => {
@@ -66,13 +71,14 @@ export function door(calls: readonly Handler[], limits: Partial<typeof most> = {
         return connection;
     };
     return {
+        answer,
         asks: async (call: string, caller = dev) =>
             await writes(`{"call":"${call}","input":{}}\n`, caller).said,
         clock,
         lines,
         opens,
         takes: (connection: Parameters<typeof answer>[1]) => {
-            answer(background(), connection, dev);
+            answer(background(), connection, dev, 'engine');
         },
         writes,
     };

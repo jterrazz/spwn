@@ -79,6 +79,7 @@ import { here, compose as setup, store as setups } from './machine/setup/composi
 import { naming } from './machine/setup/contract/setup.ts';
 
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
+export { badName } from './machine/machine/contract/modes.ts';
 export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.ts';
 export { imageFiles, imagePath, libraryName } from './machine/machinefile/contract/machinefile.ts';
 export { unproved as cleanupLeft, strange as notOurs } from './engine/rules/contract/rules.ts';
@@ -120,10 +121,8 @@ export type Question = { readonly call: string; readonly input: string; readonly
 export const questions: readonly Question[] = [naming];
 
 const stores = [...machines, images, installs, scopes, setups, store, levelStore, ...ruleStores];
-const guestLogin = { most: 1_048_576, user: 'admin' };
 // value: the calls that read the Library, whose refusal of a read (`unread`) each says as its own.
 const readers = /^(?:checks|images|machinefile|plugins|settings)\.|^machines\.create$/u;
-
 // value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
 function tartOf({ data, folder, hosting, system }: Grounds): Opening {
     return { data, folder, hosting, installs: system.installs, runner: system.programs };
@@ -228,10 +227,11 @@ function buildsOf({ builds: { by } }: Fleeted, host: ReturnType<typeof own>) {
 }
 
 function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
+    const { scope } = given.builds;
     return own({
         clock: reach.now,
         follow: reach.follow,
-        forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
+        forget: forgettingEach([forgetting(grounds.settings), reach.forget, scope?.forget]),
         home: homeOf({ ...grounds.home, programs: grounds.system.programs }),
         journal: given.builds.upkeep.journal,
         key: reach.own,
@@ -246,9 +246,9 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         pressure: given.builds.upkeep.pressure(grounds.system, grounds.home.path),
         programs: shipped(grounds.guests),
         random: grounds.kernel.random,
-        reach: guestDial({ own: reach.own, sign: reach.sign }, guestLogin),
+        reach: guestDial({ own: reach.own, sign: reach.sign }, { most: 1_048_576, user: 'admin' }),
         ...(given.root === undefined ? {} : { root: given.root }),
-        scoped: async (...asked) => await toldOf(given.builds.scope?.now(...asked)),
+        scoped: async (...asked) => await toldOf(scope?.now(...asked)),
         shelf: reach.shelf,
         ssh: spelled(grounds, reach.own),
         started: reach.started,

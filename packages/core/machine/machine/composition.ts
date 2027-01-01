@@ -30,6 +30,7 @@ import type { Root } from './internal/infrastructure/own/host.ts';
 import { awake } from './internal/infrastructure/own/late.ts';
 import { reachOnLoan } from './internal/infrastructure/own/lent.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
+import { reachingOn } from './internal/infrastructure/own/reaching.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
 import type { Home, SSH } from './internal/infrastructure/own/ssh.ts';
 import { trustedOn } from './internal/infrastructure/own/trusted.ts';
@@ -66,12 +67,13 @@ export function login(
     reached: Reached,
     words: readonly string[] | undefined,
     seated = false,
+    door?: Parameters<typeof worded>[3],
 ): readonly string[] {
     const run =
         words !== undefined && words.length > 0
             ? inGuest(words, seated ? 'seated' : 'asked')
             : words;
-    return worded(reached, run, seated);
+    return worded(reached, run, seated, door);
 }
 
 // value: a name judged a machine's, as every call of a machine judges it, This Mac refused.
@@ -235,14 +237,7 @@ export function own(given: Owned): OwnFleet {
     const host = hosted(door.given);
     const pinned = async (context: Context, name: string): Promise<string> =>
         await host.pinned(context, name);
-    const reaching: Reaching | undefined = files && {
-        address: async (context, name) => await host.address(context, name),
-        config: sshConfig(files),
-        pinned,
-        spell: async (context) => {
-            await host.spell(context);
-        },
-    };
+    const reaching: Reaching | undefined = files && reachingOn(host, sshConfig(files));
     const upholding = upholdingOn(host, {
         journal: given.journal,
         mac: given.mac,

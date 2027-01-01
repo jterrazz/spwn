@@ -16,6 +16,9 @@ import { unopened } from './unopened.ts';
 const sshCall = 'machines.ssh';
 const execCall = 'machines.exec';
 
+// value: what ssh exits with when it could not log in or its connection broke, which a command may exit with as well.
+const cut = 255;
+
 // value: the two parts of a session, the command builder and the terminal that runs its words.
 export type Seated = Required<Pick<Composed, 'login' | 'seat'>>;
 type Login = Seated['login'];
@@ -52,15 +55,38 @@ export async function reachedOf(
     await ports.engine?.ask(context, asked, (answer) => {
         ({ document } = answer);
     });
+    const hostKey = field(document, 'hostKey');
     return {
         address: field(document, 'address'),
         config: field(document, 'config'),
+        ...(hostKey === '' ? {} : { hostKey }),
         machine: field(document, 'machine'),
     };
 }
 
 // value: a run at this terminal with the machine and command that the login requires.
-type Session = (asking: Context, ...input: Parameters<Login>) => Promise<void>;
+type Session = (asking: Context, ...input: Parameters<Login>) => Promise<number>;
+
+// invariant: the ssh of a machine whose way into another was cut says only that it broke, so the same words are asked
+// again and the refusal they now meet is said after it: the scope, the secret, the machine or the engine that is gone.
+// Nothing more is said when they are let, nor of a person's own session, whose answer names no host key.
+async function attended(
+    ports: Pick<Composed, 'engine'>,
+    context: Context,
+    asked: readonly string[],
+    run: (got: Reached) => Promise<number | undefined>,
+): Promise<void> {
+    const got = await reachedOf(ports, context, asked);
+    const exit = await run(got);
+    if (exit === cut && got.hostKey !== undefined) {
+        await reachedOf(ports, context, asked);
+    }
+}
+
+// value: what a call ends with: as its ssh did when that was cut, whatever was said after it, or as what was said.
+function endedBy(exit: number, said: number): number {
+    return exit === cut ? exit : said;
+}
 
 // value: a call answered here by one step, handed the input the words typed; it answers no document.
 function stepped(meta: Meta, step: (asking: Context, input: unknown) => Promise<void>): Handler {
@@ -82,29 +108,29 @@ function reachOf(
     switch (meta.name) {
         case sshCall: {
             return [
-                stepped(meta, async (asking, input) => {
-                    const got = await reachedOf(ports, asking, [
-                        'machines',
-                        'ssh',
-                        field(input, 'machine'),
-                    ]);
-                    await session?.(asking, got, undefined);
+                stepped(meta, async (context, input) => {
+                    const asked = ['machines', 'ssh', field(input, 'machine')];
+                    await attended(
+                        ports,
+                        context,
+                        asked,
+                        async (got) => await session?.(context, got, undefined),
+                    );
                 }),
             ];
         }
         case execCall: {
             return [
-                stepped(meta, async (asking, input) => {
+                stepped(meta, async (context, input) => {
                     const command = words(input, 'command');
                     const machine = field(input, 'machine');
-                    const got = await reachedOf(ports, asking, [
-                        'machines',
-                        'exec',
-                        machine,
-                        '--',
-                        ...command,
-                    ]);
-                    await session?.(asking, got, command);
+                    const asked = ['machines', 'exec', machine, '--', ...command];
+                    await attended(
+                        ports,
+                        context,
+                        asked,
+                        async (got) => await session?.(context, got, command),
+                    );
                 }),
             ];
         }
@@ -136,7 +162,7 @@ function personless(
 // are refused so, and none ends well having run nothing. `machines exec` hands the command as its words, each quoted
 // whole for the machine's shell, as one word after the machine. No word of what the engine answered reaches ssh but the
 // machine and its configuration, and no environment is handed. A refusal of the engine, Spwn closed included, is said
-// before ssh runs.
+// before ssh runs, and why a machine's own session was cut after it, which still exits as ssh did.
 export async function reached(
     ports: Pick<
         Composed,
@@ -160,6 +186,7 @@ export async function reached(
         session = async (asking, ...input) => {
             const run = prepareLogin({ login, seat }, asking, ...input);
             exit = await run();
+            return exit;
         };
     }
     const program = new Program({
@@ -178,12 +205,12 @@ export async function reached(
         answered = await answeredHere(program, context, out, args);
     } catch (error) {
         if (error === closed) {
-            return await unopened(ports, context, out);
+            return endedBy(exit, await unopened(ports, context, out));
         }
         throw error;
     }
     if (answered === 'helped') {
         return 0;
     }
-    return answered ?? exit;
+    return endedBy(exit, answered ?? exit);
 }

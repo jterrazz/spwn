@@ -123,7 +123,8 @@ A closing connection with pending bytes can be cut after five seconds.
 [Each machine](door.ts) has limits of its own, so one that floods slows no other and not you:
 32 connections and 16 calls at once, 8 of them watches, 20 calls a second, and 64 KiB for a
 request. A connection that asks nothing for ten seconds is closed. What is past a limit
-is answered `engine.busy`, or closed when no call was read.
+is answered `engine.busy`, or closed when no call was read. A [session](session.ts) in another machine
+counts as a watch. The engine holds one piece of it at a time, so a slow reader slows that session alone.
 
 These limits do not cover everything the engine can use:
 

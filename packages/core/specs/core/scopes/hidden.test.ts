@@ -142,8 +142,9 @@ describe('hidden', () => {
             await calls('engine.status'),
         ];
 
-        // Then - each answers, with no path in it
+        // Then - each answers, with no path in it beside the public key of the machine it enters
+        const said = read.map((text) => text.replace(/"ssh-ed25519 [A-Za-z0-9+/=]+"/u, '""'));
         expect(read.filter((text) => !text.startsWith('{'))).toStrictEqual([]);
-        expect(read.filter((text) => /\/|\d+\.\d+\.\d+\.\d+/u.test(text))).toStrictEqual([]);
+        expect(said.filter((text) => /\/|\d+\.\d+\.\d+\.\d+/u.test(text))).toStrictEqual([]);
     });
 });

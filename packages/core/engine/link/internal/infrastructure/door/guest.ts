@@ -5,7 +5,7 @@ import type { Channel, Dialer } from 'ssh2';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { Crossed } from './crossed.ts';
 import { connected } from './dial.ts';
-import type { Brings, Time } from './guarded.ts';
+import type { Brings, Given, Time } from './guarded.ts';
 import { handed } from './handed.ts';
 import type { Input } from './handed.ts';
 import { listening } from './inward.ts';
@@ -15,6 +15,8 @@ import type { Key } from './key.ts';
 import { asking, Life, usual } from './life.ts';
 import type { Pulse } from './life.ts';
 import { reach } from './network.ts';
+import { paid } from './paid.ts';
+import { quoted } from './quoted.ts';
 import { bounded, CutError } from './ran.ts';
 import type { Ran } from './ran.ts';
 import { bufferOf, fingerprintOf, typeOf } from './ssh.ts';
@@ -26,14 +28,15 @@ function guestHostKeys(): readonly string[] {
 }
 
 // value: who a guest is logged in as, the print of the host key pinned for it, what the connection is for, a command
-// when nothing is said, the sign of life asked of it, the usual one when none is given, and the time its reading is paid
-// in, this program's own when none is given.
+// when nothing is said, the sign of life asked of it, the usual one when none is given, the time its reading is paid
+// in, this program's own when none is given, and the machine that time is kept by, its print when none is named.
 export type Login = {
     readonly brings?: Brings | undefined;
     readonly fingerprint: string;
     readonly pulse?: Pulse;
     readonly time?: Time;
     readonly user: string;
+    readonly who?: string | undefined;
 };
 
 // value: whether a print pins a guest's host key: one of the SHA-256 form ssh writes, and never none.
@@ -41,24 +44,6 @@ function pinned(fingerprint: string): void {
     if (!fingerprint.startsWith('SHA256:') || fingerprint.length !== 'SHA256:'.length + 43) {
         throw new Error('no host key is pinned for the guest, so it is never dialed');
     }
-}
-
-// value: the words of a command as one line a POSIX shell reads back into the same words: each word in single
-// quotes, a quote inside it closed, escaped and opened again.
-export function quoted(words: readonly string[]): string {
-    if (words.length === 0) {
-        throw new Error('an empty command runs nothing');
-    }
-    return words
-        .map((word, index) => {
-            if (word.includes('\0')) {
-                throw new Error(
-                    `the word ${String(index)} of the command holds a NUL, which no shell carries`,
-                );
-            }
-            return `'${word.replaceAll("'", String.raw`'\''`)}'`;
-        })
-        .join(' ');
 }
 
 // value: what a command prints and how it ends, told once: its answer, or why it has none. It listens in the turn the
@@ -133,9 +118,11 @@ export class Shell {
     readonly gone: Promise<Error | undefined>;
     readonly #client: Dialer;
     readonly #crossed = new Crossed();
+    readonly #given: Given | undefined;
     readonly #life: Life | undefined;
 
-    constructor(client: Dialer, life?: Life) {
+    constructor(client: Dialer, life?: Life, given?: Given) {
+        this.#given = given;
         this.#client = client;
         this.#life = life;
         const { promise, resolve } = Promise.withResolvers<Error | undefined>();
@@ -148,9 +135,12 @@ export class Shell {
     async inward(
         context: Context,
         path: string,
-        take: (connection: Inward) => void,
+        take: (connection: Inward & Partial<Pick<Given, 'carries'>>) => void,
     ): Promise<void> {
-        await listening(context.signal, this.#client, path, take);
+        const given = this.#given;
+        await listening(context.signal, this.#client, path, (connection) => {
+            take(given === undefined ? connection : paid(connection, given));
+        });
     }
 
     // invariant: a command reaches the guest as its words, each quoted whole for the shell sshd hands it to, so no
@@ -193,15 +183,24 @@ export class Shell {
             channel.signal('KILL');
             channel.close();
         };
-        this.#client.exec(line, (error, channel) => {
+        const failed = (error: unknown): void => {
             context.signal.removeEventListener('abort', unopened);
+            told.reject(broken() ?? new Error(unstarted, { cause: error }));
+        };
+        const started = (error: Error | undefined, channel: Channel): void => {
             if (error !== undefined) {
-                told.reject(broken() ?? new Error(unstarted, { cause: error }));
+                failed(error);
                 return;
             }
+            context.signal.removeEventListener('abort', unopened);
             heard(context, channel, { broken, crossed, ended, most, told });
             opened.resolve(channel);
-        });
+        };
+        try {
+            this.#client.exec(line, started);
+        } catch (error) {
+            failed(error);
+        }
         const answered = async (): Promise<Ran> => {
             const channel = await opened.promise;
             await handed(channel, stdin, crossed, (why) => {
@@ -228,7 +227,7 @@ export async function guest(
     key: Key,
     login: Login,
 ): Promise<Shell> {
-    const { brings, fingerprint, pulse = usual, time, user } = login;
+    const { brings, fingerprint, pulse = usual, time, user, who = fingerprint } = login;
     let own;
     try {
         pinned(fingerprint);
@@ -240,8 +239,9 @@ export async function guest(
     const client = new Client();
     const agent = new Enclave(own);
     let other = false;
+    let given;
     try {
-        await connected(
+        given = await connected(
             context,
             client,
             {
@@ -258,7 +258,7 @@ export async function guest(
                 sock: stream,
                 time,
                 username: user,
-                who: fingerprint,
+                who,
             },
             () =>
                 other
@@ -274,7 +274,7 @@ export async function guest(
     } finally {
         await agent.settled();
     }
-    return new Shell(client, new Life(stream, 'the machine', pulse));
+    return new Shell(client, new Life(stream, 'the machine', pulse), given);
 }
 
 // invariant: a guest at an address of the network is dialed as `guest` dials one, and a print that pins nothing

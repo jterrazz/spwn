@@ -15,9 +15,8 @@ export const serveAgent = async (
     pinned: (line: string) => boolean,
 ): Promise<void> => {
     try {
-        await agent(background(), bytesOf(stream), asynchronous(key), async (_context, line) => {
-            await Promise.resolve();
-            return pinned(line);
+        await agent(background(), bytesOf(stream), asynchronous(key), {
+            pinned: async (_context, line) => await Promise.resolve(pinned(line)),
         });
     } finally {
         stream.destroy();

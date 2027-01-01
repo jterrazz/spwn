@@ -13,12 +13,17 @@ const passing: readonly (readonly [what: string, asked: Asked, why: string])[] =
     [
         'a socket others dial',
         { back: 'admin 700 directory\nadmin 666 socket' },
-        'its socket in the machine reads `admin 666 socket`',
+        'its engine.sock in the machine reads `admin 666 socket`',
     ],
     [
         'a socket of another user',
         { back: 'admin 700 directory\nroot 600 socket' },
-        'its socket in the machine reads `root 600 socket`',
+        'its engine.sock in the machine reads `root 600 socket`',
+    ],
+    [
+        'an agent others dial',
+        { back: 'admin 700 directory\nadmin 600 socket\nadmin 600 socket\nadmin 666 socket' },
+        'its agent.sock in the machine reads `admin 666 socket`',
     ],
     [
         'an sshd that forbids it',

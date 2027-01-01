@@ -25,11 +25,12 @@ export type Guests = {
 };
 
 // value: the dial of a guest's own sshd at an address, as `admin`, answered only by the host key of the print handed,
-// and what it is for, a command when nothing is said.
+// what it is for, a command when nothing is said, and the machine the time it takes is kept by, which its host key
+// does not say: two made from one older image may share it.
 export type Brings = 'command' | 'door';
 export type Reach = (
     context: Context,
     address: string,
     fingerprint: string,
-    brings?: Brings,
+    what?: { readonly brings?: Brings | undefined; readonly machine?: string },
 ) => Promise<Shell>;

@@ -22,6 +22,8 @@ import {
     waitAfter,
 } from '../../../internal/domain/door.ts';
 
+const sockets = ['engine.sock', 'pipe.sock', 'agent.sock'];
+
 // value: a home a real shell prepares the door of, and the folder of its door.
 function guest() {
     const home = mkdtempSync(join(tmpdir(), 'spwn-door-'));
@@ -71,22 +73,24 @@ async function standIn(home: string) {
 }
 
 describe('prepare', () => {
-    test('a folder others read is made private, and a left socket is removed', () => {
-        // Given - a folder made, then open to all, with the socket of an opening before
+    test('a folder others read is made private, and left sockets are removed', () => {
+        // Given - a folder made, then open to all, with the sockets of an opening before
         using home = guest();
         home.prepared();
         chmodSync(home.folder, 0o755);
-        writeFileSync(join(home.folder, 'engine.sock'), 'left');
+        for (const name of sockets) {
+            writeFileSync(join(home.folder, name), 'left');
+        }
 
         // When - the door is prepared
         const { status, stdout } = home.prepared();
 
-        // Then - the folder is the user's alone, the file is gone, and the path is said
+        // Then - the folder is the user's alone, the files are gone, and the path is said
         expect(status).toBe(0);
         expect(
             [home.folder, join(home.folder, '..')].map((path) => lstatSync(path).mode % 0o1000),
         ).toStrictEqual([0o700, 0o700]);
-        expect(existsSync(join(home.folder, 'engine.sock'))).toBe(false);
+        expect(sockets.filter((name) => existsSync(join(home.folder, name)))).toStrictEqual([]);
         expect(placed(stdout)).toEndWith('/door/engine.sock');
     });
 
@@ -206,9 +210,9 @@ describe('prepare', () => {
     });
 
     test.each([
-        ['admin 700 Directory\nadmin 600 Socket\n', undefined],
-        ['admin 700 directory\nadmin 600 socket\n', undefined],
-        ['admin 700 directory\n', 'its socket in the machine reads ``'],
+        [`admin 700 Directory\n${'admin 600 Socket\n'.repeat(3)}`, undefined],
+        [`admin 700 directory\n${'admin 600 socket\n'.repeat(3)}`, undefined],
+        ['admin 700 directory\n', 'its engine.sock in the machine reads ``'],
     ])('what macOS and Linux read back is told apart from nothing', (output, wrong) => {
         // Given - what `stat` printed
         // When - it is read

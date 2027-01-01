@@ -8,7 +8,8 @@ import type {
     Inward,
     Running,
 } from '../../../internal/application/doors.ts';
-import { prepare } from '../../../internal/domain/door.ts';
+import { prepare, ways } from '../../../internal/domain/door.ts';
+import type { Way } from '../../../internal/domain/door.ts';
 
 export const dev: Running = {
     creation: 'dev@20270101T000000Z',
@@ -17,7 +18,7 @@ export const dev: Running = {
     system: 'linux',
 };
 export const at = `/home/admin/${prepare()[4]}/${prepare()[5]}`;
-const right = 'admin 700 directory\nadmin 600 socket\n';
+const right = `admin 700 directory\n${'admin 600 socket\n'.repeat(3)}`;
 const encoder = new TextEncoder();
 
 export type Asked = {
@@ -34,7 +35,10 @@ export type Asked = {
     readonly sshd?: string;
 };
 
-export type Opened = { readonly call: () => Inward & { ended: boolean }; readonly cut: () => void };
+export type Opened = {
+    readonly call: (way?: Way) => Inward & { ended: boolean };
+    readonly cut: () => void;
+};
 
 // value: one connection of a program of the guest, which says whether it was let go.
 function connected(): Inward & { ended: boolean } {
@@ -70,6 +74,7 @@ export function dialed(asked: Asked, did: string[], openings: Opened[]): Doorway
     const cut = (): void => {
         resolve(undefined);
     };
+    const takes = new Map<string, (connection: Inward) => void>();
     return {
         allows: async (context) => {
             did.push('sshd');
@@ -84,13 +89,16 @@ export function dialed(asked: Asked, did: string[], openings: Opened[]): Doorway
         gone: promise,
         inward: async (context, path, take) => {
             did.push(`socket ${path}`);
+            takes.set(path, take);
             await (asked.hangs === 'inward' ? cutBy(context) : Promise.resolve());
-            const call = () => {
+            const call = (way: Way = 'engine') => {
                 const connection = connected();
-                take(connection);
+                takes.get(ways(at).find(([one]) => one === way)?.[1] ?? '')?.(connection);
                 return connection;
             };
-            openings.push({ call, cut });
+            if (path === at) {
+                openings.push({ call, cut });
+            }
             await (asked.refuses === undefined
                 ? Promise.resolve()
                 : Promise.reject(new Error(asked.refuses)));
@@ -132,7 +140,7 @@ function resting(waits: number[]): { next: () => void; wait: DoorPorts['wait'] }
 export function stood(asked: Asked = {}, step?: number) {
     const did: string[] = [];
     const waits: number[] = [];
-    const calls: { readonly caller: Caller; readonly context: Context }[] = [];
+    const calls: { readonly caller: Caller; readonly context: Context; readonly way: Way }[] = [];
     const openings: Opened[] = [];
     const fleet = {
         kept: [dev] as readonly Running[],
@@ -167,8 +175,8 @@ export function stood(asked: Asked = {}, step?: number) {
     );
     const [context, end] = withCancel(background());
     const begin = async (): Promise<void> => {
-        await doors.begin(context, (each, _connection, caller) => {
-            calls.push({ caller, context: each });
+        await doors.begin(context, (each, _connection, caller, way) => {
+            calls.push({ caller, context: each, way });
         });
         await settled();
     };

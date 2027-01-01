@@ -26,18 +26,21 @@ import type { Declared } from './switches.ts';
 // value: whether Spwn made the machine of that name, as the record the engine of this Mac keeps of it says.
 export type Made = (context: Context, machine: string) => Promise<boolean>;
 
-// value: what answers each connection a machine makes at its door, for the machine the engine read on this Mac.
+// value: what answers each connection a machine makes at its door, for the machine the engine read on this Mac, and by
+// which of its three sockets it came.
 export type Doored = (
     context: Context,
     answer: (
         context: Context,
         connection: {
             readonly close: () => void;
+            readonly carries?: () => () => void;
             readonly drained: () => Promise<void>;
             readonly read: () => Promise<Uint8Array | undefined>;
             readonly write: (bytes: Uint8Array) => void;
         },
         caller: { readonly creation: string; readonly id: string },
+        way: 'agent' | 'engine' | 'pipe',
     ) => void,
 ) => Promise<void>;
 
