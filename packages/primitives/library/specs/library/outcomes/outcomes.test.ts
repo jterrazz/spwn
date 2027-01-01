@@ -1,5 +1,6 @@
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
+import { program } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Exit } from '@spwn/core/kernel/failure/failure';
 
@@ -7,6 +8,7 @@ import { Copies } from '../../../__tests__/library/copies.adapter.ts';
 import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
 import { foldersOf, followedOf, yoursOf } from '../../../__tests__/library/held.ts';
 import { gadgets, reachable, shipped, tools } from '../../../__tests__/library/sources.ts';
+import { world as changeable } from '../../../__tests__/library/world.ts';
 import { over } from '../../../composition.ts';
 import { errNoGit, ForeignError } from '../../../contract/ports.ts';
 import type { Followed, Yours } from '../../../internal/application/gateway/gateways.ts';
@@ -61,6 +63,9 @@ function worlds(mine: Mapped): Readonly<Record<string, readonly Handler[]>> {
     const burnt = yoursOf(new Mapped(), new Map(), true);
     const ghost = { address: tools, commit: 'c0', folder: '', name: 'ghost' };
     return {
+        busy: over(changeable({ saves: 9 }).library),
+        change: over(changeable().library),
+        closed: openedWorld(['home', '/home']),
         fresh: callsOf(burnt, followedOf([], false), new Copies()),
         gitless: callsOf(
             yoursOf(new Mapped(), new Map(), false),
@@ -88,8 +93,8 @@ const lines = [
     'library.list | library.no-source | world | library list --source nope | 2 |  | library.no-source: nope',
     'library.list | library.unreadable | ghost | library list --source ghost | 1 |  | library.unreadable: ghost: file does not exist',
     'library.list | done, one source that cannot be read | ghost | library list --kind pack | 0 | {"sources":[{"source":"yours","kinds":[],"writable":true,"path":"/yours"},{"source":"spwn","kinds":[{"kind":"pack","files":[{"name":"@spwn/agent-ready","summary":"Ready."}]}],"writable":false},{"source":"ghost","kinds":[],"unread":"library.unreadable: ghost: file does not exist","writable":false}]} | ',
-    String.raw`library.show | done, one source that cannot be read | ghost | library show @spwn/git | 0 | {"name":"@spwn/git","source":"spwn","kind":"plugin","path":"@spwn/plugins/git.yaml","summary":"Git.","names":[],"usedBy":["@spwn/agent-ready"],"unread":["ghost"],"text":"kind: plugin\nsummary: Git.\n"} | `,
-    String.raw`library.show | done | world | library show @spwn/git | 0 | {"name":"@spwn/git","source":"spwn","kind":"plugin","path":"@spwn/plugins/git.yaml","summary":"Git.","names":[],"usedBy":["web","@spwn/agent-ready"],"text":"kind: plugin\nsummary: Git.\n"} | `,
+    String.raw`library.show | done, one source that cannot be read | ghost | library show @spwn/git | 0 | {"name":"@spwn/git","source":"spwn","kind":"plugin","path":"@spwn/plugins/git.yaml","summary":"Git.","names":[],"touches":[],"usedBy":["@spwn/agent-ready"],"unread":["ghost"],"text":"kind: plugin\nsummary: Git.\n","sum":"8ca66dbc3b71dbcb76ac9e1411fa30baf03baa382dc15d52569df524a1e9e7c4"} | `,
+    String.raw`library.show | done | world | library show @spwn/git | 0 | {"name":"@spwn/git","source":"spwn","kind":"plugin","path":"@spwn/plugins/git.yaml","summary":"Git.","names":[],"touches":[],"usedBy":["web","@spwn/agent-ready"],"text":"kind: plugin\nsummary: Git.\n","sum":"8ca66dbc3b71dbcb76ac9e1411fa30baf03baa382dc15d52569df524a1e9e7c4"} | `,
     'library.show | library.bad-name | world | library show Git | 2 |  | library.bad-name: Git',
     'library.show | library.no-file | world | library show @spwn/mine | 2 |  | library.no-file: @spwn/mine',
     'library.show | library.no-source | world | library show @nope/git | 2 |  | library.no-source: nope',
@@ -159,7 +164,7 @@ const lines = [
     `sources.add | library.taken, an address over a folder | live | sources add fleet ${tools} | 2 |  | library.taken: fleet`,
     'library.list | done, a folder | live | library list --source fleet | 0 | {"sources":[{"source":"fleet","kinds":[{"kind":"plugin","files":[{"name":"@fleet/fmt","summary":"Fmt."}]},{"kind":"machinefile","files":[{"name":"@fleet/dev","summary":"Dev."},{"name":"@fleet/torn","summary":"","faults":["it is no YAML: 1:1: it is not YAML: did not find expected node content"]}]}],"writable":true,"path":"/work/fleet"}]} | ',
     'library.list | library.folder-foreign | theirs | library list --source theirs | 2 |  | library.folder-foreign: theirs: others can write /work/theirs',
-    String.raw`library.show | done, a folder | live | library show @fleet/fmt | 0 | {"name":"@fleet/fmt","source":"fleet","kind":"plugin","path":"/work/fleet/plugins/fmt.yaml","summary":"Fmt.","names":[],"usedBy":["@fleet/dev"],"text":"kind: plugin\nsummary: Fmt.\n"} | `,
+    String.raw`library.show | done, a folder | live | library show @fleet/fmt | 0 | {"name":"@fleet/fmt","source":"fleet","kind":"plugin","path":"/work/fleet/plugins/fmt.yaml","summary":"Fmt.","names":[],"touches":["@fleet/dev"],"usedBy":["@fleet/dev"],"unsure":["@fleet/torn"],"text":"kind: plugin\nsummary: Fmt.\n","sum":"1ad3c00f3aaae9e94fac79a615c1512727bbfa882361874e3d1a0dafdf5ce3f8"} | `,
     'library.show | library.folder-foreign | theirs | library show @theirs/fmt | 2 |  | library.folder-foreign: theirs: others can write /work/theirs',
     'library.new | done, in a folder | live | library new pack @fleet/tools | 0 | {"name":"@fleet/tools","path":"/work/fleet/packs/tools.yaml"} | ',
     'library.new | library.no-source | world | library new pack @nope/tools | 2 |  | library.no-source: nope',
@@ -180,6 +185,28 @@ const lines = [
     'sources.update | library.read-live | live | sources update fleet | 2 |  | library.read-live: fleet',
     'sources.update | done, folders alone | live | sources update | 0 | {"sources":[]} | ',
     'sources.remove | done, a folder a machine follows | live | sources remove fleet --yes | 0 | {"name":"fleet","pointed":[],"machines":["dev"]} | ',
+    'library.list | library.folder-refused | closed | library list --source home | 2 |  | library.folder-refused: home: /home is your home itself',
+    'library.show | library.folder-refused | closed | library show @home/fmt | 2 |  | library.folder-refused: home: /home is your home itself',
+    'library.new | library.folder-refused | closed | library new pack @home/tools | 2 |  | library.folder-refused: home: /home is your home itself',
+    'library.copy | library.folder-refused | closed | library copy @home/fmt | 2 |  | library.folder-refused: home: /home is your home itself',
+    'library.edit | library.folder-refused | closed | library edit @home/fmt | 2 |  | library.folder-refused: home: /home is your home itself',
+    'library.change | library.folder-refused | closed | library change @home/fmt --add @spwn/git | 2 |  | library.folder-refused: home: /home is your home itself',
+    'library.validate | library.folder-refused | closed | library validate @home/fmt | 2 |  | library.folder-refused: home: /home is your home itself',
+    'library.change | library.bad-name | change | library change Dev --add tools | 2 |  | library.bad-name: Dev',
+    'library.change | library.not-yours | change | library change @spwn/git --add tools | 2 |  | library.not-yours: @spwn/git',
+    'library.change | library.no-file | change | library change zed --add tools | 2 |  | library.no-file: zed',
+    'library.change | library.no-source | change | library change @nope/zed --add tools | 2 |  | library.no-source: nope',
+    'library.change | library.inherited | change | library change @fleet/web --add @spwn/git | 2 |  | library.inherited: @fleet/web takes its `plugins` from @fleet/base: change @fleet/base, or add --own',
+    'library.change | library.through-pack | change | library change dev --drop @spwn/git | 2 |  | library.through-pack: @spwn/git comes from @spwn/agent-ready',
+    `library.change | done | change | library change dev --add tools --drop @spwn/agent-ready | 0 | {"name":"dev","path":"/yours/machinefiles/dev.yaml","changed":true,"lines":[{"line":5,"was":"  - '@spwn/agent-ready' # the agents","is":"  - 'tools'"}],"files":["dev"],"machines":["three"],"notices":["Nothing is uninstalled: \`${program} machinefile apply --on <machine> --remove\` takes back what was dropped","These files cannot be read, and may name it too: torn"]} | `,
+    `library.change | library.unreachable-piece | change | library change @fleet/base --add tools | 2 |  | library.unreachable-piece: tools: run \`${program} library copy tools @fleet/tools\` first`,
+    'library.change | library.by-hand | change | library change @fleet/odd --add @fleet/lint | 2 |  | library.by-hand: /work/fleet/packs/odd.yaml:1: its keys are not written one a line',
+    'library.change | library.meanwhile | busy | library change dev --add tools | 2 |  | library.meanwhile: dev kept changing',
+    'library.change | library.value-refused | change | library change dev | 2 |  | library.value-refused: the change asks nothing: give --add, --drop, --image, --extends, --cpus, --memory or --disk',
+    'library.change | library.invalid | change | library change torn --add @spwn/git | 2 |  | library.invalid: /yours/packs/torn.yaml: 1:1: it is not YAML: did not find expected node content',
+    'library.change | library.folder-foreign | theirs | library change @theirs/fmt --add @spwn/git | 2 |  | library.folder-foreign: theirs: others can write /work/theirs',
+    'library.change | library.unreadable | ghost | library change @ghost/fmt --add @spwn/git | 1 |  | library.unreadable: ghost: file does not exist',
+    'library.change | library.unkept | onFire | library change @fleet/fmt --add @spwn/git | 1 |  | library.unkept: fleet: the disk is on fire',
 ];
 
 // value: one outcome as a line says it, and as the command told it.
@@ -211,8 +238,8 @@ async function told(
             answered = '',
             refused = '',
         ] = line.split(' | ');
-        const program = new Program({ calls: calls[world] ?? [], name: 'spwn' });
-        const [gotExit, gotAnswer, gotRefusal] = await program.told(background(), args.split(' '));
+        const asked = new Program({ calls: calls[world] ?? [], name: 'spwn' });
+        const [gotExit, gotAnswer, gotRefusal] = await asked.told(background(), args.split(' '));
         got.push({ answered: gotAnswer, call, exit: gotExit, outcome, refused: gotRefusal });
         want.push({
             answered: answered === '' ? '' : `${answered}\n`,

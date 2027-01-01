@@ -37,6 +37,9 @@ export type Pour = {
 // value: what a write puts at a name: the bytes, the mode a new file takes, and what was seen of the file it replaces.
 export type Put = { readonly data: Uint8Array; readonly mode: number; readonly seen: Seen };
 
+// value: a copy to make beside a file: the name it takes, and the bytes it holds in place of the file's.
+export type Twin = { readonly aside: string; readonly data: Uint8Array };
+
 // value: how much an archive may hold: in all, in one entry, and in entries; zero or none is the default bound.
 export type Bounds = {
     readonly entries?: number;
@@ -89,6 +92,11 @@ export type HeldFile = {
 //   `from` is reached only by the name it has, never by another case or form of it.
 // - `exchange`: two names of one folder, each a file or a folder and neither a link, each reached only by the name it
 //   has, trade places in one step.
+// - `marks`: all a file of the owner's carries beside its text and its dates, one line each, as the door says it.
+// - `twin`: a file is made at `aside`, a name of the same folder that nothing holds, in a folder of the owner's closed
+//   to others. It is given all that `marks` says of the first, then the bytes, and is on the disk when this answers. No
+//   program is started. What the system left out is not told: the marks of the two are the caller's to compare. A twin
+//   that failed stays at its name, for the caller to remove.
 // - `unlink`: a name is taken away as a link only when it is a link that holds the target, written as it is said.
 // - `discard`: a folder is removed whole, or nothing of it is, judged before anything goes, and it leaves its name in
 //   one rename before the first file goes; a link under it is removed and never followed.
@@ -114,9 +122,14 @@ export type Files = {
     readonly fileSize?: (context: Context, name: string) => Promise<number>;
     // value: when a file was made, to the nanosecond, none where its disk does not say. A clone of the disk system keeps
     // the instant of the file it was cloned from; a copy, a start and a write do not change it.
+    // value: when anything of the file last changed, its text, its name or its rights, in nanoseconds: the kernel alone
+    // writes it. None where the system does not say it.
+    readonly fileAltered?: (context: Context, name: string) => Promise<bigint | undefined>;
     readonly fileBorn?: (context: Context, name: string) => Promise<bigint | undefined>;
     readonly fileTakes?: (context: Context, name: string) => Promise<number | undefined>;
     readonly fileIdentity?: (context: Context, name: string) => Promise<Identity>;
+    readonly marks?: (context: Context, name: string) => Promise<readonly string[]>;
+    readonly twin?: (context: Context, name: string, put: Twin) => Promise<void>;
     readonly folderMode: (context: Context, folder: string) => Promise<number>;
     readonly identity: (context: Context, folder: string) => Promise<FolderIdentity>;
     readonly list: (context: Context, folder: string) => Promise<readonly string[]>;

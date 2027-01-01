@@ -15,6 +15,7 @@ const refused = async (): Promise<never> =>
 const folder: Folder = {
     create: refused,
     createEntry: refused,
+    replace: refused,
     list: async (_context, name) => {
         const names = await readdir(join(root, name)).catch(() => undefined);
         if (names === undefined) {

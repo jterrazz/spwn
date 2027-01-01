@@ -27,6 +27,7 @@ When it fails:
 - `library.bad-kind` (refused, exit 2): the kind is none of the Library's: image, plugin, pack, template, machinefile. Repair: give one of the kinds.
 - `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `spwn sources list` to read the names, open a folder with `spwn sources open`, or follow a repository with `spwn sources add`.
 - `library.folder-foreign` (refused, exit 2): a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link. Repair: make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, then run it again.
+- `library.folder-refused` (refused, exit 2): the root of the disk, your home itself and the data of Spwn are never opened as a source. Repair: give a folder of your own inside your home, like `~/fleet`.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
 
@@ -48,6 +49,7 @@ When it fails:
 - `library.no-file` (not-found, exit 2): the source the name says holds no file of that name; no other source is looked in. Repair: run `spwn library list` to read the names, each with its source.
 - `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `spwn sources list` to read the names, open a folder with `spwn sources open`, or follow a repository with `spwn sources add`.
 - `library.folder-foreign` (refused, exit 2): a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link. Repair: make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, then run it again.
+- `library.folder-refused` (refused, exit 2): the root of the disk, your home itself and the data of Spwn are never opened as a source. Repair: give a folder of your own inside your home, like `~/fleet`.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
 
@@ -71,6 +73,7 @@ When it fails:
 - `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `spwn sources list` to read the names, open a folder with `spwn sources open`, or follow a repository with `spwn sources add`.
 - `library.exists` (refused, exit 2): a file already holds that name there, and the Library never writes over a file of yours. Repair: give another name, or change the file you have by hand.
 - `library.folder-foreign` (refused, exit 2): a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link. Repair: make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, then run it again.
+- `library.folder-refused` (refused, exit 2): the root of the disk, your home itself and the data of Spwn are never opened as a source. Repair: give a folder of your own inside your home, like `~/fleet`.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
 
@@ -94,6 +97,7 @@ When it fails:
 - `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `spwn sources list` to read the names, open a folder with `spwn sources open`, or follow a repository with `spwn sources add`.
 - `library.exists` (refused, exit 2): a file already holds that name there, and the Library never writes over a file of yours. Repair: give another name, or change the file you have by hand.
 - `library.folder-foreign` (refused, exit 2): a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link. Repair: make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, then run it again.
+- `library.folder-refused` (refused, exit 2): the root of the disk, your home itself and the data of Spwn are never opened as a source. Repair: give a folder of your own inside your home, like `~/fleet`.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
 
@@ -116,6 +120,7 @@ When it fails:
 - `library.no-file` (not-found, exit 2): the source the name says holds no file of that name; no other source is looked in. Repair: run `spwn library list` to read the names, each with its source.
 - `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `spwn sources list` to read the names, open a folder with `spwn sources open`, or follow a repository with `spwn sources add`.
 - `library.folder-foreign` (refused, exit 2): a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link. Repair: make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, then run it again.
+- `library.folder-refused` (refused, exit 2): the root of the disk, your home itself and the data of Spwn are never opened as a source. Repair: give a folder of your own inside your home, like `~/fleet`.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
 
@@ -138,6 +143,7 @@ When it fails:
 - `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `spwn sources list` to read the names, open a folder with `spwn sources open`, or follow a repository with `spwn sources add`.
 - `library.invalid` (refused, exit 2): the Library found an unexpected file layout or a missing reference. Repair: correct the listed files or references, then run `spwn library validate` again.
 - `library.folder-foreign` (refused, exit 2): a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link. Repair: make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, then run it again.
+- `library.folder-refused` (refused, exit 2): the root of the disk, your home itself and the data of Spwn are never opened as a source. Repair: give a folder of your own inside your home, like `~/fleet`.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
 

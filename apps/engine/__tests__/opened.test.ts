@@ -9,12 +9,15 @@ import {
     mkdirSync,
     readdirSync,
     readFileSync,
+    realpathSync,
+    renameSync,
     rmSync,
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
 
+import { foldersFor } from '../opened.ts';
 import { program } from '../program.ts';
 import type { Beside } from '../program.ts';
 import { cleared, short } from './support/ground.ts';
@@ -351,5 +354,38 @@ describe('opened', () => {
         // Then - it lies in the folder, after the close too
         expect([made.refused, shipped.refused, ended.refused]).toStrictEqual([false, true, false]);
         expect(readdirSync(join(path, 'plugins'))).toStrictEqual(['tools.yaml']);
+    });
+
+    test.each([
+        [
+            'its group may write it',
+            (at: string) => {
+                chmodSync(at, 0o775);
+            },
+        ],
+        [
+            'it is a link',
+            (at: string) => {
+                renameSync(at, `${at}.real`);
+                symlinkSync(`${at}.real`, at);
+            },
+        ],
+    ])('a folder on the way is judged again just before the write: %s', async (_how, moved) => {
+        // Given - a folder opened while it was the owner's alone, and a door that lets one write in
+        const root = realpathSync(folderOf({ 'machinefiles/dev.yaml': dev }));
+        const { grounds } = await laidOut();
+        const folders = foldersFor({ ...grounds, judged: judge });
+        const folder = await folders.open(root);
+
+        // When - the folder changes hands, and a change is written
+        moved(join(root, 'machinefiles'));
+        const wrote = folder.replace(background(), 'machinefiles/dev.yaml', {
+            data: new TextEncoder().encode('is\n'),
+            was: new TextEncoder().encode(dev),
+        });
+
+        // Then - it is refused before anything is written
+        await expect(wrote).rejects.toThrow('machinefiles');
+        expect(readFileSync(join(root, 'machinefiles/dev.yaml'), 'utf8')).toBe(dev);
     });
 });

@@ -58,6 +58,8 @@ export function promised(
         enclave: promisedEnclave(native.enclave),
         fchmodat: async (dir, name, mode) =>
             await Promise.resolve(native.fchmodat(dir, name, mode)),
+        carry: async (from, to) => await Promise.resolve(native.carry(from, to)),
+        marks: async (fd) => await Promise.resolve(native.marks(fd)),
         writer: async (fd) => await Promise.resolve(native.writer(fd)),
         field: native.field,
         flock: async (fd, operation) => await Promise.resolve(native.flock(fd, operation)),

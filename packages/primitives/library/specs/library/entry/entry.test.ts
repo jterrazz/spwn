@@ -43,6 +43,9 @@ function door(root: string): Folder {
             }
             await Promise.resolve();
         },
+        replace: async () => {
+            await Promise.reject(new Error('no writes'));
+        },
         list: async (_context, folder) => {
             if (!existsSync(at(folder)) || !lstatSync(at(folder)).isDirectory()) {
                 throw errNoFolder;

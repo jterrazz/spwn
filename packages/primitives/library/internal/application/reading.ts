@@ -1,6 +1,8 @@
+import { value, withValue } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Mode } from '@spwn/core/kernel/failure/mode';
 
+import { diskFull, diskRigid, fileLocked, notKept } from '../../contract/changing.ts';
 import {
     folderForeign,
     folderLinked,
@@ -61,8 +63,12 @@ async function followedAt(
 // value: the refusal of a folder or of a part of it, by what is refused, whose repair is the one that sets that right.
 export const foreign: Readonly<Record<ForeignError['what'], Mode>> = {
     closed: folderRefused,
+    disk: diskRigid,
     folder: folderForeign,
+    full: diskFull,
+    kept: notKept,
     link: folderLinked,
+    locked: fileLocked,
     moved: folderMoved,
     part: folderForeign,
 };
@@ -113,6 +119,24 @@ export async function all(
         }
     }
     return every;
+}
+
+// invariant: a shared source whose files cannot be told is told apart, and refuses none of the others; yours and what
+// ships refuse the read.
+export async function apart<Value>(
+    one: Read,
+    unread: Unread,
+    reading: () => Promise<Value>,
+): Promise<undefined | Value> {
+    try {
+        return await reading();
+    } catch (error) {
+        if (one.name === yours || one.name === shipped || !(error instanceof Error)) {
+            throw error;
+        }
+        unread(one.name, error, one.place?.where('.'));
+        return undefined;
+    }
 }
 
 // value: where a name is read: the files of its source and, for a folder of this Mac, the place it lies; and for a
@@ -182,6 +206,22 @@ export async function entriesOf(
     }
 }
 
+// value: a text a file would hold once changed, which every read of that one name in the context answers in its place.
+class Proposal {
+    readonly name: Name;
+    readonly raw: Uint8Array;
+
+    constructor(name: Name, raw: Uint8Array) {
+        this.name = name;
+        this.raw = raw;
+    }
+}
+const proposal = Symbol('library.proposal');
+
+export function proposing(context: Context, name: Name, raw: Uint8Array): Context {
+    return withValue(context, proposal, new Proposal(name, raw));
+}
+
 // value: a file the name says, found in its source by its base, whatever its kind, beside the tree it was read in.
 // invariant: its source is opened once: what else is read of the entry is read in that same tree.
 export async function found(sources: Sources, context: Context, written: string): Promise<Found> {
@@ -195,5 +235,10 @@ export async function found(sources: Sources, context: Context, written: string)
         const closed = faults.find((fault) => fault.refused !== undefined)?.refused;
         throw closed === undefined ? noFile.of(written) : readFailure({ name: written }, closed);
     }
-    return { entry, name, pinned, raw: await textOf(context, tree, entry, written) };
+    const proposed = value(context, proposal);
+    const raw =
+        proposed instanceof Proposal && proposed.name.equals(name)
+            ? proposed.raw
+            : await textOf(context, tree, entry, written);
+    return { entry, name, pinned, raw };
 }

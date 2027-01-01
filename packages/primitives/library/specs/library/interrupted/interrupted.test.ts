@@ -33,6 +33,7 @@ function following(copies: Sources['copies']): Sources {
         yours: {
             create: refused,
             createEntry: refused,
+            replace: refused,
             folder: refused,
             tree: () => new Mapped(),
             where: (path) => path,

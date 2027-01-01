@@ -41,7 +41,7 @@ async function rooted(reach: Reach, root: string): Promise<boolean> {
     return live.value.kind === 'folder' && same(held, live.value);
 }
 
-async function opened(reach: Reach, name: string) {
+export async function opened(reach: Reach, name: string) {
     const [dir, base] = await reach.folder(name);
     try {
         const file = await openedFile(reach, dir, base, name);
@@ -69,7 +69,7 @@ async function opened(reach: Reach, name: string) {
 
 type Pair = Awaited<ReturnType<typeof opened>>;
 
-async function close(reach: Reach, pair: Pair): Promise<void> {
+export async function close(reach: Reach, pair: Pair): Promise<void> {
     try {
         await reach.close(pair.file.fd);
     } finally {
@@ -83,6 +83,16 @@ export async function fileIdentity(reach: Reach, name: string): Promise<Identity
     try {
         const { dev, ino } = pair.file.stat;
         return { dev, ino };
+    } finally {
+        await close(reach, pair);
+    }
+}
+
+// value: when anything of a file last changed, its text, its name or its rights, which the kernel alone writes.
+export async function fileAltered(reach: Reach, name: string): Promise<bigint | undefined> {
+    const pair = await opened(reach, name);
+    try {
+        return pair.file.stat.wrote?.file;
     } finally {
         await close(reach, pair);
     }
