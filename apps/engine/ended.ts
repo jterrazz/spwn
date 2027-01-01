@@ -117,18 +117,19 @@ async function journal(
 }
 
 // invariant: a copy a machine asks may name the machine itself beside the other: its line is about the other, and about
-// the one written to when both are.
+// both, in the order of the copy, when it is between two others.
 function others(context: Context, machines: readonly string[]): readonly string[] {
     const caller = calledBy(context);
     if (caller === undefined || machines.length < 2) {
         return machines;
     }
     const apart = machines.filter((one) => one !== caller.id && one !== caller.name);
-    return (apart.length === 0 ? machines : apart).slice(-1);
+    return [[...new Set(apart.length === 0 ? machines : apart)].join(' to ')];
 }
 
 // invariant: an act that ended well and named no machine itself is about the one its words name, so its line is never
-// silent about which; one refused may have named what is no machine, and one of a secret says its own.
+// silent about which; one refused may have named what is no machine, and one of a secret says its own. One a machine
+// asked names what the gate found, so its line says it however it ended.
 function about(context: Context, name: string, input: string): void {
     const [only, ...more] = others(context, naming[name]?.(given(input)) ?? []);
     if (only !== undefined && more.length === 0 && recordedTarget(context) === undefined) {
@@ -181,6 +182,9 @@ export function journaled(handler: Handler, kept: Journal): Handler {
                 out = await handler.invoke(context, input, each);
             } catch (error) {
                 if (!isPanic(error)) {
+                    if (secret !== true && calledBy(parent) !== undefined) {
+                        about(context, name, input);
+                    }
                     await journal(kept, context, name, error);
                 }
                 throw error;
@@ -190,6 +194,27 @@ export function journaled(handler: Handler, kept: Journal): Handler {
             }
             await journal(kept, context, name, undefined);
             return out;
+        },
+        meta: () => handler.meta(),
+    };
+}
+
+// invariant: a session a machine was not let open leaves a line as a refused act does, though one a person asks, and
+// one that opens elsewhere (`session.ts`), leave none here.
+export function unopened(handler: Handler, kept: Journal): Handler {
+    return {
+        invoke: async (context, input, each) => {
+            try {
+                return await handler.invoke(context, input, each);
+            } catch (error) {
+                if (calledBy(context) !== undefined && !isPanic(error)) {
+                    const { name, secret } = handler.meta();
+                    const act = recording(context, name, secret);
+                    about(act, name, input);
+                    await journal(kept, act, name, error);
+                }
+                throw error;
+            }
         },
         meta: () => handler.meta(),
     };

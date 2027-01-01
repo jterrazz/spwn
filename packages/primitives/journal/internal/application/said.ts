@@ -22,7 +22,9 @@ const acts: Readonly<Record<string, readonly [did: string, could: string, on: st
 export function saidOf(line: StoredAsked, times: string | undefined): string {
     const [did, could, on] = acts[line.call] ?? [`ran ${line.call} on`, `run ${line.call} on`, ''];
     const what = line.target ?? on;
-    const act = line.outcome === done ? did : `could not ${could}`;
+    const between = line.call === 'machines.cp' && what.includes(' to ');
+    const verb = line.outcome === done ? did : `could not ${could}`;
+    const act = between ? verb.replace(/ with$/u, ' from') : verb;
     const said = what === '' ? act.replace(/ on$/u, '') : `${act} ${what}`;
     const often = times === undefined || times === '1' ? '' : `, ${times} times`;
     const lacked = line.needs === undefined ? '' : `: it needs ${line.needs}`;

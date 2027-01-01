@@ -437,9 +437,12 @@ The `ssh` of the machine is given [options alone](internal/domain/ssh.ts): no fi
 but the public one of the host it must meet. The gate of the engine judges before the session
 is dialled, and again at each signature.
 
-**Take the scope away and what runs is cut**, as when either machine is deleted or made again. `ssh` then ends with
-exit code 255. What the command left in the other machine stays there. The Journal has one line for
+**Take the scope away and what runs is cut**, as when either machine is deleted or made again, or the
+other is given a secret. `ssh` then ends with exit code 255. A command with no terminal keeps running there. What the command left in the other machine stays there. The Journal has one line for
 each session and copy, with the machine that asked, and never the words of the command.
+
+Two machines made from one image may share a [host key](contract/alike.ts). `exec` and `ssh` are refused to a machine
+whose key is also another's. `cp` still works.
 
 ## Which files can the guest change?
 

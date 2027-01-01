@@ -10,7 +10,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { isOperation, seenOperation } from '../../../contract/operations.ts';
 import type { Gated } from '../../../contract/scoped.ts';
 import { Gate } from '../../application/gate.ts';
-import type { Holds, Scopes } from '../../application/gate.ts';
+import type { Scopes, Secrets } from '../../application/gate.ts';
 import { toldTo } from '../../application/untold.ts';
 
 type Each = Parameters<Handler['invoke']>[2];
@@ -64,9 +64,9 @@ type Asked = {
     readonly raw: string;
 };
 
-// invariant: what lasts is judged again before each document it hands, and at once when a scope is withdrawn or a
-// machine is gone, so a watch that says nothing, a session and a copy end too. Its documents keep their order, and none
-// leaves after the refusal.
+// invariant: what lasts is judged again before each document it hands, and at once when a scope is withdrawn, a
+// secret is given or a machine is gone, so a watch that says nothing, a session and a copy end too. Its documents
+// keep their order, and none leaves after the refusal.
 async function streamed(context: Context, asked: Asked): Promise<unknown> {
     const { caller, each, gate, handler, held, raw } = asked;
     const [own, stop] = withCancel(context);
@@ -174,8 +174,8 @@ function gated(gate: Gate): Gated {
 export function gating(
     calls: readonly Handler[],
     scopes: Scopes | undefined,
-    holds: Holds,
+    secrets: Secrets,
 ): { readonly calls: readonly Handler[]; readonly gated: Gated } {
-    const gate = new Gate(scopes, holds);
+    const gate = new Gate(scopes, secrets);
     return { calls: calls.map((handler) => judging(handler, gate)), gated: gated(gate) };
 }

@@ -220,6 +220,7 @@ publishes:
                 machine.not-running,
                 machine.unmade,
                 machine.unpinned,
+                machine.shared-host-key,
                 machine.host-failed,
             ]
         machines.exec:
@@ -231,6 +232,7 @@ publishes:
                 machine.not-running,
                 machine.unmade,
                 machine.unpinned,
+                machine.shared-host-key,
                 machine.host-failed,
             ]
         machines.cp:

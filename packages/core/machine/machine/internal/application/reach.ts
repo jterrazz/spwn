@@ -1,5 +1,6 @@
 import { calledBy } from '../../../../kernel/call/caller.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { sharedHostKey } from '../../contract/alike.ts';
 import type { Reached } from '../../contract/documents.ts';
 import type { ExecInput, MachineInput } from '../../contract/inputs.ts';
 import { badCommand, elsewhere, hostFailed, unpinned } from '../../contract/modes.ts';
@@ -20,7 +21,8 @@ async function asked<T>(name: string, answer: Promise<T>): Promise<T> {
 // machine of this Mac has that very name. A machine is called by its id or its name, found among those of this Mac
 // before any pin, and answered by its id alone, so no word ssh reads as an option is ever handed on. Spwn's own ssh
 // files are written again before the answer, so the configuration the owner's ssh reads holds the machine; a machine
-// that asks reads none of them, so it is told the host key instead and writes nothing on the Mac.
+// that asks reads none of them, so it is told the host key instead and writes nothing on the Mac. That key must be of
+// this machine alone, since the login the agent signs is told from another only by it.
 async function reach(machines: Machines, context: Context, raw: string): Promise<Reached> {
     const slash = raw.indexOf('/');
     if (slash !== -1 && guestNamed(await machines.known(context, raw), raw) === undefined) {
@@ -35,6 +37,9 @@ async function reach(machines: Machines, context: Context, raw: string): Promise
     }
     if (calledBy(context) !== undefined) {
         const hostKey = await asked(machine.name, r.hostKey(context, machine.id));
+        if (await asked(machine.name, r.keyShared(context, hostKey))) {
+            throw sharedHostKey.of(machine.name);
+        }
         const address = await asked(machine.name, r.address(context, machine.id));
         return { address, config: '', hostKey, machine: machine.id };
     }

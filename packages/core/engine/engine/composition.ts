@@ -219,7 +219,7 @@ export function over(
     const { acting, aged, end, last, program } = beaten(listing(world, machinery), bricks);
     Object.assign(late, { aged, last });
     families = judged(held.core, program.calls);
-    const gate = gating(program.calls, machinery?.scopes?.(), secrets.holds);
+    const gate = gating(program.calls, machinery?.scopes?.(), secrets);
     peers.list(...gate.calls.map(peered));
     return {
         ...linked(devices, needs, {

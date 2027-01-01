@@ -78,6 +78,24 @@ describe('machines', () => {
         ]);
     });
 
+    test('a copy between two others names both, done or failed, however long their names are', async () => {
+        // Given - two machines of the longest names there are
+        const { at, journal } = clocked();
+        const copy = 'machines.cp';
+        const ends = `${'a'.repeat(63)} to ${'b'.repeat(63)}`;
+
+        // When - dev copies from one to the other, then a copy breaks midway
+        await journal.keep(about(ends, copy, dev), copy, undefined, owner);
+        at(before(-1));
+        await journal.keep(about('box to lab', copy, dev), copy, brokeAct.of('x'), owner);
+
+        // Then - each says where from and where to, the second its reason
+        await expect(shown(journal)).resolves.toMatchObject([
+            { says: `machine dev copied files from ${ends}`, target: ends },
+            { failure: brokeAct.code, says: 'machine dev could not copy files from box to lab' },
+        ]);
+    });
+
     test('a machine renamed or made again changes no past line', async () => {
         // Given - dev, then dev under another name, then another machine named dev
         const { at, journal } = clocked();

@@ -99,6 +99,8 @@ export type Given = Machines & {
 // rows went.
 export type Vault = {
     readonly calls: readonly Handler[];
+    // value: says when the book was written, so a secret may be another machine's, until what it answers is called.
+    readonly changed: (told: () => void) => () => void;
     readonly forget: (context: Context) => Promise<number>;
     // value: whether a machine holds a secret, by its creation; a book that cannot be read says that it does.
     readonly holds: (context: Context, creation: string) => Promise<boolean>;
@@ -109,8 +111,13 @@ export type Vault = {
 // invariant: the vault is composed whole with no door to this Mac: it then keeps no value, asks nobody, and gives no
 // secret to any machine.
 export function compose(given: Given): Vault {
+    const told = new Set<() => void>();
     const vault = new Secrets({
-        book: openBook(given.shelf),
+        book: openBook(given.shelf, () => {
+            for (const each of told) {
+                each();
+            }
+        }),
         clock: given.clock,
         creation: given.creation,
         field: given.field ?? noField,
@@ -151,6 +158,12 @@ export function compose(given: Given): Vault {
                     await foreseen(context, async (on) => await vault.revokePlan(on, input)),
             ),
         ],
+        changed: (each) => {
+            told.add(each);
+            return () => {
+                told.delete(each);
+            };
+        },
         forget: async (context) => await vault.forget(context),
         holds: async (context, creation) => await vault.holds(context, creation),
         started: async (context, machine) => await vault.started(context, machine),

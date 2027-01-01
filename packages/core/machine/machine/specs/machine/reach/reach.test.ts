@@ -26,6 +26,7 @@ function reaching(asked: string[]): Reaching {
             asked.push(`host key ${name}`);
             return await Promise.resolve(`ssh-ed25519 ${name}`);
         },
+        keyShared: async (_context, hostKey) => await Promise.resolve(hostKey.includes('twin')),
         pinned: async (_context, name) => {
             asked.push(`pinned ${name}`);
             return await Promise.resolve(`SHA256:${name}`);
@@ -270,6 +271,37 @@ describe('reach', () => {
             ['pinned box', 'spell', 'pinned box', 'spell'],
             'machine.bad-command',
         ]);
+    });
+
+    test('a machine that asks enters no machine whose host key is another one too, and the owner enters it still', async () => {
+        // Given - a machine made from an image that holds its host key, like another
+        const machines = new Machines({
+            host: new Host({ name: 'twin', state: 'running' }),
+            pages: [],
+            reaching: reaching([]),
+            unshared,
+        });
+        const dev = callingAs(context, { creation: 'dev@1', id: 'dev' });
+
+        // When - dev asks to enter it both ways, then the owner does
+        const ways = [
+            async () => await ssh(machines, dev, { machine: 'twin' }),
+            async () => await exec(machines, dev, { command: ['uname'], machine: 'twin' }),
+        ];
+        const told: unknown[] = [];
+        for (const way of ways) {
+            try {
+                told.push(await way());
+            } catch (error) {
+                told.push(held(error)?.mode.code);
+            }
+        }
+
+        // Then - dev is refused, since a login signed for one would open the other; the owner has it
+        expect(told).toStrictEqual(['machine.shared-host-key', 'machine.shared-host-key']);
+        await expect(ssh(machines, context, { machine: 'twin' })).resolves.toMatchObject({
+            machine: 'twin',
+        });
     });
 
     test('ssh and exec take a machine by its name as by its id, and answer its id alone', async () => {

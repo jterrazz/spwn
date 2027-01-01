@@ -48,8 +48,12 @@ type Asked = {
     readonly raw: string;
 };
 
-// value: whether a machine holds a secret of the owner; a doubt says that it does.
-export type Holds = (context: Context, creation: string) => Promise<boolean>;
+// value: whether a machine holds a secret of the owner, a doubt saying that it does; and when a secret was given or
+// taken back, until what it answers is called.
+export type Secrets = {
+    readonly changed: (told: () => void) => () => void;
+    readonly holds: (context: Context, creation: string) => Promise<boolean>;
+};
 
 const order: readonly Needed[] = ['machines:view', 'machines:use', 'machines:manage'];
 
@@ -63,16 +67,22 @@ function personal(context: Context, meta: Meta, scope: Scoped, raw: string): boo
 // read before, and what is not known refuses. Nothing here opens a call to a machine but the scope its declaration
 // says.
 export class Gate {
-    readonly #holds: Holds;
     readonly #scopes: Scopes | undefined;
+    readonly #secrets: Secrets;
 
-    constructor(scopes: Scopes | undefined, holds: Holds) {
+    constructor(scopes: Scopes | undefined, secrets: Secrets) {
         this.#scopes = scopes;
-        this.#holds = holds;
+        this.#secrets = secrets;
     }
 
+    // value: says when anything a judgement reads may be another: a scope, a protection, a machine or a secret.
     changed(told: () => void): () => void {
-        return this.#scopes?.changed(told) ?? (() => undefined);
+        const unwatch = [this.#scopes?.changed(told), this.#secrets.changed(told)];
+        return () => {
+            for (const each of unwatch) {
+                each?.();
+            }
+        };
     }
 
     // invariant: the name a machine has now, read here whatever name came with it, and none when it cannot be read or
@@ -165,7 +175,7 @@ export class Gate {
         if (scope.spares.includes('higher') && (one.doubted || above)) {
             throw reachesHigher.of(said);
         }
-        if (scope.spares.includes('secret') && (await this.#holds(context, one.creation))) {
+        if (scope.spares.includes('secret') && (await this.#secrets.holds(context, one.creation))) {
             throw holdsSecret.of(said);
         }
     }

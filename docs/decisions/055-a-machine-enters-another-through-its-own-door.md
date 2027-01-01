@@ -22,10 +22,13 @@ A key kept in the machine, or the address of the other one, could be used outsid
   first bytes hold what the pinned host key signed. Any other request gets nothing.
 - `cp` runs in the engine as on the Mac. A path with no machine is of the machine that asks, never
   of the Mac.
-- A session, a copy and a followed log are cut when the scope is withdrawn, or when either machine is
-  deleted or made again.
+- A session, a copy, a watch and a call that waits its turn are cut when the scope they need is
+  withdrawn, when either machine is deleted or made again, and when the other one is given a secret.
 - Each `exec`, `ssh` and `cp` a machine asks is one line of its Journal: who, what, which machine.
+  A copy between two others names both. What was refused or failed is a line too, with its reason.
   The words of a command are never in it.
+- No session opens in a machine whose host key is also another's: that key is all that tells the
+  agent which machine a login is for.
 
 This replaces two points: in ADR-054, that only what needs `machines:view` passes; in
 [ADR-052](052-an-act-a-machine-asks-is-written-as-its-own.md), that a command or a session a
@@ -36,12 +39,13 @@ machine opens leaves a line only when it is refused.
 - The line of a session says it was opened. The engine carries it encrypted, so it knows neither the
   exit code nor whether the machine ran one command or a shell.
 - Who enters a machine may leave a program there, which stays after the scope is withdrawn. Remake
-  the machine to be sure.
+  the machine to be sure. A cut ends what ran at a terminal, as SSH hangs it up. A command with no
+  terminal keeps running: SSH tells it nothing, and the engine carries the session encrypted, so it can
+  send no signal. To end it, the engine would enter the machine itself and look for the programs of that
+  session. Linux alone shows them, and a program can hide from it.
 - The public half of the device key can be read in a machine. It opens nothing.
-- Machines made from one image may share the host key of that image, so a host key alone does not tell them
-  apart. The engine dials the address it proved, and machines do not reach each other's network. One that
-  could reach a third machine of the same key might pass it a login meant for itself.
-- A secret granted to a machine while another is inside does not end that session. No new one opens.
+- Machines made from one image that holds its host key share it, so `exec` and `ssh` between them are
+  refused until each has a key of its own. `cp` still works: the engine dials it and the agent signs
+  nothing.
 - A session ends when the engine ends or restarts, as it goes through it.
-- A copy between two other machines names only the one written to.
 - Reopen this if a machine must reach another with no engine between them.

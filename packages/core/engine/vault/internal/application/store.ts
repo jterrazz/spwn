@@ -19,6 +19,19 @@ const encoder = new TextEncoder();
 // invariant: a book that cannot be read is refused by the vault's own words, naming the record and quoting nothing of
 // it; the mark of a removal says all it has to by being there, so one that cannot be read still holds back its grants.
 class Vaulted extends Stored<BookDocument> {
+    readonly #told: () => void;
+
+    constructor(shelf: Shelf, told: () => void) {
+        super(store, bookOf, shelf);
+        this.#told = told;
+    }
+
+    // invariant: what was let in a machine is told of a secret as soon as the book says it, before its value goes there.
+    override async put(context: Context, key: string, document: Uint8Array): Promise<void> {
+        await super.put(context, key, document);
+        this.#told();
+    }
+
     override async get(
         context: Context,
         key: string,
@@ -37,8 +50,9 @@ class Vaulted extends Stored<BookDocument> {
     }
 }
 
-export function openBook(shelf: Shelf): Stored<BookDocument> {
-    return new Vaulted(store, bookOf, shelf);
+// value: the book on its shelf, and what is told each time it was written, none telling nobody.
+export function openBook(shelf: Shelf, told: () => void = () => undefined): Stored<BookDocument> {
+    return new Vaulted(shelf, told);
 }
 
 // value: the book as the memory keeps it: its kind, then its secrets in the order kept.

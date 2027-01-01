@@ -283,6 +283,7 @@ function reachable(
             address: async () => await Promise.resolve('192.168.64.9'),
             config: '/state/ssh/config',
             hostKey: async () => await Promise.resolve(''),
+            keyShared: async () => await Promise.resolve(false),
             pinned,
             spell: async () => {
                 await Promise.resolve();
@@ -332,12 +333,14 @@ describe('machines', () => {
         // When - every outcome is asked through the command derived from its declaration
         const [got, want] = await told(outcomes);
 
-        // Then - only the closed command has neither a success nor a confirmation. `swept` proves the doubt of a cleanup.
+        // Then - only the closed command has neither, and `swept` and `reach` prove what no person's command can show
         expect(got).toStrictEqual(want);
         expect(unproved(outcomes, calls.onHost)).toStrictEqual([
             'machines.rebuild has no specification of its success',
             'machines.rebuild destroys, and no specification proves it asks first',
             'machines.cleanup declares confirmation.untold and no specification proves it',
+            'machines.ssh declares machine.shared-host-key and no specification proves it',
+            'machines.exec declares machine.shared-host-key and no specification proves it',
         ]);
     });
 

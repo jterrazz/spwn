@@ -7,7 +7,7 @@ import { logging, watched } from './answering.ts';
 import { operationsCalls } from './asked.ts';
 import { aborted, within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
-import { journaled, keptBy } from './ended.ts';
+import { journaled, keptBy, unopened } from './ended.ts';
 import { faced } from './faced.ts';
 import type { Faced } from './faced.ts';
 import { fetchCall, Fetches, knownCall } from './fetches.ts';
@@ -272,7 +272,10 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
                       asked,
                   );
         const kept = keptBy(asked, meta);
-        return faced(writing && kept !== undefined ? journaled(answering, kept) : answering, asked);
+        if (kept === undefined || !(writing || meta.acts)) {
+            return faced(answering, asked);
+        }
+        return faced(writing ? journaled(answering, kept) : unopened(answering, kept), asked);
     });
     return answered.all;
 }

@@ -9,6 +9,7 @@ import { kept } from './support/ground.ts';
 import { change, naming, read, settled } from './support/specimens.ts';
 
 const answers = async (): Promise<unknown> => await Promise.resolve({});
+const fails = async (): Promise<unknown> => await Promise.reject(new Error('it broke'));
 
 // value: the lines the journal kept of calls asked in turn, each by its name and the machine it is about; a gate that
 // lets everything past stands before those a machine asks.
@@ -67,22 +68,29 @@ describe('lined', () => {
     test.each([
         ['dev:/tmp/a', 'lab:/tmp/b', 'machines.cp lab'],
         ['lab:/tmp/b', 'dev:/tmp/a', 'machines.cp lab'],
-        ['box:/tmp/c', 'lab:/tmp/b', 'machines.cp lab'],
+        ['box:/tmp/c', 'lab:/tmp/b', 'machines.cp box to lab'],
         ['dev:/tmp/a', 'dev:/tmp/b', 'machines.cp dev'],
+        ['lab:/tmp/c', 'lab:/tmp/b', 'machines.cp lab'],
     ])(
-        'a copy dev asks from %s to %s is about the other machine',
+        'a copy dev asks from %s to %s is about the other machines, done or failed',
         async (source, destination, line) => {
             // Given - the copy
-            const copy = naming('machines.cp', ['source', 'destination'], answers);
+            const ends = ['source', 'destination'];
+            const input = JSON.stringify({ destination, source });
+            const copy = naming('machines.cp', ends, answers);
+            const broken = naming('machines.cp', ends, fails);
 
-            // When - dev asks it
+            // When - dev asks it, and it ends, then breaks midway
             const seen = await lines(
-                [[copy, JSON.stringify({ destination, source })]],
+                [
+                    [copy, input],
+                    [broken, input],
+                ],
                 callingAs(background(), dev),
             );
 
-            // Then - its line says where it went
-            expect(seen).toStrictEqual([line]);
+            // Then - each line says where it went
+            expect(seen).toStrictEqual([line, line]);
         },
     );
 
@@ -116,6 +124,24 @@ describe('lined', () => {
 
         // Then - the choice of that one alone names it
         expect(seen).toStrictEqual(['settings.set none', 'settings.set dev']);
+    });
+
+    test('a session a machine could not open leaves a line, and one a person could not open none', async () => {
+        // Given - the two ways into a machine, one that answers and one that fails
+        const inputs = ['machine', 'command'];
+        const broken = naming('machines.exec', inputs, fails);
+        const opened = naming('machines.exec', inputs, answers);
+        const input = '{"machine":"lab","command":"whoami"}';
+
+        // When - dev asks both, then the owner
+        const asked = [
+            [broken, input],
+            [opened, input],
+        ] as const;
+        const seen = [await lines(asked, callingAs(background(), dev)), await lines(asked)];
+
+        // Then - the one that failed for dev alone is a line, about its machine
+        expect(seen).toStrictEqual([['machines.exec lab'], []]);
     });
 
     test.each(Object.keys(excused))('%s is excused, and leaves no line', (name) => {
