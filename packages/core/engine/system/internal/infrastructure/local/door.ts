@@ -30,6 +30,8 @@ const verbs = [
     'readdir',
     'flock',
     'writer',
+    'marks',
+    'carry',
     'fchdir',
     'getsid',
     'ahead',
@@ -156,6 +158,8 @@ export type Door = {
     readonly enclave: EnclaveActs;
     readonly fchdir: (fd: number) => Answer<undefined>;
     readonly fchmodat: (dir: number, name: string, mode: number) => Answer<undefined>;
+    readonly carry: (from: number, to: number) => Answer<undefined>;
+    readonly marks: (fd: number) => Answer<readonly string[]>;
     readonly writer: (fd: number) => Answer<number>;
     readonly field: FieldDoor;
     readonly flock: (fd: number, operation: number) => Answer<undefined>;
@@ -223,12 +227,18 @@ function faced(native: Native, constants: Numbers): Door {
             : failed(told);
     const done = (told: unknown): Answer<undefined> =>
         told === 0 ? { value: undefined } : failed(told);
+    const texts = (told: unknown): Answer<readonly string[]> =>
+        Array.isArray(told) && told.every((one) => typeof one === 'string')
+            ? { value: told }
+            : failed(told);
     return {
         constants,
         dup: (fd) => counted(native.dup(fd)),
         enclave: enclaveOf(native),
         fchdir: (fd) => done(native.fchdir(fd)),
         fchmodat: (dir, name, mode) => done(native.fchmodat(dir, name, mode)),
+        carry: (from, to) => done(native.carry(from, to)),
+        marks: (fd) => texts(native.marks(fd)),
         writer: (fd) => counted(native.writer(fd)),
         field: fieldOf(native),
         flock: (fd, operation) => done(native.flock(fd, operation)),
@@ -248,12 +258,7 @@ function faced(native: Native, constants: Numbers): Door {
         openat: (dir, name, flags, mode) => counted(native.openat(dir, name, flags, mode)),
         peercred: (socket) => counted(native.peercred(socket)),
         peerpid: (socket) => counted(native.peerpid(socket)),
-        readdir: (fd) => {
-            const told = native.readdir(fd);
-            return Array.isArray(told) && told.every((name) => typeof name === 'string')
-                ? { value: told }
-                : failed(told);
-        },
+        readdir: (fd) => texts(native.readdir(fd)),
         readlinkat: (dir, name) => {
             const told = native.readlinkat(dir, name);
             return typeof told === 'string' ? { value: told } : failed(told);

@@ -1,6 +1,6 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import type { Filesystem, Laid, Opened, Shared } from '../../../contract/ports.ts';
+import type { Filesystem, Folder, Laid, Opened, Shared } from '../../../contract/ports.ts';
 import type { Address } from '../../domain/address.ts';
 import type { Fault, ListedEntry } from '../../domain/layout.ts';
 import type { Titles } from '../../domain/titles.ts';
@@ -9,15 +9,19 @@ export const errExists = new Error('the path already holds something');
 export const errTaken = new Error('a source of that name stands at another place');
 export const errUnreachable = new Error('the repository could not be reached or signed in to');
 
-// value: a folder of this Mac the Library reads as a tree and writes only where nothing stands: the owner's own files,
-// or a folder he opened.
+// value: a folder of this Mac the Library reads as a tree and writes: the owner's own files, or a folder he opened.
 export type Place = {
     // invariant: a file is created where nothing stands, whole or not at all, and an existing path of his is never
     // written, whatever it holds: that is errExists.
     readonly create: (context: Context, file: string, text: Uint8Array) => Promise<void>;
     // invariant: an entry of several files is made whole where nothing stands, or errExists and nothing of it is left.
     readonly createEntry: (context: Context, entry: Laid) => Promise<void>;
+    // invariant: a file is replaced only while it reads as it was read, errMeanwhile otherwise.
+    readonly replace: Folder['replace'];
     readonly tree: () => Filesystem;
+    // value: whether its owner may write a file of it, as its rights and those of its folder say; he may
+    // when its door does not say it.
+    readonly writable?: (context: Context, file: string) => Promise<boolean>;
     // value: where a file of it lies, as he would open it.
     readonly where: (file: string) => string;
     // value: when a file of it was last written, as an ISO date; none when its door does not say it.
@@ -56,6 +60,25 @@ export type Followed = {
 // value: the names of the machines that follow a file of a source, by its name.
 export type Followers = (context: Context, source: string) => Promise<readonly string[]>;
 
+// value: the machines of this Mac that follow a file, each with the file as it was named to it, or said to be unread when
+// nobody can tell the one it follows.
+export type Following = (
+    context: Context,
+) => Promise<
+    readonly { readonly file: string; readonly machine: string; readonly unread?: true }[]
+>;
+
+// value: a Machinefile as the brick that plans one reads it, no machine asked: what gives each key once its parents are
+// resolved, its document as JSON, or why it or a parent cannot be read; every file it reaches, by its name; and why it is
+// refused, each in one sentence.
+export type Verdict = {
+    readonly given?: ReadonlyMap<string, { readonly document: string; readonly file: string }>;
+    readonly reached: readonly string[];
+    readonly refused: readonly string[];
+    readonly unread?: string;
+};
+export type Judge = (context: Context, file: string) => Promise<Verdict>;
+
 // value: the sources a use case reads: the owner's own files, what ships with the program, and the sources this Mac
 // follows, the folders he opened and the copies of the repositories.
 export type Sources = {
@@ -64,6 +87,9 @@ export type Sources = {
     readonly folders: Folders;
     readonly followed: Followed;
     readonly followers?: Followers | undefined;
+    readonly following?: Following | undefined;
+    // invariant: with no judge, a file a Machinefile reaches is never changed.
+    readonly judge?: Judge | undefined;
     readonly shipped: Filesystem;
     // value: the human names of what ships, none for a program that gives none.
     readonly titles?: Titles | undefined;

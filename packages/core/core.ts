@@ -58,6 +58,7 @@ import {
     followed,
     foreseeing,
     forFleet,
+    judgedBy,
     composed as machinefile,
     placed,
     resolved,
@@ -89,10 +90,11 @@ export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly journal?: Journal;
     readonly images?: NonNullable<Parameters<typeof ownImages>[0]['recipes']>['images'];
     readonly library?: Parameters<typeof resolved>[1];
+    readonly piece?: Parameters<typeof forFleet>[0]['piece'];
 };
 
 export type Grounds = Pick<Opening, 'data' | 'folder' | 'hosting'> & {
-    readonly beside?: (given: Given, following: Following) => Besides;
+    readonly beside?: (...given: [Given, Following, ReturnType<typeof judgedBy>]) => Besides;
     // value: by the name of a read of the program, what tells it that the files it reads changed with no act of Spwn.
     readonly folders?: Fleet['folders'];
     readonly lists?: Machinery['lists'];
@@ -114,7 +116,6 @@ export type Grounds = Pick<Opening, 'data' | 'folder' | 'hosting'> & {
 
 // value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
-
 export const questions: readonly Question[] = [naming];
 
 const stores = [...machines, images, installs, scopes, setups, store, levelStore, ...ruleStores];
@@ -129,7 +130,6 @@ function tartOf({ data, folder, hosting, system }: Grounds): Opening {
 
 // invariant: a machine not there, unreachable or silent is said in the API's words, whichever brick was asked.
 const said = reachedBy([noMachine, badName]);
-
 type Builds = {
     readonly upkeep: Upkeep;
     by?: ReturnType<typeof forFleet>;
@@ -138,12 +138,12 @@ type Builds = {
     scope?: ReturnType<typeof scoping>;
 };
 
-function besideOf({ beside, mac, settings: data }: Grounds, part: Extension) {
+function besideOf({ beside, mac, settings: data }: Grounds, part: Extension, builds: Builds) {
     let held: (Besides & Parameters<typeof judging>[0] & Parameters<typeof setting>[2]) | undefined;
     return (given: Given) => {
         const reached = { data, homes: guestHomes, host: backing(mac, given, part) };
-        const follow = following(given.listed, given.open(part));
-        return (held ??= { ...beside?.(given, follow), ...reached, born: creationOf(given.shelf) });
+        const on = [given, following(given.listed, given.open(part)), judgedBy(builds)] as const;
+        return (held ??= { ...beside?.(...on), ...reached, born: creationOf(given.shelf) });
     };
 }
 
@@ -163,8 +163,8 @@ function handed(grounds: Grounds, upkeep: Upkeep): Machinery {
     const port = rooted(rights, grounds.askpass ?? '');
     const project = placed(grounds.project, grounds.folder, grounds.kernel.boot.realpath);
     const historyPart = machinefile({ keys: [], project, root: undefined });
-    const besides = besideOf(grounds, historyPart);
     const builds: Builds = { upkeep };
+    const besides = besideOf(grounds, historyPart, builds);
     const declaredBy = (given: Given) => followed(project, given.open, besides(given).library);
     const observing = (given: Given) => sources(given, given.open(historyPart), declaredBy(given));
     return {
@@ -182,11 +182,10 @@ function handed(grounds: Grounds, upkeep: Upkeep): Machinery {
         here,
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
-            const [root, { folder }, { open }] = [port(given.made), grounds, given];
-            const { born, images: shelf, library, journal } = besides(given);
+            const [root, { folder }, declared] = [port(given.made), grounds, declaredBy(given)];
+            const { born, images: shelf, library, journal, piece } = besides(given);
             upkeep.setup(given, journal);
             builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
-            const declared = declaredBy(given);
             const prefs = setting(project, given.effects, besides(given), { ...given, declared });
             const { part: plugins, ...held } = plugin({
                 ...besides(given),
@@ -201,17 +200,18 @@ function handed(grounds: Grounds, upkeep: Upkeep): Machinery {
             const checked = { ...besides(given), ...held, declared, items: held.standing };
             const reads = { ...given.reads, checked, ...saved(observing(given)) };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
-            const [judges, made] = [judging(checked), defaultKeys(knowing(given.shelf).system)];
+            const [sees, made] = [judging(checked), defaultKeys(knowing(given.shelf).system)];
             const keys = [
                 ...handedKeys(given, builds),
                 ...[{ keys: made }, plugins, prefs, read].flatMap((one) => one.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
             const seer = foreseeing({ ...blanks, known: knowing(given.shelf).system }, born, given);
-            const files = machinefile({ judges, keys, library, project, root, seer });
-            builds.by = forFleet({ folder, keys, library, open: open(files), project, root, seer });
-            const inspect = judging({ ...besides(given), ...held, declared, clock: given.now });
-            const checks = run({ ...observing(given), judges: inspect });
+            const files = machinefile({ judges: sees, keys, library, project, root, seer });
+            const open = given.open(files);
+            builds.by = forFleet({ folder, keys, library, open, piece, project, root, seer });
+            const judges = judging({ ...besides(given), ...held, declared, clock: given.now });
+            const checks = run({ ...observing(given), judges });
             return [read, prefs, upkeep.maintain(files), plugins, checks];
         },
         root: port,

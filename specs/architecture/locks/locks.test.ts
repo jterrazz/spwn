@@ -217,6 +217,7 @@ describe('locks', () => {
             'engine.restart',
             'engine.uninstall',
             'engine.use',
+            'library.change',
             'library.copy',
             'library.new',
             'machines.rebuild',

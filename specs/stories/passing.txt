@@ -61,6 +61,8 @@ apps/cli/specs/stories/internal/unplaced.spec.yaml
 apps/cli/specs/stories/journal/bad-since.spec.yaml
 apps/cli/specs/stories/journal/not-open.spec.yaml
 apps/cli/specs/stories/journal/starts-empty.spec.yaml
+apps/cli/specs/stories/library/change-inherited.spec.yaml
+apps/cli/specs/stories/library/change.spec.yaml
 apps/cli/specs/stories/library/closed-catalogue.spec.yaml
 apps/cli/specs/stories/library/files.spec.yaml
 apps/cli/specs/stories/library/filters-linux.spec.yaml

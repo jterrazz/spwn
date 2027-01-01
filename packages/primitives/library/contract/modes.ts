@@ -50,8 +50,8 @@ export const invalid = new Mode({
     when: 'the Library found an unexpected file layout or a missing reference',
 });
 
-// value: a failure of a code another one has, said in its own words.
-class Worded extends Mode {
+// value: a mode said in the words of one of its cases, with the repair of that case.
+export class Worded extends Mode {
     override readonly repair: string;
     override readonly when: string;
 

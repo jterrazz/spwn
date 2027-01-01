@@ -63,10 +63,10 @@ export const guardNamed: Rule = {
 };
 
 // value: the crate of the door, and the most lines of Rust it holds outside its tests and its proofs: the addon, its
-// keychain over the Security framework, the Secure Enclave's key with the owner's sheet and the root guard, at their
-// measured size and a small margin.
+// keychain over the Security framework, the Secure Enclave's key with the owner's sheet, the marks a file carries, read
+// and put on its copy, and the root guard, at their measured size and a small margin.
 const crate = 'packages/native/door';
-const budget = 2460;
+const budget = 2676;
 const aside = new Set(['target', 'tests']);
 
 function counted(path: string): boolean {

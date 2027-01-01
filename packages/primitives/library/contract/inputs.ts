@@ -35,6 +35,36 @@ export const editInput = {
     name: { help: 'a name of yours, or @<folder>/<name>', how: 'argument' },
 } as const;
 
+export const changeInput = {
+    name: {
+        help: 'a Machinefile or a pack: a name of yours, or @<folder>/<name>',
+        how: 'argument',
+    },
+    add: {
+        help: 'a plugin or a pack to add, by its Library name; give it again for more',
+        held: 'list',
+        how: 'flag',
+    },
+    drop: {
+        help: 'a plugin or a pack to drop, by its Library name; give it again for more',
+        held: 'list',
+        how: 'flag',
+    },
+    image: { help: 'the image it starts from, by its Library name', how: 'flag' },
+    extends: { help: 'the Machinefile it extends, by its Library name', how: 'flag' },
+    cpus: { help: 'how many processors, like 4', how: 'flag' },
+    memory: { help: 'how much memory, like 8G', how: 'flag' },
+    disk: { help: 'how large a disk, like 64G', how: 'flag' },
+    own: {
+        help: 'copy here the list, or the size, it inherits, then change the copy',
+        how: 'switch',
+    },
+    seen: {
+        help: 'the sum of the text you read: another text by now is refused',
+        how: 'flag',
+    },
+} as const;
+
 export const validateInput = {
     name: {
         help: "a Library name or a source's folder; every file of yours when absent",
@@ -82,6 +112,7 @@ export type ShowInput = InputOf<typeof showInput>;
 export type NewInput = InputOf<typeof newInput>;
 export type CopyInput = InputOf<typeof copyInput>;
 export type EditInput = InputOf<typeof editInput>;
+export type ChangeInput = InputOf<typeof changeInput>;
 export type ValidateInput = InputOf<typeof validateInput>;
 export type AddInput = InputOf<typeof addInput>;
 export type OpenInput = InputOf<typeof openInput>;

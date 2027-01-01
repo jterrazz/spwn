@@ -82,6 +82,9 @@ const bare: Folder = {
         throw errNoFolder;
     },
     read: async () => await Promise.reject(new Error('invalid argument')),
+    replace: async () => {
+        await Promise.reject(new Error('permission denied'));
+    },
 };
 
 // value: a door that opens a folder only where one stands.
@@ -122,6 +125,9 @@ function linted(read: string[]): Folder {
             return await Promise.resolve(
                 new TextEncoder().encode('kind: plugin\nsummary: Lint.\n'),
             );
+        },
+        replace: async () => {
+            await Promise.reject(new Error('permission denied'));
         },
     };
 }

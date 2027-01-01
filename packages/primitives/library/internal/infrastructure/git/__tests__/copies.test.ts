@@ -75,6 +75,9 @@ function counting(asked: string[]): Folder {
             asked.push(name);
             return await Promise.resolve(new Uint8Array());
         },
+        replace: async () => {
+            await Promise.resolve();
+        },
     };
 }
 

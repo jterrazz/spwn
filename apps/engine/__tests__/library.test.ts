@@ -2,11 +2,15 @@ import type { Browser, Document } from '@spwn/core/extension';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { heldFolder } from '@spwn/test/run';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { libraryPage, openedFile } from '../library.ts';
+import { fileOf, fleetOf, told } from './support/fleet.ts';
+import { cleared } from './support/ground.ts';
 import { shipped } from './support/shipped.ts';
+
+afterEach(cleared);
 
 const homes: string[] = [];
 
@@ -319,4 +323,31 @@ describe('library', () => {
         // Then - it is refused as a folder no one opens
         expect(said).toBe('library.folder-refused');
     });
+
+    test('a paired Mac never changes a file', async () => {
+        // Given - the program as it ships
+        const { fleet } = await fleetOf({ 'machinefiles/dev.yaml': fileOf('') });
+
+        // When - its calls say which of them a paired Mac may ask
+        const change = fleet.core.calls.find((one) => one.meta().name === 'library.change');
+        await fleet.forget();
+
+        // Then - this one is for the owner at this computer
+        expect(change?.meta()).toMatchObject({ far: false, name: 'library.change' });
+    }, 20_000);
+
+    test('a file in a folder its owner made read only is not shown as writable', async () => {
+        // Given - a folder of Machinefiles nobody may write in
+        const { fleet, root } = await fleetOf({ 'machinefiles/dev.yaml': fileOf('') });
+        chmodSync(join(root, 'machinefiles'), 0o555);
+
+        // When - the file is shown
+        const closed = await told(fleet, 'machinefile.show', { machinefile: '@fleet/dev' });
+        chmodSync(join(root, 'machinefiles'), 0o755);
+        await fleet.forget();
+
+        // Then - it says so, with no command to change it
+        expect(closed).toMatchObject({ file: '@fleet/dev', writable: false });
+        expect(closed).not.toHaveProperty('change');
+    }, 20_000);
 });

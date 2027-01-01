@@ -10,12 +10,14 @@ import type {
     Seen,
     Stream,
     Tail,
+    Twin,
 } from '../../contract/files.ts';
 import type { Kernel, Door as Verbs } from '../../contract/kernel.ts';
 import type { FolderIdentity, Identity } from '../../contract/local.ts';
 import { besides, clean } from '../domain/name.ts';
 import { discarded } from './discard.ts';
 import {
+    fileAltered,
     fileBorn,
     fileIdentity,
     fileStamp,
@@ -30,6 +32,7 @@ import { Reach } from './reach.ts';
 import type { Spot } from './reach.ts';
 import { digestFile, readFile, sizeOf, streamFile, tailOf } from './reading.ts';
 import { tightened } from './tighten.ts';
+import { marksOf, twinned } from './twin.ts';
 import { unlinked } from './unlink.ts';
 import { unpacked } from './unpack.ts';
 import { written } from './written.ts';
@@ -118,6 +121,10 @@ export class Files implements Door {
         return await sizeOf(this.#reach, name);
     }
 
+    async fileAltered(_context: Context, name: string): Promise<bigint | undefined> {
+        return await fileAltered(this.#reach, name);
+    }
+
     async fileBorn(_context: Context, name: string): Promise<bigint | undefined> {
         return await fileBorn(this.#reach, name);
     }
@@ -128,6 +135,14 @@ export class Files implements Door {
 
     async fileIdentity(_context: Context, name: string): Promise<Identity> {
         return await fileIdentity(this.#reach, name);
+    }
+
+    async marks(_context: Context, name: string): Promise<readonly string[]> {
+        return await marksOf(this.#reach, name);
+    }
+
+    async twin(_context: Context, name: string, put: Twin): Promise<void> {
+        await twinned(this.#reach, name, put);
     }
 
     async holdFile(_context: Context, root: string, name: string) {

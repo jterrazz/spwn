@@ -11,7 +11,7 @@ import { retiredOf } from './retired.ts';
 
 // value: a failure as a person reads it in a validation: its sentence, then what it is about, never its code; an error
 // that is no failure by its own words.
-function worded(error: unknown): string {
+export function worded(error: unknown): string {
     const failure = held(error);
     if (failure === undefined) {
         return errorOf(error).message;
@@ -68,6 +68,17 @@ async function validated(
     return { file, refused, ...(notices.length === 0 ? {} : { notices }) };
 }
 
+// value: why a plan is refused: the key whose owner refuses it, or the whole file.
+function planRefusal(error: unknown): Refusal {
+    const failure = held(error);
+    if (failure?.mode.code !== keyRefused.code) {
+        return { place: '', says: worded(error), write: failure?.mode.repair ?? badFile.repair };
+    }
+    const cause = failure.unwrap();
+    const says = cause === undefined ? failure.subject : worded(cause);
+    return { place: failure.subject, says, write: held(cause)?.mode.repair ?? keyRefused.repair };
+}
+
 // value: the refusal of the key whose owner refuses the plan of a file; none when it plans, or when the plan is refused
 // for something else than a key.
 async function planRefused(plan: () => Promise<unknown>): Promise<readonly Refusal[]> {
@@ -75,14 +86,31 @@ async function planRefused(plan: () => Promise<unknown>): Promise<readonly Refus
         await plan();
         return [];
     } catch (error) {
-        const failure = held(error);
-        if (failure?.mode.code !== keyRefused.code) {
-            return [];
-        }
-        const cause = failure.unwrap();
-        const says = cause === undefined ? failure.subject : worded(cause);
-        const write = held(cause)?.mode.repair ?? keyRefused.repair;
-        return [{ place: failure.subject, says, write }];
+        return held(error)?.mode.code === keyRefused.code ? [planRefusal(error)] : [];
+    }
+}
+
+type Asked = {
+    readonly plan: (file: string) => Promise<unknown>;
+    readonly read: (file: string) => Promise<Declared>;
+};
+
+// value: everything that leaves a file with no plan: what its keys refuse, or, when every owner reads it, whatever its
+// plan is refused for.
+export async function refusals(
+    file: string,
+    owners: Pick<Owners, 'owned' | 'owner'>,
+    asked: Asked,
+): Promise<readonly Refusal[]> {
+    const { refused } = await validated(file, asked.read, owners);
+    if (refused.length > 0) {
+        return refused;
+    }
+    try {
+        await asked.plan(file);
+        return [];
+    } catch (error) {
+        return [planRefusal(error)];
     }
 }
 
@@ -101,10 +129,7 @@ function repairOf(files: readonly Validated[]): string {
 export async function validation(
     words: null | readonly string[],
     owners: Pick<Owners, 'owned' | 'owner'>,
-    asked: {
-        readonly plan: (file: string) => Promise<unknown>;
-        readonly read: (file: string) => Promise<Declared>;
-    },
+    asked: Asked,
 ): Promise<Validation> {
     const files: Validated[] = [];
     for (const file of words ?? []) {

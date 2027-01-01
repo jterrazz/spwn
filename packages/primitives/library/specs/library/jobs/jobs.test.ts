@@ -37,6 +37,7 @@ function sourcesOf(files: Mapped, titles = '') {
         yours: {
             create: async () => await Promise.reject(new Error('no writes')),
             createEntry: async () => await Promise.reject(new Error('no writes')),
+            replace: async () => await Promise.reject(new Error('no writes')),
             folder: async () => await Promise.resolve(files),
             tree: () => files,
             where: (path: string) => path,

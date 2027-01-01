@@ -2,6 +2,8 @@ import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { refused as refusal } from '../../../../../kernel/failure/failure.ts';
+import { Mode } from '../../../../../kernel/failure/mode.ts';
 import { bench, installing, recordOf, updating } from '../../../__tests__/plugin/bench.ts';
 import type { Bench } from '../../../__tests__/plugin/bench.ts';
 import { inWorld } from '../../../__tests__/plugin/store.ts';
@@ -60,6 +62,28 @@ describe('scripts', () => {
             .then(() => '')
             .catch((error: unknown) => (error instanceof Error ? error.message : ''));
         expect(message).toContain(path);
+    });
+
+    test('an installer its source refuses says why, with the line that sets it right', async () => {
+        // Given - a source that refuses the script, since others can write it
+        const cause = new Error('others can write /fleet/install.sh: run `chmod -R go-w /fleet`');
+        const foreign = new Mode({
+            code: 'library.folder-foreign',
+            repair: 'make it yours alone',
+            type: refusal,
+            when: 'others can write it',
+        });
+        const library = files(
+            async () => await Promise.resolve([bytes.encode(manifest), true] as const),
+            undefined,
+            async () => await Promise.reject(foreign.because('fleet', cause)),
+            undefined,
+        );
+
+        // Then - the plugin is refused in the words of its source
+        await expect(library.plugin(context, name)).rejects.toThrow(
+            `cannot read its file "${path}": ${cause.message}`,
+        );
     });
 
     test.each(['scripts/install.sh, shell: bash', 'scripts/install-macos.sh'])(

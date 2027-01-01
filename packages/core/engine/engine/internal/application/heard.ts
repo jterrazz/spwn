@@ -47,9 +47,10 @@ export function heard(machinery: Machinery, reads: RegExp, modes: readonly Mode[
         Object.assign((machine: Machine) => one(call(machine)), {
             ...(call.command && { command: call.command }),
         });
-    const { fleet, parts } = machinery;
+    const { calls, fleet, parts } = machinery;
     return {
         ...machinery,
+        ...(calls && { calls: (given) => calls(given).map((call) => one(call)) }),
         ...(fleet && {
             fleet: (reach) => {
                 const given = fleet(reach);

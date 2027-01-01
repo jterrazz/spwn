@@ -44,9 +44,9 @@ export const readTimeout = new Mode({
 // the subject naming the call and the end.
 export const interrupted = new Mode({
     code: 'engine.interrupted',
-    repair: 'ask again once Spwn is open again',
+    repair: 'once Spwn is open again, read what the call was changing, then ask again',
     type: failed,
-    when: 'Spwn closed or started again while the call ran, and cancelled it',
+    when: 'Spwn closed or started again while the call ran, and cancelled it; what it was writing may already have changed',
 });
 
 // value: why the last start of the engine was refused, as that engine said it, and what sets it right.

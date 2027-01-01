@@ -572,3 +572,48 @@ fn the_account_is_the_listed_one_whatever_the_environment_says() {
     assert_eq!(accounts, [expected.trim()]);
     assert!(!expected.contains("/nowhere") && !expected.starts_with("evil "));
 }
+
+fn open(held: &Held, name: &str) -> fs::File {
+    fs::OpenOptions::new().read(true).write(true).open(held.at(name)).unwrap()
+}
+
+#[test]
+fn what_a_file_carries_is_told_and_put_on_another() {
+    // Given - a file of its own rights with an attribute, and a new one with neither
+    let held = Held::new();
+    held.lay("was", "text");
+    held.lay("is", "other");
+    fs::set_permissions(held.at("was"), fs::Permissions::from_mode(0o640)).unwrap();
+    fs::set_permissions(held.at("is"), fs::Permissions::from_mode(0o600)).unwrap();
+    let (was, is) = (open(&held, "was"), open(&held, "is"));
+    let (name, value) = (c"user.note", b"kept\0");
+    #[cfg(target_os = "macos")]
+    let set = unsafe { libc::fsetxattr(was.as_raw_fd(), name.as_ptr(), value.as_ptr().cast(), value.len(), 0, 0) };
+    #[cfg(target_os = "linux")]
+    let set = unsafe { libc::fsetxattr(was.as_raw_fd(), name.as_ptr(), value.as_ptr().cast(), value.len(), 0) };
+    assert_eq!(set, 0);
+
+    // When - what the first carries is put on the second
+    let before = verbs::marks(was.as_raw_fd()).unwrap();
+    assert_eq!(verbs::carry(was.as_raw_fd(), is.as_raw_fd()), Ok(()));
+
+    // Then - both say the same, by kind and by value, and no text moved
+    for line in ["mode 640", "attribute user.note 6b65707400"] {
+        assert!(before.iter().any(|mark| mark == line), "{before:?}");
+    }
+    assert!(before.contains(&format!("owner {}", unsafe { libc::getuid() })));
+    assert_eq!(verbs::marks(is.as_raw_fd()).unwrap(), before);
+    assert_eq!(held.holds("is"), "other");
+}
+
+#[test]
+fn a_descriptor_that_is_not_open_carries_nothing() {
+    // Given - an open file, and a number that is no descriptor
+    let held = Held::new();
+    held.lay("is", "other");
+    let is = open(&held, "is");
+
+    // Then - neither verb answers of it
+    assert_eq!(verbs::marks(c_int::MAX), Err(libc::EBADF));
+    assert!(verbs::carry(c_int::MAX, is.as_raw_fd()).is_err());
+}

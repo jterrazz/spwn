@@ -10,12 +10,12 @@ import { kindOf, kinds } from '../domain/kind.ts';
 import type { Kind as Of } from '../domain/kind.ts';
 import { fileOf, references, said, summary } from '../domain/layout.ts';
 import type { Fault, ListedEntry } from '../domain/layout.ts';
-import { Name, named, resolved, shipped, yours } from '../domain/name.ts';
+import { Name, shipped } from '../domain/name.ts';
 import type { Sources } from './gateway/gateways.ts';
-import { read } from './layout.ts';
-import { all, entriesOf, found, readFailure, sourced, textOf } from './reading.ts';
+import { all, apart, entriesOf, found, readFailure, sourced } from './reading.ts';
 import type { Read, Unread } from './reading.ts';
 import { shownSkills } from './skills.ts';
+import { reaching, sumOf } from './touching.ts';
 
 const decoder = new TextDecoder();
 
@@ -42,10 +42,10 @@ async function job(
 
 // value: the human name of an entry: the one its own file says, or the one the store this build carries gives it; and
 // those the store gives the checks of a plugin.
-function titled(
+export function titled(
     sources: Sources,
-    one: Read,
-    { base, kind, title }: ListedEntry,
+    one: Pick<Read, 'name'>,
+    { base, kind, title }: Pick<ListedEntry, 'base' | 'kind' | 'title'>,
 ): Pick<File, 'checks' | 'title'> {
     const given = one.name === shipped ? sources.titles : undefined;
     const name = title === '' ? given?.entries.get(`${kind.folder}/${base}`) : title;
@@ -125,24 +125,6 @@ async function sourceOf(
     };
 }
 
-// invariant: a shared source whose files cannot be told is told apart, and refuses none of the others; yours and what
-// ships refuse the read.
-export async function apart<Value>(
-    one: Read,
-    unread: Unread,
-    reading: () => Promise<Value>,
-): Promise<undefined | Value> {
-    try {
-        return await reading();
-    } catch (error) {
-        if (one.name === yours || one.name === shipped || !(error instanceof Error)) {
-            throw error;
-        }
-        unread(one.name, error, one.place?.where('.'));
-        return undefined;
-    }
-}
-
 // invariant: a source that cannot be read is listed with why and no file, its failure handed to `unread`; the source
 // asked by its name is refused instead.
 export async function listed(
@@ -192,48 +174,6 @@ export async function listed(
     return { sources: told };
 }
 
-// value: whether a file of a source names the file of that name, a bare name read in the file's own source.
-function namesIt(text: Uint8Array, from: string, name: Name): boolean {
-    return references(text).some((reference) => {
-        try {
-            return resolved(named(reference), from).equals(name);
-        } catch {
-            return false;
-        }
-    });
-}
-
-async function usersIn(context: Context, one: Read, name: Name): Promise<readonly string[]> {
-    const users: string[] = [];
-    const [entries] = await read(context, one.tree);
-    for (const other of entries.filter((entry) => entry.unread !== true)) {
-        const text = await textOf(context, one.tree, other, one.name);
-        if (namesIt(text, sourced(one.name), name)) {
-            users.push(new Name(sourced(one.name), other.base).toString());
-        }
-    }
-    return users;
-}
-
-// value: the files of the Library that name a file, and the shared sources that could not be read for one.
-async function usedBy(
-    sources: Sources,
-    context: Context,
-    name: Name,
-): Promise<Pick<Shown, 'unread' | 'usedBy'>> {
-    const users: string[] = [];
-    const failed: string[] = [];
-    const telling: Unread = (source) => {
-        failed.push(source);
-    };
-    for (const one of await all(sources, context, telling)) {
-        users.push(
-            ...((await apart(one, telling, async () => await usersIn(context, one, name))) ?? []),
-        );
-    }
-    return { usedBy: users, ...(failed.length === 0 ? {} : { unread: failed }) };
-}
-
 export async function shownOf(sources: Sources, context: Context, written: string): Promise<Shown> {
     const { entry, name, pinned, raw } = await found(sources, context, written);
     const from = { name: name.listed(), tree: sources.shipped };
@@ -245,8 +185,9 @@ export async function shownOf(sources: Sources, context: Context, written: strin
         path: pinned.place?.where(fileOf(entry)) ?? `@${name.source}/${fileOf(entry)}`,
         summary: summary(raw),
         names: references(raw),
-        ...(await usedBy(sources, context, name)),
+        ...(await reaching(sources, context, name)),
         text: decoder.decode(raw),
+        sum: sumOf(raw),
         ...(card === undefined ? {} : { start: card.start }),
         ...(await shownSkills(sources, context, raw, card?.skills ?? [])),
     };

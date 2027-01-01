@@ -16,6 +16,7 @@ import { carried } from '@spwn/store';
 import { dirname } from 'node:path';
 
 import { absent, inTheWay, is, laid } from './laying.ts';
+import { swapped } from './swapped.ts';
 
 // value: the store the program carries, embedded when it was built: the bytes of each file by its path in the store.
 export type Carried = ReadonlyMap<string, Uint8Array>;
@@ -125,6 +126,9 @@ export function held(files: Opened, made?: Made): Folder {
                 throw is(error, noSystemFile) ? errNoFile : error;
             }
         },
+        replace: async (context, name, text) => {
+            await swapped(context, await files(), { ...text, name });
+        },
     };
 }
 
@@ -168,6 +172,11 @@ export async function visiting(visited: Local['visited'], root: string): Promise
             await during(async (opened) => await opened.list(context, folder)),
         read: async (context, name, most) =>
             await during(async (folder) => await folder.read(context, name, most)),
+        replace: async (context, name, text) => {
+            await during(async (folder) => {
+                await folder.replace(context, name, text);
+            });
+        },
     };
 }
 
