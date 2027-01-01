@@ -1,3 +1,4 @@
+import type { Maker } from '../../../../application/fleet/family.ts';
 import type { Disk, System } from '../../../../application/fleet/model.ts';
 import type { Proof } from '../../../../application/fleet/shown.ts';
 import type { Told } from '../watched.ts';
@@ -9,6 +10,7 @@ export type Listed = {
     readonly ephemeral?: boolean;
     readonly id: string;
     readonly kind?: string;
+    readonly maker?: Maker;
     readonly name: string;
     readonly state: string;
     readonly system?: System;
@@ -53,6 +55,14 @@ function optional(
     };
 }
 
+// invariant: a maker that cannot be read is left out, and its machine is listed.
+function makerOf({ maker }: Record<string, unknown>): Pick<Listed, 'maker'> {
+    const [creation, id, name] = ['creation', 'id', 'name'].map((key) => textOf(maker, key));
+    return !isObject(maker) || creation === undefined || id === undefined || name === undefined
+        ? {}
+        : { maker: { creation, ...(maker.gone === true ? { gone: true } : {}), id, name } };
+}
+
 function listedOf(value: unknown): Listed | undefined {
     const [id, name, state, kind, title] = ['id', 'name', 'state', 'kind', 'title'].map((key) =>
         textOf(value, key),
@@ -70,6 +80,7 @@ function listedOf(value: unknown): Listed | undefined {
         state,
         ...systemOf(value),
         ...optional(disk, ephemeral, kind, title),
+        ...makerOf(value),
     };
 }
 

@@ -7,6 +7,7 @@ import { actsOf } from '../engine/watched.ts';
 import type { Timer, Transport } from '../engine/watched.ts';
 import { catalogue, IMAGES } from './catalogued.ts';
 import { CAUSED } from './caused.ts';
+import { kinOf } from './family.ts';
 import { RULES } from './history.ts';
 import { JOBS } from './jobs.ts';
 import { macsOf, roomOf } from './macs.ts';
@@ -219,10 +220,12 @@ export function realFleet(
     const now = () => timer.now?.().getTime() ?? FIXED_NOW;
     const docs = { ...answers(now(), uncounted), ...(uncounted ? {} : CAUSED) };
     const asked = macsOf(now, macs);
+    const kin = kinOf(macs.held, now(), calls);
     const transport: Transport = (call, input, heard, word) => {
         const answer =
             plannedOf(call, input, word) ??
             asked(call, input) ??
+            kin(call, input) ??
             (call === 'rules.list' && input.machine !== undefined
                 ? ruled({ inherited: true })
                 : undefined) ??

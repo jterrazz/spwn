@@ -24,6 +24,18 @@ function leftOf(item: Record<string, unknown>): string | undefined {
         : `It left ${what}: Spwn cannot be sure it made what is there. Delete ${many ? 'the ones' : 'it if'} you do not need${many ? '' : ' it'}`;
 }
 
+// value: why an act a machine asked was refused, when it was not for what it may do.
+const KEPT: ReadonlyMap<unknown, string> = new Map([
+    [refusals.badMachinefile, 'Its Machinefile is not valid.'],
+    [refusals.holdsSecret, 'It holds a secret'],
+    [refusals.macOnly, 'Only a person can do this'],
+    [refusals.notItsOwn, 'A machine does this only to those it made'],
+    [refusals.onItself, 'No machine does this to itself'],
+    [refusals.overMac, 'It asked for more than this Mac has'],
+    [refusals.reachesHigher, 'It may do more than the one that asked'],
+    [refusals.shielded, 'It is protected from other machines'],
+]);
+
 const CANCELLED = new Set<unknown>([
     refusals.cancelled,
     refusals.cancelledMidway,
@@ -68,10 +80,7 @@ function askerOf(item: Record<string, unknown>): JournalEntry['asker'] {
 
 function details(item: Record<string, unknown>) {
     const asker = askerOf(item);
-    const reason =
-        leftOf(item) ??
-        textOf(item, 'sentence') ??
-        (item.failure === refusals.badMachinefile ? 'Its Machinefile is not valid.' : undefined);
+    const reason = leftOf(item) ?? textOf(item, 'sentence') ?? KEPT.get(item.failure);
     const cancelled = item.call === 'accounts.sign-in' && CANCELLED.has(item.failure);
     return {
         ...(cancelled ? { cancelled } : {}),

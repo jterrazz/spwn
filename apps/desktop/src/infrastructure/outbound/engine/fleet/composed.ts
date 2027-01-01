@@ -10,6 +10,7 @@ import type {
     Written,
 } from '../../../../application/fleet/composed.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
+import type { Follow } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
 import type { Store } from '../store.ts';
 import { unreadOf } from '../unread.ts';
@@ -20,7 +21,7 @@ import { wiredOf } from './wired.ts';
 
 const word = (one: unknown): string | undefined => (typeof one === 'string' ? one : undefined);
 
-type Word = 'disk' | 'memory' | 'path' | 'problem' | 'sum' | 'via';
+type Word = 'disk' | 'door' | 'memory' | 'path' | 'problem' | 'sum' | 'via';
 
 // value: a word of the answer under its own name, left out when it has none.
 function maybe(one: unknown, key: Word): Partial<Record<Word, string>> {
@@ -143,7 +144,41 @@ function grantedOf(answer: unknown): Granted | undefined {
         return undefined;
     }
     const scope = SCOPES.find((one) => one === answer.scope);
-    return { protection: answer.protected === true, ...(scope === undefined ? {} : { scope }) };
+    return {
+        protection: answer.protected === true,
+        ...(scope === undefined ? {} : { scope }),
+        ...maybe(answer, 'door'),
+    };
+}
+
+// value: how long after a door was found shut it is asked about again.
+const SHUT = 60_000;
+
+// invariant: no act tells that Spwn opened the door of a machine again: while one is shut its page asks each minute, and a
+// invariant: read that failed since is no proof that it opened.
+function whileShut(link: Link, follow: Follow<Granted>): Follow<Granted> {
+    return (heard) => {
+        let wait: (() => void) | undefined;
+        let shut = false;
+        let stop: (() => void) | undefined;
+        const ask = (): void => {
+            stop?.();
+            stop = follow((read) => {
+                heard(read);
+                if (read.kind === 'waiting' || (read.kind === 'read' && read.kept)) {
+                    return;
+                }
+                wait?.();
+                shut = read.kind === 'read' ? read.value.door !== undefined : shut;
+                wait = shut ? link.timer.after(SHUT, ask) : undefined;
+            });
+        };
+        ask();
+        return () => {
+            wait?.();
+            stop?.();
+        };
+    };
 }
 
 function foretoldOf(told: Told): Foretold {
@@ -187,13 +222,16 @@ export function composingOf({
     return {
         foretell: foretelling(link),
         granted: (machine) =>
-            store.follow({
-                after: new Set(['machinefile.apply']),
-                call: 'machines.show',
-                input: { name: machine },
-                read: grantedOf,
-                what: 'what a machine may ask of Spwn',
-            }),
+            whileShut(
+                link,
+                store.follow({
+                    after: new Set(['machinefile.apply', 'machines.restart', 'machines.start']),
+                    call: 'machines.show',
+                    input: { name: machine },
+                    read: grantedOf,
+                    what: 'what a machine may ask of Spwn',
+                }),
+            ),
         of: (file) =>
             store.follow({
                 call: 'machinefile.show',

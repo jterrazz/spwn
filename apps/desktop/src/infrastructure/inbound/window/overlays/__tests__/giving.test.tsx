@@ -20,7 +20,8 @@ import { libraryEngine } from './creating.ts';
 import { WithEditor } from './given.tsx';
 
 const sheet = dialog('New machine');
-const MANAGE = 'May create, change and delete machines';
+const MANAGE =
+    'May run commands on your other machines, create machines, and start, stop or delete the ones it made';
 const manages = {
     does: 'let the machine create, change and delete machines',
     key: 'spwn',
@@ -98,8 +99,10 @@ describe('giving', () => {
         const [now, later] = [await textGiven(gives), await textGiven(gives, true)];
 
         // Then - each says when, and both say what
-        expect(now).toMatch(/^Given as soon as you spawn it.*May create.*Protected/su);
-        expect(later).toMatch(/^Given once you review and apply the file.*May create.*Protected/su);
+        expect(now).toMatch(/^Given as soon as you spawn it.*May run commands.*Protected/su);
+        expect(later).toMatch(
+            /^Given once you review and apply the file.*May run commands.*Protected/su,
+        );
     });
 
     test('a scope this window has no word for is named, and a file that gives nothing says nothing', async () => {
@@ -128,7 +131,7 @@ describe('giving', () => {
             true,
             true,
         ]);
-        expect(older.said).not.toContain('May start and stop');
+        expect(older.said).not.toContain('open a terminal');
         expect([failed.sent, lacking.sent, older.sent]).toStrictEqual([
             'sha256:web',
             'sha256:web',

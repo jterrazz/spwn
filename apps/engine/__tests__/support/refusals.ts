@@ -7,6 +7,15 @@ import {
     cancelledOperation,
     cancelledRunning,
 } from '@spwn/core/engine/engine/contract/operations';
+import {
+    holdsSecret,
+    macOnly,
+    notItsOwn,
+    onItself,
+    reachesHigher,
+    scopeMissing,
+    shielded,
+} from '@spwn/core/engine/engine/contract/scoped';
 import { unknown } from '@spwn/core/kernel/call/call';
 import { mismatch, needed } from '@spwn/core/kernel/confirmation/confirmation';
 import { changed } from '@spwn/core/kernel/confirmation/known';
@@ -14,6 +23,7 @@ import type { Doubt } from '@spwn/core/machine/image/contract/documents';
 import { buildLeft, noRoom, unproved } from '@spwn/core/machine/image/contract/modes';
 import { unproved as doubtful, strange } from '@spwn/core/machine/machine/contract/guests';
 import { badMachinefile, interrupted } from '@spwn/core/machine/machine/contract/modes';
+import { overMac } from '@spwn/core/machine/machine/contract/room';
 import { planChanged, unseen } from '@spwn/core/machine/machinefile/contract/modes';
 import {
     machineOff as accountsOff,
@@ -62,19 +72,27 @@ export function emitRefusals(): string {
         folderTaken: folderTaken.code,
         folderUnkept: folderUnkept.code,
         folderUnwritable: folderUnwritable.code,
+        holdsSecret: holdsSecret.code,
         interrupted: interrupted.code,
         left: cleanupLeft.code,
         notEnded: notEnded.code,
         signInCancelled: signInCancelled.code,
         leftStrange: notOurs.code,
         listDownloading: listDownloading.code,
+        macOnly: macOnly.code,
         mismatch: mismatch.code,
         needed: needed.code,
         noRoom: noRoom.code,
         noSuchPackage: noSuchPackage.code,
         notLeft: notLeft.code,
+        notItsOwn: notItsOwn.code,
+        onItself: onItself.code,
+        overMac: overMac.code,
         planChanged: planChanged.code,
+        reachesHigher: reachesHigher.code,
         readTimeout: readTimeout.code,
+        scopeMissing: scopeMissing.code,
+        shielded: shielded.code,
         stepFailed: stepFailed.code,
         stopped: [accountsOff, automationsOff, portsOff, storageOff].map((one) => one.code),
         strange: strange.code,

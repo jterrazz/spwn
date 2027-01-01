@@ -489,6 +489,13 @@
     height: 26px;
 }
 @container pg (min-width: 801px) {
+    /* value: the names of machines that others made take what the states and the checks have to spare. */
+    .grps:has(.fleet.made) .blk.grp .tbl.fleet th:nth-last-child(3) {
+        width: 152px;
+    }
+    .grps:has(.fleet.made) .blk.grp .tbl.fleet th:nth-last-child(2) {
+        width: 112px;
+    }
     .grps[data-alone] .blk.grp .tbl.fleet th:nth-last-child(3) {
         width: 136px;
     }

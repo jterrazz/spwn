@@ -201,4 +201,38 @@ describe('erased', () => {
         expect(waiting?.body).not.toContain('is running');
         expect(running?.title).toBe('Stop and delete studio-web?');
     });
+
+    test.each([
+        [0, undefined],
+        [1, 'The machine it made stays: “m0”'],
+        [3, 'The machines it made stay: “m0”, “m1” and “m2”'],
+        [6, 'The machines it made stay: “m0”, “m1”, “m2”, “m3”, “m4” and “m5”'],
+        [7, 'The machines it made stay: “m0”, “m1”, “m2”, “m3”, “m4” and 2 more'],
+    ])('the delete of a machine that made %d says which stay', (many, text) => {
+        // Given - a machine, and those it made
+        const [device] = engine.devices;
+        const [maker] = servedOf(device?.machines ?? UNSERVED) ?? [];
+        if (device === undefined || maker === undefined) {
+            throw new Error('the engine has a machine');
+        }
+        const by = { creation: `${maker.id}@1`, id: maker.id, name: maker.name };
+        const made = Array.from({ length: many }, (_, at) => ({
+            ...maker,
+            id: `m${String(at)}`,
+            maker: by,
+            name: `m${String(at)}`,
+        }));
+        const view = { ...engine, devices: [{ ...device, machines: [maker, ...made] }] };
+        const asked = call('machines.delete', { name: maker.id });
+
+        // Then - plainly or with a doubt, the sheet says it once
+        const shown = { disk: 50, doubt: true as const, name: maker.name };
+        const said = [asked, { ...asked, shown }].map((one) =>
+            (actOf(one, view, every).consequences ?? [])
+                .map((line) => line.text)
+                .filter((line) => line.includes('it made')),
+        );
+        const lines = text === undefined ? [] : [text];
+        expect(said).toStrictEqual([lines, lines]);
+    });
 });

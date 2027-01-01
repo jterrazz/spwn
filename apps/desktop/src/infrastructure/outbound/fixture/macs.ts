@@ -1,6 +1,8 @@
 import { PROJECT_FILE } from './catalogued.ts';
+import { KIN } from './family.ts';
+import type { Kin } from './family.ts';
 
-type Guest = {
+export type Guest = Kin & {
     readonly cpus: number;
     readonly disk: number;
     readonly ephemeral?: true;
@@ -41,6 +43,7 @@ const HELD: Readonly<Record<string, readonly Guest[]>> = {
         guest('nightly-integration-tests-macos', ['macos', 'stopped', 16], PROJECT_FILE),
         guest('quarterly-forecast-notebooks', ['linux', 'stopped', 16], '@spwn/data-analyst'),
     ],
+    ...KIN,
     none: [],
     one: [DEV],
     over: [
@@ -74,12 +77,13 @@ const STUDIO = 'Studio';
 function checkedOf(guests: readonly Guest[], at: number) {
     return {
         at: new Date(at).toISOString(),
-        machines: [{ file: '', id: MAC }, ...guests].map(({ file, id }) => ({
+        machines: [{ file: '', id: MAC }, ...guests].map(({ fails, file, id }: Partial<Guest>) => ({
+            ...(fails === undefined ? {} : { at: new Date(at).toISOString() }),
             device: MAC,
             machine: id,
             machinefile: file,
-            observed: {},
-            rows: [],
+            observed: fails === undefined ? {} : { [fails]: new Date(at).toISOString() },
+            rows: fails === undefined ? [] : [{ item: fails, state: 'needs a look' }],
             verdict: { differ: 0, says: 'No observations', unread: 0 },
         })),
     };
@@ -89,10 +93,11 @@ function listOf(guests: readonly Guest[]) {
     return {
         machines: [
             { id: MAC, kind: 'this-mac', name: MAC, state: 'running', title: 'Mac Mini' },
-            ...guests.map(({ disk, ephemeral, id, state, system }) => ({
+            ...guests.map(({ disk, ephemeral, id, maker, state, system }) => ({
                 disk,
                 ...(ephemeral === true ? { ephemeral } : {}),
                 id,
+                ...(maker === undefined ? {} : { maker }),
                 name: id,
                 state,
                 system,
@@ -136,9 +141,12 @@ export function macsOf(
             }
             case 'machines.show': {
                 const one = guests.find(({ id }) => id === input.name);
-                return one === undefined
-                    ? undefined
-                    : { cpus: one.cpus, id: one.id, memory: one.memory * 1024, state: one.state };
+                if (one === undefined) {
+                    return;
+                }
+                const { cpus, door, id, maker, memory, scope, state } = one;
+                const kept = { door, maker, protected: one.protected, scope };
+                return { cpus, id, memory: memory * 1024, state, ...kept };
             }
             case 'machines.list': {
                 return listOf(guests);

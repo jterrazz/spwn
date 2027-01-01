@@ -142,4 +142,21 @@ describe('lines', () => {
         expect(rowsOf(40)).toStrictEqual([[2, 0, 0], false]);
         expect(rowsOf(2)).toStrictEqual([[2, 0], true]);
     });
+
+    test('the lines of a machine are those on it and those it asked', () => {
+        // Given - an act on dev, one dev asked, and one of neither
+        const entries = [
+            entry(NOW, { what: 'on', where: 'dev', who: 'machines.stop' }),
+            entry(NOW, { ...by('dev@20261130T000000Z'), what: 'asked', where: 'lab' }),
+            entry(NOW, { what: 'neither', where: 'lab', who: 'machines.stop' }),
+        ];
+
+        // Then - the filter keeps two, and offers dev even when no act was on it
+        const kept = entries.filter(matching({ machine: 'dev' }, NOW));
+        expect(kept.map(({ what }) => what)).toStrictEqual(['on', 'asked']);
+        expect([...targetsOf(entries.slice(1), new Set(), true)].toSorted()).toStrictEqual([
+            'dev',
+            'lab',
+        ]);
+    });
 });

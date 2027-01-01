@@ -139,6 +139,29 @@ html:root .nav .sp-nav .host-group .nh .fold {
     top: 50%;
     transform: translateY(-50%);
 }
+.sp-nav .guest-row .tr.counted {
+    width: auto;
+    gap: var(--sp1);
+}
+.sp-nav .guest-row .fold {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 22px;
+    color: var(--rail-muted);
+    border-radius: var(--r-ctl);
+    transform: translateY(-50%);
+}
+.sp-nav .guest-row .fold:hover {
+    color: var(--rail-ink);
+    background: var(--rail-hover);
+}
+.sp-nav .guest-row .fold svg {
+    width: 12px;
+    height: 12px;
+}
 html:root .nav .sp-nav .host-group .nh .ni.host {
     padding-left: 27px;
 }

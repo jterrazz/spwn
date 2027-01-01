@@ -1,7 +1,8 @@
 import { Dot } from '@spwn/components/graphite';
-import { memo, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import { makerSaid, nested, stepsOf } from '../../../../application/fleet/family.ts';
 import { alike } from '../../../../application/fleet/same.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import { Icon } from '../parts/icons.tsx';
@@ -9,8 +10,11 @@ import { OperationLine } from '../parts/operation.tsx';
 import { Mini } from '../ui/computer.tsx';
 import { Mark as DeviceMark } from '../ui/marks.tsx';
 import { Sections } from './sections.tsx';
-import type { TreeDevice, TreeMachine } from './view.ts';
+import { shownOf } from './shown.ts';
+import type { Shown } from './shown.ts';
+import type { TreeDevice } from './view.ts';
 
+type Folds = Readonly<Record<string, boolean>>;
 type Open = (route: Route) => void;
 
 export function current(at: string, place: string): 'page' | undefined {
@@ -21,38 +25,58 @@ function machine(id: string): Route {
     return { machine: id, page: 'machine', tab: 'overview' };
 }
 
+// value: how far a machine stands in under the one that made it.
+const inset = (depth: number): number => 12 * stepsOf(depth);
+
+// value: the state of a machine, and what is folded under it: how many, and the mark of one that needs its owner.
+function Trail({ shown: { asks, folded, hidden, item } }: { readonly shown: Shown }): ReactElement {
+    const spawned = item.spawned === true && item.waits !== true;
+    return (
+        <span className={folded ? 'tr counted' : 'tr'}>
+            {folded ? <span className="t3 small">{hidden}</span> : null}
+            <Dot ripple={spawned} tone={asks ?? (spawned ? 'ok' : item.tone)} />
+            {item.waits === true ? <span className="vh-only">Waits for you</span> : null}
+            {asks === undefined ? null : (
+                <span className="vh-only">A machine under it needs you</span>
+            )}
+        </span>
+    );
+}
+
 function ChildOf({
+    fold,
     here,
-    item,
     open,
+    shown,
 }: {
+    readonly fold: (id: string) => void;
     readonly here: 'page' | undefined;
-    readonly item: TreeMachine;
     readonly open: Open;
+    readonly shown: Shown;
 }): ReactElement {
+    const { depth, folded, item, made } = shown;
+    const word = [item.word, makerSaid(item.maker, depth)].filter(Boolean).join(' · ');
     return (
         <div className="guest-row">
             <button
                 aria-current={here}
                 className="ni child"
+                data-depth={depth || undefined}
                 data-target={item.id}
                 onClick={() => {
                     open(machine(item.id));
                 }}
-                title={item.word}
+                style={depth === 0 ? undefined : { paddingLeft: 38 + inset(depth) }}
+                title={word}
                 type="button"
             >
                 <span className="nic">
                     <Mini host={false} mac={item.mac === true} />
                 </span>
-                <span className="lb">{item.name}</span>
-                <span className="tr">
-                    <Dot
-                        ripple={item.spawned === true && item.waits !== true}
-                        tone={item.spawned === true && item.waits !== true ? 'ok' : item.tone}
-                    />
-                    {item.waits === true ? <span className="vh-only">Waits for you</span> : null}
+                <span className="lb" title={item.name}>
+                    {item.name}
                 </span>
+                <Trail shown={shown} />
                 {item.spawning === undefined ? null : (
                     <span className="nbl">
                         <OperationLine {...item.spawning} size="name" />
@@ -60,6 +84,16 @@ function ChildOf({
                 )}
             </button>
             <Sections id={item.id} name={item.name} />
+            {made === 0 ? null : (
+                <Fold
+                    fold={() => {
+                        fold(item.id);
+                    }}
+                    folded={folded}
+                    left={18 + inset(depth)}
+                    said={`the machines ${item.name} made`}
+                />
+            )}
         </div>
     );
 }
@@ -93,21 +127,26 @@ function Mark({
 }
 
 function Fold({
-    device,
+    empty = false,
     fold,
     folded,
+    left,
+    said,
 }: {
-    readonly device: TreeDevice;
+    readonly empty?: boolean;
     readonly fold: () => void;
     readonly folded: boolean;
+    readonly left?: number;
+    readonly said: string;
 }): ReactElement {
     return (
         <button
             aria-expanded={!folded}
-            aria-label={`${folded ? 'Show' : 'Hide'} the machines of ${device.name}`}
+            aria-label={`${folded ? 'Show' : 'Hide'} ${said}`}
             className="fold"
-            hidden={!device.machines.length}
+            hidden={empty}
             onClick={fold}
+            style={left === undefined ? undefined : { left }}
             type="button"
         >
             <Icon name={folded ? 'chev' : 'down'} />
@@ -115,20 +154,46 @@ function Fold({
     );
 }
 
+function Guests({
+    at,
+    fold,
+    folds,
+    machines,
+    open,
+}: {
+    readonly at: string;
+    readonly fold: (id: string) => void;
+    readonly folds: Folds;
+    readonly machines: TreeDevice['machines'];
+    readonly open: Open;
+}): readonly ReactElement[] {
+    const shown = useMemo(() => shownOf(machines, folds), [machines, folds]);
+    return shown.map((one) => (
+        <Child
+            fold={fold}
+            here={current(at, `machine/${encodeURIComponent(one.item.id)}`)}
+            key={one.item.id}
+            open={open}
+            shown={one}
+        />
+    ));
+}
+
 function Device({
     at,
     device,
     fold,
-    folded,
+    folds,
     open,
 }: {
     readonly at: string;
     readonly device: TreeDevice;
-    readonly fold: () => void;
-    readonly folded: boolean;
+    readonly fold: (id: string) => void;
+    readonly folds: Folds;
     readonly open: Open;
 }): ReactElement {
     const answers = device.reach !== 'away';
+    const folded = folds[device.id] === true;
     return (
         <>
             <div className="nh">
@@ -153,20 +218,33 @@ function Device({
                     </span>
                 </button>
                 <Sections id={device.id} name={device.name} />
-                <Fold device={device} fold={fold} folded={folded} />
+                <Fold
+                    empty={device.machines.length === 0}
+                    fold={() => {
+                        fold(device.id);
+                    }}
+                    folded={folded}
+                    said={`the machines of ${device.name}`}
+                />
             </div>
-            {folded
-                ? null
-                : device.machines.map((item) => (
-                      <Child
-                          here={current(at, `machine/${encodeURIComponent(item.id)}`)}
-                          item={item}
-                          key={item.id}
-                          open={open}
-                      />
-                  ))}
+            {folded ? null : (
+                <Guests at={at} fold={fold} folds={folds} machines={device.machines} open={open} />
+            )}
         </>
     );
+}
+
+// value: what stands over the machine of the open page: its device, then the machines it is under.
+function overOf(devices: readonly TreeDevice[], at: string): readonly string[] {
+    for (const device of devices) {
+        const found = nested(device.machines).find(
+            ({ item }) => at === `machine/${encodeURIComponent(item.id)}`,
+        );
+        if (found !== undefined) {
+            return [device.id, ...found.above];
+        }
+    }
+    return [];
 }
 
 export function Tree({
@@ -178,17 +256,21 @@ export function Tree({
     readonly devices: readonly TreeDevice[];
     readonly open: Open;
 }): ReactElement {
-    const [folds, setFolds] = useState<Readonly<Record<string, boolean>>>({});
-    const parent = devices.find((device) =>
-        device.machines.some((item) => at === `machine/${encodeURIComponent(item.id)}`),
-    )?.id;
+    const [folds, setFolds] = useState<Folds>({});
+    const over = overOf(devices, at);
+    const [parent] = over;
+    const held = over.join('\n');
     useEffect(() => {
-        if (parent !== undefined && parent !== '') {
-            setFolds((before) =>
-                before[parent] === true ? { ...before, [parent]: false } : before,
-            );
-        }
-    }, [parent, at]);
+        const opened = held.split('\n');
+        setFolds((before) =>
+            opened.some((id) => before[id] === true)
+                ? { ...before, ...Object.fromEntries(opened.map((id) => [id, false])) }
+                : before,
+        );
+    }, [held, at]);
+    const fold = useCallback((id: string) => {
+        setFolds((before) => ({ ...before, [id]: before[id] !== true }));
+    }, []);
     return (
         <div aria-label="Devices and their machines" role="group">
             {devices.map((device) => (
@@ -203,18 +285,7 @@ export function Tree({
                     key={device.id}
                     role="group"
                 >
-                    <Device
-                        at={at}
-                        device={device}
-                        fold={() => {
-                            setFolds((before) => ({
-                                ...before,
-                                [device.id]: before[device.id] !== true,
-                            }));
-                        }}
-                        folded={folds[device.id] === true}
-                        open={open}
-                    />
+                    <Device at={at} device={device} fold={fold} folds={folds} open={open} />
                 </div>
             ))}
         </div>

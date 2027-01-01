@@ -60,6 +60,12 @@ export function isRunning(seat: Seat): boolean {
 
 export type Fact =
     | { readonly kind: 'link'; readonly label: string; readonly route: Route }
+    | {
+          readonly kind: 'made';
+          readonly label: string;
+          readonly route?: Route;
+          readonly when?: string;
+      }
     | { readonly kind: 'on'; readonly label: string; readonly route: Route }
     | { readonly kind: 'text'; readonly text: string };
 
@@ -87,6 +93,29 @@ function systemFact(seat: Seat, library: readonly LibraryEntry[]): readonly Fact
     const file = servedOf(seat.machine.machinefile);
     const title = file === undefined ? '' : followedName(file, library);
     return title.toLowerCase().includes(system) ? [] : [{ kind: 'text', text: SYSTEMS[system] }];
+}
+
+// invariant: a maker still there is said by the name it has now, and opens; a deleted one opens nothing, whatever
+// invariant: machine has its name since.
+export function makerFact(seat: Seat, when: string | undefined): readonly Fact[] {
+    const maker = seat.kind === 'machine' ? seat.machine.maker : undefined;
+    if (maker === undefined) {
+        return [];
+    }
+    const gone = maker.gone === true;
+    const there = gone
+        ? undefined
+        : servedOf(seat.device.machines)?.find((one) => one.id === maker.id);
+    return [
+        {
+            kind: 'made',
+            label: there?.name ?? `${maker.name}${gone ? ' (deleted)' : ''}`,
+            ...(there === undefined
+                ? {}
+                : { route: { machine: there.id, page: 'machine', tab: 'overview' } as const }),
+            ...(when === undefined ? {} : { when }),
+        },
+    ];
 }
 
 function whereOf(seat: Seat): readonly Fact[] {

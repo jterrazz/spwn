@@ -19,8 +19,9 @@ import type { Differ } from '../../tabs/machinefile/picked.ts';
 import { Computer, Mini } from '../../ui/computer.tsx';
 import { MachinePicker } from '../../ui/machine.tsx';
 import type { Acting } from './acting.ts';
-import { factsOf, idOf, isRunning, nameOf, primaryOf } from './machine.ts';
-import type { Fact, Primary, Seat } from './machine.ts';
+import { useFacts } from './facts.ts';
+import { idOf, isRunning, nameOf, primaryOf } from './machine.ts';
+import type { Primary, Seat } from './machine.ts';
 import { useOpeners } from './openers.tsx';
 import { FactOf, placeOf, Specifications } from './specifications.tsx';
 
@@ -180,14 +181,13 @@ type Heading = {
     readonly seat: Seat;
     readonly state: Word;
 };
+
 function Identity({ seat, asks, state, library }: Heading) {
     const { open } = usePage();
     const host = seat.kind === 'device';
     const guests = servedOf(seat.device.machines);
 
-    const facts = factsOf(seat, state, library).flatMap<Fact>((fact) =>
-        fact.kind === 'text' ? fact.text.split(' · ').map((text) => ({ ...fact, text })) : [fact],
-    );
+    const facts = useFacts(seat, state, library);
 
     const selectMachine = (machine: string) => {
         open({ page: 'machine', machine, tab: 'overview' });

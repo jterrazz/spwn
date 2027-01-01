@@ -955,6 +955,12 @@
     padding: 0;
     list-style: none;
 }
+.given > .shut {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 16px;
+}
 .giving svg,
 .given > svg {
     flex: none;
@@ -964,7 +970,7 @@
 }
 .giving li {
     display: grid;
-    grid-template-columns: 16px auto minmax(0, 1fr);
+    grid-template-columns: 16px fit-content(70%) minmax(0, 1fr);
     align-items: center;
     gap: var(--sp2);
 }

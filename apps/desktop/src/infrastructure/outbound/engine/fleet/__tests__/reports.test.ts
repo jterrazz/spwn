@@ -66,16 +66,45 @@ describe('reports', () => {
         const read = linesOf({ damaged: [], lines }) ?? [];
 
         // Then - each names dev, and the second what it lacked
-        const said = read.map(description);
-        expect(said[0]).toBe('machine dev started tmp-build');
-        expect(said[1]).toBe('machine dev could not delete lab. It needs machines:manage.');
-        expect(said[2]).toMatch(/^machine dev could not run machines\.list/u);
+        const said = read.map((one) => description(one));
+        expect(said[0]).toBe('Machine dev started tmp-build');
+        expect(said[1]).toBe(
+            'Machine dev could not delete lab. It may not create or delete machines.',
+        );
+        expect(said[2]).toMatch(/^Machine dev could not run machines\.list/u);
         expect(read[1]?.asker).toStrictEqual({
             creation: by.creation,
             name: 'dev',
             needs: 'machines:manage',
             times: 12,
         });
+    });
+
+    test.each([
+        ['engine.protected', 'It is protected from other machines'],
+        ['engine.not-its-own', 'A machine does this only to those it made'],
+        ['machine.over-mac', 'It asked for more than this Mac has'],
+        ['engine.on-itself', 'No machine does this to itself'],
+        ['engine.mac-only', 'Only a person can do this'],
+        ['engine.holds-secret', 'It holds a secret'],
+        ['engine.higher-scope', 'It may do more than the one that asked'],
+    ])('a machine refused with %s has why in its line', (failure, why) => {
+        // Given - a delete dev was refused, and not for what it may do
+        const kept = {
+            actor: 'machine',
+            at: '2026-12-13T03:00:00Z',
+            call: 'machines.delete',
+            failure,
+            machine: 'dev',
+            outcome: 'refused',
+            target: 'lab',
+        };
+
+        // When - the window reads it
+        const said = (linesOf({ damaged: [], lines: [kept] }) ?? []).map((one) => description(one));
+
+        // Then - one sentence says the act, the next why
+        expect(said).toStrictEqual([`Machine dev could not delete lab. ${why}.`]);
     });
 
     test('a line a machine asked that kept no name is said of a machine, never of the owner', () => {
@@ -87,10 +116,10 @@ describe('reports', () => {
         ];
 
         // When - the window reads them
-        const said = (linesOf({ damaged: [], lines }) ?? []).map(description);
+        const said = (linesOf({ damaged: [], lines }) ?? []).map((one) => description(one));
 
         // Then - each is a machine's
-        expect(said).toStrictEqual(['a machine started lab', 'a machine could not delete lab']);
+        expect(said).toStrictEqual(['A machine started lab', 'A machine could not delete lab']);
     });
 
     test('a background job named known does not become a category', () => {

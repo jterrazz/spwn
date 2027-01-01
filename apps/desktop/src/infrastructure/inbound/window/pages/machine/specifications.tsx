@@ -12,18 +12,30 @@ export function FactOf({ fact }: { readonly fact: Fact }): ReactElement {
     if (fact.kind === 'text') {
         return <span>{fact.text}</span>;
     }
-    const link = (
-        <button
-            className="lnk"
-            onClick={() => {
-                open(fact.route);
-            }}
-            type="button"
-        >
-            {fact.label}
-        </button>
-    );
-    return fact.kind === 'on' ? <span>on {link}</span> : link;
+    const { route } = fact;
+    const link =
+        route === undefined ? (
+            fact.label
+        ) : (
+            <button
+                className="lnk"
+                onClick={() => {
+                    open(route);
+                }}
+                type="button"
+            >
+                {fact.label}
+            </button>
+        );
+    if (fact.kind === 'made') {
+        return (
+            <span>
+                made by {link}
+                {fact.when === undefined ? null : ` on ${fact.when}`}
+            </span>
+        );
+    }
+    return fact.kind === 'on' ? <span>on {link}</span> : <>{link}</>;
 }
 export function Specifications({ facts, seat }: { facts: readonly Fact[]; seat: Seat }) {
     const host = seat.kind === 'device';
@@ -36,17 +48,19 @@ export function Specifications({ facts, seat }: { facts: readonly Fact[]; seat: 
                     <small>
                         {fact.kind === 'on'
                             ? 'Device'
-                            : fact.kind === 'link'
-                              ? 'Machinefile'
-                              : fact.text.startsWith('up ')
-                                ? 'Uptime'
-                                : fact.text.endsWith(' cores')
-                                  ? 'CPU'
-                                  : fact.text.endsWith('GB')
-                                    ? 'Memory'
-                                    : host
-                                      ? 'Processor'
-                                      : 'System'}
+                            : fact.kind === 'made'
+                              ? 'Made by'
+                              : fact.kind === 'link'
+                                ? 'Machinefile'
+                                : fact.text.startsWith('up ')
+                                  ? 'Uptime'
+                                  : fact.text.endsWith(' cores')
+                                    ? 'CPU'
+                                    : fact.text.endsWith('GB')
+                                      ? 'Memory'
+                                      : host
+                                        ? 'Processor'
+                                        : 'System'}
                     </small>
                     <FactOf
                         fact={

@@ -220,12 +220,26 @@ describe.each(['cr', 'wk'] as const)(
 
             // Then - both in plain words, in both places, each icon no taller than its line
             const sheet = await visible(page.locator('.giving'));
-            const both = /May create, change and delete machines[^]*Protected from other machines/u;
+            const both =
+                /create machines, and start, stop or delete the ones it made[^]*Protected from other machines/u;
             expect(main).toMatch(both);
             expect(sheet).toMatch(both);
             expect(sheet).toContain('Given as soon as you spawn it');
-            const icon = await boxOf(page.locator('.giving svg').first());
-            expect([icon.width, icon.height]).toStrictEqual([16, 16]);
+            const drawn = await page.locator('.giving svg').evaluateAll((all) =>
+                all.map((one) => {
+                    const style = getComputedStyle(one);
+                    const quiet = document.createElement('i');
+                    quiet.style.color = 'var(--t3)';
+                    one.parentElement?.append(quiet);
+                    const same = getComputedStyle(quiet).color === style.color;
+                    quiet.remove();
+                    return [style.width, style.height, style.display, same];
+                }),
+            );
+            const icon = ['16px', '16px', 'block', true];
+            expect(drawn).toStrictEqual([icon, icon]);
+            const name = await boxOf(page.getByText('machines:manage', { exact: true }).last());
+            expect(name.height).toBeLessThan(24);
             await page.context().close();
         });
 
@@ -308,7 +322,7 @@ describe.each(['cr', 'wk'] as const)(
 
             // Then - in the same words, each icon at its size
             const main = await visible(page.locator('main .given'));
-            expect(main).toContain('May create, change and delete machines');
+            expect(main).toContain('create machines, and start, stop or delete the ones it made');
             expect(main).toContain('Only you can change or delete it');
             const icon = await boxOf(page.locator('main .given svg').first());
             expect([icon.width, icon.height]).toStrictEqual([16, 16]);

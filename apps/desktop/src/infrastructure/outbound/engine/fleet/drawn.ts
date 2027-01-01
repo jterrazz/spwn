@@ -53,6 +53,7 @@ function machineOf(
         ip: UNSERVED,
         ...deletionOf(listed, shown),
         machinefile: file ?? UNSERVED,
+        ...(listed.maker === undefined ? {} : { maker: listed.maker }),
         life: listed.ephemeral === true ? 'temporary' : 'kept',
         memory: memory === undefined ? UNSERVED : memory / 1024,
         name: listed.name,

@@ -1,3 +1,4 @@
+import type { Maker } from '../../../../../application/fleet/family.ts';
 import type { Call, Device, Machine, Operation } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
@@ -57,6 +58,7 @@ export type Row = {
     readonly need?: string;
     readonly load: Load;
     readonly machinefile: string;
+    readonly maker?: Maker;
     readonly name: string;
     readonly spawn?: Spawn;
     readonly spawned: boolean;
@@ -222,6 +224,7 @@ function machineRow(seen: Seen, device: Device, machine: Machine): Row {
         kindName: KINDS[servedOf(machine.system) ?? ''] ?? 'Virtual machine',
         load: state.key === 'away' ? UNKNOWN : guestLoad(seen, machine, live),
         machinefile: machinefileName(seen, machine.machinefile),
+        ...(machine.maker === undefined ? {} : { maker: machine.maker }),
         name: machine.name,
         ...needOf(seen, machine.id),
         ...(spawn === undefined ? {} : { spawn }),

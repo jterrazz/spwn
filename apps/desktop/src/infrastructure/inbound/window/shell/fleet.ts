@@ -102,6 +102,7 @@ function machineOf(machine: Machine, device: Device, around: Around): TreeMachin
         mac: machine.system === 'macos',
         icon: machineIcon(machine, valueOf(around.heard.library) ?? []),
         id: machine.id,
+        ...(machine.maker === undefined ? {} : { maker: machine.maker }),
         name: machine.name,
         ...(spawned ? { spawned } : {}),
         ...(spawning === undefined ? {} : { spawning }),

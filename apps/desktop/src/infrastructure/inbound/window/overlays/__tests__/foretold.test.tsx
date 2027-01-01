@@ -196,7 +196,7 @@ describe('foretold', () => {
 
         // Then - the press carries the very preview it was named from
         expect(sheet).toMatch(
-            /Given as soon as you spawn it.*May create, change and delete machines/su,
+            /Given as soon as you spawn it.*create machines, and start, stop or delete the ones it made/su,
         );
         expect(textOf(made?.input, 'preview')).toBe(seenDigest);
     });
@@ -217,9 +217,9 @@ describe('foretold', () => {
         const previews = engine.of('machines.create').map((one) => textOf(one.input, 'preview'));
 
         // Then - nothing is made before the sheet says it, and only what it then says is pressed
-        expect(sheet).not.toContain('May create');
+        expect(sheet).not.toContain('May run commands');
         expect(made).toBe(0);
-        expect(named).toContain('May create, change and delete machines');
+        expect(named).toContain('create machines, and start, stop or delete the ones it made');
         expect(previews).toStrictEqual(['sha256:later']);
     });
 
@@ -228,7 +228,7 @@ describe('foretold', () => {
         const { engine, sheet } = await spawn('foreseen open gives');
 
         // Then - the sheet says when, and the press gives nothing
-        expect(sheet).toMatch(/Given once you review and apply the file.*May create/su);
+        expect(sheet).toMatch(/Given once you review and apply the file.*May run commands/su);
         expect(sheet).not.toContain('Given as soon as you spawn it');
         expect(engine.of('machines.create')[0]?.input).not.toHaveProperty('press');
     });

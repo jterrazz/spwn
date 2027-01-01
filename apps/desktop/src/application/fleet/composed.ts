@@ -76,6 +76,8 @@ export type Foretold =
 
 // value: what one machine was let ask of Spwn, and whether the others are kept from changing it.
 export type Granted = {
+    // value: why it cannot ask Spwn for anything now, in the engine's words.
+    readonly door?: string;
     readonly protection: boolean;
     readonly scope?: 'machines:manage' | 'machines:use' | 'unknown';
 };
