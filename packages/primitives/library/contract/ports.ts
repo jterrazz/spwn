@@ -21,6 +21,13 @@ export type Folder = {
     readonly list: (context: Context, folder: string) => Promise<readonly string[]>;
     // value: the bytes of a file, at most `most`; errNoFile when it is not there.
     readonly read: (context: Context, name: string, most: number) => Promise<Uint8Array>;
+    // invariant: the text of a file is replaced by one swap of names, only while it reads `was`: errMeanwhile otherwise,
+    // and then whoever wrote it meanwhile keeps his text at that name. Its rights stay, and no link is followed.
+    readonly replace: (
+        context: Context,
+        name: string,
+        text: { readonly data: Uint8Array; readonly was: Uint8Array },
+    ) => Promise<void>;
     // value: when a file was last written, as an ISO date; none for a folder whose door does not say it.
     readonly written?: (context: Context, name: string) => Promise<string>;
 };
@@ -28,6 +35,7 @@ export type Folder = {
 export const errNoFolder = new Error('no folder there');
 export const errNoFile = new Error('no file there');
 export const errExists = new Error('the path already holds something');
+export const errMeanwhile = new Error('the file was changed meanwhile');
 
 // value: one name right under a folder of a tree, and whether it is a folder.
 export type Listed = { readonly folder: boolean; readonly name: string };

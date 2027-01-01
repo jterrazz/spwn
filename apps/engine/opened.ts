@@ -122,6 +122,10 @@ function judgedOn(judge: Judge, root: string, files: Folder): Folder {
             await allowed(name, ['file', 'link']);
             return await files.read(context, name, most);
         },
+        replace: async (context, name, text) => {
+            await allowed(name, ['file', 'link']);
+            await files.replace(context, name, text);
+        },
         written: async (_context, name) => {
             const stand = await judge.stand(join(root, name));
             if (stand === undefined) {

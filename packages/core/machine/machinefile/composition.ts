@@ -6,6 +6,7 @@ import { runOnMachine } from '../../extension/extension.ts';
 import type { Key } from '../../extension/key.ts';
 import type { Machine } from '../../extension/machine.ts';
 import { checklistIcon, object } from '../../extension/page.ts';
+import { bind } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import {
@@ -20,14 +21,17 @@ import {
     validate,
 } from './contract/machinefile.ts';
 import { followsNone } from './contract/modes.ts';
+import { showOf } from './contract/showing.ts';
 import type { Seer } from './internal/application/foreseeing.ts';
 import type { Judges } from './internal/application/gateway/judges.ts';
+import type { Pieces } from './internal/application/gateway/pieces.ts';
 import type { Root } from './internal/application/gateway/root.ts';
 import { histories } from './internal/application/histories.ts';
-import { coveredBy, instancing, previewing } from './internal/application/instancing.ts';
+import { coveredBy, instancing, previewing, showingOf } from './internal/application/instancing.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
 import { ending } from './internal/application/presses.ts';
 import { rowed } from './internal/application/rowed.ts';
+import type { Showing } from './internal/application/showing.ts';
 import { imaging, projectOf, recipeFile, sourced } from './internal/infrastructure/files/files.ts';
 import type { Library, Placed } from './internal/infrastructure/files/files.ts';
 import { plan } from './internal/infrastructure/page/plan.ts';
@@ -36,6 +40,7 @@ export { foreseeing } from './internal/application/instancing.ts';
 export { placed } from './internal/infrastructure/files/files.ts';
 export type { Library } from './internal/infrastructure/files/files.ts';
 export type { Root } from './internal/application/gateway/root.ts';
+export type { Pieces } from './internal/application/gateway/pieces.ts';
 export type { Judges } from './internal/application/gateway/judges.ts';
 
 // value: the machine of a name, through the handle of this brick there.
@@ -176,6 +181,8 @@ export type Bake = {
     readonly keys: readonly Key[];
     readonly root: Root | undefined;
     readonly open: Open;
+    // value: the file of the Library a name says; with none, a composition names its pieces and opens none.
+    readonly piece?: Pieces | undefined;
     readonly seer?: Seer | undefined;
 };
 
@@ -225,17 +232,36 @@ export function followed(
     return declared(project, open(compose(project, [], undefined, library)), library);
 }
 
-// value: what the fleet is handed of the brick: an image's bake, and what a create `--from` a file reads.
+// value: what the fleet is handed of the brick: an image's bake, the files read with no machine, and what a create
+// `--from` a file reads; and how a file stands for who would change it.
 export function forFleet(given: Bake): {
     readonly bake: ReturnType<typeof baked>;
     readonly calls: readonly Handler[];
     readonly instances: ReturnType<typeof instancing>;
+    readonly judged: Showing['judged'];
 } {
     const files = sourced(projectOf(given.project), given.library);
-    const { keys, seer } = given;
+    const { keys, piece: pieces, seer } = given;
+    const showing = showingOf(files, keys, { pieces, seer });
     return {
         bake: baked(given),
-        calls: previewing(files, keys, seer),
+        calls: [
+            ...previewing(files, keys, seer),
+            bind(showOf, async (context, input) => await showing.show(context, input.machinefile)),
+        ],
         instances: instancing(files, given),
+        judged: async (context, file) => await showing.judged(context, file),
+    };
+}
+
+export type Judged = ReturnType<typeof forFleet>['judged'];
+
+// invariant: a file is judged by the keys of the parts, which stand after what they are handed.
+export function judgedBy(builds: { readonly by?: { readonly judged: Judged } }): Judged {
+    return async (...asked) => {
+        if (builds.by === undefined) {
+            throw new Error('a Machinefile was judged before the parts of the program stood');
+        }
+        return await builds.by.judged(...asked);
     };
 }

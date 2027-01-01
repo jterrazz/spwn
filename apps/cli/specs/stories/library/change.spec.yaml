@@ -1,0 +1,72 @@
+description: one command changes one line of a Machinefile and says what it touches
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: library new machinefile web-dev
+      exit: 0
+      stdout: |
+          name	web-dev
+          path	$PROJECT/machinefiles/web-dev.yaml
+      stderr: ''
+    - command: library change web-dev --add @spwn/git --plan
+      exit: 0
+      stdout: |
+          steps
+          Add line 3: plugins:
+          Add line 4:     - '@spwn/git'
+          Machinefiles it touches: web-dev
+          Machines that follow one, none changed until you apply: none
+          writes
+          $PROJECT/machinefiles/web-dev.yaml
+      stderr: ''
+    - command: library change web-dev --add @spwn/git --cpus 4
+      exit: 0
+      stdout: |
+          name	web-dev
+          path	$PROJECT/machinefiles/web-dev.yaml
+          changed	yes
+          lines
+          size: { cpus: 4 }	3
+          plugins:	4
+              - '@spwn/git'	5
+          files
+          web-dev
+          machines
+          none
+      stderr: ''
+    - command: machinefile show web-dev
+      exit: 0
+      stdout: |
+          file	web-dev
+          path	$PROJECT/machinefiles/web-dev.yaml
+          sum	4d6253b0a77698c994b35d7f28b0df02072f5b180326137f60924ca354d38404
+          writable	yes
+          summary	What it is for, in one sentence.
+          extends
+          none
+          size	cpus 4; from web-dev
+          packs
+          none
+          plugins
+          @spwn/git	Git	spwn	web-dev
+          others
+          none
+          refused
+          none
+      stderr: ''
+    - command: library change web-dev --drop @spwn/git --json
+      exit: 0
+      stdout: |
+          {"data":{"name":"web-dev","path":"$PROJECT/machinefiles/web-dev.yaml","changed":true,"lines":[{"line":4,"was":"plugins:","is":"plugins: []"},{"line":5,"was":"    - '@spwn/git'"}],"files":["web-dev"],"machines":[],"notices":["Nothing is uninstalled: `spwn-next machinefile apply --on <machine> --remove` takes back what was dropped"]},"citation":null,"machine":null}
+      stderr: ''
+    - command: library change web-dev --add @spwn/nothing-of-that-name --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.no-file","type":"not-found","subject":"@spwn/nothing-of-that-name","when":"the source the name says holds no file of that name; no other source is looked in","repair":"run `spwn-next library list` to read the names, each with its source"}}
+      stderr: ''
+    - command: library change @spwn/data-analyst --cpus 4 --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.not-yours","type":"refused","subject":"@spwn/data-analyst","when":"the file ships with Spwn or comes from an address, so it is not yours to change","repair":"copy it to yours with `spwn-next library copy`, then change the reference to it"}}
+      stderr: ''

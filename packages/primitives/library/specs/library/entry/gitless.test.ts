@@ -25,7 +25,13 @@ const git: Git = {
 
 // value: a project that holds nothing.
 const nothing = async (): Promise<never> => await Promise.reject(errNoFolder);
-const empty: Folder = { create: nothing, createEntry: nothing, list: nothing, read: nothing };
+const empty: Folder = {
+    create: nothing,
+    createEntry: nothing,
+    list: nothing,
+    read: nothing,
+    replace: nothing,
+};
 
 const followed: readonly Kept[] = [{ address, commit, folder: '', name: 'team' }];
 

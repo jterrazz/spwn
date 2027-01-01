@@ -1,7 +1,7 @@
 import { byBytes } from '@spwn/core/kernel/call/json';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import { errNotExist } from '../../contract/ports.ts';
+import { errMeanwhile, errNotExist } from '../../contract/ports.ts';
 import type { Filesystem } from '../../contract/ports.ts';
 import { errExists, errTaken } from '../../internal/application/gateway/gateways.ts';
 import type {
@@ -50,6 +50,16 @@ export function placeOf(files: Mapped, root: string, broken = false): Place {
             for (const [at, data] of laid) {
                 files.files.set(at, data.slice());
             }
+        },
+        replace: async (_context, file, { data, was }) => {
+            if (broken) {
+                throw errOnFire;
+            }
+            if (files.text(file) !== new TextDecoder().decode(was)) {
+                throw errMeanwhile;
+            }
+            files.files.set(file, data.slice());
+            await Promise.resolve();
         },
         tree: () => files,
         where: (file) => joined(root, file),

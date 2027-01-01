@@ -66,8 +66,19 @@ with its `files/`, `scripts/` and `bin/`. It reads every file before it
 writes one, so a link or an unreadable file copies nothing. The program
 [lays the copy](../../../apps/engine/laying.ts) aside, then moves it to its name.
 A failure takes back what it wrote. A run cut short can leave the folder
-`.library-copy`, which no source reads and the next copy replaces. `spwn library edit`
-returns a path for an owner's entry. `spwn library validate` reports
+`.library-copy`, which no source reads and the next copy replaces.
+
+`spwn library edit` returns a path for an owner's entry.
+`spwn library change` changes
+[the lines asked](internal/application/amending.ts) of a Machinefile or a
+pack and keeps the rest of the file. Nothing is written before the changed text
+[is judged](internal/application/changing.ts), and a file saved by another
+program since is refused with `library.meanwhile`. The answer names the
+Machinefiles and machines [it touches](internal/application/touching.ts).
+It commits nothing and applies nothing. See
+[ADR-052](../../../docs/decisions/052-spwn-writes-a-file-of-yours-only-when-asked.md).
+
+`spwn library validate` reports
 [layout and reference faults](internal/application/validate.ts).
 It neither repairs the files nor proves every kind-specific rule.
 
@@ -134,7 +145,8 @@ refusal names the path and the way to set it right. The root of the disk, your h
 are never opened. Your own source is read without the check on who may write.
 
 `spwn library new plugin @fleet/x` and `spwn library copy <entry> @fleet/x`
-write in an open folder. `spwn library edit @fleet/x` gives the file's path.
+write in an open folder, and `spwn library change @fleet/x` changes a file there.
+`spwn library edit @fleet/x` gives the file's path.
 A source followed at an address, and `@spwn`, are never written.
 
 ## When do changes reach a machine?

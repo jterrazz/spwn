@@ -66,6 +66,7 @@ const hereAlone = [
     'machinefile.covered',
     'machinefile.explain',
     'machinefile.preview',
+    'machinefile.show',
     'machinefile.validate',
     'plugins.list',
     'plugins.show',

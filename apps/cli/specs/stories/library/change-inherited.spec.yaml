@@ -1,0 +1,69 @@
+description: adding one plugin to a file that inherits its list never drops the inherited ones in silence
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: library new machinefile parent
+      exit: 0
+      stdout: |
+          name	parent
+          path	$PROJECT/machinefiles/parent.yaml
+      stderr: ''
+    - command: library change parent --add @spwn/git --add @spwn/node --json
+      exit: 0
+      stdout: |
+          {"data":{"name":"parent","path":"$PROJECT/machinefiles/parent.yaml","changed":true,"lines":[{"is":"plugins:","line":3},{"is":"    - '@spwn/git'","line":4},{"is":"    - '@spwn/node'","line":5}],"files":["parent"],"machines":[]},"citation":null,"machine":null}
+      stderr: ''
+    - command: library new machinefile child
+      exit: 0
+      stdout: |
+          name	child
+          path	$PROJECT/machinefiles/child.yaml
+      stderr: ''
+    - command: library change child --extends parent --json
+      exit: 0
+      stdout: |
+          {"data":{"name":"child","path":"$PROJECT/machinefiles/child.yaml","changed":true,"lines":[{"is":"extends: parent","line":3}],"files":["child"],"machines":[]},"citation":null,"machine":null}
+      stderr: ''
+    - command: library change child --add @spwn/bun --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.inherited","type":"refused","subject":"child takes its `plugins` from parent: change parent, or add --own","when":"a list, or a size, written in a file replaces its parent's whole, and this file has none of its own","repair":"change the file the cause names, or run it again with `--own`, which first copies here all it inherits"}}
+      stderr: ''
+    - command: library change child --add @spwn/bun --own --json
+      exit: 0
+      stdout: |
+          {"data":{"name":"child","path":"$PROJECT/machinefiles/child.yaml","changed":true,"lines":[{"is":"plugins:","line":4},{"is":"    - '@spwn/git'","line":5},{"is":"    - '@spwn/node'","line":6},{"is":"    - '@spwn/bun'","line":7}],"files":["child"],"machines":[]},"citation":null,"machine":null}
+      stderr: ''
+    - command: machinefile show child
+      exit: 0
+      stdout: |
+          file	child
+          path	$PROJECT/machinefiles/child.yaml
+          sum	860cd72e4a2d06b5e7d2306696f4de14f1049e04b9e8f56d6e51610bbbbd7906
+          writable	yes
+          summary	What it is for, in one sentence.
+          extends
+          parent
+          packs
+          none
+          plugins
+          @spwn/git	Git	spwn	child
+          @spwn/node	Node.js	spwn	child
+          @spwn/bun	Bun	spwn	child
+          others
+          none
+          refused
+          none
+      stderr: ''
+    - command: library change parent --drop @spwn/git --plan
+      exit: 0
+      stdout: |
+          steps
+          Drop line 4:     - '@spwn/git'
+          Machinefiles it touches: parent, child
+          Machines that follow one, none changed until you apply: none
+          Nothing is uninstalled: `spwn-next machinefile apply --on <machine> --remove` takes back what was dropped
+          writes
+          $PROJECT/machinefiles/parent.yaml
+      stderr: ''

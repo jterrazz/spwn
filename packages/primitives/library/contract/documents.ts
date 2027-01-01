@@ -96,7 +96,11 @@ export type Shown = {
     readonly source: string;
     readonly start?: Start;
     readonly summary: string;
+    // value: the sum of its text, which a change is held to (`library change --seen`).
+    readonly sum: string;
     readonly text: string;
+    // value: every Machinefile that reaches it, through packs, plugins and parents; itself is not named.
+    readonly touches: readonly string[];
     readonly unread?: readonly string[];
     readonly usedBy: readonly string[];
 };
@@ -111,8 +115,10 @@ export const shown = wire.document('Shown', {
     summary: wire.text(),
     names: wire.list(wire.text()),
     usedBy: wire.list(wire.text()),
+    touches: wire.list(wire.text()),
     unread: wire.sometimes(names),
     text: wire.text(),
+    sum: wire.text(),
     start: wire.sometimes(start),
     skills: wire.sometimes(wire.list(skill)),
 });
@@ -121,6 +127,40 @@ export const shown = wire.document('Shown', {
 export type Made = { readonly name: string; readonly path: string };
 
 export const made = wire.document('Made', { name: wire.text(), path: wire.text() });
+
+// value: one line a change wrote: what it was and what it is, none of the two for a line added or dropped. Its number is
+// the one it has now, or had when it is gone.
+export type Line = { readonly is?: string; readonly line: number; readonly was?: string };
+
+const line = wire.document('Line', {
+    line: wire.integer(),
+    was: wire.sometimes(wire.text()),
+    is: wire.sometimes(wire.text()),
+});
+
+// value: a file of his changed: its lines, every Machinefile the change touches, and every machine that follows one.
+// Nothing is applied to a machine, and `notices` says what the change leaves as it is.
+export type Changed = {
+    readonly changed: boolean;
+    readonly files: readonly string[];
+    readonly lines: readonly Line[];
+    readonly machines: readonly string[];
+    readonly name: string;
+    readonly notices?: readonly string[];
+    readonly path: string;
+};
+
+const texts = wire.list(wire.text());
+
+export const changed = wire.document('Changed', {
+    name: wire.text(),
+    path: wire.text(),
+    changed: wire.bool(),
+    lines: wire.list(line),
+    files: texts,
+    machines: texts,
+    notices: wire.sometimes(texts),
+});
 
 // value: what a check read: how many files, each one judged whole.
 export type Validated = { readonly checked: number };

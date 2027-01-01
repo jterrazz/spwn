@@ -19,8 +19,8 @@ function calls(): readonly Meta[] {
     return declared(kernel).map((handler) => handler.meta());
 }
 
-// value: the acts the window calls « an action » until it opens a folder itself.
-const owed = ['sources.open'];
+// value: the acts the window calls « an action » until it changes a file and opens a folder itself.
+const owed = ['library.change', 'sources.open'];
 
 describe('recorded', () => {
     test('every call that changes something leaves a line, or is excused with its reason', () => {

@@ -1,8 +1,10 @@
 import { judgeOf, realKernel } from '@spwn/core/engine/system';
+import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { lookoutOn } from '../looked.ts';
+import { openedFleet, parent } from './support/fleet.ts';
 import { cleared, short } from './support/ground.ts';
 import { lay } from './support/laid.ts';
 
@@ -122,4 +124,34 @@ describe('looked', () => {
         },
         patience,
     );
+
+    // invariant: a page that watches what a Machinefile is made of is told what another program saves in its parent.
+    test('a watched composition tells an edit made outside within three seconds', async () => {
+        // Given - the composition of a file, watched by a page that has its first answer
+        const { fleet, root } = await openedFleet();
+        const [context, cancel] = withCancel(background());
+        const [first, second] = [Promise.withResolvers<string>(), Promise.withResolvers<string>()];
+        const call = { call: 'machinefile.show', input: { machinefile: '@fleet/keep' } };
+        const ended = fleet.core.calls
+            .find((one) => one.meta().name === 'facts.watch')
+            ?.invoke(context, JSON.stringify({ want: [JSON.stringify(call)] }), (document) => {
+                const said = JSON.stringify(document);
+                if (said.includes('@spwn/bun')) {
+                    second.resolve('told');
+                } else if (said.includes('@spwn/node')) {
+                    first.resolve('read');
+                }
+            });
+        const before = await first.promise;
+
+        // When - another program writes the parent
+        writeFileSync(join(root, 'machinefiles/shared.yaml'), `${parent}    - '@spwn/bun'\n`);
+        const seen = await Promise.race([second.promise, Bun.sleep(3000).then(() => 'late')]);
+        cancel();
+        await ended?.catch(() => undefined);
+        await fleet.forget();
+
+        // Then - the page is told what the file now gives
+        expect([before, seen]).toStrictEqual(['read', 'told']);
+    }, 20_000);
 });

@@ -35,6 +35,14 @@ export class Placed implements Place {
         }
     };
 
+    readonly replace = async (
+        context: Context,
+        file: string,
+        text: { readonly data: Uint8Array; readonly was: Uint8Array },
+    ): Promise<void> => {
+        await this.#files.replace(context, file, text);
+    };
+
     readonly createEntry = async (context: Context, entry: Laid): Promise<void> => {
         try {
             await this.#files.createEntry(context, entry);

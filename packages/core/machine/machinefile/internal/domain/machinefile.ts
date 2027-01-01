@@ -104,6 +104,15 @@ function shared(file: string, parents: readonly string[]): readonly string[] {
     return parents.map((parent) => (parent.startsWith('@') ? parent : `${source}${parent}`));
 }
 
+// value: the files a file says it extends, whole; none when what it says under `extends` is refused.
+export function parentsOf(file: string, read: Declared): readonly string[] {
+    try {
+        return besideOf(file, shared(file, extending(file, read)[1]));
+    } catch {
+        return [];
+    }
+}
+
 class Resolver {
     readonly #read: Read;
     readonly #leafed: Names;

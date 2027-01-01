@@ -59,7 +59,7 @@ describe('program', () => {
         expect(searched).toStrictEqual(['/usr/bin', '/usr/bin']);
     });
 
-    test('the program adds beside the core the thirteen calls of the journal, the Library and its sources, and the store of the journal', async () => {
+    test('the program adds beside the core the fourteen calls of the journal, the Library and its sources, and the store of the journal', async () => {
         // Given - the program composed over its folders, beside a memory held in this process
         const { grounds } = await laidOut();
         const composed = program(grounds);
@@ -68,10 +68,11 @@ describe('program', () => {
         // When - what it adds is read
         const names = beside.calls.map((handler) => handler.meta().name).toSorted();
 
-        // Then - the two calls of the journal, the six of the Library and the five of its sources, and the journal's store
+        // Then - the two calls of the journal, the seven of the Library and the five of its sources, and the journal's store
         expect(names).toStrictEqual([
             'journal.kept',
             'journal.show',
+            'library.change',
             'library.copy',
             'library.edit',
             'library.list',

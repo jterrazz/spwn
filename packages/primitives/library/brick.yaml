@@ -5,6 +5,7 @@ language: go
 needs:
     - packages/core/kernel/call
     - packages/core/kernel/command
+    - packages/core/kernel/configuration
     - packages/core/kernel/confirmation
     - packages/core/kernel/failure
     - packages/core/kernel/schema
@@ -15,6 +16,7 @@ publishes:
         - library.new
         - library.copy
         - library.edit
+        - library.change
         - library.validate
         - sources.list
         - sources.add
@@ -24,6 +26,7 @@ publishes:
     plans:
         - library.new
         - library.copy
+        - library.change
         - sources.add
         - sources.open
         - sources.remove
@@ -47,6 +50,17 @@ publishes:
             - { name: new-name, as: argument, takes: text, grammar: name }
         library.edit:
             - { name: name, as: argument, of: library, required: true, subject: true }
+        library.change:
+            - { name: name, as: argument, of: library, required: true, subject: true }
+            - { name: add, as: option, of: library }
+            - { name: drop, as: option, of: library }
+            - { name: image, as: option, of: library }
+            - { name: extends, as: option, of: library }
+            - { name: cpus, as: option, takes: text }
+            - { name: memory, as: option, takes: text }
+            - { name: disk, as: option, takes: text }
+            - { name: own, as: switch }
+            - { name: seen, as: option, takes: text }
         library.validate:
             - { name: name, as: argument, of: library }
         sources.list: []
@@ -63,13 +77,20 @@ publishes:
             - { name: name, as: argument, of: sources }
     refuses:
         library.list:
-            [library.bad-kind, library.no-source, library.folder-foreign, library.unreadable]
+            [
+                library.bad-kind,
+                library.no-source,
+                library.folder-foreign,
+                library.folder-refused,
+                library.unreadable,
+            ]
         library.show:
             [
                 library.bad-name,
                 library.no-file,
                 library.no-source,
                 library.folder-foreign,
+                library.folder-refused,
                 library.unreadable,
             ]
         library.new:
@@ -79,6 +100,7 @@ publishes:
                 library.no-source,
                 library.exists,
                 library.folder-foreign,
+                library.folder-refused,
                 library.unreadable,
             ]
         library.copy:
@@ -87,6 +109,7 @@ publishes:
                 library.no-file,
                 library.no-source,
                 library.folder-foreign,
+                library.folder-refused,
                 library.exists,
                 library.unreadable,
             ]
@@ -97,6 +120,24 @@ publishes:
                 library.no-file,
                 library.no-source,
                 library.folder-foreign,
+                library.folder-refused,
+                library.unreadable,
+            ]
+        library.change:
+            [
+                library.bad-name,
+                library.not-yours,
+                library.no-file,
+                library.no-source,
+                library.inherited,
+                library.through-pack,
+                library.unreachable-piece,
+                library.by-hand,
+                library.meanwhile,
+                library.value-refused,
+                library.invalid,
+                library.folder-foreign,
+                library.folder-refused,
                 library.unreadable,
             ]
         library.validate:
@@ -105,6 +146,7 @@ publishes:
                 library.no-file,
                 library.no-source,
                 library.folder-foreign,
+                library.folder-refused,
                 library.invalid,
                 library.unreadable,
             ]

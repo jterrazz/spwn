@@ -19,6 +19,7 @@ handed:
     - keys
     - library
     - open
+    - piece
     - project
     - root
     - seer
@@ -34,6 +35,7 @@ publishes:
         - machinefile.explain
         - machinefile.list
         - machinefile.preview
+        - machinefile.show
         - machinefile.covered
     far:
         - machinefile.plan
@@ -52,6 +54,7 @@ publishes:
         - machinefile.explain
         - machinefile.validate
         - machinefile.preview
+        - machinefile.show
     pages:
         - machinefile
     plans:
@@ -89,6 +92,8 @@ publishes:
             - { name: system, as: option, takes: text, grammar: name }
             - { name: release, as: option, takes: text, grammar: free }
             - { name: arch, as: option, takes: text, grammar: name }
+        machinefile.show:
+            - { name: machinefile, as: argument, of: machinefile, required: true }
         machinefile.covered:
             - { name: preview, as: argument, takes: text, grammar: name, required: true }
             - { name: press, as: option, takes: text, grammar: name }
@@ -110,6 +115,7 @@ publishes:
                 machinefile.bad-extends,
                 machinefile.no-target,
             ]
+        machinefile.show: [machinefile.no-file, machinefile.unreadable]
         machinefile.covered:
             [
                 machinefile.no-file,

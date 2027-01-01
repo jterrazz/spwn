@@ -237,6 +237,7 @@ export const turned: readonly string[] = [
     'engine.quit',
     'engine.restart',
     'engine.use',
+    'library.change',
     'library.copy',
     'library.new',
     'machines.rebuild',

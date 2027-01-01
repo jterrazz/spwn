@@ -26,6 +26,10 @@ function asking(asked: string[]): Folder {
             asked.push(`read ${name}`);
             return await Promise.resolve(new TextEncoder().encode('kind: plugin\n'));
         },
+        replace: async (_context, name) => {
+            asked.push(`replace ${name}`);
+            await Promise.resolve();
+        },
     };
 }
 

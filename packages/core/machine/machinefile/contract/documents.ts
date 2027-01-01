@@ -140,7 +140,7 @@ export const explained = wire.document('Explained', {
 // to write instead.
 export type Refusal = { readonly place: string; readonly says: string; readonly write: string };
 
-const refusal = wire.document('Refusal', {
+export const refusal = wire.document('Refusal', {
     place: wire.text(),
     says: wire.text(),
     write: wire.text(),

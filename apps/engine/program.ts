@@ -83,6 +83,7 @@ export type Yours = {
 // value: what the core's composition hands the program once its memory has a shelf, of all it gives its parts: the
 // shelf of the memory, which refuses every read and write until the engine opened it, and what says that a read changed.
 type Handed = Parameters<NonNullable<Grounded['beside']>>[0];
+type Judged = Parameters<NonNullable<Grounded['beside']>>[2];
 type Given = Partial<Pick<Handed, 'aged'>> & Pick<Handed, 'shelf'>;
 
 // value: what the program adds beside the core, once given its shelf, each of the core's `Besides` handed: the calls
@@ -94,7 +95,7 @@ export type Beside = { readonly [Each in keyof Besides]-?: NonNullable<Besides[E
 // value: the program as its composition root holds it: what it adds beside the core, the store of the journal the
 // engine keeps, and what the engine hands the journal for every act that ended.
 export type Program = {
-    readonly beside: (given: Given, following?: Following) => Beside;
+    readonly beside: (given: Given, following?: Following, judge?: Judged) => Beside;
     // value: what tells the reads of the Library that the files of the owner, or of a folder he opened, changed.
     readonly folders: NonNullable<Grounded['folders']>;
     readonly keep: Keep;
@@ -177,7 +178,7 @@ export function program(grounds: Grounds): Program {
     const root = grounds.yours?.at ?? (grounds.project === '' ? '.' : grounds.project);
     const lookout = lookedAt(judged, root, async (context) => (await sources?.list(context)) ?? []);
     return {
-        beside: (given, following) => {
+        beside: (given, following, judge) => {
             journal = heardOn(composeJournal(given.shelf, grounds.clock), given.aged);
             operations = keptOn(given.shelf);
             const copies = grounds.data === '' ? '' : join(grounds.data, 'sources');
@@ -186,8 +187,10 @@ export function program(grounds: Grounds): Program {
                 copies: { at: copies, open: opening },
                 folders,
                 followers: followersBy(following),
+                ...(following && { following }),
                 git: gitFor(grounds, copies),
                 open: async (path) => await visiting(grounds.visited, path),
+                ...(judge && { judge }),
                 project: held(once(grounds.files, root), grounds.yours?.made),
                 root,
                 shipped: shipped(store),
@@ -207,13 +210,12 @@ export function program(grounds: Grounds): Program {
                 manifests: async (context, unread) =>
                     await library.texts(context, 'plugin', unread),
                 pack: fileOf(manifest, 'packs/'),
+                piece: library.piece,
                 plugin: fileOf(manifest, 'plugins/'),
                 plugins: async (context, unread) => await library.names(context, 'plugin', unread),
             };
         },
-        folders: new Map(
-            lookout && [list.name, showFile.name].map((read) => [read, lookout.follow] as const),
-        ),
+        folders: new Map(lookout && reads.map((read) => [read, lookout.follow] as const)),
         keep: async (context, name, ended, detail) => {
             await journal?.keep(context, name, ended, detail);
         },
@@ -222,6 +224,9 @@ export function program(grounds: Grounds): Program {
         stores: [journalStore, operationsStore],
     };
 }
+
+// value: the reads that show the files of a folder of this Mac.
+const reads = [list.name, showFile.name, 'machinefile.show'];
 
 // value: what looks at the folders of files a read shows, the owner's and those he opened, when folders can be judged.
 function lookedAt(

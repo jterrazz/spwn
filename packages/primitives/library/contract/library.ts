@@ -1,14 +1,31 @@
-import type { Acts, Fresh, Reads } from '@spwn/core/kernel/call/call';
+import type { Acts, Fresh, Plans, Reads } from '@spwn/core/kernel/call/call';
 import type { Mode } from '@spwn/core/kernel/failure/mode';
 
-import { made, shown, tree, validated } from './documents.ts';
-import type { Made, Shown, Tree, Validated } from './documents.ts';
-import { copyInput, editInput, listInput, newInput, showInput, validateInput } from './inputs.ts';
+import {
+    byHand,
+    inherited,
+    meanwhile,
+    throughPack,
+    unreachablePiece,
+    valueRefused,
+} from './changing.ts';
+import { changed, made, shown, tree, validated } from './documents.ts';
+import type { Changed, Made, Shown, Tree, Validated } from './documents.ts';
+import {
+    changeInput,
+    copyInput,
+    editInput,
+    listInput,
+    newInput,
+    showInput,
+    validateInput,
+} from './inputs.ts';
 import {
     badKind,
     badName,
     exists,
     folderForeign,
+    folderRefused,
     invalid,
     noFile,
     noSource,
@@ -19,7 +36,7 @@ import {
 
 // value: how a read of a source ends when what it holds cannot be told, whoever asked for it; a name no source holds is
 // no such failure.
-export const unread: readonly Mode[] = [folderForeign, unreadable, unkept];
+export const unread: readonly Mode[] = [folderForeign, folderRefused, unreadable, unkept];
 
 // value: how long the Library is worth showing: until an act that writes a file of it, or follows, updates or drops a
 // source. You edit those files by hand, which is no act of Spwn, so thirty seconds at most.
@@ -89,6 +106,31 @@ export const edit: Reads<typeof editInput, Made> = {
     name: 'library.edit',
     summary:
         'Answer the path of a file of yours or of a folder you opened, which your editor opens; any other is refused.',
+};
+
+// invariant: a change is asked on this Mac alone, by its owner: a paired Mac, a rule and a guest have no such call.
+export const change: Plans<typeof changeInput, Changed> = {
+    answers: changed,
+    errors: [
+        badName,
+        notYours,
+        noFile,
+        noSource,
+        inherited,
+        throughPack,
+        unreachablePiece,
+        byHand,
+        meanwhile,
+        valueRefused,
+        invalid,
+        ...unread,
+    ],
+    example: 'library change web-dev --add @spwn/git --plan',
+    inputs: changeInput,
+    mark: 'plans',
+    name: 'library.change',
+    summary:
+        'Change a Machinefile or a pack of yours: add or drop a plugin or a pack, set its size, image or parent; every other line stays, and no machine is touched.',
 };
 
 export const validate: Reads<typeof validateInput, Validated> = {
