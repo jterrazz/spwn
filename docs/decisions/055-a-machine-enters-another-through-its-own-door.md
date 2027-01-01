@@ -18,8 +18,13 @@ A key kept in the machine, or the address of the other one, could be used outsid
   The machine is told the public host key of the other one, and no address, path or secret.
 - The gate judges the machine that asks and the one it names before anything is dialled. It asks
   again at each signature.
-- The agent signs only the login of a session that is open now, asked by the same machine, whose
-  first bytes hold what the pinned host key signed. Any other request gets nothing.
+- The agent signs for a machine only a login that names the host it is for
+  (`publickey-hostbound-v00@openssh.com`): the pinned host key of the machine the gate allowed, and its
+  one user. The plain `publickey` login, which names no host, is never signed for a machine. One login
+  is signed for each session, which must be open now, asked by the same machine, with what that host
+  key signed among its first bytes.
+- Both ends need OpenSSH 8.9 or later, the first that writes such a login. An older one is named with
+  its version, and nothing weaker is tried. `cp` needs neither.
 - `cp` runs in the engine as on the Mac. A path with no machine is of the machine that asks, never
   of the Mac.
 - A session, a copy, a watch and a call that waits its turn are cut when the scope they need is
@@ -28,8 +33,9 @@ A key kept in the machine, or the address of the other one, could be used outsid
   `exec` and `ssh` are one word there, a session: the engine carries both encrypted, and takes no
   machine's word for which it was. A copy between two others names both, and one that was cut has its
   own line. What was refused or failed is a line too, with its reason.
-- No session opens in a machine whose host key is also another's: that key is all that tells the
-  agent which machine a login is for.
+- No session opens in a machine whose host key is also another's, whatever the scope, the secrets or
+  the state of that other: a login signed for one would open both. A record of this Mac that cannot be
+  read counts as such a machine.
 
 This replaces two points: in ADR-054, that only what needs `machines:view` passes; in
 [ADR-052](052-an-act-a-machine-asks-is-written-as-its-own.md), that a command or a session a
@@ -44,6 +50,14 @@ machine opens leaves a line only when it is refused.
   terminal keeps running: SSH tells it nothing, and the engine carries the session encrypted, so it can
   send no signal. To end it, the engine would enter the machine itself and look for the programs of that
   session. Linux alone shows them, and a program can hide from it.
+- Someone who is root in the machine that asks and in the one it may enter holds both ends of a
+  session. They can write the session id of a third machine under the host key they hold, show it in the
+  pipe and bind the agent with it: the engine cannot compute a session id, since it never holds the
+  secret of the exchange. What they get is one signature that names the host key they already hold. The
+  SSH server of the third machine refuses it, and the name of the method is signed too, so it cannot be
+  turned into a plain login.
+- A machine that starts for the first time has no host key on record until Spwn reads it. In those
+  moments, a twin of its image is not yet seen as one.
 - The public half of the device key can be read in a machine. It opens nothing.
 - Machines made from one image that holds its host key share it, so `exec` and `ssh` between them are
   refused until each has a key of its own. `cp` still works: the engine dials it and the agent signs

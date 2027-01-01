@@ -7,5 +7,5 @@ export const sharedHostKey = new Mode({
     code: 'machine.shared-host-key',
     repair: 'copy files with `spwn machines cp`, which still works, or ask the owner to make this machine again with a host key of its own',
     type: refused,
-    when: 'another machine has the same host key, as two made from one image may, so no session is opened in it for a machine',
+    when: 'another machine of this Mac has the same host key, as two made from one image may, and a login signed for one would open the other, whatever its scopes',
 });

@@ -1,7 +1,7 @@
 import { login } from '@spwn/core';
 import { heardOf } from '@spwn/core/kernel/command/wire';
 import { agent, pipe } from '@spwn/core/kernel/configuration/doorway';
-import { door } from '@spwn/core/kernel/configuration/place';
+import { door, program as typed } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { once } from 'node:events';
 import { connect } from 'node:net';
@@ -23,6 +23,12 @@ type Run = {
 };
 
 const longest = 64 * 1024;
+// value: the first OpenSSH whose login names the host it is for, the only login the Mac signs for a machine.
+const naming = [8, 9] as const;
+
+class TooOldError extends Error {
+    override readonly name = 'TooOldError';
+}
 const newline = 0x0a;
 
 // value: the first line a socket says; what came after it waits in the socket.
@@ -71,7 +77,7 @@ async function room(to: Writable): Promise<void> {
 }
 
 // value: every byte of one side written on the other, no more read before the other took what came, until either ends.
-async function poured(from: Readable, to: Writable): Promise<void> {
+async function poured(from: AsyncIterable<unknown>, to: Writable): Promise<void> {
     for await (const chunk of from) {
         if (to.destroyed) {
             return;
@@ -82,12 +88,34 @@ async function poured(from: Readable, to: Writable): Promise<void> {
     }
 }
 
+// value: what one end of a session says, unchanged; an end whose first words are those of an OpenSSH too old to name the
+// host in its login is told so instead, since the Mac signs no other and its ssh would say no more than denied.
+async function* spoken(from: Readable, whose: string): AsyncGenerator {
+    let first = true;
+    for await (const chunk of from) {
+        const said = first && chunk instanceof Uint8Array ? chunk.subarray(0, 64) : [];
+        const version = /^SSH-2\.0-OpenSSH_(?<major>\d+)\.(?<minor>\d+)/u.exec(
+            Buffer.from(said).toString('latin1'),
+        );
+        first = false;
+        const [major, minor] = [Number(version?.groups?.major), Number(version?.groups?.minor)];
+        if (major < naming[0] || (major === naming[0] && minor < naming[1])) {
+            throw new TooOldError(
+                `${whose} has OpenSSH ${major}.${minor}, and a machine enters another with ${naming.join('.')} or later at both ends: update it there, or copy files with \`${typed} machines cp\``,
+            );
+        }
+        yield chunk;
+    }
+}
+
 // value: what this side sends, and its end; the other side's end is what ends a session.
-async function sent(stdin: Readable, socket: Socket): Promise<void> {
+async function sent(stdin: Readable, socket: Socket, err: Given['err']): Promise<void> {
     try {
-        await poured(stdin, socket);
-    } catch {
-        return;
+        await poured(spoken(stdin, 'this machine'), socket);
+    } catch (error) {
+        if (error instanceof TooOldError) {
+            err.write(`${error.message}\n`);
+        }
     } finally {
         socket.end();
     }
@@ -111,8 +139,8 @@ export async function carried(words: readonly string[], given: Given): Promise<n
         if (heard.kind === 'failure') {
             throw heard.failure;
         }
-        const sending = sent(stdin, socket);
-        await poured(socket, stdout);
+        const sending = sent(stdin, socket, err);
+        await poured(spoken(socket, words.join(' ')), stdout);
         stdin.destroy();
         await sending;
         return 0;

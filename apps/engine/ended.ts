@@ -120,10 +120,10 @@ async function journal(
 }
 
 // invariant: a copy a machine asks may name the machine itself beside the other: its line is about the other, and about
-// both, in the order of the copy, when it is between two others.
-function others(context: Context, machines: readonly string[]): readonly string[] {
+// both, in the order of the copy, when it is between two others. Any other act on several machines names none.
+function others(context: Context, name: string, machines: readonly string[]): readonly string[] {
     const caller = calledBy(context);
-    if (caller === undefined || machines.length < 2) {
+    if (name !== 'machines.cp' || caller === undefined || machines.length < 2) {
         return machines;
     }
     const apart = machines.filter((one) => one !== caller.id && one !== caller.name);
@@ -134,7 +134,7 @@ function others(context: Context, machines: readonly string[]): readonly string[
 // silent about which; one refused may have named what is no machine, and one of a secret says its own. One a machine
 // asked names what the gate found, so its line says it however it ended.
 function about(context: Context, name: string, input: string): void {
-    const [only, ...more] = others(context, naming[name]?.(given(input)) ?? []);
+    const [only, ...more] = others(context, name, naming[name]?.(given(input)) ?? []);
     if (only !== undefined && more.length === 0 && recordedTarget(context) === undefined) {
         recordTarget(context, name, only);
     }
@@ -147,7 +147,7 @@ function aimedAt(context: Context, meta: Meta, raw: string): string | undefined 
         return undefined;
     }
     try {
-        const [only, ...more] = others(context, scope.on(raw));
+        const [only, ...more] = others(context, meta.name, scope.on(raw));
         return more.length === 0 ? only : undefined;
     } catch {
         return undefined;

@@ -90,23 +90,41 @@ function gating() {
     return { cut, gate, gated };
 }
 
+// value: an agent that signs nothing: what it was told to trust, and who it may sign for, kept for the proof to ask.
+function trusted() {
+    const signed: ((
+        hostKey: string,
+        signature: Uint8Array,
+        signing?: boolean,
+    ) => Promise<boolean>)[] = [];
+    const users: unknown[] = [];
+    const agent: ConstructorParameters<typeof Sessions>[0]['agent'] = async (
+        context,
+        connection,
+        trusting,
+    ) => {
+        users.push(trusting?.user);
+        signed.push(
+            async (key, signature, signing = false) =>
+                (await trusting?.pinned(context, key, signature, signing)) ?? false,
+        );
+        let chunk = await connection.read();
+        while (chunk !== undefined) {
+            chunk = await connection.read();
+        }
+    };
+    return { agent, signed, users };
+}
+
 // value: a door whose gate a proof shuts and whose sessions it cuts, in front of one machine at that address.
 export function sessioned(far = new Far(), address = '192.168.64.9') {
     const ran: string[] = [];
     const dialled: string[] = [];
     const kept: string[] = [];
     const { cut, gate, gated } = gating();
-    const signed: ((hostKey: string, signature: Uint8Array) => Promise<boolean>)[] = [];
+    const { agent, signed, users } = trusted();
     const sessions = new Sessions({
-        agent: async (context, connection, pinned) => {
-            signed.push(
-                async (key, signature) => (await pinned?.(context, key, signature)) ?? false,
-            );
-            let chunk = await connection.read();
-            while (chunk !== undefined) {
-                chunk = await connection.read();
-            }
-        },
+        agent,
         calls: [...entering(address, ran), read('start', async () => await Promise.resolve({}))],
         dial: async (_context, to) => {
             dialled.push(to);
@@ -146,5 +164,6 @@ export function sessioned(far = new Far(), address = '192.168.64.9') {
         pipe: connects('pipe'),
         ran,
         signed,
+        users,
     };
 }

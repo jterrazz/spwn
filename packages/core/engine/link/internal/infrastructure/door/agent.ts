@@ -5,6 +5,7 @@ import { next } from './bytes.ts';
 import type { Bytes } from './bytes.ts';
 import { signer, sshSignature } from './key.ts';
 import type { Key } from './key.ts';
+import { loginFor, names } from './login.ts';
 import { refused, Requests } from './requests.ts';
 import { lineOf, marshal, Reader, text, typeOf, uint32 } from './ssh.ts';
 
@@ -27,18 +28,22 @@ const message = {
 const agentComment = 'spwn device key';
 // value: the extension OpenSSH sends to bind an agent connection to the session it signs for (PROTOCOL.agent).
 const sessionBind = 'session-bind@openssh.com';
-// value: the method of a publickey login bound to the host, which OpenSSH 8.9 and later asks an agent to sign once the
-// server offers it: the RFC 4252 login, the host key it was bound to last (PROTOCOL, "publickey-hostbound").
-const hostbound = 'publickey-hostbound-v00@openssh.com';
-// value: the userauth request's byte, SSH_MSG_USERAUTH_REQUEST (RFC 4252).
-const userAuthRequest = 50;
-
 // value: a session a connection was bound to, the host key that signed it, and its signature, as the wire writes them.
 type Bound = { readonly host: Buffer; readonly session: Buffer; readonly signature: Buffer };
 
 // value: whether the agent may sign for a host key, its line `ssh-ed25519` then its key, in the session that host opened
-// with this signature.
-export type Pinned = (context: Context, hostKey: string, signature: Uint8Array) => Promise<boolean>;
+// with this signature; asked as a session is bound, then with `signing` as its login is about to be signed.
+type Pinned = (
+    context: Context,
+    hostKey: string,
+    signature: Uint8Array,
+    signing: boolean,
+) => Promise<boolean>;
+
+// value: what an agent signs by: the host keys it may sign for, and, for one who asks that holds more than one end of a
+// session, as a machine may, the one user a login may name. With a user, a login is signed only when it is bound to
+// the host.
+export type Trusting = { readonly pinned: Pinned; readonly user?: string };
 
 function ed25519Verifies(host: Buffer, data: Buffer, signature: Buffer): boolean {
     const key = new Reader(host);
@@ -64,67 +69,6 @@ function ed25519Verifies(host: Buffer, data: Buffer, signature: Buffer): boolean
     return verify(null, data, publicKey, blob);
 }
 
-type Login = { readonly host: Buffer | undefined; readonly session: Buffer };
-
-// value: the session a message is the publickey login of `own` for, signed, to `ssh-connection`, and the host key it
-// names when it is bound to the host, none for the RFC 4252 login; undefined when it is any other message.
-function loginFor(own: Buffer, data: Buffer): Login | undefined {
-    const read = new Reader(data);
-    const session = read.text();
-    if (session === undefined || session.length === 0 || read.byte() !== userAuthRequest) {
-        return undefined;
-    }
-    const request = requestOf(read);
-    if (
-        request?.service !== 'ssh-connection' ||
-        request.signed !== 1 ||
-        !request.blob.equals(own)
-    ) {
-        return undefined;
-    }
-    const host = hostOf(read, request.method);
-    if (host === false || read.left() !== 0) {
-        return undefined;
-    }
-    return { host, session };
-}
-
-// value: the host key a login names after its key: none for the RFC 4252 login, the key for one bound to the host,
-// and false when the method is neither or the bound login names no key.
-function hostOf(read: Reader, method: string): Buffer | false | undefined {
-    if (method === 'publickey') {
-        return undefined;
-    }
-    const host = method === hostbound ? read.text() : undefined;
-    return host !== undefined && host.length > 0 ? host : false;
-}
-
-type Request = {
-    readonly blob: Buffer;
-    readonly method: string;
-    readonly service: string;
-    readonly signed: number;
-};
-
-// value: the fields of a userauth request after its byte, none when one is missing.
-function requestOf(read: Reader): Request | undefined {
-    const [user, service, method] = [read.text(), read.text(), read.text()];
-    const signed = read.byte();
-    const [algorithm, blob] = [read.text(), read.text()];
-    if (user === undefined || algorithm === undefined) {
-        return undefined;
-    }
-    if (
-        service === undefined ||
-        method === undefined ||
-        signed === undefined ||
-        blob === undefined
-    ) {
-        return undefined;
-    }
-    return { blob, method: method.toString(), service: service.toString(), signed };
-}
-
 const failed = Buffer.from([message.failure]);
 
 // invariant: the agent holds one key, this Mac's device key, and relays nothing: it never dials another agent, and no
@@ -134,19 +78,20 @@ const failed = Buffer.from([message.failure]);
 // not forwarded; the login must be for a session the connection was bound to, and a login bound to the host must name
 // the host key that session was bound by. `pinned` is asked again at each signature, so what stopped standing since the
 // binding signs nothing. A binding refused, for any of these, leaves the connection signing nothing
-// more. So a process of this Mac's user can have it sign a login to a guest of this Mac alone, and a guest's forwarded
-// agent signs nothing.
+// more. So the owner's ssh has it sign a login to a guest of this Mac alone, and a guest's forwarded agent signs nothing.
+// A plain login says no host, so one who is root in a guest and runs a program of this Mac's user could have one signed
+// for another server that trusts this key: a machine that asks is signed only logins that name their host (`names`).
 class Keyring {
     readonly #bound: Bound[] = [];
     readonly #context: Context;
     readonly #key: Key;
-    readonly #pinned: Pinned;
     #refused = false;
+    readonly #trusting: Trusting;
 
-    constructor(context: Context, key: Key, pinned: Pinned) {
+    constructor(context: Context, key: Key, trusting: Trusting) {
         this.#context = context;
         this.#key = key;
-        this.#pinned = pinned;
+        this.#trusting = trusting;
     }
 
     async answer(request: Buffer): Promise<Buffer> {
@@ -192,10 +137,11 @@ class Keyring {
         const bound = this.#bound.find(
             (one) =>
                 login !== undefined &&
+                names(login, this.#trusting.user, own.blob) &&
                 one.session.equals(login.session) &&
                 (login.host === undefined || one.host.equals(login.host)),
         );
-        if (bound === undefined || !(await this.#allowed(bound))) {
+        if (bound === undefined || !(await this.#allowed(bound, true))) {
             return failed;
         }
         const signature = sshSignature(await own.sign(data));
@@ -249,13 +195,13 @@ class Keyring {
             session: Buffer.from(session),
             signature: Buffer.from(signature),
         };
-        return ed25519Verifies(host, session, signature) && (await this.#allowed(bound))
+        return ed25519Verifies(host, session, signature) && (await this.#allowed(bound, false))
             ? bound
             : undefined;
     }
 
-    async #allowed({ host, signature }: Bound): Promise<boolean> {
-        return await this.#pinned(this.#context, lineOf(host), signature);
+    async #allowed({ host, signature }: Bound, signing: boolean): Promise<boolean> {
+        return await this.#trusting.pinned(this.#context, lineOf(host), signature, signing);
     }
 }
 
@@ -266,9 +212,9 @@ export async function agent(
     context: Context,
     connection: Bytes,
     key: Key,
-    pinned: Pinned,
+    trusting: Trusting,
 ): Promise<void> {
-    const keyring = new Keyring(context, key, pinned);
+    const keyring = new Keyring(context, key, trusting);
     const held = new Requests();
     for (
         let bytes = await next(connection, context.signal);

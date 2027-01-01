@@ -196,8 +196,35 @@ describe('session', () => {
             await ofDev?.(hostKey, new Uint8Array()),
         ];
 
-        // Then - the first alone stands
+        // Then - the first alone stands, and both machines are held to logins that name their host and its user
         expect(signs).toStrictEqual([true, false, false, false, false]);
+        expect(on.users).toStrictEqual(['admin', 'admin']);
+    });
+
+    test('the agent signs one login for each session, however many connections ask it', async () => {
+        // Given - a session of dev in which box signed, and two connections to the agent
+        const on = sessioned(new Far([signature]));
+        const machine = on.pipe();
+        await asked(machine);
+        await machine.read();
+        on.agent();
+        on.agent();
+        await ticks();
+        const [first, second] = on.signed;
+
+        // When - both bind it, then both ask its login at once, and one binds it again
+        const signs = [
+            await first?.(hostKey, signature),
+            await second?.(hostKey, signature),
+            ...(await Promise.all([
+                first?.(hostKey, signature, true),
+                second?.(hostKey, signature, true),
+            ])),
+            await first?.(hostKey, signature),
+        ];
+
+        // Then - one login is signed
+        expect(signs).toStrictEqual([true, true, true, false, false]);
     });
 
     test('the agent asks the gate at each signature, and signs nothing once the session ended', async () => {

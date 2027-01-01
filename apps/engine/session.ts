@@ -1,4 +1,4 @@
-import type { Pinned } from '@spwn/core/engine/link';
+import type { Trusting } from '@spwn/core/engine/link';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { calledBy } from '@spwn/core/kernel/call/caller';
 import { encoder } from '@spwn/core/kernel/command/lines';
@@ -24,7 +24,7 @@ import { unreached } from './modes.ts';
 // host key of a session may be signed for, and the connection to the port 22 of a machine.
 export type Ways = {
     readonly agent?:
-        | ((context: Context, connection: Connection, pinned?: Pinned) => Promise<void>)
+        | ((context: Context, connection: Connection, trusting?: Trusting) => Promise<void>)
         | undefined;
     readonly dial?: ((context: Context, address: string) => Promise<Duplex>) | undefined;
 };
@@ -37,15 +37,19 @@ type Given = Faced &
         readonly watching: Context;
     };
 
-// value: a session that runs: who opened it, what it is judged by, the host key pinned for the machine it goes to, and the
-// first bytes that machine sent.
+// value: a session that runs: who opened it, what it is judged by, the host key pinned for the machine it goes to, the
+// first bytes that machine sent, and whether its login was signed.
 type Opened = {
     readonly creation: string;
     readonly hostKey: string;
     readonly meta: Meta;
     readonly raw: string;
     seen: Buffer;
+    signed: boolean;
 };
+
+// value: the one user of a machine that another enters as, as its ssh is told.
+const user = 'admin';
 
 // value: the most bytes of a first line, how long it is waited for, how many of the first bytes a machine sent are kept,
 // which hold the signature of its host key, and the bytes and the time an agent is served for. In milliseconds.
@@ -142,8 +146,9 @@ export class Sessions {
         }
     }
 
-    // invariant: the agent signs for a machine only the login of a session it has open now, in the bytes of which the
-    // host key pinned for the other machine signed, and that the gate lets go on at that moment.
+    // invariant: the agent signs for a machine only a login that names the host key pinned for the other one, of a session
+    // it has open now, in the bytes of which that key signed, once for each, and that the gate lets go on at that
+    // moment. The name alone holds against who is root at both ends; the rest keeps the agent shut when nothing is open.
     async agent(context: Context, connection: Inward): Promise<void> {
         const [own, stop] = withCancel(context);
         const late = async (): Promise<void> => {
@@ -162,8 +167,7 @@ export class Sessions {
             await this.#given.agent?.(
                 own,
                 { read, write: connection.write },
-                async (asking, hostKey, signature) =>
-                    await this.#stands(asking, hostKey, signature),
+                { pinned: this.#stands.bind(this), user },
             );
         } finally {
             stop();
@@ -171,7 +175,12 @@ export class Sessions {
         }
     }
 
-    async #stands(context: Context, hostKey: string, signature: Uint8Array): Promise<boolean> {
+    async #stands(
+        context: Context,
+        hostKey: string,
+        signature: Uint8Array,
+        signing: boolean,
+    ): Promise<boolean> {
         const creation = calledBy(context)?.creation;
         const found = [...this.#open].find(
             (one) =>
@@ -180,9 +189,10 @@ export class Sessions {
                 signature.length > 0 &&
                 one.seen.includes(signature),
         );
-        if (found === undefined) {
+        if (found === undefined || found.signed) {
             return false;
         }
+        found.signed = signing;
         const { meta, raw } = found;
         const judged = faced(
             { invoke: async () => await Promise.resolve({}), meta: () => meta },
@@ -219,7 +229,14 @@ export class Sessions {
             return;
         }
         const creation = calledBy(context)?.creation ?? '';
-        const opened: Opened = { creation, hostKey, meta, raw, seen: Buffer.alloc(0) };
+        const opened: Opened = {
+            creation,
+            hostKey,
+            meta,
+            raw,
+            seen: Buffer.alloc(0),
+            signed: false,
+        };
         this.#open.add(opened);
         try {
             if (!context.signal.aborted) {
