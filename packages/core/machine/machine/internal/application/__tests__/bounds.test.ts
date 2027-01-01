@@ -1,5 +1,8 @@
+import { callingAs } from '../../../../../kernel/call/caller.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { bounded } from '../bounds.ts';
+
+const asked = callingAs(background(), { creation: 'dev@20261130T000000Z', id: 'dev' });
 
 const mac = {
     memory: async () => await Promise.resolve(16_384),
@@ -10,9 +13,10 @@ const mac = {
 async function said(
     host: Parameters<typeof bounded>[0],
     size: Parameters<typeof bounded>[2],
+    context = asked,
 ): Promise<string> {
     try {
-        await bounded(host, background(), size);
+        await bounded(host, context, size);
         return 'passes';
     } catch (error) {
         return String(error);
@@ -33,10 +37,19 @@ describe('bounds', () => {
         ['any size on a Mac that does not say', {}, { cpus: 512, memory: 524_288 }, 'passes'],
     ])('%s', async (_what, host, size, says) => {
         // Given - a Mac of that many processors and that memory, or one that says neither
-        // When - a machine of that size is asked
+        // When - a machine asks for one of that size
         const answer = await said(host, size);
 
         // Then - it passes, or the refusal names the bound
         expect(answer).toContain(says);
+    });
+
+    test('the owner is never held to it', async () => {
+        // Given - a Mac of 8 processors and 16 gigabytes
+        // When - its owner asks for more of both
+        const answer = await said(mac, { cpus: 512, memory: 524_288 }, background());
+
+        // Then - it passes, as before
+        expect(answer).toBe('passes');
     });
 });

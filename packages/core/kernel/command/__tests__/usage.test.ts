@@ -318,4 +318,41 @@ describe('usage', () => {
             'forge',
         ]);
     });
+
+    test.each([
+        [
+            'a machine confirms by its mark',
+            { marked: (input: { seen: string }) => input.seen },
+            true,
+        ],
+        ['no machine confirms by a mark', {}, false],
+    ])('a named call that %s says where a yes is read, and no other does', (_what, more, says) => {
+        // Given - a call that deletes one thing, by its name or by its mark
+        const gone = bind(
+            {
+                answers: wire.text(),
+                confirm: () => ({ consequence: 'it is deleted' }),
+                errors: [],
+                example: 'specimen delete letter',
+                inputs: {
+                    name: { help: 'which one', how: 'argument' },
+                    seen: { help: 'its mark', how: 'flag' },
+                },
+                mark: 'confirm',
+                name: 'specimen.delete',
+                names: 'name',
+                scope: { needs: 'machines:manage', tells: (answer: string) => answer, ...more },
+                summary: 'Delete it.',
+            },
+            async (_context, input) => await Promise.resolve(input.name),
+        );
+
+        // When - its help is read
+        const read = help('demo', gone.meta());
+
+        // Then - the yes is written after the mark, or nowhere
+        const seen = says ? '[--seen <seen> [--yes]]' : '[--seen <seen>]';
+        expect(read).toContain(`delete <name> ${seen} [--confirm <name>]`);
+        expect(read.includes('--yes: only after --seen')).toBe(says);
+    });
 });

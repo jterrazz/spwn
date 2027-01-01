@@ -170,7 +170,7 @@ describe('session', () => {
         const after = await rest(machine);
 
         // Then - it reads why, then the end, and nothing ran
-        expect(said).toContain('"code":"machine.bad-name"');
+        expect(said).toContain('"code":"engine.unnamed"');
         expect(after).toHaveLength(0);
         expect([on.ran, on.dialled]).toStrictEqual([[], []]);
     });

@@ -36,6 +36,13 @@ export const unreached = new Mode({
     when: "the machine's port 22 could not be reached",
 });
 
+export const unnamed = new Mode({
+    code: 'engine.unnamed',
+    repair: 'name one machine by its id, as `spwn machines list` writes it, and nothing after it',
+    type: refused,
+    when: 'a session says the id or the name of one machine, in one word',
+});
+
 // value: the bytes a socket's path may not reach on every system the engine runs on: macOS's 104, its end included,
 // the smallest. The engine binds on a bare name, but whoever asks it dials the whole path.
 export const socketBytes = 104;

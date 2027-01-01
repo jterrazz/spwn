@@ -7,7 +7,6 @@ import { toldLine } from '@spwn/core/kernel/command/wire';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
-import { badName } from '@spwn/core/machine/machine/contract/modes';
 import type { Duplex } from 'node:stream';
 
 import { guest } from './address.ts';
@@ -19,7 +18,7 @@ import { journaled, keptBy } from './ended.ts';
 import { faced } from './faced.ts';
 import type { Faced } from './faced.ts';
 import { given } from './held.ts';
-import { unreached } from './modes.ts';
+import { unnamed, unreached } from './modes.ts';
 
 // value: what a session of a machine goes through: the ssh agent of this Mac, which asks at each signature whether the
 // host key of a session may be signed for, and the connection to the port 22 of a machine.
@@ -135,8 +134,7 @@ export class Sessions {
             return;
         }
         if (machine === '' || machine.includes(' ')) {
-            const named = badName.of(JSON.stringify(machine));
-            connection.write(failing(named));
+            connection.write(failing(unnamed.of(machine)));
             return;
         }
         const raw = JSON.stringify({ machine });

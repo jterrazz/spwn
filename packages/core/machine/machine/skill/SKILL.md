@@ -69,7 +69,7 @@ When it fails:
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and its id is lowercase letters, digits and dashes. Repair: name a machine in 1 to 64 characters, like `Dev Linux`, or by its id, as `spwn machines list` writes it, like `dev-linux`.
 - `machine.this-mac` (refused, exit 2): This Mac is the computer itself, so no machine takes its name. Repair: name the machine another way.
 - `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
-- `machine.over-mac` (refused, exit 2): a machine is given no more processors and no more memory than this Mac has. Repair: ask no more than what this Mac has.
+- `machine.over-mac` (refused, exit 2): a machine gives one it makes no more processors and no more memory than this Mac has. Repair: ask no more than what this Mac has.
 - `machine.low-space` (refused, exit 2): the new disk would leave less than 15% free on the host or its capacity is unreadable. Repair: check the host disk and free space before creating this machine.
 - `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
 - `machine.bad-mount` (refused, exit 2): Spwn cannot share this folder with the guest. Repair: choose an existing folder under your home like `code/app` and avoid links, private folders and duplicate folder names.
@@ -187,12 +187,13 @@ Delete a machine and its disk, for good.
 spwn-next machines delete dev --confirm dev
 ```
 
-Usage: `spwn-next machines delete <name> [--seen <seen>] [--plan] [--confirm <name>] [--json]`
+Usage: `spwn-next machines delete <name> [--seen <seen> [--yes]] [--plan] [--confirm <name>] [--json]`
 
 - `<name>`: the machine, by its id or its name
 - `--seen`: the mark of the machine, `seen` in what --plan answers: that very machine alone is deleted; a machine gives it with --yes in place of the name
 - `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<name>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
+- `--yes`: only after `--seen`, and only typed in a machine, which confirms by that mark and never by the name.
 
 When it fails:
 

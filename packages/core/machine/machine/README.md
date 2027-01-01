@@ -484,7 +484,7 @@ spwn machines delete tmp-build --seen <seen> --yes
 ```
 
 The plan of the delete gives `seen`, the mark of that very machine. A machine made again under the
-same name has another mark, and is left alone.
+same name has another mark, and is left alone. Only a machine confirms so. On the Mac you type the name.
 
 | A machine asks                                         | Spwn                                                 |
 | ------------------------------------------------------ | ---------------------------------------------------- |
@@ -492,7 +492,7 @@ same name has another mark, and is left alone.
 | The same of any other, of itself or of a protected one | Refuses it, and says to ask the owner                |
 | For a file that gives scopes, plugins or sign-ins      | Makes the machine, and lists what is left in `waits` |
 | For a path, a mount or a bridged network               | Refuses it                                           |
-| For more processors or memory than this Mac has        | Refuses it, as it does for you, and says what it has |
+| For more processors or memory than this Mac has        | Refuses it, and says what this Mac has               |
 
 **What it made outlives it.** Delete the maker and its machines stay, for you to delete.
 `spwn machines list` says who made each one, in `maker` with `--json`. Neither

@@ -50,6 +50,11 @@ function argued(input: Input): string {
     return input.argument ? ` ${written(input)}` : '';
 }
 
+// value: whether a machine confirms this named call by the mark it was shown and a yes, where a person types the name.
+export function confirmedByMark(meta: Meta): boolean {
+    return typeof meta.scope === 'object' && meta.scope.marked !== undefined && meta.names !== '';
+}
+
 function flagged(input: Input): string {
     if (input.on) {
         return ` [--${on} <${input.name}>]`;
@@ -82,7 +87,10 @@ export function typedOf(meta: Meta): string {
 export function usage(program: string, meta: Meta, typed = typedOf(meta)): string {
     const inputs = told(meta.inputs);
     const positional = inputs.map((one) => argued(one)).join('');
-    const flags = inputs.map((one) => flagged(one) + (one.many && !one.rest ? '...' : '')).join('');
+    const flags = inputs
+        .map((one) => flagged(one) + (one.many && !one.rest ? '...' : ''))
+        .join('')
+        .replace(' [--seen <seen>]', confirmedByMark(meta) ? ' [--seen <seen> [--yes]]' : '$&');
     const plan = meta.plans ? ' [--plan]' : '';
     return `${program} ${typed}${positional}${flags}${plan}${confirming(meta)} [--json]`;
 }
@@ -115,7 +123,10 @@ function confirmHelp(program: string, meta: Meta): string {
         return `  --confirm: type <${meta.names}> again to confirm what the call does, or <${confirmedBy(meta, true)}> when no <${meta.names}> is named; without it the call says what it would do and stops\n`;
     }
     if (meta.names !== '') {
-        return `  --confirm: type <${meta.names}> again to confirm what the call does; without it the call says what it would do and stops\n`;
+        const marked = confirmedByMark(meta)
+            ? '  --yes: only after --seen, and only typed in a machine, which confirms by that mark and never by the name\n'
+            : '';
+        return `  --confirm: type <${meta.names}> again to confirm what the call does; without it the call says what it would do and stops\n${marked}`;
     }
     if (meta.when !== '') {
         return `  --confirm: with --${meta.when} ${meta.word}, type ${meta.word} again to confirm what it opens; without it the call lists what it opens and stops\n`;
