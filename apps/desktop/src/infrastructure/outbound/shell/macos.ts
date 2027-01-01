@@ -9,6 +9,7 @@ import type {
 } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 import { choices } from './chosen.ts';
+import { openFolder } from './folders.ts';
 import { login } from './login.ts';
 import { machineOf } from './machine.ts';
 import { networkIn } from './network.ts';
@@ -210,6 +211,7 @@ export function macosShell(work: Work, at: Placed, store: Store = webview): Shel
         notifyPane: () => {
             work.begin(pane);
         },
+        openFolder: async () => await openFolder(app),
         permissions: permitted,
         ...quitIn(work),
         refused,

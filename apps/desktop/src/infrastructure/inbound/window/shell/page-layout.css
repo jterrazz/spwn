@@ -281,9 +281,14 @@ html:root
     margin-block-start: var(--jd-page-content-gap);
 }
 html:root .win .main .in > .sx + .sx,
+html:root .win .main .in > .asof + .sx:has(+ .build-shelf),
 html:root .win .main .in > .journal-entry + .sx,
 html:root .win .main .in > .sp-pulse + .sx {
     margin-block-start: var(--jd-page-section-gap);
+}
+/* invariant: the starting points are no part of the folder above them, so they stand further than two folders do. */
+html:root .win .main .in > :is(.asof, .sx) + .build-shelf {
+    margin-block-start: calc(3 * var(--jd-page-section-gap));
 }
 html:root .win .main .in .build-shelf,
 html:root .win .main .in > .sx {

@@ -62,6 +62,11 @@ export class Worded extends Mode {
     }
 }
 
+export const unwritable = new Worded(badName, {
+    repair: 'rename the folder, or the one around it, without that character, then open it again',
+    when: 'the path of a folder holds a tab, a new line or another character that is no letter, so it is never opened',
+});
+
 export const invalidFolder = new Worded(invalid, {
     repair: 'give a path like `--folder team/library` without .., or omit --folder for the repository root',
     when: '--folder must name a relative subdirectory inside the repository',

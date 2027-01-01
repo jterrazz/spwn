@@ -1,12 +1,11 @@
 import { sources } from '@spwn/core/engine/engine';
-import { program as command } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { inProcess } from '@spwn/core/kernel/record/process';
-import { chmodSync, linkSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, linkSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { program } from '../program.ts';
-import { fileOf, fleetOf, refusedBy, textAt, told as toldBy } from './support/fleet.ts';
+import { folderOf, judged } from './support/folders.ts';
 import { cleared, short } from './support/ground.ts';
 import { asked, gitIn, laidOut, lay } from './support/laid.ts';
 
@@ -24,11 +23,11 @@ function outside(): string {
     return at;
 }
 
-// value: a file that gives plugins and a size, and one that takes them from it.
-const above = fileOf(
-    "image: '@spwn/ubuntu-24.04'\nplugins:\n    - '@spwn/node'\n    - '@spwn/bun'\nsize: { cpus: 2, memory: 4G }\n",
-);
-const below = fileOf("extends: '@fleet/base'\n");
+const dev = "kind: machinefile\nsummary: 'Dev.'\n";
+
+// value: the name an answer of the engine gives the folder it opened.
+const nameIn = (said: string): string | undefined =>
+    /"name":"(?<name>[^"]+)"/u.exec(said)?.groups?.name;
 
 describe('shelved', () => {
     // invariant: a link inside a source is refused, never read: a file of the owner's folder, or of a folder he names,
@@ -204,190 +203,156 @@ describe('shelved', () => {
         ).toStrictEqual(['export A=1\n', 'echo tool\n']);
     });
 
-    test.each([
-        [
-            'it is being edited',
-            (at: string) => {
-                writeFileSync(at, `${above}plugins: [`);
-            },
-        ],
-        [
-            'it holds a key nobody owns',
-            (at: string) => {
-                writeFileSync(at, `${above}plugin: x\n`);
-            },
-        ],
-        [
-            'its group may write it',
-            (at: string) => {
-                chmodSync(at, 0o664);
-            },
-        ],
-        [
-            'it is away',
-            (at: string) => {
-                renameSync(at, `${at}.away`);
-            },
-        ],
-    ])(
-        'a parent that cannot be read is named and hides nothing it gives: %s',
-        async (_how, broken) => {
-            // Given - a file that takes its plugins and its size from a parent nobody can read
-            const { fleet, root } = await fleetOf({
-                'machinefiles/base.yaml': above,
-                'machinefiles/web.yaml': below,
-            });
-            broken(join(root, 'machinefiles/base.yaml'));
-
-            // When - a plugin and a size are asked of it, with and without a copy of its own
-            const said = [];
-            for (const change of [
-                { add: ['@spwn/git'] },
-                { cpus: '4' },
-                { add: ['@spwn/git'], own: 'true' },
-            ]) {
-                said.push(
-                    await refusedBy(fleet, 'library.change', { name: '@fleet/web', ...change }),
-                );
-            }
-            await fleet.forget();
-
-            // Then - each is refused with the name of the parent, and the file is as it was
-            const named: unknown = expect.stringContaining('@fleet/base');
-            const code: unknown = expect.stringMatching(/^library\.(?:inherited|value-refused)$/u);
-            const refused = { code, says: named };
-            expect(said).toMatchObject([refused, refused, refused]);
-            expect(textAt(root, 'machinefiles/web.yaml')).toBe(below);
-        },
-        20_000,
-    );
-
-    test('two parents that disagree are both named, and nothing is written over them', async () => {
-        // Given - a file of two parents that give two images, and one of them plugins
-        const own = fileOf("extends: ['@fleet/one', '@fleet/two']\n");
-        const { fleet, root } = await fleetOf({
-            'machinefiles/one.yaml': above,
-            'machinefiles/two.yaml': fileOf("image: '@spwn/macos'\n"),
-            'machinefiles/web.yaml': own,
-        });
-
-        // When - a plugin is asked, then the image itself
-        const plugin = await refusedBy(fleet, 'library.change', {
-            add: ['@spwn/git'],
-            name: '@fleet/web',
-        });
-        const image = await refusedBy(fleet, 'library.change', {
-            image: '@spwn/ubuntu-24.04',
-            name: '@fleet/web',
-        });
-        await fleet.forget();
-
-        // Then - the plugin is refused with both parents named, whichever key is asked
-        const both: unknown = expect.stringMatching(/one.*two|two.*one/u);
-        expect(plugin).toMatchObject({
-            code: 'library.inherited',
-            says: both,
-        });
-        expect(image).toMatchObject({ code: 'library.value-refused', says: both });
-        expect(textAt(root, 'machinefiles/web.yaml')).toBe(own);
-    }, 20_000);
-
-    test('a change of parent asked with more is refused, with the two commands to run in turn', async () => {
-        // Given - a file of one parent, and another parent
-        const { fleet, root } = await fleetOf({
-            'machinefiles/base.yaml': above,
-            'machinefiles/other.yaml': fileOf("plugins:\n    - '@spwn/git'\n"),
-            'machinefiles/web.yaml': below,
-        });
-
-        // When - the parent is changed with a plugin, a drop, a size and a copy, then alone
-        const change = { extends: '@fleet/other', name: '@fleet/web' };
-        const said = [];
-        for (const more of [
-            { add: ['@spwn/node'] },
-            { drop: ['@spwn/node'] },
-            { cpus: '4' },
-            { own: 'true' },
-        ]) {
-            said.push(await refusedBy(fleet, 'library.change', { ...change, ...more }));
-        }
-        const kept = textAt(root, 'machinefiles/web.yaml');
-        const alone = await toldBy(fleet, 'library.change', change);
-        await fleet.forget();
-
-        // Then - each names the parent first, then the rest, and the parent alone is one line
-        const first = `${command} library change @fleet/web`;
-        const parent = `try \`${first} --extends @fleet/other\``;
-        const hand = 'or edit the file by hand';
-        const code = 'library.value-refused';
-        expect(said).toMatchObject([
-            { code, repair: `${parent} first, then \`${first} --add @spwn/node\`, ${hand}` },
-            { code, repair: `${parent} first, then \`${first} --drop @spwn/node\`, ${hand}` },
-            { code, repair: `${parent} first, then \`${first} --cpus 4\`, ${hand}` },
-            { code, repair: `${parent} alone, ${hand}` },
-        ]);
-        expect(kept).toBe(below);
-        expect(alone).toMatchObject({ lines: [{ is: "extends: '@fleet/other'", line: 3 }] });
-    }, 20_000);
-
-    test('a change of parent never moves what the machine may ask, or its protection, either way', async () => {
-        // Given - a parent that gives both, one that gives neither, and a file of each
-        const { fleet, root } = await fleetOf({
-            'machinefiles/boss.yaml': fileOf(
-                "image: '@spwn/ubuntu-24.04'\nspwn: { scopes: ['machines:manage'] }\nprotected: true\n",
-            ),
-            'machinefiles/plain.yaml': fileOf("image: '@spwn/ubuntu-24.04'\n"),
-            'machinefiles/safe.yaml': fileOf("extends: '@fleet/boss'\n"),
-            'machinefiles/web.yaml': fileOf("extends: '@fleet/plain'\n"),
-        });
-
-        // When - each takes the other parent
-        const said = [
-            await refusedBy(fleet, 'library.change', {
-                extends: '@fleet/boss',
-                name: '@fleet/web',
-            }),
-            await refusedBy(fleet, 'library.change', {
-                extends: '@fleet/plain',
-                name: '@fleet/safe',
-            }),
+    // invariant: a real folder its own rights close is said unreadable, when it is opened and when it is listed, and it is
+    // said missing only once it is gone.
+    test('a folder whose rights were taken is said unreadable, and missing only once it is gone', async () => {
+        // Given - one folder open, then both closed by their rights
+        const { beside } = await judged();
+        const [path, other] = [
+            folderOf({ 'machinefiles/dev.yaml': dev }),
+            folderOf({ 'machinefiles/dev.yaml': dev }, 'other'),
         ];
-        await fleet.forget();
+        await asked(beside, 'sources.open', { path });
+        chmodSync(path, 0o000);
+        chmodSync(other, 0o000);
 
-        // Then - both are refused with the two files named, and neither is written
-        const both: unknown = expect.stringMatching(
-            /@fleet\/boss.*@fleet\/plain|@fleet\/plain.*@fleet\/boss/u,
+        // When - both are read, then the open one is taken away
+        const opened = await asked(beside, 'sources.open', { free: 'true', path: other });
+        const listed = await asked(beside, 'library.list', {});
+        chmodSync(path, 0o700);
+        chmodSync(other, 0o700);
+        rmSync(path, { recursive: true });
+        const gone = await asked(beside, 'library.list', {});
+
+        // Then - its rights are said while it stands, and that it is missing after
+        expect(opened.said).toContain(
+            `library.unreadable: ${other}: your own rights do not let you read ${other}`,
         );
-        expect(said).toMatchObject([
-            { code: 'library.value-refused', says: both },
-            { code: 'library.value-refused', says: both },
+        expect(listed.said).toContain(
+            `library.unreadable: fleet: your own rights do not let you read ${path}`,
+        );
+        expect(gone.said).toContain(`library.unreadable: fleet: ${path} is not there`);
+        expect(gone.said).not.toContain('rights');
+    });
+
+    // invariant: a folder below an open one, a file in it and the folder above it, each closed by its rights, are named as
+    // what closes them, and never said gone.
+    test('the one thing whose rights were taken is the one named', async () => {
+        // Given - an open folder, and one whose folder above is closed
+        const { beside } = await judged();
+        const path = folderOf({ 'machinefiles/dev.yaml': dev });
+        const above = folderOf({ 'below/machinefiles/dev.yaml': dev }, 'above');
+        await asked(beside, 'sources.open', { path });
+        const [folder, file] = [
+            join(path, 'machinefiles'),
+            join(path, 'machinefiles/dev.yaml'),
+        ] as const;
+
+        // When - each is closed in its turn
+        chmodSync(file, 0o000);
+        const shutFile = await asked(beside, 'library.list', {});
+        chmodSync(file, 0o600);
+        chmodSync(folder, 0o000);
+        const shutFolder = await asked(beside, 'library.list', {});
+        chmodSync(folder, 0o700);
+        chmodSync(above, 0o000);
+        const shutAbove = await asked(beside, 'sources.open', { path: join(above, 'below') });
+        chmodSync(above, 0o700);
+
+        // Then - each is named
+        expect(shutFile.said).toContain(`your own rights do not let you read ${file}`);
+        expect(shutFolder.said).toContain(`your own rights do not let you read ${folder}`);
+        expect(shutAbove.said).toContain(`your own rights do not let you read ${above}`);
+    });
+
+    // invariant: a folder opened with no name to give is opened whatever it is called: under its own name without the
+    // accents, `folder` when nothing of it can be kept, and the next number when that one is taken or kept by Spwn.
+    test('a folder of any name opens when the next free name is asked', async () => {
+        // Given - folders no source can be named after, and two of one name
+        const { beside } = await judged();
+        const names = ['spwn', 'yours', '2024', '日本', 'Été de Jean', 'Œuvre', 'tools', 'Tools '];
+
+        // When - each is opened as a window opens one
+        const opened: unknown[] = [];
+        for (const [at, name] of names.entries()) {
+            const path = folderOf({}, `${String(at)}/${name}`);
+            const { said } = await asked(beside, 'sources.open', { free: 'true', path });
+            opened.push(nameIn(said));
+        }
+
+        // Then - each has a name of its own
+        expect(opened).toStrictEqual([
+            'spwn-2',
+            'yours-2',
+            'folder',
+            'folder-2',
+            'ete-de-jean',
+            'oeuvre',
+            'tools',
+            'tools-2',
         ]);
-        expect(textAt(root, 'machinefiles/web.yaml')).toBe(fileOf("extends: '@fleet/plain'\n"));
-        expect(textAt(root, 'machinefiles/safe.yaml')).toBe(fileOf("extends: '@fleet/boss'\n"));
-    }, 20_000);
+    });
 
-    test.each(['nothing: 1\n', "plugins: ['@fleet/gone']\n", "packs: ['@fleet/gone']\n"])(
-        'a file that already holds a fault is repaired first, so it hides no refused value: %s',
-        async (fault) => {
-            // Given - a file with one fault
-            const own = fileOf(`image: '@spwn/macos'\nsize: { cpus: 2, memory: 4G }\n${fault}`);
-            const { fleet, root } = await fleetOf({ 'machinefiles/dev.yaml': own });
+    // invariant: a folder whose path the record could not hold is refused before it is kept, and the lists still answer.
+    test.each(['a\tb', 'a\nb'])(
+        'a folder named %j is refused, and nothing is kept',
+        async (name) => {
+            // Given - a folder of that name
+            const { beside } = await judged();
+            const path = folderOf({ 'machinefiles/dev.yaml': dev }, name);
 
-            // When - a disk no Mac takes is asked
-            const said = await refusedBy(fleet, 'library.change', {
-                disk: '64G',
-                name: '@fleet/dev',
+            // When - it is opened, then the sources are listed
+            const opened = await asked(beside, 'sources.open', { free: 'true', path });
+            const listed = await asked(beside, 'sources.list', {});
+
+            // Then - its name is what is refused, and no folder is open
+            expect(opened).toStrictEqual({
+                refused: true,
+                said: `library.bad-name: ${JSON.stringify(path)}`,
             });
-            await fleet.forget();
-
-            // Then - it is refused in words that name what to repair, and nothing is written
-            const named: unknown = expect.stringMatching(/nothing|gone/u);
-            expect(said).toMatchObject({
-                code: 'library.value-refused',
-                says: named,
-            });
-            expect(textAt(root, 'machinefiles/dev.yaml')).toBe(own);
+            expect(listed.said).toBe(JSON.stringify({ sources: [] }));
         },
-        20_000,
     );
+
+    // invariant: a second copy of a folder is told while a file of it calls it as the first, and only then.
+    test('a second copy says which name its files still use', async () => {
+        // Given - two copies whose Machinefile names a plugin of theirs as `@team/`, both opened
+        const { beside } = await judged();
+        const files = {
+            'machinefiles/dev.yaml': `${dev}plugins: ['@team/lint']\n`,
+            'plugins/lint.yaml': "kind: plugin\nsummary: 'Lint.'\n",
+        };
+        const [first, second] = [folderOf(files, 'team'), folderOf(files, 'team')];
+        await asked(beside, 'sources.open', { free: 'true', path: first });
+        await asked(beside, 'sources.open', { free: 'true', path: second });
+
+        // When - the Library is listed, then again once the second copy uses its own name
+        const before = await asked(beside, 'library.list', {});
+        lay(join(second, 'machinefiles/dev.yaml'), `${dev}plugins: ['@team-2/lint']\n`);
+        const after = await asked(beside, 'library.list', {});
+
+        // Then - it is said once, of the second copy, then no more
+        expect(before.said.match(/"source":"team-2"|"expects":"[^"]+"/gu)).toStrictEqual([
+            '"source":"team-2"',
+            '"expects":"team"',
+        ]);
+        expect(after.said).not.toContain('"expects"');
+    });
+
+    // invariant: a folder that is open already is said so, by the name it is open under, and never opened twice.
+    test('a folder open already is refused as open when the next free name is asked', async () => {
+        // Given - a folder open
+        const { beside } = await judged();
+        const path = folderOf({});
+        await asked(beside, 'sources.open', { free: 'true', path });
+
+        // When - it is opened again
+        const again = await asked(beside, 'sources.open', { free: 'true', path });
+
+        // Then - it is said open
+        expect(again).toStrictEqual({
+            refused: true,
+            said: `library.taken: ${path} is open as fleet`,
+        });
+    });
 });

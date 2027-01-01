@@ -1,3 +1,4 @@
+import type { Folder } from '../../../application/fleet/gateway.ts';
 import type {
     Device,
     Extension,
@@ -163,6 +164,25 @@ export function extensionsOf(variant: Variant): readonly Extension[] {
         summary: one.says,
         tab: one.tab !== undefined,
     }));
+}
+
+// value: the person's own folder, which holds every file of the Library that ships with nothing.
+export function foldersOf(): readonly Folder[] {
+    return [
+        {
+            faults: [],
+            files: FILES.filter(({ file }) => !file.startsWith('@spwn/')).map((one) => ({
+                faults: [],
+                id: one.id,
+                name: one.file,
+                sentence: one.d,
+                title: one.n,
+            })),
+            name: 'yours',
+            own: true,
+            path: '/Users/you/.spwn/library',
+        },
+    ];
 }
 
 export function libraryOf(variant: Variant): readonly LibraryEntry[] {

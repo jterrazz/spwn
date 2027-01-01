@@ -135,6 +135,8 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                   `Renamed to ${text(call, 'name')}`,
               )
             : undefined,
+    // value: packages/primitives/library/contract, `sources.remove` (confirm): {name}.
+    'sources.remove': (call) => ending(direct(call, ['name'], 'yes'), 'Folder closed'),
     // value: packages/primitives/library/contract, `sources.update` (plans): {name}, made on nothing named.
     'sources.update': (call) =>
         ending(direct(call, ['name'], 'yes'), `Updated ${text(call, 'name')}`),

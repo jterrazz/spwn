@@ -9,7 +9,6 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { stampOf } from '../../../../../application/fleet/said.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { focusHeading } from '../../shell/holding.ts';
-import { DraftShelf } from '../../shell/studio.tsx';
 import { Bar, View } from './bar.tsx';
 import { Files } from './files.tsx';
 import type { Galleried, Shown } from './galleried.ts';
@@ -199,39 +198,23 @@ function Shelved(every: Galleried): ReactElement {
 export function Gallery({
     library,
     now,
-    unlisted,
-    personal,
     ...given
 }: Omit<Galleried, 'entries'> & {
-    readonly personal: boolean;
     readonly library: Read<readonly LibraryEntry[]>;
     readonly now: number;
-    // value: the shared sources whose files are missing below.
-    readonly unlisted?: ReactNode;
 }): ReactElement {
     return (
         <>
-            <Head
-                date={stampOf(library, now)}
-                open={given.open}
-                tab={personal ? 'build' : 'gallery'}
-            />
-            {personal && <DraftShelf />}
-            {unlisted}
+            <Head date={stampOf(library, now)} open={given.open} tab="gallery" />
             <Stated label="Reading Machinefiles" read={library}>
                 {(entries) => {
                     const unknown = entries.every((entry) => servedOf(entry.shipped) === undefined);
-                    const visible =
-                        unknown && !personal
-                            ? entries
-                            : entries.filter((entry) => {
-                                  const shipped =
-                                      servedOf(entry.shipped) ?? entry.source === 'spwn';
-                                  return personal ? !shipped : shipped;
-                              });
-                    return visible.length || !personal ? (
-                        <Shelved {...given} entries={visible} />
-                    ) : null;
+                    const visible = unknown
+                        ? entries
+                        : entries.filter(
+                              (entry) => servedOf(entry.shipped) ?? entry.source === 'spwn',
+                          );
+                    return <Shelved {...given} entries={visible} />;
                 }}
             </Stated>
         </>

@@ -4,6 +4,7 @@
 mod calls;
 mod chosen;
 mod engine_child;
+mod folders;
 mod link;
 mod login;
 mod machines;
@@ -92,7 +93,8 @@ fn panel(_app: &AppHandle) {}
 // invariant: installs nothing, updates nothing and writes no other file but, on the owner's yes, the memory set aside
 // invariant: beside itself when the engine refused its shape; what the owner turns off in Settings
 // invariant: goes in the app's own preferences, which macOS keeps; it registers itself to open at
-// invariant: login only at the owner's press of that switch. `footprint_test.rs` holds it to that.
+// invariant: login only at the owner's press of that switch. The folder it asks the engine to open is one the owner
+// invariant: chose in macOS's own panel, never one the window names. `footprint_test.rs` holds it to that.
 fn main() {
     tauri::Builder::default()
         .manage(Arc::new(engine_child::Engine::default()))
@@ -101,6 +103,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             chosen::chosen_read,
             chosen::chosen_set,
+            folders::folders_open,
             login::login_show,
             next::next_ask,
             next::next_hang,

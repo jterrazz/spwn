@@ -6,6 +6,9 @@ export const shipped = 'spwn';
 export const yours = 'yours';
 
 const baseWord = /^[a-z0-9][a-z0-9.-]{0,62}$/u;
+
+// value: the most letters the name of a source has.
+export const longest = 63;
 const sourceWord = /^[a-z][a-z0-9-]{0,62}$/u;
 const climbing = '..';
 

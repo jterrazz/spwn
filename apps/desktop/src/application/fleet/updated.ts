@@ -1,5 +1,6 @@
 import type { Act } from './acts.ts';
 import { appNamed } from './apps.ts';
+import { titleOf } from './folders.ts';
 import { isLeft, plainName, saidLeft, together } from './leftalone.ts';
 import type { Titled } from './leftalone.ts';
 import type { Call } from './model.ts';
@@ -35,6 +36,18 @@ export function sourced(call: Call): Said {
         body: 'Spwn reads its files at the commit its clone is at now. No machine is touched.',
         title: `Update the shared source ${name}?`,
         verb: 'Update',
+    });
+}
+
+// invariant: closing a folder is asked with what stays: its files on the disk, and the machines made from them.
+export function closed(call: Call, view: View): Said {
+    const source = text(call, 'name');
+    const folder = view.folders?.find((one) => one.name === source);
+    const name = folder === undefined ? source : titleOf(folder);
+    return plain(name, {
+        body: 'Spwn forgets this folder and no longer lists its files. Nothing is deleted from your disk and no machine changes. A machine that follows one of its files keeps what it has, and gets nothing new from it until you open this folder again.',
+        title: `Close the folder ${name}?`,
+        verb: 'Close folder',
     });
 }
 

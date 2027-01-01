@@ -122,6 +122,35 @@ export const failedOf = (ran: Ran): ran is Failed =>
 // value: a shared source the Library lists no file of: its clone moved since it was read, or it could not be read.
 export type Unlisted = { readonly moved: boolean; readonly name: string };
 
+// value: why a folder is not read: nothing stands at its path, macOS keeps the app out, the rights of the person do,
+// value: others can change it, another user owns it, a link is in its place or in it, its path leads elsewhere now, or
+// value: another cause, in the engine's words.
+export type Unheard =
+    | { readonly kind: 'another' | 'link' | 'macos' | 'missing' | 'moved' | 'others' | 'rights' }
+    | { readonly kind: 'other'; readonly said: string };
+
+// value: one Machinefile of a folder: its reference, its name there, and what is wrong in it.
+export type FolderFile = {
+    readonly faults: readonly string[];
+    readonly id: string;
+    readonly name: string;
+    readonly sentence: string;
+    readonly title?: string;
+};
+
+// value: where the Library finds Machinefiles: a folder of this Mac, with its `path`, `own` when it is the person's, or
+// value: a source shared at an address, which has none. `faults` is what is wrong beside its files, and `expects` the
+// value: name its files call it by when another folder had it first.
+export type Folder = {
+    readonly expects?: string;
+    readonly faults: readonly string[];
+    readonly files: readonly FolderFile[];
+    readonly name: string;
+    readonly own: boolean;
+    readonly path?: string;
+    readonly unheard?: Unheard;
+};
+
 export type Choice = {
     readonly name: string;
     readonly all?: string;
@@ -232,6 +261,7 @@ export type Fleet = {
     readonly journal: Follow<Served<readonly JournalEntry[]>>;
     readonly leftovers: Follow<Served<readonly Leftover[]>>;
     readonly library: Follow<readonly LibraryEntry[]>;
+    readonly folders: Follow<readonly Folder[]>;
     readonly unlisted?: Follow<readonly Unlisted[]>;
     readonly canReview?: (id: string) => boolean;
     // value: whether a machine follows a Machinefile, asked once: a machine at rest has nothing else of its file read.

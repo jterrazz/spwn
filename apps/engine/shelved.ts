@@ -1,6 +1,7 @@
 import { noFolder, noFile as noSystemFile } from '@spwn/core/engine/system';
 import type { Files, Local } from '@spwn/core/engine/system';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { held as failureHeld } from '@spwn/core/kernel/failure/failure';
 import {
     badName,
     errExists,
@@ -131,6 +132,13 @@ export function held(files: Opened, made?: Made): Folder {
     };
 }
 
+// value: the words of the system for a path that leads to no folder; any other word is of one that may stand.
+const GONE: ReadonlySet<string> = new Set(['ENOENT', 'ENOTDIR']);
+
+// invariant: a folder is gone by the system's own word alone, and any other cause is kept.
+const goneOr = (error: unknown): unknown =>
+    is(error, noFolder) && GONE.has(failureHeld(error)?.said() ?? '') ? errNoFolder : error;
+
 // invariant: a folder of the owner's is opened for each read or write and let go when it ends, so the disk it is on may
 // be ejected, and one that came back is read at once. One that is not there is errNoFolder, here and at each read.
 export async function visiting(visited: Local['visited'], root: string): Promise<Folder> {
@@ -141,13 +149,13 @@ export async function visiting(visited: Local['visited'], root: string): Promise
                 return await use(held(opened));
             });
         } catch (error) {
-            throw is(error, noFolder) ? errNoFolder : error;
+            throw goneOr(error);
         }
     };
     await visited(root, async () => {
         await Promise.resolve();
     }).catch((error: unknown) => {
-        throw is(error, noFolder) ? errNoFolder : error;
+        throw goneOr(error);
     });
     return {
         create: async (context, name, data) => {

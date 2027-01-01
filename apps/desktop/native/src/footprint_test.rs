@@ -1,7 +1,8 @@
-const SOURCES: [(&str, &str); 13] = [
+const SOURCES: [(&str, &str); 14] = [
     ("calls.rs", include_str!("calls.rs")),
     ("chosen.rs", include_str!("chosen.rs")),
     ("main.rs", include_str!("main.rs")),
+    ("folders.rs", include_str!("folders.rs")),
     ("login.rs", include_str!("login.rs")),
     ("engine_child.rs", include_str!("engine_child.rs")),
     ("menubar.rs", include_str!("menubar.rs")),
@@ -123,7 +124,7 @@ fn the_process_writes_the_opener_of_a_terminal_and_sets_the_memory_aside_and_no_
         .contains("if !crate::refusal::refusal(&engine, &state).is_some_and(|refused| refused.fresh) {"));
 }
 
-const PANEL: [(&str, &str); 15] = [
+const PANEL: [(&str, &str); 16] = [
     (
         "Chosen.swift",
         include_str!("../macos/menubar/sources/panel/Chosen.swift"),
@@ -131,6 +132,10 @@ const PANEL: [(&str, &str); 15] = [
     (
         "Flights.swift",
         include_str!("../macos/menubar/sources/panel/Flights.swift"),
+    ),
+    (
+        "Folders.swift",
+        include_str!("../macos/menubar/sources/panel/Folders.swift"),
     ),
     (
         "Login.swift",
@@ -289,9 +294,10 @@ fn local_network_is_asked_by_one_datagram_the_window_hands_nothing_of_and_its_pa
 
 // value: the commands the window may invoke of this process, each named in its entry; one added there turns this red
 // until it is named here.
-const COMMANDS: [&str; 21] = [
+const COMMANDS: [&str; 22] = [
     "chosen::chosen_read",
     "chosen::chosen_set",
+    "folders::folders_open",
     "login::login_show",
     "next::next_ask",
     "next::next_hang",
@@ -329,7 +335,7 @@ fn the_window_invokes_exactly_the_commands_the_entry_names() {
         .filter(|line| !line.is_empty())
         .collect();
 
-    // Then - they are these twenty-one, the ask of Local Network among them, which carries no word of the owner since it
+    // Then - they are these twenty-two, the ask of Local Network among them, which carries no word of the owner since it
     // changes nothing but the prompt macOS shows
     assert_eq!(named, COMMANDS);
 }

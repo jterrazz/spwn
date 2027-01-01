@@ -36,17 +36,18 @@ describe('unlisted', () => {
     });
 
     test('the Library names each source it could not read, and whether its clone moved', () => {
-        // Given - what ships, a source that moved, and one that cannot be read
+        // Given - what ships, a source that moved, one that cannot be read, and a folder that cannot
         const { engine, fleet } = told();
         const reads = fleet.unlisted === undefined ? [] : heard(fleet.unlisted);
         const sources = [
             { kinds: [], source: 'spwn' },
             { kinds: [], source: 'fleet', unread: SAYS },
             { kinds: [], source: 'team', unread: 'library.unreadable: team' },
+            { kinds: [], path: '/Users/you/lab', source: 'lab', unread: 'library.unreadable: lab' },
         ];
         engine.of('library.list')[0]?.tell(line({ answer: { sources } }));
 
-        // Then - the last two alone
+        // Then - the shared two alone: the folder says so itself
         expect(valueOf(last(reads))).toStrictEqual([
             { moved: true, name: 'fleet' },
             { moved: false, name: 'team' },
