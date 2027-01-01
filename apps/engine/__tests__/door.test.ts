@@ -1,7 +1,8 @@
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
+import { looksOnly } from '@spwn/core/engine/engine/contract/scoped';
 import { realKernel } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
-import type { Handler, Meta } from '@spwn/core/kernel/call/call';
+import type { Handler } from '@spwn/core/kernel/call/call';
 import { calledBy } from '@spwn/core/kernel/call/caller';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -34,10 +35,6 @@ function every(ran: string[]): readonly Handler[] {
     }));
 }
 
-function needs({ scope }: Meta): string {
-    return typeof scope === 'object' ? scope.needs : 'none';
-}
-
 // value: a watch which runs until its reader leaves, and the contexts it was asked in.
 function lasting(): { readonly asked: Context[]; readonly handler: Handler } {
     const asked: Context[] = [];
@@ -56,37 +53,13 @@ const look = read('look', async () => await Promise.resolve({ seen: true }));
 const ask = '{"call":"specimen.follow","input":{}}\n';
 
 describe('door', () => {
-    test('a call that needs more than view is refused through a door in the words of the gate, whatever scope is stored', async () => {
-        // Given - every call of the program, and a gate that lets everything through, as one with every scope stored does
-        const ran: string[] = [];
-        const calls = every(ran);
-        const more = calls
-            .map((one) => one.meta())
-            .filter((meta) => ['machines:manage', 'machines:use'].includes(needs(meta)));
-        const through = door(calls, { callsEach: 10_000, connectionsEach: 10_000 });
-
-        // When - dev asks each call above view
-        const answers = new Map<string, string>();
-        for (const { name } of more) {
-            answers.set(name, await through.asks(name));
-        }
-
-        // Then - none ran, and each says the scope it lacks
-        const unsaid = more.filter((meta) => {
-            const said = answers.get(meta.name) ?? '';
-            return !said.includes(`dev needs ${needs(meta)}`) || !said.includes('ask the owner');
-        });
-        expect(more.length).toBeGreaterThan(10);
-        expect(ran).toStrictEqual([]);
-        expect(unsaid.map((meta) => meta.name)).toStrictEqual([]);
-    });
-
-    test('a call at view goes on to the gate, as the machine whose door it is whatever its words say', async () => {
+    test('a call goes on to the gate as the machine whose door it is, which may only look, whatever its words say', async () => {
         // Given - the calls at view, and one that answers who asks
         const ran: string[] = [];
         const who = read('who', async () => await Promise.resolve({}));
         const named: Handler = {
-            invoke: async (context) => await Promise.resolve(calledBy(context)),
+            invoke: async (context) =>
+                await Promise.resolve({ asker: calledBy(context), looks: looksOnly(context) }),
             meta: () => who.meta(),
         };
         const through = door([...every(ran), named]);
@@ -97,9 +70,9 @@ describe('door', () => {
             '{"call":"specimen.who","input":{},"caller":{"id":"lab"},"id":"lab","creation":"lab"}\n',
         ).said;
 
-        // Then - the list ran, and the engine knows dev
+        // Then - the list ran, and the engine knows dev, which only looks
         expect(ran).toStrictEqual(['machines.list']);
-        expect(said).toBe(`{"answer":${JSON.stringify(dev)}}\n`);
+        expect(said).toBe(`{"answer":${JSON.stringify({ asker: dev, looks: true })}}\n`);
     });
 
     test('a machine holds so many watches, and another is answered meanwhile', async () => {

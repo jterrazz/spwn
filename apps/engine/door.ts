@@ -1,6 +1,6 @@
 import type { Core } from '@spwn/core/engine/engine';
 import { Crowded } from '@spwn/core/engine/engine/contract';
-import { missing } from '@spwn/core/engine/engine/contract/scoped';
+import { lookingOnly } from '@spwn/core/engine/engine/contract/scoped';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { calledBy, callingAs } from '@spwn/core/kernel/call/caller';
 import type { Caller } from '@spwn/core/kernel/call/caller';
@@ -100,24 +100,9 @@ function attended(connection: Inward, { alive: every, bytes, silent }: Most) {
     return { connection: { ...connection, read }, done };
 }
 
-// invariant: a machine only looks through its door, whatever scope its owner stored for it: a call that needs more is
-// refused in the words of the gate, before the gate. One no scope opens is the gate's to refuse, and so is all the rest.
-function viewed(handler: Handler): Handler {
-    return {
-        invoke: async (context, raw, each) => {
-            const { name, scope } = handler.meta();
-            const caller = calledBy(context);
-            if (typeof scope === 'object' && scope.needs !== 'machines:view') {
-                throw missing(name, caller?.id ?? '', scope.needs);
-            }
-            return await handler.invoke(context, raw, each);
-        },
-        meta: () => handler.meta(),
-    };
-}
-
 // invariant: each connection of a machine is one call, asked as the machine the engine itself read on this Mac, through
-// the same guarded calls as the owner's. What one machine holds is counted for it alone, by its creation, across its
+// the same guarded calls as the owner's, and which may only look, whatever scope its owner stored for it: the gate
+// refuses the rest. What one machine holds is counted for it alone, by its creation, across its
 // doors: past it, it is refused, and neither the owner nor another machine waits for it.
 export class Door {
     readonly #handlers: readonly Handler[];
@@ -128,7 +113,7 @@ export class Door {
     constructor(calls: readonly Handler[], logged: Logged, asked: Most = most) {
         this.#logged = logged;
         this.#most = asked;
-        this.#handlers = calls.map((handler) => this.#counted(viewed(handler)));
+        this.#handlers = calls.map((handler) => this.#counted(handler));
     }
 
     readonly answer = (context: Context, connection: Inward, caller: Caller): void => {
@@ -154,7 +139,7 @@ export class Door {
         const one = attended(connection, this.#most);
         const unwatch = closedOn(context, connection.close);
         try {
-            await serve(callingAs(context, caller), one.connection, this.#handlers);
+            await serve(callingAs(lookingOnly(context), caller), one.connection, this.#handlers);
         } catch {
             return;
         } finally {

@@ -1,4 +1,4 @@
-import { missing } from '@spwn/core/engine/engine/contract/scoped';
+import { missing, scopeMissing } from '@spwn/core/engine/engine/contract/scoped';
 import { bind, bindPlan } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { list, start } from '@spwn/core/machine/machine/contract/machines';
@@ -27,7 +27,8 @@ const fleet = bind(
 const nothing = async (): Promise<never> => await Promise.reject(new Error('unasked'));
 const planned = bindPlan(start, nothing, nothing, nothing);
 const refused: Handler = {
-    invoke: async () => await Promise.reject(missing('machines.start', 'dev', 'machines:use')),
+    invoke: async () =>
+        await Promise.reject(scopeMissing.of(missing('machines start', 'dev', 'machines:use'))),
     meta: () => planned.meta(),
 };
 

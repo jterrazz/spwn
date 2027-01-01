@@ -1,8 +1,6 @@
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
+import { latestOf } from '../../pages/journal/lines.ts';
 import { machineIn } from '../../parts/recorded.tsx';
-
-// value: how many lines of its journal a machine's Overview shows.
-const LINES = 3;
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -31,10 +29,7 @@ export function historyOf(
     now: number,
 ): readonly Group[] {
     const night = nightOf(now);
-    const lines = journal
-        .filter((one) => machineIn(one) === id)
-        .toSorted((a, b) => b.at - a.at)
-        .slice(0, LINES);
+    const lines = latestOf(journal.filter((one) => machineIn(one) === id));
     const groups: readonly (readonly [string, (one: JournalEntry) => boolean])[] = [
         ['Since last night', (one) => one.at > night + HOUR && one.night !== true],
         ['Last night', (one) => one.night === true],

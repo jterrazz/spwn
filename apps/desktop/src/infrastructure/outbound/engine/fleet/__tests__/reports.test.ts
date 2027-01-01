@@ -43,6 +43,56 @@ describe('reports', () => {
         expect(isUnfinished(read, { id: 'dev', name: 'dev' })).toBe(isLeft);
     });
 
+    test('an act a machine asked is said as its own, by the name it had then', () => {
+        // Given - a start dev asked, and a delete it was refused twelve times, as the engine answers them
+        const by = { actor: 'machine', creation: 'dev@20261130T000000Z', machine: 'dev' };
+        const at = '2026-12-13T03:00:00Z';
+        const lines = [
+            { ...by, at, call: 'machines.start', outcome: 'done', target: 'tmp-build' },
+            {
+                ...by,
+                at,
+                call: 'machines.delete',
+                failure: 'engine.scope-missing',
+                needs: 'machines:manage',
+                outcome: 'refused',
+                target: 'lab',
+                times: 12,
+            },
+            { ...by, at, call: 'machines.list', outcome: 'refused' },
+        ];
+
+        // When - the window reads them
+        const read = linesOf({ damaged: [], lines }) ?? [];
+
+        // Then - each names dev, and the second what it lacked
+        const said = read.map(description);
+        expect(said[0]).toBe('machine dev started tmp-build');
+        expect(said[1]).toBe('machine dev could not delete lab. It needs machines:manage.');
+        expect(said[2]).toMatch(/^machine dev could not run machines\.list/u);
+        expect(read[1]?.asker).toStrictEqual({
+            creation: by.creation,
+            name: 'dev',
+            needs: 'machines:manage',
+            times: 12,
+        });
+    });
+
+    test('a line a machine asked that kept no name is said of a machine, never of the owner', () => {
+        // Given - an act and a refusal of a machine nobody named
+        const by = { actor: 'machine', at: '2026-12-31T09:00:00Z', target: 'lab' };
+        const lines = [
+            { ...by, call: 'machines.start', outcome: 'done' },
+            { ...by, call: 'machines.delete', outcome: 'refused' },
+        ];
+
+        // When - the window reads them
+        const said = (linesOf({ damaged: [], lines }) ?? []).map(description);
+
+        // Then - each is a machine's
+        expect(said).toStrictEqual(['a machine started lab', 'a machine could not delete lab']);
+    });
+
     test('a background job named known does not become a category', () => {
         // Given - an individual automation and a folded group with identical names
         const jobs = jobsOf({

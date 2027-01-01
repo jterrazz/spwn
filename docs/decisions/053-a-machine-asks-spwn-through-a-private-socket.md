@@ -1,4 +1,4 @@
-# ADR-052: A machine asks Spwn through a private socket
+# ADR-053: A machine asks Spwn through a private socket
 
 **Status:** Proposed
 **Date:** 2027-01-01
@@ -24,7 +24,10 @@ program. A key kept in the machine could be copied out of it.
   Deleting the machine closes its connection, its calls and its watches at once.
 - The next opening ends the process of sshd the last one left, told by its number and the
   instant it began. Spwn writes no setting of sshd for this.
-- Only what needs `machines:view` passes, whatever scope the machine holds.
+- Only what needs `machines:view` passes, whatever scope the machine holds. The
+  gate refuses the rest, so the journal counts each refusal
+  ([ADR-052](052-an-act-a-machine-asks-is-written-as-its-own.md)). What goes past a
+  limit is refused before the gate and writes nothing to the journal.
 - A machine has its own limits on calls, connections, bytes, silence and watches, and causes
   few lines of the log.
 - In a machine, `spwn` asks this socket and never starts an engine.

@@ -46,6 +46,28 @@ keeps the act. Avoid putting private text in machine names.
 A missing line does not prove that nothing ran. The
 [engine can return an answer even if recording fails](../../../apps/engine/README.md#which-actions-reach-the-journal).
 
+## What does a line of a machine say?
+
+An act a machine asks is that machine's, never its owner's. The line holds
+the machine's exact creation and the name it had then, both read by the
+[gate](../../core/engine/engine/contract/scoped.ts) and never taken from what
+the machine sent. A rename, a delete or a new machine of the same name
+changes no past line.
+
+| Field                 | Meaning                                               |
+| --------------------- | ----------------------------------------------------- |
+| `actor`               | `machine`                                             |
+| `machine`, `creation` | The name it had then, and the one machine it was      |
+| `says`                | The line in plain words, as `machine dev started lab` |
+| `needs`               | The scope it lacked, when that is why                 |
+| `times`, `first`      | How many refusals the line counts, since which one    |
+
+A call it was refused is kept too, a read as well. The same call refused for
+the same reason is one line a day for each machine, which counts. Its `at` is
+the last refusal. `target` is the only part of its input a line can hold,
+short and screened. One nobody can read is left out, and the line is kept.
+No line of a machine holds manager output or `part`.
+
 ## How long does it stay?
 
 A [normal reset](../../core/engine/memory/README.md#what-does-reset-erase) keeps the journal.
@@ -53,6 +75,10 @@ A fresh reset clears previous entries. There is no import from another
 channel. The engine writes to `journal.lines`. Entries at the same
 instant get distinct six-digit ranks. If all ranks are taken, recording
 fails. Output stays with its act until that row is removed.
+
+Lines of machines are in a store of their own, `journal.machines`. It keeps
+2,000 acts and 1,000 lines of refusals for 30 days, so a machine can push out
+the lines of other machines and never one of yours.
 
 **10,000 acts and 30 days are pruning targets.** The journal tries
 to prune after its first insertion and at intervals of 256 append
@@ -108,5 +134,6 @@ reserves space for matching acts and damaged keys, then includes whole outputs
 starting with the newest. At the first one that will not fit, the
 reader stops adding output. An omission notice in the reply does
 **not** delete text from storage. If even the summaries and damaged
-keys will not fit, the read fails. Narrow `--since`.
+keys will not fit, the read fails. Narrow `--since`. Lines of machines take the
+room left after your acts, the newest first, and before the output of yours.
 See [outcome cases](specs/journal/outcomes/) for how failures appear.

@@ -207,8 +207,13 @@ export function creationOf(shelf: Shelf): (context: Context, machine: string) =>
 }
 
 // value: a machine as the memory knows it: its creation, the identity of the disk it was made with, empty when its
-// record kept none, and its id.
-type Made = { readonly creation: string; readonly disk: string; readonly id: string };
+// record kept none, its id and its name.
+type Made = {
+    readonly creation: string;
+    readonly disk: string;
+    readonly id: string;
+    readonly name: string;
+};
 
 // value: the machine of a name or an id, none when no record that can be read holds it.
 export function madeBy(
@@ -221,7 +226,14 @@ export function madeBy(
             rows.map((row) => row.document),
             machine,
         );
-        return found && { creation: creationIn(found), disk: found.guest ?? '', id: found.id };
+        return (
+            found && {
+                creation: creationIn(found),
+                disk: found.guest ?? '',
+                id: found.id,
+                name: found.name,
+            }
+        );
     };
 }
 

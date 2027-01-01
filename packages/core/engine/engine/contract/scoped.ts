@@ -1,15 +1,33 @@
 import type { Handler, Meta } from '../../../kernel/call/call.ts';
 import type { Caller } from '../../../kernel/call/caller.ts';
-import { spelledOf } from '../../../kernel/call/spelled.ts';
+import type { Needed } from '../../../kernel/call/opened.ts';
+import { value, withValue } from '../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../kernel/confirmation/context.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
-import { Mode } from '../../../kernel/failure/mode.ts';
+import { from, Mode } from '../../../kernel/failure/mode.ts';
 
 // value: what puts the gate before a call a face asks, the outermost of what wraps it, and where the full words of a
 // failure go: the log of the Mac.
 export type Gated = (
     handler: Handler,
     tell: (meta: Meta, says: string, asker: Caller) => void,
+    refused?: Refused,
 ) => Handler;
+
+// value: what is told of a call a machine was not let begin, in a context that names it as the gate read it: the call, its
+// input, and why.
+export type Refused = (context: Context, meta: Meta, raw: string, why: unknown) => Promise<void>;
+
+const looking = Symbol('engine.looking');
+
+// invariant: what is asked in it may only look, whatever scope its machine was given, and nothing takes it off.
+export function lookingOnly(context: Context): Context {
+    return withValue(context, looking, true);
+}
+
+export function looksOnly(context: Context): boolean {
+    return value(context, looking) === true;
+}
 
 export const scopeMissing = new Mode({
     code: 'engine.scope-missing',
@@ -18,9 +36,16 @@ export const scopeMissing = new Mode({
     when: 'the machine that asks was not given the scope this needs',
 });
 
-// value: the refusal of a call that needs more than the machine that asks was given, by the scope it lacks.
-export function missing(call: string, machine: string, needs: string): Error {
-    return scopeMissing.of(`${spelledOf(call)}: ${machine} needs ${needs}`);
+// value: the words of a call refused for a scope, and the scope it says: both are written here alone.
+export function missing(said: string, asker: string, needs: Needed): string {
+    return `${said}: ${asker} needs ${needs}`;
+}
+
+export function missingOf(error: unknown): string | undefined {
+    const { mode, subject } = from(error);
+    return mode.code === scopeMissing.code
+        ? / needs (?<needs>machines:(?:view|use|manage))$/u.exec(subject)?.groups?.needs
+        : undefined;
 }
 
 export const macOnly = new Mode({

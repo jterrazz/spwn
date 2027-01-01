@@ -2,21 +2,29 @@ import { component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import type { JournalEntry, Operation } from '../../../../../../application/fleet/model.ts';
+import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import { module } from '../page.tsx';
 import { fleetOf, NOW } from './fixture.tsx';
+
+const CREATE = 'machines.create';
+const DELETE = 'machines.delete';
+const GONE = 'This machine is gone';
 
 // value: the page of an address on a fleet, once its title is drawn.
 const drawnAt = async (address: string, title: string, fleet: Fleet): Promise<string> => {
     globalThis.history.replaceState(null, '', `#/machine/${address}/overview`);
     const result = await component.render(
-        <Composed
-            clock={() => NOW}
-            find={() => undefined}
-            fleet={fleet}
-            pages={[module]}
-            tabs={[]}
-        />,
+        <Overlaying seen={[]}>
+            <Composed
+                clock={() => NOW}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[module]}
+                tabs={[]}
+            />
+        </Overlaying>,
         async (visitor) => {
             await visitor.see(heading(title));
         },
@@ -24,7 +32,88 @@ const drawnAt = async (address: string, title: string, fleet: Fleet): Promise<st
     return result.content.text;
 };
 
+const line = (at: number, who: string, more: Partial<JournalEntry> = {}): JournalEntry => ({
+    at,
+    duration: 1000,
+    result: 'done',
+    what: who,
+    where: 'lab',
+    who,
+    ...more,
+});
+
+const tried = {
+    asker: { creation: 'dev@20261130T000000Z', name: 'dev' },
+    result: 'failed',
+    sentence: 'no image is named so',
+} as const;
+
+// value: the demo with these lines and operations alone.
+function keeping(journal: readonly JournalEntry[], operations: readonly Operation[] = []): Fleet {
+    const at = NOW;
+    return {
+        ...fleetOf(),
+        journal: (heard) => {
+            heard({ at, kept: false, kind: 'read', value: journal });
+            return () => undefined;
+        },
+        operations: (heard) => {
+            heard({ at, kept: false, kind: 'read', value: operations });
+            return () => undefined;
+        },
+    };
+}
+
+// value: the creation of lab that failed, as the engine still keeps it.
+const failedCreate = (started: number): Operation => ({
+    cancellable: false,
+    ended: started + 500,
+    id: 'op-1',
+    label: 'Creating lab',
+    spawn: true,
+    started,
+    state: 'failed',
+    step: 0,
+    stepStarted: started,
+    steps: [],
+    target: 'lab',
+});
+
 describe('gone', () => {
+    test('a creation another machine failed hides no delete of the owner', async () => {
+        // Given - lab deleted, then dev that could not make one of that name, its operation still kept or not
+        const lines = [line(NOW - 60_000, DELETE), line(NOW - 1000, CREATE, tried)];
+
+        // When - the page of lab is drawn for each
+        const texts = [
+            await drawnAt('lab', GONE, keeping(lines)),
+            await drawnAt('lab', GONE, keeping(lines, [failedCreate(NOW - 900)])),
+        ];
+
+        // Then - it is said deleted
+        const said = 'It was deleted. Its journal lines stay.';
+        expect(texts.map((text) => text.includes(said))).toStrictEqual([true, true]);
+    });
+
+    test('a creation the owner failed after a delete is still said, and one a machine alone tried', async () => {
+        // Given - lab deleted then not made by the owner, and a lab only dev ever asked for
+        const own = [
+            line(NOW - 60_000, DELETE),
+            line(NOW - 1000, CREATE, { result: 'failed', sentence: 'no image is named so' }),
+        ];
+        const alone = [line(NOW - 1000, CREATE, tried)];
+
+        // When - the page of lab is drawn for each
+        const texts = [
+            await drawnAt('lab', 'lab was not made', keeping(own)),
+            await drawnAt('lab', 'lab was not made', keeping(own, [failedCreate(NOW - 900)])),
+            await drawnAt('lab', 'lab was not made', keeping(alone)),
+        ];
+
+        // Then - none is said deleted
+        expect(texts.join(' ')).not.toMatch(/was deleted/u);
+    });
+
     test.each([
         ['linked', 'Only the way to it was removed.'],
         ['paired', 'Only its access to this Mac through Spwn was removed.'],

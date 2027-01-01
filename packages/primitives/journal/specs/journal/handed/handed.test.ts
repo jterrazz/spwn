@@ -1,7 +1,7 @@
 import { recording, recordTarget } from '@spwn/core/kernel/confirmation/context';
 
 import { brokeAct, clocked, context, refusedAct } from '../../../__tests__/journal/acts.ts';
-import { store } from '../../../composition.ts';
+import { lines as store } from '../../../contract/journal.ts';
 
 describe('handed', () => {
     test('a stored line cannot reintroduce a concealed credential when read back', async () => {
