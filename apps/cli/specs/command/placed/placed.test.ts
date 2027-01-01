@@ -71,6 +71,7 @@ const elsewhere = {
     'library.edit name': 'the name of a file of the Library',
     'library.new kind': 'the kind of a new file',
     'library.new name': 'the name of a new file',
+    'library.new seen': 'the digest of a plan',
     'machinefile.explain key': 'a path inside a Machinefile',
     'machines.create mount': 'folders by their path from the home',
     'sources.add folder': 'a folder inside the repository',

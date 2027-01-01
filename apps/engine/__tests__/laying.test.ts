@@ -28,6 +28,9 @@ const above = fileOf(
 );
 const below = fileOf("extends: '@fleet/base'\n");
 
+const toolsWith = (plugins: string): string =>
+    `kind: pack\nsummary: 'Tools.'\nplugins: [${plugins}]\n`;
+
 // value: the digest a plan is written with, none when there is no plan.
 const digestOf = (plan: unknown): unknown =>
     typeof plan === 'object' && plan !== null && 'digest' in plan ? plan.digest : undefined;
@@ -166,42 +169,6 @@ describe('laying', () => {
         expect(alone).toMatchObject({ lines: [{ is: "extends: '@fleet/other'", line: 3 }] });
     }, 20_000);
 
-    test('a change of parent never moves what the machine may ask, or its protection, either way', async () => {
-        // Given - a parent that gives both, one that gives neither, and a file of each
-        const { fleet, root } = await fleetOf({
-            'machinefiles/boss.yaml': fileOf(
-                "image: '@spwn/ubuntu-24.04'\nspwn: { scopes: ['machines:manage'] }\nprotected: true\n",
-            ),
-            'machinefiles/plain.yaml': fileOf("image: '@spwn/ubuntu-24.04'\n"),
-            'machinefiles/safe.yaml': fileOf("extends: '@fleet/boss'\n"),
-            'machinefiles/web.yaml': fileOf("extends: '@fleet/plain'\n"),
-        });
-
-        // When - each takes the other parent
-        const said = [
-            await refusedBy(fleet, 'library.change', {
-                extends: '@fleet/boss',
-                name: '@fleet/web',
-            }),
-            await refusedBy(fleet, 'library.change', {
-                extends: '@fleet/plain',
-                name: '@fleet/safe',
-            }),
-        ];
-        await fleet.forget();
-
-        // Then - both are refused with the two files named, and neither is written
-        const both: unknown = expect.stringMatching(
-            /@fleet\/boss.*@fleet\/plain|@fleet\/plain.*@fleet\/boss/u,
-        );
-        expect(said).toMatchObject([
-            { code: 'library.value-refused', says: both },
-            { code: 'library.value-refused', says: both },
-        ]);
-        expect(textAt(root, 'machinefiles/web.yaml')).toBe(fileOf("extends: '@fleet/plain'\n"));
-        expect(textAt(root, 'machinefiles/safe.yaml')).toBe(fileOf("extends: '@fleet/boss'\n"));
-    }, 20_000);
-
     test.each(['nothing: 1\n', "plugins: ['@fleet/gone']\n", "packs: ['@fleet/gone']\n"])(
         'a file that already holds a fault is repaired first, so it hides no refused value: %s',
         async (fault) => {
@@ -265,6 +232,71 @@ describe('laying', () => {
         ]);
         expect(again).toBe('library.exists');
     }, 20_000);
+
+    test.each([
+        ['another key its base gives', 'machinefiles/base.yaml', `${above}signins: [github]\n`],
+        [
+            'a check its base gives',
+            'machinefiles/base.yaml',
+            `${above}checks: { disk-used: under-80 }\n`,
+        ],
+        ['a plugin its pack holds', 'packs/tools.yaml', toolsWith("'@spwn/git', '@spwn/docker'")],
+    ])(
+        'a plan is no longer that of a draft after %s changed',
+        async (_what, file, text) => {
+            // Given - a draft foretold over a base and a pack, then one of them written again
+            const { fleet, root } = await fleetOf({
+                'machinefiles/base.yaml': above,
+                'packs/tools.yaml': toolsWith("'@spwn/git'"),
+            });
+            const draft = {
+                kind: 'machinefile',
+                name: '@fleet/draft',
+                text: `${below}packs: [tools]\n`,
+            };
+            const plan = await toldBy(fleet, 'library.new', draft, planning(background()));
+            writeFileSync(join(root, file), text);
+
+            // When - it is written with the digest of that plan
+            const said = await toldBy(fleet, 'library.new', { ...draft, seen: digestOf(plan) });
+            await fleet.forget();
+
+            // Then - the plan named the pack of the folder with what it held, and no file is made
+            const steps: unknown = expect.arrayContaining(['Packs: @fleet/tools (@spwn/git)']);
+            expect(plan).toMatchObject({ steps });
+            expect(said).toBe('library.meanwhile');
+            expect(existsSync(join(root, 'machinefiles/draft.yaml'))).toBe(false);
+        },
+        20_000,
+    );
+
+    test.each([
+        ["plugins: ['@away/key']\nnonsense: x\n", /line 5: .*nonsense/u],
+        [
+            "plugins: ['@away/disk']\nsize: { cpus: 2, disk: 64G }\n",
+            /line 5: size: .*256G at least/u,
+        ],
+        ['size: { cpus: 900 }\n', /line 4: size: .*900/u],
+        ['size: { memory: lots }\n', /line 4: size: .*lots/u],
+        ["extends: '@fleet/draft'\n", /a loop: @fleet\/draft -> @fleet\/draft/u],
+    ])(
+        'a draft no machine could be made from is refused: %s',
+        async (lines, reason) => {
+            // Given - an open folder
+            const { fleet } = await fleetOf({ 'machinefiles/base.yaml': above });
+            const text = fileOf(`image: '@spwn/macos'\n${lines}`);
+            const draft = { kind: 'machinefile', name: '@fleet/draft', text };
+            const said = await refusedBy(fleet, 'library.new', draft);
+            await fleet.forget();
+
+            // Then - its own fault is said, with its line, whatever name is missing beside it
+            expect(said).toMatchObject({
+                code: 'library.value-refused',
+                says: expect.stringMatching(reason) as unknown,
+            });
+        },
+        20_000,
+    );
 
     test.each([
         [

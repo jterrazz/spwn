@@ -167,6 +167,33 @@ function namesOf(document: ReadonlyMap<string, Plain>): readonly string[] {
     return names;
 }
 
+// value: a value of a file as JSON takes it: a map by its keys, a whole number as a number.
+function jsonOf(_key: string, value: unknown): unknown {
+    if (value instanceof Map) {
+        return Object.fromEntries(value);
+    }
+    return typeof value === 'bigint' ? Number(value) : value;
+}
+
+// value: a text as it would read without the names given, which its other faults do not hang on.
+export function withoutNames(raw: Uint8Array, gone: ReadonlySet<string>): Uint8Array {
+    const isKept = (item: Plain): boolean => {
+        const name = under(item, 'name') ?? item;
+        return typeof name !== 'string' || !gone.has(name);
+    };
+    const kept = [...documentOf(raw)].flatMap(([key, value]): (readonly [string, Plain])[] => {
+        if (!naming.includes(key)) {
+            return [[key, value]];
+        }
+        if (Array.isArray(value)) {
+            const items = (value as readonly Plain[]).filter(isKept);
+            return items.length === 0 ? [] : [[key, items]];
+        }
+        return isKept(value) ? [[key, value]] : [];
+    });
+    return new TextEncoder().encode(JSON.stringify(new Map(kept), jsonOf));
+}
+
 function under(value: Plain | undefined, key: string): Plain | undefined {
     return value instanceof Map ? (value as ReadonlyMap<string, Plain>).get(key) : undefined;
 }

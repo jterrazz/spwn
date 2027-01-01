@@ -139,9 +139,9 @@ describe('files', () => {
         const unread = resolved(project.files, undefined);
         const noLibrary = await refusal(async () => await unread(background(), 'dev'));
 
-        // Then - each is read where its word says, its Library words left out; another kind and a name no Library holds are refused
+        // Then - each is read where its word says, its Library words left out and a bare plugin of a source that source's own; another kind and a name no Library holds are refused
         expect(found).toStrictEqual([
-            [['plugins', '["mise"]']],
+            [['plugins', '["@studio/mise"]']],
             [['plugins', '["bun"]']],
             [['plugins', '["git"]']],
             [['plugins', '["git"]']],

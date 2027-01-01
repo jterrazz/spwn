@@ -93,15 +93,36 @@ export async function free(context: Context, writing: Omit<Writing, 'data'>): Pr
     }
 }
 
-// invariant: a file of his is created where nothing stands.
-export async function create(context: Context, writing: Writing): Promise<Made> {
-    const { data, entry, name, place } = writing;
-    try {
-        await place.create(context, fileOf(entry), data);
-    } catch (error) {
-        throw unwritten(name, fileOf(entry), error);
-    }
+// invariant: a file is made where its name is still free in every kind, and files are made one at a time, so two kinds
+// asked at once never take one name.
+async function laid(
+    sources: Sources,
+    context: Context,
+    writing: Omit<Writing, 'data'>,
+    write: () => Promise<void>,
+): Promise<Made> {
+    const { entry, name, place } = writing;
+    const before = sources.turn.last;
+    const turn = (async () => {
+        await before?.catch(() => undefined);
+        await free(context, writing);
+        try {
+            await write();
+        } catch (error) {
+            throw unwritten(name, fileOf(entry), error);
+        }
+    })();
+    sources.turn.last = turn;
+    await turn;
     return { name: name.toString(), path: place.where(fileOf(entry)) };
+}
+
+// invariant: a file of his is created where nothing stands.
+export async function create(sources: Sources, context: Context, writing: Writing): Promise<Made> {
+    const { data, entry, place } = writing;
+    return await laid(sources, context, writing, async () => {
+        await place.create(context, fileOf(entry), data);
+    });
 }
 
 // value: the entry a copy makes: each file of the one it copies at the same place under the new name.
@@ -130,14 +151,10 @@ export async function copied(sources: Sources, context: Context, input: CopyInpu
     const { name, place } = await placeOf(sources, context, newName === '' ? from.base : newName);
     const to: Entry = { ...entry, base: name.base };
     const files = await entryOf(sources, context, input.name);
-    const laid = renamed(files, entry, to);
-    await free(context, { entry: to, name, place });
-    try {
-        await place.createEntry(context, laid);
-    } catch (error) {
-        throw unwritten(name, fileOf(to), error);
-    }
-    return { name: name.toString(), path: place.where(fileOf(to)) };
+    const copy = renamed(files, entry, to);
+    return await laid(sources, context, { entry: to, name, place }, async () => {
+        await place.createEntry(context, copy);
+    });
 }
 
 export async function edited(sources: Sources, context: Context, written: string): Promise<Made> {

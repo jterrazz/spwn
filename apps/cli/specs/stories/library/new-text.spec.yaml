@@ -18,6 +18,7 @@ runs:
           Protected from deletion: none
           Packs: none
           Plugins: none
+          Other keys: none
           writes
           $PROJECT/machinefiles/web-dev.yaml
     - command: >-

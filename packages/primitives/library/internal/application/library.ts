@@ -70,7 +70,7 @@ export class Library {
         readonly titles?: Titles | undefined;
         readonly yours: Yours;
     }) {
-        this.#sources = { ...sources, index: {} };
+        this.#sources = { ...sources, index: {}, turn: {} };
     }
 
     async list(context: Context, input: ListInput, unread?: Unread): Promise<Tree> {

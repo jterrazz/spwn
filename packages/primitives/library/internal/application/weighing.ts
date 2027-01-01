@@ -81,7 +81,7 @@ function sound({ data, file }: Pick<Change, 'data' | 'file'>): void {
     }
 }
 
-export function wordsOf(refusal: string): ReadonlySet<string> {
+function wordsOf(refusal: string): ReadonlySet<string> {
     return new Set(refusal.split(/[^\w@/.-]+/u).map((one) => one.replace(/\.+$/u, '')));
 }
 

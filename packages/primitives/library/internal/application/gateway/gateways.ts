@@ -2,6 +2,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Filesystem, Folder, Laid, Opened, Shared } from '../../../contract/ports.ts';
 import type { Address } from '../../domain/address.ts';
+import type { Parts } from '../../domain/composed.ts';
 import type { Fault, ListedEntry } from '../../domain/layout.ts';
 import type { Titles } from '../../domain/titles.ts';
 
@@ -70,9 +71,12 @@ export type Following = (
 
 // value: a Machinefile as the brick that plans one reads it, no machine asked: what gives each key once its parents are
 // resolved, its document as JSON, or why it or a parent cannot be read; every file it reaches, by its name; and why it is
-// refused, each in one sentence.
+// refused, each in one sentence, with the name it is refused for when that is one nothing holds (`absent`). `parts` reads
+// what it is made of.
 export type Verdict = {
+    readonly absent?: string;
     readonly given?: ReadonlyMap<string, { readonly document: string; readonly file: string }>;
+    readonly parts?: () => Promise<Parts>;
     readonly reached: readonly string[];
     readonly refused: readonly string[];
     readonly unread?: string;
@@ -93,6 +97,8 @@ export type Sources = {
     readonly shipped: Filesystem;
     // value: the human names of what ships, none for a program that gives none.
     readonly titles?: Titles | undefined;
+    // value: the last file made or being made, whether it was or not, after which the next is.
+    readonly turn: { last?: Promise<unknown> };
     readonly yours: Yours;
 };
 

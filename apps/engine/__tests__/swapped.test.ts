@@ -1,9 +1,12 @@
+import { noFolder } from '@spwn/core/engine/system';
 import { planning } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { errMeanwhile } from '@spwn/primitives/library';
+import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { errMeanwhile, errNoFolder } from '@spwn/primitives/library';
 import { readFileSync, renameSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { goneOr } from '../laying.ts';
 import { swapped } from '../swapped.ts';
 import {
     between,
@@ -16,13 +19,25 @@ import {
     inPlace,
     stands,
 } from './support/cut.ts';
-import { base, child, openedFleet, textAt, told } from './support/fleet.ts';
+import {
+    base,
+    child,
+    fileOf,
+    fleetOf,
+    openedFleet,
+    refusedBy,
+    textAt,
+    told,
+} from './support/fleet.ts';
 import { cleared } from './support/ground.ts';
 import { gitIn } from './support/laid.ts';
 
 afterEach(cleared);
 
 const context = background();
+
+const failed = (why: string): FailureError =>
+    new FailureError(noFolder, 'machinefiles', new Error(why));
 
 describe('swapped', () => {
     test('it takes the name, keeps its rights, and leaves nothing beside', async () => {
@@ -210,4 +225,50 @@ describe('swapped', () => {
         expect(wrote).toMatchObject({ changed: true, machines: [] });
         expect(textAt(root, 'machinefiles/keep.yaml')).toBe(child.replace('4G', '8G'));
     }, 20_000);
+
+    test('a change of parent never moves what the machine may ask, or its protection, either way', async () => {
+        // Given - a parent that gives both, one that gives neither, and a file of each
+        const { fleet, root } = await fleetOf({
+            'machinefiles/boss.yaml': fileOf(
+                "image: '@spwn/ubuntu-24.04'\nspwn: { scopes: ['machines:manage'] }\nprotected: true\n",
+            ),
+            'machinefiles/plain.yaml': fileOf("image: '@spwn/ubuntu-24.04'\n"),
+            'machinefiles/safe.yaml': fileOf("extends: '@fleet/boss'\n"),
+            'machinefiles/web.yaml': fileOf("extends: '@fleet/plain'\n"),
+        });
+
+        // When - each takes the other parent
+        const said = [
+            await refusedBy(fleet, 'library.change', {
+                extends: '@fleet/boss',
+                name: '@fleet/web',
+            }),
+            await refusedBy(fleet, 'library.change', {
+                extends: '@fleet/plain',
+                name: '@fleet/safe',
+            }),
+        ];
+        await fleet.forget();
+
+        // Then - both are refused with the two files named, and neither is written
+        const both: unknown = expect.stringMatching(
+            /@fleet\/boss.*@fleet\/plain|@fleet\/plain.*@fleet\/boss/u,
+        );
+        expect(said).toMatchObject([
+            { code: 'library.value-refused', says: both },
+            { code: 'library.value-refused', says: both },
+        ]);
+        expect(textAt(root, 'machinefiles/web.yaml')).toBe(fileOf("extends: '@fleet/plain'\n"));
+        expect(textAt(root, 'machinefiles/safe.yaml')).toBe(fileOf("extends: '@fleet/boss'\n"));
+    }, 20_000);
+
+    test('a folder is gone by the word of the system alone', () => {
+        // Given - a folder that fails in a word of the system, or in another
+        const shut = failed('EIO');
+
+        // Then - one that is not there is said gone, and another cause is kept
+        expect(goneOr(failed('ENOENT'))).toBe(errNoFolder);
+        expect(goneOr(failed('ENOTDIR'))).toBe(errNoFolder);
+        expect(goneOr(shut)).toBe(shut);
+    });
 });

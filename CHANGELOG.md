@@ -20,6 +20,8 @@ What changes for you in each version of Spwn, newest first. The page of each
 - A file with a fault is listed with what is wrong, and no longer hides the others.
 - `spwn library new` and `spwn library copy` can write in an open folder, such as `@fleet/tools`.
 - `spwn library new` takes the whole file with `--text`. Add `--plan` to read where it goes, what it comes to and what it names that is missing. It never replaces a file, and a text with a fault is refused with its line.
+- In a file of an open folder or a shared source, a pack or a plugin written with no source, such as `git`, is now always the one of that same source. Before, a machine that followed the file could take yours of the same name.
+- `spwn machinefile validate` refuses a size no Mac could give a machine, such as 900 processors.
 - `spwn library change` also drops a plugin or a pack, and sets the image, the parent and the size. Add `--plan` to see the lines, the Machinefiles and the machines it touches. It never commits and never applies. Your file keeps its rights, its Finder tags and its access list.
 - When a parent cannot be read, `spwn library change` names it and writes nothing, except to give the file another parent: the change then goes ahead, and the plan says that the old rights cannot be known. It also refuses a new parent that would change what the machine may ask of Spwn, or its protection.
 - When a file holds several faults, a `--drop` that removes one of them is written, and the plan says which fault stays.

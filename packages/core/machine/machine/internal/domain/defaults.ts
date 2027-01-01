@@ -54,6 +54,19 @@ export function sized(cpus: string, memory: string, given: string): Size {
     return { cpus: processors, disk: gigabytes(given), memory: megabytes(memory) };
 }
 
+// value: more processors than any Mac has, so than any machine on one can be given.
+const mostCpus = 128;
+
+// invariant: a size that no Mac could give a machine is refused before one is made from it.
+export function possible({ cpus }: Size): void {
+    if (cpus > mostCpus) {
+        throw new InvalidQuantityError(
+            `size.cpus: ${String(cpus)}, more than the ${String(mostCpus)} no Mac goes past`,
+            'cpus',
+        );
+    }
+}
+
 // invariant: the size a Machinefile gives is a map of `cpus`, a whole number, and `memory` and `disk`, each a size as
 // the flags take it, `42G`; any of the three may be left out, and any other key or value is a bad size.
 // How much each asks is read at the create, once the flags have won, so a flag still replaces a default no machine could

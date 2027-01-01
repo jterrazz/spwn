@@ -1,9 +1,29 @@
-import { named, resolved } from './name.ts';
+import { itemsOf } from './parts.ts';
+import type { Item } from './parts.ts';
 
 // value: what gives a key of a Machinefile: its value, as JSON, and the file that says it.
 type Given = { readonly document: string; readonly file: string };
 
-type Givens = ReadonlyMap<string, Given>;
+type From = { readonly from: string };
+type Named = From & { readonly name: string };
+
+// value: what a Machinefile is made of once its bases are read, as the brick that plans one says it.
+export type Parts = {
+    readonly extends: readonly string[];
+    readonly image?: Named;
+    readonly others: readonly (From & { readonly key: string })[];
+    readonly packs: readonly (Named & {
+        readonly plugins: readonly { readonly name: string }[];
+    })[];
+    readonly plugins: readonly Named[];
+    readonly protected?: From & { readonly value: boolean };
+    readonly scopes?: From & { readonly names: readonly string[] };
+    readonly size?: From & {
+        readonly cpus?: number;
+        readonly disk?: string;
+        readonly memory?: string;
+    };
+};
 
 // value: what a file may ask of Spwn, in the words of the contract of scopes (packages/core/machine/scope).
 export const scopes: ReadonlyMap<string, string> = new Map([
@@ -12,80 +32,72 @@ export const scopes: ReadonlyMap<string, string> = new Map([
     ['machines:manage', 'it also creates, changes and deletes them'],
 ]);
 
-function entriesIn(value: unknown): ReadonlyMap<string, unknown> {
-    return new Map(typeof value === 'object' && value !== null ? Object.entries(value) : []);
-}
-
-const wordOf = (value: unknown): string =>
-    typeof value === 'string' || typeof value === 'number' ? String(value) : JSON.stringify(value);
-
-// value: a name whole, as the file that gives it reads it; any other word as it is written.
-function wholeIn(file: string, written: string): string {
-    try {
-        return resolved(named(written), named(file).source).toString();
-    } catch {
-        return written;
-    }
-}
-
 // value: one item of a list: its name whole, then its version, or the manager that gives it.
-function itemOf(file: string, one: unknown): string {
-    const said = entriesIn(one);
-    const [name, version] = [said.get('name'), said.get('version')];
-    if (typeof name === 'string') {
-        return [wholeIn(file, name), ...(version === undefined ? [] : [wordOf(version)])].join(' ');
+function itemSaid({ beside = {}, by, item, name }: Item): string {
+    if (by !== 'name') {
+        return `${item} by ${by}`;
     }
-    const [first] = said;
-    return first === undefined ? wholeIn(file, wordOf(one)) : `${wordOf(first[1])} by ${first[0]}`;
+    const more = Object.entries(beside).map(([key, value]) =>
+        key === 'version' ? String(value) : `${key} ${String(value)}`,
+    );
+    return [name?.toString() ?? item, ...more].join(' ');
 }
 
-const sizes: Readonly<Record<string, string>> = {
-    cpus: 'processors',
-    disk: 'of disk',
-    memory: 'of memory',
-};
+function sizeSaid({
+    cpus,
+    disk,
+    memory,
+}: Omit<NonNullable<Parts['size']>, 'from'> = {}): readonly string[] {
+    return [
+        ...(cpus === undefined ? [] : [`${String(cpus)} processors`]),
+        ...(memory === undefined ? [] : [`${memory} of memory`]),
+        ...(disk === undefined ? [] : [`${disk} of disk`]),
+    ];
+}
 
-// value: what each key of a Machinefile comes to, in words; none when the file says nothing of it.
-const readings: readonly (readonly [
-    title: string,
-    key: string,
-    says: (value: unknown, file: string) => readonly string[],
-])[] = [
-    ['Image', 'image', (value, file) => [wholeIn(file, wordOf(value))]],
-    [
-        'Size',
-        'size',
-        (value) =>
-            [...entriesIn(value)].map(([key, much]) => `${wordOf(much)} ${sizes[key] ?? key}`),
-    ],
-    [
-        'What it may ask of Spwn',
-        'spwn',
-        (value) => {
-            const asked = entriesIn(value).get('scopes');
-            return (Array.isArray(asked) ? asked : []).map((one: unknown) => {
-                const word = wordOf(one);
-                return scopes.get(word) ?? word;
-            });
-        },
-    ],
-    ['Protected from deletion', 'protected', (value) => (value === true ? ['yes'] : ['no'])],
-    ['Packs', 'packs', (value, file) => listIn(value).map((one) => itemOf(file, one))],
-    ['Plugins', 'plugins', (value, file) => listIn(value).map((one) => itemOf(file, one))],
-];
+function packSaid({ name, plugins }: Parts['packs'][number]): string {
+    const held = plugins.map((one) => one.name).join(', ');
+    return held === '' ? name : `${name} (${held})`;
+}
 
-function listIn(value: unknown): readonly unknown[] {
-    return Array.isArray(value) ? value : [];
+function pluginsSaid(parts: Parts, given: Given | undefined): readonly string[] {
+    const source = /^@(?<source>[^/]+)\//u.exec(given?.file ?? '')?.groups?.source ?? '';
+    const items = given === undefined ? undefined : itemsOf(given.document, source);
+    return items?.map(itemSaid) ?? parts.plugins.map((one) => one.name);
 }
 
 // value: what a Machinefile comes to once its bases are read, each part in one sentence that names the file it comes
 // from when it is another.
-export function composed(name: string, parent: string | undefined, given: Givens): string[] {
-    const parts = readings.map(([title, key, says]) => {
-        const one = given.get(key);
-        const read = one === undefined ? [] : says(JSON.parse(one.document), one.file);
-        const from = one === undefined || one.file === name ? '' : `, from ${one.file}`;
-        return read.length === 0 ? `${title}: none` : `${title}: ${read.join('; ')}${from}`;
-    });
-    return [`Base: ${parent === undefined ? 'none' : wholeIn(name, parent)}`, ...parts];
+export function composed(
+    name: string,
+    parts: Parts,
+    given: ReadonlyMap<string, Given>,
+): readonly string[] {
+    const from = (file: string | undefined): string =>
+        file === undefined || file === name ? '' : `, from ${file}`;
+    const said = (title: string, says: readonly string[], file?: string): string =>
+        says.length === 0 ? `${title}: none` : `${title}: ${says.join('; ')}${from(file)}`;
+    const { image, others, packs, plugins, scopes: asked, size } = parts;
+    const guard = parts.protected;
+    return [
+        said('Base', parts.extends),
+        said('Image', image === undefined ? [] : [image.name], image?.from),
+        said('Size', sizeSaid(size), size?.from),
+        said(
+            'What it may ask of Spwn',
+            (asked?.names ?? []).map((one) => scopes.get(one) ?? one),
+            asked?.from,
+        ),
+        said(
+            'Protected from deletion',
+            guard === undefined ? [] : [guard.value ? 'yes' : 'no'],
+            guard?.from,
+        ),
+        said('Packs', packs.map(packSaid), packs[0]?.from),
+        said('Plugins', pluginsSaid(parts, given.get('plugins')), plugins[0]?.from),
+        said(
+            'Other keys',
+            others.map((one) => `${one.key}${from(one.from)}`),
+        ),
+    ];
 }

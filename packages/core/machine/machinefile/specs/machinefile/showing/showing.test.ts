@@ -220,6 +220,36 @@ describe('showing', () => {
         expect([loop.given, loop.refused.length]).toStrictEqual([undefined, 1]);
     });
 
+    test('a judgement names what nothing holds, and what the file is made of', async () => {
+        // Given - a file of a base no source holds
+        texts.set('@fleet/far', "kind: machinefile\nsummary: 'Far.'\nextends: gone\n");
+        const { judged } = await fleet();
+
+        // When - it is judged beside one that reads and one refused for another reason
+        const [far, dev, loop] = [
+            await judged(background(), '@fleet/far'),
+            await judged(background(), '@fleet/dev'),
+            await judged(background(), '@fleet/loop'),
+        ];
+
+        // Then - the name alone is given, and the parts are those of the composition
+        expect([far.absent, dev.absent, loop.absent]).toStrictEqual([
+            '@fleet/gone',
+            undefined,
+            undefined,
+        ]);
+        await expect(dev.parts?.()).resolves.toMatchObject({
+            extends: ['@fleet/base'],
+            others: [{ from: '@fleet/dev', key: 'greeting' }],
+            packs: [{ name: '@fleet/tools', plugins: [{}, {}] }, {}],
+        });
+        // invariant: a bare pack or plugin is read as its own source's.
+        expect(dev.given?.get('packs')?.document).toBe('["@fleet/tools","@spwn/git"]');
+        expect(dev.given?.get('plugins')?.document).toBe(
+            '["@fleet/git",{"cask":"zed"},"@fleet/lost"]',
+        );
+    });
+
     test('a file nobody may write is shown with no command to change it', async () => {
         // Given - a file whose rights its owner took away
         const { calls } = await fleet(false);

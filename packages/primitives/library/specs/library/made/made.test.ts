@@ -8,6 +8,7 @@ import { errNoFolder, ForeignError } from '../../../contract/ports.ts';
 import { errExists } from '../../../internal/application/gateway/gateways.ts';
 import type { Verdict } from '../../../internal/application/gateway/gateways.ts';
 import { scopes } from '../../../internal/domain/composed.ts';
+import type { Parts } from '../../../internal/domain/composed.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -27,14 +28,30 @@ const asked = (input: Partial<NewInput> = {}): NewInput => ({
     ...input,
 });
 
+const from = '@fleet/base';
+const parts: Parts = {
+    extends: [from],
+    image: { from, name: '@spwn/ubuntu' },
+    others: [
+        { from, key: 'signins' },
+        { from: '@fleet/draft', key: 'checks' },
+    ],
+    packs: [
+        {
+            from,
+            name: '@fleet/tools-base',
+            plugins: [{ name: '@spwn/git' }, { name: '@fleet/lint' }],
+        },
+    ],
+    plugins: [{ from: '@fleet/draft', name: '@fleet/lint' }],
+    protected: { from: '@fleet/draft', value: true },
+    scopes: { from, names: ['machines:view'] },
+    size: { cpus: 2, disk: '40G', from, memory: '4G' },
+};
+
 // value: what the brick that plans says of the draft: what its base gives it, and what it asks itself.
 const resolved: Verdict = {
     given: new Map([
-        ['image', { document: '"@spwn/ubuntu"', file: '@fleet/base' }],
-        ['size', { document: '{"cpus":2,"memory":"4G"}', file: '@fleet/base' }],
-        ['spwn', { document: '{"scopes":["machines:view"]}', file: '@fleet/base' }],
-        ['protected', { document: 'true', file: '@fleet/draft' }],
-        ['packs', { document: '["tools-base"]', file: '@fleet/base' }],
         [
             'plugins',
             {
@@ -43,6 +60,7 @@ const resolved: Verdict = {
             },
         ],
     ]),
+    parts: async () => await Promise.resolve(parts),
     reached: ['@fleet/draft'],
     refused: [],
 };
@@ -83,11 +101,12 @@ describe('made', () => {
             'Add line 5: plugins: [lint]',
             'Base: @fleet/base',
             'Image: @spwn/ubuntu, from @fleet/base',
-            'Size: 2 processors; 4G of memory, from @fleet/base',
+            'Size: 2 processors; 4G of memory; 40G of disk, from @fleet/base',
             'What it may ask of Spwn: it looks at the machines, from @fleet/base',
             'Protected from deletion: yes',
-            'Packs: @fleet/tools-base, from @fleet/base',
+            'Packs: @fleet/tools-base (@spwn/git, @fleet/lint), from @fleet/base',
             'Plugins: @fleet/lint; @fleet/node 24; jq by brew',
+            'Other keys: signins, from @fleet/base; checks',
         ]);
         expect(namesIn(given)).toStrictEqual(before);
     });
@@ -109,17 +128,27 @@ describe('made', () => {
     });
 
     test('the digest of a plan is that of its folder too', async () => {
-        // Given - one pack, whose plan says nothing of a folder, and two folders it may go in
-        const given = resolving();
+        // Given - one folder opened at two paths, and one path opened under two names
         const pack = { kind: 'pack', text: 'kind: pack\n' };
+        const digestOf = async (name: string, path: string): Promise<string | undefined> => {
+            const { library } = world({ fleets: [{ name, path }] });
+            const input = asked({ ...pack, name: `@${name}/draft` });
+            const plan = await library.making(context, input);
+            return plan.digest;
+        };
 
-        // When - it is foretold in each
-        const shared = await given.library.making(context, asked(pack));
-        const own = await given.library.making(context, asked({ ...pack, name: 'draft' }));
+        // When - the same pack is foretold in each
+        const digest = await digestOf('fleet', '/work/fleet');
+        const [moved, renamed, again] = [
+            await digestOf('fleet', '/work/moved'),
+            await digestOf('team', '/work/fleet'),
+            await digestOf('fleet', '/work/fleet'),
+        ];
 
-        // Then - only the path differs, and so does the digest
-        expect(own.steps).toStrictEqual(shared.steps);
-        expect(own.digest).not.toBe(shared.digest);
+        // Then - the path alone changes the digest, the name alone too, and nothing else does
+        expect(digest).toMatch(/^[\da-f]{64}$/u);
+        expect([moved, renamed]).not.toContain(digest);
+        expect(again).toBe(digest);
     });
 
     test('a bare name is made in the folder of the person', async () => {
@@ -139,9 +168,19 @@ describe('made', () => {
         ['another name', { name: '@fleet/other' }, {}],
         ['another folder', { name: 'draft' }, {}],
         [
+            'another value of a key that is only named',
+            {},
+            {
+                given: new Map([
+                    ...(resolved.given ?? []),
+                    ['signins', { document: '["gitlab"]', file: '@fleet/base' }],
+                ]),
+            },
+        ],
+        [
             'another meaning',
             {},
-            { given: new Map([['protected', { document: 'false', file: '@fleet/base' }]]) },
+            { parts: async () => await Promise.resolve({ ...parts, extends: [] }) },
         ],
     ])('a plan read for %s writes nothing', async (_what, input, verdict) => {
         // Given - the digest of a plan, then one of its parts moved
@@ -159,6 +198,17 @@ describe('made', () => {
         // Then - it is refused, and both folders hold what they held
         expect(said).toMatch(/^library\.meanwhile: .*what the plan said, so no file was made$/u);
         expect([...namesIn(given), ...given.yours.files.keys()]).toStrictEqual(before);
+    });
+
+    test('a plan is no longer that of a draft once a name it gives is gone', async () => {
+        // Given - the digest of a plan, then a plugin that is taken out of the folder
+        const given = resolving();
+        const { digest = '' } = await given.library.making(context, asked());
+        given.fleet.files.delete('plugins/lint.yaml');
+        const said = await refusedBy(given.library.new(context, asked({ seen: digest })));
+
+        // Then - it is refused
+        expect(said).toMatch(/^library\.meanwhile: /u);
     });
 
     test.each([
@@ -247,7 +297,10 @@ describe('made', () => {
 
     test('a name nothing here holds is said in the plan, and the file may be written', async () => {
         // Given - a draft that names a plugin the folder does not hold, and one of a folder that is not open
-        const given = world({ judge: () => ['plugins: library.no-file: @fleet/gone'] });
+        const given = world({
+            absent: '@fleet/gone',
+            judge: (raw) => (raw.includes('gone') ? ['plugins: no file of that name'] : []),
+        });
         const text = "kind: machinefile\nplugins: [gone]\npacks: ['@away/tools']\n";
 
         // When - it is foretold, then written
