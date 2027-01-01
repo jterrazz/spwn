@@ -12,8 +12,8 @@ import { noMachine, running } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import type { Host as Gateway, Sized } from '../../application/gateway/host.ts';
 import { Moves } from '../../application/moves.ts';
-import { imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
+import { allowed } from './allowed.ts';
 import { attended } from './attended.ts';
 import { benchesOn } from './benches.ts';
 import { firstKey, listened, noteOf, pin, pinBehind, prepared } from './boot.ts';
@@ -24,6 +24,7 @@ import { stopped } from './ending.ts';
 import { creationHeld, forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { goneOf } from './gone.ts';
+import { imaged } from './imaged.ts';
 import { leftover } from './leftover.ts';
 import { enteredBehind, readBack, sealedFor, unaddressed } from './linux.ts';
 import { fingerprint, pinnedIn } from './lockdown.ts';
@@ -198,7 +199,7 @@ export class Host {
 
     // invariant: invalid names and networks are refused before opening the hypervisor.
     async create(context: Context, order: Order): Promise<string> {
-        imageNamed(order.image);
+        await imaged(context, this, order.image);
         await networkFor(context, order, this.locks);
         const opened = await this.open(context);
         await prepared(context, this, opened, order.image);
@@ -214,6 +215,7 @@ export class Host {
         });
     }
 
+    readonly allowed = allowed.bind(undefined, this);
     readonly previewStart = previewStart.bind(undefined, this);
     readonly previewCreate = previewCreate.bind(undefined, this);
     readonly creation = creationHeld.bind(undefined, this);

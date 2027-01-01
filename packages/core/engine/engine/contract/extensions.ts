@@ -73,6 +73,7 @@ export const extensionsOf: Reads<Readonly<Record<never, never>>, Build> = {
     inputs: {},
     mark: 'reads',
     name: 'extensions.list',
+    scope: 'never',
     summary: 'List the extensions this build holds, and what each one adds.',
 };
 
@@ -91,5 +92,6 @@ export const extensionOf: Reads<typeof named, ListedExtension> = {
     inputs: named,
     mark: 'reads',
     name: 'extensions.show',
+    scope: 'never',
     summary: 'Show one extension of this build, and what it adds.',
 };

@@ -84,6 +84,7 @@ export const initOf: Plans<typeof initInput, Setup> = {
     inputs: initInput,
     mark: 'plans',
     name: 'setup.init',
+    scope: 'never',
     summary:
         "Make this computer known to Spwn, safe to run again: it names it and prepares Spwn's folders.",
 };

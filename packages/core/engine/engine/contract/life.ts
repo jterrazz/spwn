@@ -52,6 +52,7 @@ export const quitOf: Plans<typeof quitInput, Quit> = {
     inputs: quitInput,
     mark: 'plans',
     name: 'engine.quit',
+    scope: 'never',
     summary:
         'Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running unless it is asked to stop them first.',
 };
@@ -73,6 +74,7 @@ export const restartOf: Plans<Readonly<Record<never, never>>, Restart> = {
     inputs: {},
     mark: 'plans',
     name: 'engine.restart',
+    scope: 'never',
     summary:
         'Close and open Spwn again: every call it took answers first, then its engine starts again in the same process, and the machines that run keep running. Where the app was replaced since it opened, the app itself opens again, as the new one, once nothing it does runs.',
 };
@@ -125,6 +127,7 @@ export const logsOf: Reads<typeof logsInput, Logs> = {
     inputs: logsInput,
     mark: 'reads',
     name: 'engine.logs',
+    scope: 'never',
     summary:
         'Print what Spwn itself wrote while it ran, newest last, read from its own folder whether it is open or not, and the lines it writes next while it follows.',
 };
@@ -162,6 +165,7 @@ export const doctorOf: Reads<typeof doctorInput, Doctor> = {
     inputs: doctorInput,
     mark: 'reads',
     name: 'engine.doctor',
+    scope: 'never',
     summary:
         'Check that Spwn can work on this Mac, open or not: what is wrong is said with its repair, and the checks that need Spwn open are named when it is not.',
 };

@@ -14,6 +14,7 @@ import {
     noMachine,
     unpinned,
 } from './modes.ts';
+import { carried, entered, ran } from './opened.ts';
 import { idle } from './resting.ts';
 
 export const copy: Plans<typeof copyInput, Copied> = {
@@ -26,6 +27,7 @@ export const copy: Plans<typeof copyInput, Copied> = {
     inputs: copyInput,
     mark: 'plans',
     name: 'machines.cp',
+    scope: carried,
     summary:
         'Copy a file or a folder between this Mac and a machine, or between two machines; what is there is replaced whole only when it is asked.',
 };
@@ -37,6 +39,7 @@ export const ssh: Acts<typeof machineInput, Reached> = {
     inputs: machineInput,
     mark: 'acts',
     name: 'machines.ssh',
+    scope: entered,
     summary:
         'Open a terminal session in a machine of this Mac, as its user, through your own ssh and the host key pinned for it.',
 };
@@ -48,6 +51,7 @@ export const exec: Acts<typeof execInput, Reached> = {
     inputs: execInput,
     mark: 'acts',
     name: 'machines.exec',
+    scope: ran,
     summary:
         "Run one command in a machine of this Mac and print its output; the exit code is the command's.",
 };

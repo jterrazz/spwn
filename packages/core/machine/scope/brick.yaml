@@ -1,5 +1,5 @@
 brick: scope
-purpose: 'What the owner of this Mac lets each machine ask of Spwn, kept and shown, and not yet used.'
+purpose: 'What the owner of this Mac lets each machine ask of Spwn, kept, shown, and read at each call a machine asks.'
 status: living
 language: go
 decided-by: chair, to confirm
@@ -13,6 +13,7 @@ needs:
     - packages/core/kernel/step
     - packages/core/machine/hypervisor
 handed:
+    - absent
     - builds
     - find
     - now

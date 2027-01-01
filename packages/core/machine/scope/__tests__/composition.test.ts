@@ -1,4 +1,5 @@
 import { machineOf } from '../../../extension/__tests__/support/machine.ts';
+import { unknown } from '../../../kernel/call/call.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../kernel/record/process.ts';
 import { compose } from '../composition.ts';
@@ -9,7 +10,10 @@ const dated = `${undated}/5`;
 
 // value: how many steps give dev a scope, and what is said with none, by the identity kept of it and the live one.
 async function planned(kept: string, live: string) {
-    const [spwn] = compose({
+    const {
+        keys: [spwn],
+    } = compose({
+        absent: unknown,
         builds: {
             open: async () =>
                 await Promise.resolve({ identity: async () => await Promise.resolve(live) }),

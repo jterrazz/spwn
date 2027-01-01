@@ -4,7 +4,6 @@ import type { Handler } from '../../kernel/call/call.ts';
 import type { Build, Description } from '../../kernel/channel/channel.ts';
 import type { Connection } from '../../kernel/command/lines.ts';
 import type { Section } from '../../kernel/configuration/configuration.ts';
-import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Store } from '../../kernel/record/record.ts';
 import type { Effect } from '../../plugin/plugin.ts';
@@ -26,7 +25,6 @@ import type { Doors } from './internal/application/doors.ts';
 import type { Sections } from './internal/application/gateway/configuration.ts';
 import type { Histories } from './internal/application/gateway/histories.ts';
 import type { Log } from './internal/application/gateway/log.ts';
-import type { Names } from './internal/application/gateway/preferences.ts';
 import type { Process } from './internal/application/gateway/process.ts';
 import { homedOf } from './internal/application/handle.ts';
 import { forgettingOf, keychainOf, vaultDoors } from './internal/application/installed.ts';
@@ -39,7 +37,6 @@ import { actsOf } from './internal/application/pages.ts';
 import { composeParts } from './internal/application/parts.ts';
 import type { Parts } from './internal/application/parts.ts';
 import { peered } from './internal/application/peers.ts';
-import { homed } from './internal/application/preferences.ts';
 import { forgettingAt, reachOf, ready, shelfOf } from './internal/application/reach.ts';
 import type { Late } from './internal/application/reach.ts';
 import { readOn, reporting } from './internal/application/reporting.ts';
@@ -51,10 +48,8 @@ import { keeping, remembering } from './internal/infrastructure/books/rememberin
 import { hardwareOf } from './internal/infrastructure/devices/hardware.ts';
 import { linked, outbound } from './internal/infrastructure/link/linked.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
-import {
-    preferenceNames,
-    preferenceTarget,
-} from './internal/infrastructure/process/preferences.ts';
+import { namesOf, preferenceTarget } from './internal/infrastructure/process/preferences.ts';
+import { gating } from './internal/infrastructure/process/scoped.ts';
 import { following } from './internal/infrastructure/uses/uses.ts';
 
 export type { Line } from './contract/life.ts';
@@ -131,12 +126,12 @@ export type World = {
 // it takes a call; `beats`, the engine's own beat of its jobs, which the process that holds the engine ticks.
 export type Core = Pick<ReturnType<typeof beaten>['program'], 'beats'> &
     ReturnType<typeof remembering> &
+    ReturnType<typeof gating> &
     ReturnType<typeof telling> & {
         // value: the calls the pages of every part the engine holds declare as acts, the core's own and the extensions',
         // each once and in the order of their names: the acts a face may let through to the engine.
         readonly acts: readonly string[];
         readonly agent: (context: Context, connection: Connection) => Promise<void>;
-        readonly calls: readonly Handler[];
         // value: the creation of the machine a word names, its id or its name.
         readonly creation: (context: Context, machine: string) => Promise<string>;
         // value: the id of the machine a word names, its id or its name, as the fleet says it now.
@@ -217,18 +212,18 @@ export function over(
     const { acting, aged, end, last, program } = beaten(listing(world, machinery), bricks);
     Object.assign(late, { aged, last });
     families = judged(held.core, program.calls);
-    peers.list(...program.calls.map(peered));
+    const gate = gating(program.calls, machinery?.scopes?.(), secrets.holds);
+    peers.list(...gate.calls.map(peered));
     return {
         ...linked(devices, needs, {
-            joined: (link) => {
-                late.link = link;
-            },
+            joined: joining(late),
             pinned: held.pinned,
         }),
         acts: actsOf(held.parts, machinery?.lists),
         end,
         ...program,
         ...handing(held),
+        ...gate,
         ...remembering(remembered),
         ...telling(bricks.notices, needs, acting),
     };
@@ -281,12 +276,10 @@ function holding(
     return { held, remembered };
 }
 
-// invariant: the preferences file is read through the one door on the home the engine is handed, by its name at each
-// read, so a file written after the engine opened is read as it is now; with no home there is no file to read.
-function namesOf(home: World['home']): Names | undefined {
-    return home === undefined || home.path === ''
-        ? undefined
-        : homed(home.path, preferences(), preferenceNames(home.files, preferences()));
+function joining(late: Late): (link: NonNullable<Late['link']>) => void {
+    return (link) => {
+        late.link = link;
+    };
 }
 
 // value: the world as the program's list reads it.

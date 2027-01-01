@@ -96,6 +96,7 @@ export const list = {
     inputs: {},
     mark: 'reads',
     name: 'servers.list',
+    scope: 'never',
     summary:
         'List the machines marked as servers: whether each answers, whether its health check does, and whether it is kept running.',
 } as const;
@@ -116,6 +117,7 @@ export const enable = {
     },
     mark: 'plans',
     name: 'servers.enable',
+    scope: 'never',
     summary:
         'Mark a machine as a server: Spwn starts it when Spwn opens and when it stops by itself, until you stop it, and asks its check every minute.',
 } as const;
@@ -137,5 +139,6 @@ export const disable = {
     },
     mark: 'confirm',
     name: 'servers.disable',
+    scope: 'never',
     summary: 'Make a server an ordinary machine again: it keeps running, and nothing is deleted.',
 } as const;

@@ -177,6 +177,7 @@ export const list: Reads<typeof listInput, Needs> = {
     inputs: listInput,
     mark: 'reads',
     name: 'needs.list',
+    scope: 'never',
     summary:
         'List what needs the owner on every machine that is there, ranked, and counted per machine; a need cleared at this Mac is listed with --all alone.',
 };
@@ -189,6 +190,7 @@ export const show: Reads<typeof needInput, Need> = {
     inputs: needInput,
     mark: 'reads',
     name: 'needs.show',
+    scope: 'never',
     summary:
         'Show one thing that needs the owner: where it was read, what it says and how it is fixed.',
 };
@@ -200,6 +202,7 @@ export const fixing: Plans<typeof needInput, Fixed> = {
     inputs: needInput,
     mark: 'plans',
     name: 'needs.fix',
+    scope: 'never',
     summary:
         'Fix one thing that needs the owner on this Mac, by the call it carries; a need read on another Mac is refused.',
 };
@@ -211,6 +214,7 @@ export const clear: Plans<typeof needInput, Cleared> = {
     inputs: needInput,
     mark: 'plans',
     name: 'needs.clear',
+    scope: 'never',
     summary:
         'Clear one thing that needs the owner from the list, at this Mac alone, until it says something else.',
 };

@@ -1,3 +1,4 @@
+import { preferences } from '../../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { plain } from '../../../../../kernel/schema/schema.ts';
@@ -11,6 +12,8 @@ import {
     unreadablePreferences,
 } from '../../../contract/preferences.ts';
 import type { Names } from '../../application/gateway/preferences.ts';
+import type { Home } from '../../application/installed.ts';
+import { homed } from '../../application/preferences.ts';
 
 // value: the names of the preferences the program reads.
 const read = new Set([desktopKey, editorKey, targetKey]);
@@ -57,7 +60,7 @@ export function preferenceTarget(home: () => Promise<Files>, path: string) {
         }
     };
 }
-export function preferenceNames(home: () => Promise<Files>, path: string): Names {
+function preferenceNames(home: () => Promise<Files>, path: string): Names {
     return async (context) => {
         const said = await values(context, home, path);
         if (said === undefined) {
@@ -66,4 +69,12 @@ export function preferenceNames(home: () => Promise<Files>, path: string): Names
         const names = [...said.keys()].filter((name) => !read.has(name));
         return [names.toSorted((one, other) => Number(one > other) - Number(one < other)), true];
     };
+}
+
+// invariant: the preferences file is read through the one door on the home the engine is handed, by its name at each
+// read, so a file written after the engine opened is read as it is now; with no home there is no file to read.
+export function namesOf(home: Home | undefined): Names | undefined {
+    return home === undefined || home.path === ''
+        ? undefined
+        : homed(home.path, preferences(), preferenceNames(home.files, preferences()));
 }

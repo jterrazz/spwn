@@ -1,6 +1,7 @@
+import { calledBy } from '../../../../kernel/call/caller.ts';
 import { steppingOf } from '../../../../kernel/call/stepping.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Technology } from './gateway/technology.ts';
+import type { Console, Technology } from './gateway/technology.ts';
 
 // value: what marks a technology as lent; nothing else of the program can say it.
 const lent = Symbol('lent');
@@ -22,6 +23,12 @@ function away<Rest extends readonly unknown[], Answer>(
         await steppingOf(context)(async (inside) => await ask()(inside, ...rest));
 }
 
+// invariant: what ran the guest may say a path or an address of this Mac, which no machine reads.
+function unsaid(context: Context, read: Console): Console {
+    const asker = calledBy(context);
+    return asker === undefined ? read : { ...read, said: '' };
+}
+
 // value: a technology as every act of the engine asks it.
 // invariant: the act lends the engine's turn for as long as a guest, its hypervisor or the network is waited for, so an
 // act on another machine never waits for this one's, a reading no more than a step. What the act read before is read
@@ -35,7 +42,7 @@ export function onLoan(technology: Technology): Lent {
         },
         boot: away(() => technology.boot.bind(technology)),
         bridge: away(() => technology.bridge.bind(technology)),
-        console: async (...asked) => await technology.console(...asked),
+        console: async (context, name) => unsaid(context, await technology.console(context, name)),
         create: away(() => technology.create.bind(technology)),
         delete: away(() => technology.delete.bind(technology)),
         exec: away(() => technology.exec.bind(technology)),

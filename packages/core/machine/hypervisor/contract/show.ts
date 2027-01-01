@@ -40,6 +40,7 @@ export const show: Reads<typeof noInput, Shown> = {
     inputs: noInput,
     mark: 'reads',
     name: 'hypervisor.show',
+    scope: 'never',
     summary:
         'Show the hypervisor that runs the machines of this Mac: its version, and whether Spwn trusts its copy.',
 };

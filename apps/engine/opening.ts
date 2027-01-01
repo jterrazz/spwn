@@ -11,12 +11,16 @@ import type { Log } from './serve.ts';
 // opens and let go as it ends, and memory.
 export function handed(
     core: Composed,
-): Pick<Composed, 'agent' | 'calls' | 'end' | 'ended' | 'open' | 'remember' | 'unwritten'> {
+): Pick<
+    Composed,
+    'agent' | 'calls' | 'end' | 'ended' | 'gated' | 'open' | 'remember' | 'unwritten'
+> {
     return {
         agent: core.agent,
         calls: core.calls,
         end: core.end,
         ended: core.ended,
+        gated: core.gated,
         open: core.open,
         remember: core.remember,
         unwritten: core.unwritten,

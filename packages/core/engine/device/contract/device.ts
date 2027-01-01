@@ -206,6 +206,7 @@ export const list: Reads<typeof listInput, Listing> = {
     inputs: listInput,
     mark: 'reads',
     name: 'devices.list',
+    scope: 'never',
     summary:
         'List paired devices by name and key fingerprint and outbound SSH routes to linked Macs.',
 };
@@ -217,6 +218,7 @@ export const show: Reads<typeof showInput, Shown> = {
     inputs: showInput,
     mark: 'reads',
     name: 'devices.show',
+    scope: 'never',
     summary:
         "Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.",
 };
@@ -228,6 +230,7 @@ export const key: Plans<typeof keyInput, Keyed> = {
     inputs: keyInput,
     mark: 'plans',
     name: 'devices.key',
+    scope: 'never',
     summary:
         "Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half. The key is made if there is none.",
 };
@@ -252,6 +255,7 @@ export const pair: Plans<typeof pairInput, Row> = {
     inputs: pairInput,
     mark: 'plans',
     name: 'devices.pair',
+    scope: 'never',
     summary:
         'Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.',
 };
@@ -267,6 +271,7 @@ export const forget: Plans<typeof forgetInput, Forgot> = {
     mark: 'plans',
     name: 'devices.forget',
     names: 'device',
+    scope: 'never',
     summary:
         'Remove a linked Mac’s outbound route or revoke a paired device’s access to this Mac through Spwn. SSH access is unchanged.',
 };

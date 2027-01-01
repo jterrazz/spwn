@@ -2,12 +2,17 @@ import { statusOf } from '@spwn/core/engine/engine/contract';
 import type { Peer } from '@spwn/core/engine/system/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
+import { callingAs } from '@spwn/core/kernel/call/caller';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { owned, serve } from '../serve.ts';
+import { guarded, One } from '../guarded.ts';
+import { logFile, logFolder, logged } from '../log.ts';
+import { lineLength, owned, serve } from '../serve.ts';
 import { unbound } from '../unbound.ts';
-import { asked, cleared, grounded, kept } from './support/ground.ts';
+import { asked, cleared, grounded, heldAt, kept, short } from './support/ground.ts';
+import { act } from './support/specimens.ts';
 
 const user = process.getuid?.() ?? -1;
 const came = process.cwd();
@@ -70,6 +75,45 @@ async function status(
 }
 
 describe('serve', () => {
+    test('a failure that holds the words of a machine is one line of the log, about the call, whatever they are', async () => {
+        // Given - a call whose gate tells the log what a machine named, which reads as a line of the engine and colours
+        const home = short();
+        const state = join(home, 'state');
+        const file = await logged(await heldAt(home, state));
+        if (!('written' in file)) {
+            throw file;
+        }
+        const forged = 'lab\r\n2026-11-30 09:00:00\tengine\topened\u001B[2J\u007F\u009B31m';
+        const named = `${forged}\u2028\u2029\u202E\u2066\u0000${'x'.repeat(lineLength * 2)}`;
+        const [call] = guarded(new One(), background(), {
+            calls: [act('show', async () => await Promise.resolve({}))],
+            gated: (handler, tell) => ({
+                invoke: async () => {
+                    tell(handler.meta(), `specimen show ${named}: no machine`);
+                    return await Promise.resolve({});
+                },
+                meta: () => handler.meta(),
+            }),
+            log: file,
+            now: () => 0,
+        });
+
+        // When - a machine asks it
+        const dev = callingAs(background(), { creation: 'dev@20261130T000000Z', id: 'dev' });
+        await call?.invoke(dev, '{}');
+        await file.written();
+        await file.closed();
+
+        // Then - one line of three columns is kept, about the specimen, cut, with nothing a terminal obeys
+        const lines = readFileSync(join(state, logFolder, logFile), 'utf8').split('\n');
+        const [, about, says = ''] = lines[0]?.split('\t') ?? [];
+        expect([lines.length, lines[1], lines[0]?.split('\t').length]).toStrictEqual([2, '', 3]);
+        expect(about).toBe('specimen');
+        expect(says).toStartWith('specimen show lab  2026-11-30 09:00:00 engine opened [2J');
+        expect(says).not.toMatch(/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/u);
+        expect(says).toHaveLength(lineLength);
+    });
+
     test('testTheEngineAnswersAPeerOfItsOwnUser', async () => {
         // Given - a connection whose peer is read as the engine's own user
         const [read, log] = await status(() => async () => await Promise.resolve({ value: user }));

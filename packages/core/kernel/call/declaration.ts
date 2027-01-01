@@ -2,6 +2,7 @@ import type { Action } from '../confirmation/confirmation.ts';
 import type { Mode } from '../failure/mode.ts';
 import type { Wired } from '../schema/schema.ts';
 import type { InputOf, Inputs } from './inputs.ts';
+import type { Scope } from './opened.ts';
 import type { Undone } from './undone.ts';
 
 type PathOf<I extends Inputs> = {
@@ -21,6 +22,7 @@ type Here<I extends Inputs> = [PathOf<I>] extends [never]
 // what two builds compare of the call and the type its handler answers are one declaration. A call that says `secret`
 // names a secret of this Mac in its line of the journal, which no other device is ever told. A call for several machines
 // says by `undone` which of them its answer did not do: it is answered whole, and the command that asked it fails.
+// `scope` says what a machine of this Mac needs to ask it, or that none may.
 type Stated<I extends Inputs, Out> = Here<I> & {
     readonly answers: Wired<Out>;
     readonly errors: readonly Mode[];
@@ -28,6 +30,7 @@ type Stated<I extends Inputs, Out> = Here<I> & {
     readonly far?: boolean;
     readonly inputs: I;
     readonly name: string;
+    readonly scope?: Scope<I, Out>;
     readonly secret?: true;
     readonly summary: string;
     readonly undone?: Undone;

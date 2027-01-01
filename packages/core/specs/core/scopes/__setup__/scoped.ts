@@ -77,6 +77,16 @@ export async function applied(on: Fleet, ...more: string[]) {
     return await seen(on, digest, ...more);
 }
 
+// value: the file of another machine laid and applied by the owner, its exit.
+export async function gives(on: Fleet, name: string, text: string): Promise<number> {
+    const at = `machines/${name}.yaml`;
+    lay(on, text, at);
+    const words = ['--on', name, at];
+    const { digest } = strict(await ask(on, 'machinefile', 'plan', ...words), plan);
+    const [exit] = await on.run('machinefile', 'apply', ...words, '--seen', digest, '--yes');
+    return exit;
+}
+
 export async function seen(on: Fleet, digest: string, ...more: string[]) {
     const words = ['--seen', digest, '--yes', ...more];
     return await on.run('machinefile', 'apply', '--on', 'dev', file, ...words);

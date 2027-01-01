@@ -162,6 +162,7 @@ export const list: Reads<typeof scope, Rules> = {
     inputs: scope,
     mark: 'reads',
     name: 'rules.list',
+    scope: 'never',
     summary: 'List the rules, their latest runs and the upkeep hour.',
 };
 export const enable: Confirms<typeof input, Rule> = {
@@ -171,6 +172,7 @@ export const enable: Confirms<typeof input, Rule> = {
     inputs: input,
     mark: 'confirm',
     name: 'rules.enable',
+    scope: 'never',
     summary: 'Turn on a rule by id.',
     yesFor: catalogue.filter((one) => 'caveat' in one).map((one) => one.id),
     confirm: ({ rule: id }) => {
@@ -192,6 +194,7 @@ export const disable: Confirms<typeof input, Rule> = {
     inputs: input,
     mark: 'confirm',
     name: 'rules.disable',
+    scope: 'never',
     summary: 'Turn off a rule by id.',
     confirm: ({ rule: id }) => ({
         consequence: id === '' ? 'Turn off this rule' : `Turn off this rule: ${named(id).sentence}`,
@@ -205,6 +208,7 @@ export const choose: Confirms<typeof selected, Rule> = {
     inputs: selected,
     mark: 'confirm',
     name: 'rules.choose',
+    scope: 'never',
     summary: 'Set a local guest rule to on, off or inherit.',
     confirm: ({ rule: id, machine, choice: mode }) => ({
         consequence:
@@ -222,6 +226,7 @@ export const show: Reads<Record<never, never>, Upkeep> = {
     inputs: {},
     mark: 'reads',
     name: 'upkeep.show',
+    scope: 'never',
     summary: 'Show the default local hour for upkeep.',
 };
 export const set: Acts<typeof time, Upkeep> = {
@@ -231,6 +236,7 @@ export const set: Acts<typeof time, Upkeep> = {
     inputs: time,
     mark: 'acts',
     name: 'upkeep.set',
+    scope: 'never',
     summary: 'Set the default local hour for upkeep.',
 };
 

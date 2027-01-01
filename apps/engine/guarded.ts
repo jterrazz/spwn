@@ -1,10 +1,12 @@
 import { busy, interrupted } from '@spwn/core/engine/engine/contract';
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
+import type { Gated } from '@spwn/core/engine/engine/contract/scoped';
 import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { logging, watched } from './answering.ts';
+import { closed, operationsCalls } from './asked.ts';
 import { aborted, within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { journaled } from './ended.ts';
@@ -21,7 +23,7 @@ import { lentOf } from './loan.ts';
 import type { Taken } from './loan.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
-import { operated, operationsCalls } from './operations.ts';
+import { operated } from './operations.ts';
 import type { Operations } from './operations.ts';
 import { beside, reads } from './reading.ts';
 import type { ReadBound } from './reading.ts';
@@ -40,6 +42,8 @@ export type Guards = Acts &
     Logged & {
         readonly bound?: Bound | undefined;
         readonly calls: readonly Handler[];
+        // value: what judges the calls a machine asks; none refuses every one.
+        readonly gated?: Gated | undefined;
         readonly keyed?: Holds | undefined;
         // value: the registry an act that lasts is registered in; none registers nothing.
         readonly operations?: Operations | undefined;
@@ -240,9 +244,9 @@ function acted(
 // `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act is
 // timed while it runs alone and handed with what it ended on. The journal keeps a line of each act that ended, but for
 // those `lined.ts` excuses, which are handed to nothing either; a read never is a line. A call that fails is a line of
-// the log, by its code alone.
+// the log, by its code alone. The gate is around them all: a call it refuses waits for nothing and is no line.
 export function guarded(one: One, watching: Context, asked: Guards): readonly Handler[] {
-    const { ended, keep, operations } = asked;
+    const { ended, gated = closed, keep, operations } = asked;
     const clock = asked.clock ?? asked.now;
     const calls =
         operations === undefined ? asked.calls : [...asked.calls, ...operationsCalls(operations)];
@@ -274,7 +278,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
                             ),
                       asked,
                   );
-        return writing && keep !== undefined
+        const whole = writing
             ? journaled(answering, {
                   bound: asked.bound,
                   keep,
@@ -287,6 +291,9 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
                   },
               })
             : answering;
+        return gated(whole, (failing, says) => {
+            write(asked.log, asked.now(), { about: brick(failing), says });
+        });
     });
     return answered.all;
 }

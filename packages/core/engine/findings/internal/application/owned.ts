@@ -1,6 +1,6 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { admittedFor } from '../../../device/contract/presented.ts';
+import { askedElsewhere } from '../../../device/contract/presented.ts';
 import { bad, found } from '../domain/rank.ts';
 import type { Draft } from '../domain/rank.ts';
 
@@ -12,7 +12,7 @@ export type Owned = (
 
 // invariant: each is one need of this Mac, said at this Mac alone: a Mac that asks over the link is told none.
 export async function owned(context: Context, read: Owned | undefined): Promise<readonly Draft[]> {
-    if (read === undefined || admittedFor(context) !== undefined) {
+    if (read === undefined || askedElsewhere(context)) {
         return [];
     }
     const all = await read(context);

@@ -45,6 +45,7 @@ export const run: Reads<typeof inputs, Checked> = {
     inputs,
     answers: checked,
     errors: [noCheck],
+    scope: 'never',
     summary: 'Read every check the machine expects, or just one by name. Nothing on it changes.',
     example: 'checks run --on dev --only filevault',
 };
@@ -69,6 +70,7 @@ export const list: Reads<typeof empty, Fleet> = {
     },
     answers: fleet,
     errors: [],
+    scope: 'never',
     summary: 'Show the last checks of each machine and when each was read, without running any.',
     example: 'checks list',
 };
