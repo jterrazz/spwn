@@ -88,6 +88,16 @@ export async function fileIdentity(reach: Reach, name: string): Promise<Identity
     }
 }
 
+// value: when anything of a file last changed, its text, its name or its rights, which the kernel alone writes.
+export async function fileAltered(reach: Reach, name: string): Promise<bigint | undefined> {
+    const pair = await opened(reach, name);
+    try {
+        return pair.file.stat.wrote?.file;
+    } finally {
+        await close(reach, pair);
+    }
+}
+
 // value: zero is the kernel's word for a disk that keeps no birth.
 export async function fileBorn(reach: Reach, name: string): Promise<bigint | undefined> {
     const pair = await opened(reach, name);

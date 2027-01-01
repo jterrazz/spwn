@@ -4,7 +4,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { Given } from '../../contract/documents.ts';
 import { libraryName } from '../../contract/machinefile.ts';
-import { noFile } from '../../contract/modes.ts';
+import { noFile, notInLibrary } from '../../contract/modes.ts';
 import type { Composition, Size } from '../../contract/showing.ts';
 import { listedIn, scalarIn, wordOf } from '../domain/composition.ts';
 import { parentsOf } from '../domain/machinefile.ts';
@@ -93,9 +93,20 @@ export class Showing {
             return new Map();
         }
         if (!found[1]) {
-            throw noFile.of(file);
+            throw await this.#missing(context, file);
         }
         return found[0];
+    }
+
+    // value: why no file answers a name: for one of the Library, in the Library's own words, which say an unknown source
+    // from a file its source does not hold.
+    async #missing(context: Context, file: string): Promise<Error> {
+        try {
+            await (libraryName(file) ? this.#read.pieces?.(context, file) : undefined);
+        } catch (error) {
+            return notInLibrary.because(file, error);
+        }
+        return noFile.of(file);
     }
 
     // invariant: a file whose chain cannot be read shows what it says itself.

@@ -75,8 +75,15 @@ pack and keeps the rest of the file. Nothing is written before the changed text
 [is judged](internal/application/changing.ts), and a text saved by another
 program meanwhile is kept: the change is made again over it, three times at
 most, then refused with `library.meanwhile`. `--seen` refuses at the first.
+
 The answer names the Machinefiles and machines
-[it touches](internal/application/touching.ts), and what could not be read.
+[it touches](internal/application/touching.ts), and what could not be read,
+with the Machinefiles that build on it.
+A change of parent names [what the old one gave](internal/application/parting.ts)
+and the new one does not. It is refused when the new parent cannot be read.
+When only the old one cannot, the plan says its rights are unknown.
+A drop that removes one fault of several [is written](internal/application/weighing.ts),
+and the plan names the next fault.
 It commits nothing and applies nothing. See
 [ADR-052](../../../docs/decisions/052-spwn-writes-a-file-of-yours-only-when-asked.md).
 

@@ -128,7 +128,7 @@ function unmapped(value: unknown): unknown {
     return Array.isArray(value) ? value.map((one) => unmapped(one)) : value;
 }
 
-function sourceOf(file: string): string {
+export function sourceOf(file: string): string {
     return file.startsWith('@') ? named(file).source : '';
 }
 

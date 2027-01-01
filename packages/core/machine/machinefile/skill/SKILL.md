@@ -34,6 +34,10 @@ When it fails:
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
 - `machinefile.no-target` (refused, exit 2): the preview names a system this build plans for no machine. Repair: name a system Spwn makes machines of: `--system ubuntu`, `debian`, `linux` or `macos`.
+- `library.folder-foreign` (refused, exit 2): a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link. Repair: make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, then run it again.
+- `library.folder-refused` (refused, exit 2): the root of the disk, your home itself and the data of Spwn are never opened as a source. Repair: give a folder of your own inside your home, like `~/fleet`.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
 
 ## machinefile covered
 

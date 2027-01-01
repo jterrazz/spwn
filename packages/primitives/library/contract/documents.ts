@@ -102,6 +102,8 @@ export type Shown = {
     // value: every Machinefile that reaches it, through packs, plugins and parents; itself is not named.
     readonly touches: readonly string[];
     readonly unread?: readonly string[];
+    // value: the files nobody can read, and the Machinefiles that build on one: each may reach it too.
+    readonly unsure?: readonly string[];
     readonly usedBy: readonly string[];
 };
 
@@ -117,6 +119,7 @@ export const shown = wire.document('Shown', {
     usedBy: wire.list(wire.text()),
     touches: wire.list(wire.text()),
     unread: wire.sometimes(names),
+    unsure: wire.sometimes(names),
     text: wire.text(),
     sum: wire.text(),
     start: wire.sometimes(start),

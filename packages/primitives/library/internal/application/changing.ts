@@ -9,6 +9,8 @@ import { notYours, unreadable } from '../../contract/modes.ts';
 import { errMeanwhile, ForeignError } from '../../contract/ports.ts';
 import { fileOf } from '../domain/layout.ts';
 import { linesOf } from '../domain/lines.ts';
+import { named as nameOf } from '../domain/name.ts';
+import type { Name } from '../domain/name.ts';
 import { amended } from './amending.ts';
 import type { Place, Sources } from './gateway/gateways.ts';
 import { foreign, found } from './reading.ts';
@@ -16,6 +18,7 @@ import type { Found } from './reading.ts';
 import { sumOf, touchedBy } from './touching.ts';
 import type { Touched } from './touching.ts';
 import { verdictOf, weighed } from './weighing.ts';
+import type { Weight } from './weighing.ts';
 
 const encoder = new TextEncoder();
 
@@ -42,12 +45,19 @@ function named(says: string, names: readonly string[]): readonly string[] {
 function noticesOf(
     input: ChangeInput,
     { unread, unsure }: Touched,
-    faulty: readonly string[],
+    { faulty, parted, still, unknown }: Weight,
 ): readonly string[] {
     return [
         ...((input.drop ?? []).length === 0 ? [] : [withdrawn]),
+        ...named('The file still holds a fault, which this change does not repair', still),
+        ...named('The file no longer takes from its old parent', parted),
+        ...named(
+            'What the machine could ask of Spwn, and its protection, before this change cannot be known',
+            unknown,
+        ),
         ...named('These sources cannot be read, and may name it too', unread),
         ...named('These files cannot be read, and may name it too', unsure.files),
+        ...named('These build on a file nobody can read, and may reach it too', unsure.above),
         ...named(
             'These machines may follow it too, nobody can read what they follow',
             unsure.machines,
@@ -57,6 +67,14 @@ function noticesOf(
             faulty,
         ),
     ];
+}
+
+// value: the pieces a change drops, none when it asks anything else beside.
+function droppedBy(input: ChangeInput): readonly Name[] {
+    const rest = [input.image, input.extends, input.cpus, input.memory, input.disk];
+    return (input.add ?? []).length > 0 || rest.some((one) => one !== '')
+        ? []
+        : (input.drop ?? []).map((one) => nameOf(one));
 }
 
 async function readied(sources: Sources, context: Context, input: ChangeInput): Promise<Ready> {
@@ -78,9 +96,12 @@ async function readied(sources: Sources, context: Context, input: ChangeInput): 
     );
     const lines = linesOf(new TextDecoder().decode(raw), new TextDecoder().decode(data));
     const touched = await touchedBy(sources, context, name);
-    const change = { data, extending: input.extends !== '', file, files: touched.files };
-    const faulty = lines.length === 0 ? [] : await weighed(sources, context, change);
-    const notices = lines.length === 0 ? [] : noticesOf(input, touched, faulty);
+    const change = { data, dropped: droppedBy(input), extending: input.extends !== '', file };
+    const { files } = touched;
+    const notices =
+        lines.length === 0
+            ? []
+            : noticesOf(input, touched, await weighed(sources, context, { ...change, files }));
     return {
         data,
         file,

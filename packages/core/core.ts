@@ -207,9 +207,9 @@ function handed(grounds: Grounds, upkeep: Upkeep): Machinery {
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
             const seer = foreseeing({ ...blanks, known: knowing(given.shelf).system }, born, given);
-            const shared = { keys, library, project, root, seer };
-            const files = machinefile({ ...shared, judges: sees });
-            builds.by = forFleet({ ...shared, folder, open: given.open(files), piece });
+            const files = machinefile({ judges: sees, keys, library, project, root, seer });
+            const open = given.open(files);
+            builds.by = forFleet({ folder, keys, library, open, piece, project, root, seer });
             const judges = judging({ ...besides(given), ...held, declared, clock: given.now });
             const checks = run({ ...observing(given), judges });
             return [read, prefs, upkeep.maintain(files), plugins, checks];

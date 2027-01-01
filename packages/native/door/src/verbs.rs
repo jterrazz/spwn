@@ -390,6 +390,8 @@ extern "C" {
     fn acl_get_fd_np(fd: c_int, kind: c_int) -> *mut c_void;
     fn acl_to_text(list: *mut c_void, size: *mut isize) -> *mut libc::c_char;
     fn acl_free(held: *mut c_void) -> c_int;
+    fn acl_init(count: c_int) -> *mut c_void;
+    fn acl_set_fd(fd: c_int, list: *mut c_void) -> c_int;
 }
 
 // value: the one kind of access list a Mac keeps, as its `sys/acl.h` numbers it.
@@ -445,10 +447,20 @@ pub fn marks(fd: c_int) -> Answer<Vec<String>> {
 }
 
 // invariant: all one open file carries is put on another, no byte of its text, by the system and no program. What the
-// system left out without a word shows when the marks of the two are compared, which is the caller's to do.
+// system left out without a word shows when the marks of the two are compared, which is the caller's to do. The access
+// list is put whole by hand, since the system leaves there what the folder gave the new file.
 #[cfg(target_os = "macos")]
 pub fn carry(from: c_int, to: c_int) -> Answer<()> {
-    let all = libc::COPYFILE_ACL | libc::COPYFILE_STAT | libc::COPYFILE_XATTR;
+    let [had, given] = [from, to].map(|fd| unsafe { acl_get_fd_np(fd, ACL_TYPE_EXTENDED) });
+    if !had.is_null() || !given.is_null() {
+        let list = if had.is_null() { unsafe { acl_init(0) } } else { had };
+        let put = done(unsafe { acl_set_fd(to, list) });
+        for one in [list, given] {
+            unsafe { acl_free(one) };
+        }
+        put?;
+    }
+    let all = libc::COPYFILE_STAT | libc::COPYFILE_XATTR;
     done(unsafe { libc::fcopyfile(from, to, core::ptr::null_mut(), all) })
 }
 

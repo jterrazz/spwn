@@ -50,6 +50,16 @@ export const parentUnread = new Worded(inherited, {
     when: 'what this file takes from its parents cannot be read, and a list or a size written here would replace it unseen',
 });
 
+export const packUnread = new Worded(throughPack, {
+    repair: 'repair the pack the cause names, or drop that pack, then run the change again',
+    when: 'a pack of the file cannot be read, so it cannot be known whether the plugin comes from it, and nothing was written',
+});
+
+export const rightsUnknown = new Worded(valueRefused, {
+    repair: 'repair the file the cause names, or give another parent, then run the change again',
+    when: 'a file it would build on cannot be read, so what the machine may ask of Spwn, and its protection, cannot be known, and nothing was written',
+});
+
 export const faultFirst = new Worded(valueRefused, {
     repair: 'repair the fault the cause names, then run the change again',
     when: 'the file already holds a fault, which hides what the change would break, so nothing was written',
@@ -63,6 +73,11 @@ export const rightsMoved = new Worded(valueRefused, {
 export const notHeld = new Worded(valueRefused, {
     repair: 'read what the file holds with `spwn machinefile show <name>`, then drop one of those names',
     when: 'the file holds no such piece to drop, so nothing was written',
+});
+
+export const notInPack = new Worded(valueRefused, {
+    repair: 'read what the pack holds with `spwn library show <name>`, then drop one of those names',
+    when: 'the pack holds no such plugin to drop, so nothing was written',
 });
 
 export const parentFirst = new Worded(valueRefused, {

@@ -7,6 +7,8 @@ import {
     readFileSync,
     rmSync,
     statSync,
+    symlinkSync,
+    utimesSync,
     writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -67,10 +69,32 @@ const filling = (files: Files): Files =>
         },
     });
 
+// value: the files of a computer whose kernel says some of them changed two hours ago.
+const ageing =
+    (isOld: (name: string) => boolean) =>
+    (files: Files): Files =>
+        new Proxy(files, {
+            get: (target, key) => {
+                const held: unknown = Reflect.get(target, key);
+                if (typeof held !== 'function') {
+                    return held;
+                }
+                return key === 'fileAltered'
+                    ? async (_context: unknown, name: string) => {
+                          const said = await target.fileAltered?.(context, name);
+                          return said !== undefined && isOld(name)
+                              ? said - 2n * 3_600_000_000_000n
+                              : said;
+                      }
+                    : (held.bind(target) as unknown);
+            },
+        });
+
 type Marks = {
     readonly carried: readonly (readonly string[])[];
     readonly given: readonly (readonly [string, readonly string[]])[];
     readonly kept: readonly (readonly [string, readonly string[]])[];
+    readonly later: readonly (readonly [string, readonly string[]])[];
     readonly locked: readonly (readonly [string, readonly string[], readonly string[], string])[];
 };
 
@@ -97,6 +121,13 @@ const onMac: Marks = {
         ['an attribute of a program', ['/usr/bin/xattr', '-w', 'proof.note', 'kept']],
         ['the hidden flag', ['/usr/bin/chflags', 'hidden']],
     ],
+    later: [
+        ['that lets others write', ['/bin/chmod', '+a', 'group:staff allow write,file_inherit']],
+        [
+            'that forbids to delete',
+            ['/bin/chmod', '+a', 'everyone deny delete,file_inherit,only_inherit'],
+        ],
+    ],
     locked: [
         [
             'locked in Finder',
@@ -118,6 +149,7 @@ const onLinux: Marks = {
     carried: [['/usr/bin/stat', '-c', '%A %u %g']],
     given: [['the group a folder hands down is kept', ['/bin/chmod', 'g+s']]],
     kept: [['rights for everyone', ['/bin/chmod', '0747']]],
+    later: [['of its group', ['/bin/chmod', 'g+s']]],
     locked: [['read only', ['/bin/chmod', '0444'], ['/bin/chmod', '0644'], 'is read only']],
 };
 
@@ -129,6 +161,10 @@ function carried(at: string): readonly string[] {
         const said = ran(...argv, at);
         return argv[0] === '/bin/ls' ? said.split('\n').slice(1).join('\n') : said;
     });
+}
+
+function ours(): string {
+    return `.spwn-${crypto.randomUUID()}`;
 }
 
 describe('twin', () => {
@@ -162,21 +198,27 @@ describe('twin', () => {
         expect(names(root)).toStrictEqual(['dev.yaml']);
     });
 
-    test('a leftover of ours over an hour old goes with the next change, and no other file', async () => {
-        // Given - one of ours that is old, one that is young, and names that are not exactly ours
+    test('a leftover of ours the kernel says is over an hour old goes with the next change, and no other', async () => {
+        // Given - an old one of ours, a young one dated as old, a link and a folder of our name, and names near ours
         const { replace, root } = await ground();
-        const ours = `.spwn-${Bun.randomUUIDv7('hex', Date.now() - 2 * 3_600_000)}`;
-        const young = `.spwn-${Bun.randomUUIDv7()}`;
-        const theirs = ['.spwn-notes', `${ours}.yaml`, `x${ours}`];
-        for (const name of [ours, young, ...theirs]) {
-            writeFileSync(join(root, 'machinefiles', name), 'left\n');
+        const at = (name: string): string => join(root, 'machinefiles', name);
+        const old = ours();
+        const young = `.spwn-${Bun.randomUUIDv7('hex', Date.now() - 2 * 3_600_000)}`;
+        const [link, folder] = [ours(), ours()];
+        const theirs = ['.spwn-notes', `${old}.yaml`, `.${old}`];
+        for (const name of [old, young, ...theirs]) {
+            writeFileSync(at(name), 'left\n');
         }
+        utimesSync(at(young), 0, 0);
+        symlinkSync(at('.spwn-notes'), at(link));
+        mkdirSync(at(folder));
 
-        // When - the file beside is changed
-        await replace();
+        // When - the file beside is changed, every one but the young said to be two hours old
+        await replace(ageing((name) => !name.endsWith(young)));
 
-        // Then - the old one of ours alone is gone
-        expect(names(root)).toStrictEqual([young, ...theirs, 'dev.yaml'].toSorted());
+        // Then - the old file of ours alone is gone
+        const left = [young, link, folder, ...theirs, 'dev.yaml'];
+        expect(names(root)).toStrictEqual(left.toSorted());
     });
 
     test('a full disk is said in those words, and nothing stays', async () => {
@@ -223,6 +265,24 @@ describe('twin', () => {
         expect(carried(at)).toStrictEqual(before);
         expect(names(root)).toStrictEqual(['dev.yaml']);
     });
+
+    test.each(marks.later)(
+        'a folder that began to hand down a list %s changes no right of the file',
+        async (_what, command) => {
+            // Given - a file made before its folder gave something of its own to each new one
+            const { at, replace, root } = await ground();
+            ran(...command, join(root, 'machinefiles'));
+            const before = carried(at);
+
+            // When - its text is replaced
+            await replace();
+
+            // Then - the new file carries what the old one did, and nothing of ours stays
+            expect(readFileSync(at, 'utf8')).toBe('is\n');
+            expect(carried(at)).toStrictEqual(before);
+            expect(names(root)).toStrictEqual(['dev.yaml']);
+        },
+    );
 
     test.each(marks.locked)('%s is refused in those words', async (_what, lock, lift, says) => {
         // Given - a file its owner locked so

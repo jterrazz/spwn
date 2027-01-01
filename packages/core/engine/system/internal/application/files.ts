@@ -17,6 +17,7 @@ import type { FolderIdentity, Identity } from '../../contract/local.ts';
 import { besides, clean } from '../domain/name.ts';
 import { discarded } from './discard.ts';
 import {
+    fileAltered,
     fileBorn,
     fileIdentity,
     fileStamp,
@@ -118,6 +119,10 @@ export class Files implements Door {
 
     async fileSize(_context: Context, name: string): Promise<number> {
         return await sizeOf(this.#reach, name);
+    }
+
+    async fileAltered(_context: Context, name: string): Promise<bigint | undefined> {
+        return await fileAltered(this.#reach, name);
     }
 
     async fileBorn(_context: Context, name: string): Promise<bigint | undefined> {

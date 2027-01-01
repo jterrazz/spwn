@@ -45,8 +45,17 @@ describe('touched', () => {
             'Machinefiles it touches: @fleet/base',
             'Machines that follow one, none changed until you apply: three',
             'These files cannot be read, and may name it too: torn, @fleet/web',
+            'These build on a file nobody can read, and may reach it too: @fleet/api',
             'These machines may follow it too, nobody can read what they follow: one, two',
         ]);
+
+        // Then - the page of the parent names both too, apart from what surely touches it
+        const shown = await given.library.show(context, { name: '@fleet/base' });
+        expect(shown).toMatchObject({
+            touches: [],
+            unsure: ['torn', '@fleet/web', '@fleet/api'],
+            usedBy: [],
+        });
     });
 
     test('a machine whose record nobody can read is named', async () => {
@@ -107,8 +116,10 @@ describe('touched', () => {
         // When - a change is foretold
         const said = await toldBy(given);
 
-        // Then - its name is there
+        // Then - its name is there, in the plan and on the page of the file
         expect(said).toContain('These sources cannot be read, and may name it too: away');
+        const shown = await given.library.show(context, { name: '@fleet/tools-base' });
+        expect(shown.unread).toStrictEqual(['away']);
     });
 
     test('a piece that is not in the file is said so when it is dropped', async () => {

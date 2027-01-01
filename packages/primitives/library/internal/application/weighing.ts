@@ -1,10 +1,12 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import { faultFirst, rightsMoved, valueRefused } from '../../contract/changing.ts';
+import { faultFirst, rightsMoved, rightsUnknown, valueRefused } from '../../contract/changing.ts';
 import { invalid } from '../../contract/modes.ts';
 import { documentOf, judged } from '../domain/layout.ts';
+import type { Name } from '../domain/name.ts';
 import type { Sources, Verdict } from './gateway/gateways.ts';
-import { proposing } from './reading.ts';
+import { partings } from './parting.ts';
+import { found, proposing } from './reading.ts';
 import type { Found } from './reading.ts';
 import type { Touched } from './touching.ts';
 
@@ -19,10 +21,11 @@ export async function verdictOf(
     return await sources.judge(context, name);
 }
 
-// value: a change as it is weighed: the file as it was read, the text it takes, the Machinefiles it touches, and
-// whether it changes the parent.
+// value: a change as it is weighed: the file as it was read, the text it takes, the Machinefiles it touches, whether it
+// changes the parent, and the names it drops when it does nothing else.
 type Change = Pick<Touched, 'files'> & {
     readonly data: Uint8Array;
+    readonly dropped: readonly Name[];
     readonly extending: boolean;
     readonly file: Found;
 };
@@ -38,16 +41,18 @@ function parentIn(raw: Uint8Array): string {
 }
 
 // invariant: a change of parent leaves what each touched machine may ask of Spwn, and its protection, as they were. What
-// cannot be read before is not known to be the same after.
+// they were under a parent nobody can read is said to be unknown, with what they become, for the person to decide.
 function keepsRights(
     name: string,
     { after, before }: Weighed,
     { data, file }: Pick<Change, 'data' | 'file'>,
-): void {
+): readonly string[] {
     if (before.unread !== undefined) {
-        throw rightsMoved.of(
-            `${name}: what ${parentIn(file.raw)} gives cannot be read, to hold it against ${parentIn(data)}: ${before.unread}`,
-        );
+        const now = rights.map((key) => {
+            const is = after.given?.get(key);
+            return `\`${key}\` ${is === undefined ? 'is not set' : `is ${is.document}, from ${is.file}`}`;
+        });
+        return [`${name}: ${before.unread}. From now on ${now.join(', and ')}`];
     }
     for (const key of rights) {
         const [was, is] = [before.given?.get(key), after.given?.get(key)];
@@ -57,6 +62,7 @@ function keepsRights(
             );
         }
     }
+    return [];
 }
 
 // invariant: a fault the file holds already may hide the one the change brings, so the file is changed only when it
@@ -76,37 +82,97 @@ function sound({ data, file }: Pick<Change, 'data' | 'file'>): void {
 }
 
 // value: the file that gives the key a refusal is about, a parent as often as the file itself.
-function holderOf({ given }: Verdict, refusal: string): string | undefined {
-    return given?.get(refusal.split(':', 1)[0] ?? '')?.file;
+function holderOf(verdicts: readonly Verdict[], refusal: string): string | undefined {
+    const key = refusal.split(':', 1)[0] ?? '';
+    return verdicts.map(({ given }) => given?.get(key)?.file).find((one) => one !== undefined);
 }
 
+// value: whether a refusal is about one of the pieces dropped.
+function isAbout(refusal: string, dropped: readonly Name[]): boolean {
+    const words = new Set(refusal.split(/[^\w@/.-]+/u).map((one) => one.replace(/\.+$/u, '')));
+    return dropped.some((one) => words.has(one.toString()) || words.has(one.base));
+}
+
+// value: whether a name dropped is one the Library cannot give, a fault of every file that lists it.
+async function isMissing(sources: Sources, context: Context, name: Name): Promise<boolean> {
+    try {
+        await found(sources, context, name.toString());
+        return false;
+    } catch {
+        return true;
+    }
+}
+
+// value: the fault a Machinefile still holds once changed, none when it holds none. A file is judged up to its first
+// fault, so one that shows once another is gone was there before: a change that only drops may leave it, since that is
+// how one repairs a file, unless it is about what was dropped.
+function faultLeft(
+    name: string,
+    { after, before }: Weighed,
+    { dropped, file, mends }: Pick<Change, 'dropped' | 'file'> & { readonly mends: boolean },
+): string | undefined {
+    const repairs = mends || before.refused.some((says) => !after.refused.includes(says));
+    const brought = after.refused.find((says) => !before.refused.includes(says));
+    const left = brought ?? after.refused[0];
+    if (left === undefined) {
+        return undefined;
+    }
+    const only = dropped.length > 0 && !after.refused.some((says) => isAbout(says, dropped));
+    if (repairs && only) {
+        return left;
+    }
+    if (brought !== undefined && !repairs) {
+        throw valueRefused.of(`${name}: ${brought}`);
+    }
+    if (repairs || name === file.name.toString()) {
+        throw faultFirst.of(`${holderOf([after, before], left) ?? name}: ${left}`);
+    }
+    return left;
+}
+
+// value: what a change that may be written leaves to say: the Machinefiles whose fault stays, the fault the file itself
+// keeps, those whose rights before it nobody can read, and what the file took from its old parent and takes no more.
+export type Weight = {
+    readonly faulty: readonly string[];
+    readonly parted: readonly string[];
+    readonly still: readonly string[];
+    readonly unknown: readonly string[];
+};
+
 // invariant: a change that gives the file, or a Machinefile that reaches it, a fault it did not have is refused before
-// anything is written, in the words of whoever refuses it. What comes back is the other Machinefiles that held a fault
-// already, of which nobody can say whether the change suits them.
-export async function weighed(
-    sources: Sources,
-    context: Context,
-    change: Change,
-): Promise<readonly string[]> {
+// anything is written, in the words of whoever refuses it. Of one that held a fault already nobody can say whether the
+// change suits it.
+export async function weighed(sources: Sources, context: Context, change: Change): Promise<Weight> {
     const { data, extending, file, files } = change;
     sound(change);
     const proposed = proposing(context, file.name, data);
-    const faulty: string[] = [];
+    const [faulty, parted, still, unknown]: [string[], string[], string[], string[]] = [
+        [],
+        [],
+        [],
+        [],
+    ];
+    const gone = await Promise.all(
+        change.dropped.map(async (one) => await isMissing(sources, context, one)),
+    );
+    const mends = gone.includes(true);
     for (const one of files) {
+        const isFile = one === file.name.toString();
         const before = await verdictOf(sources, context, one);
         const after = await verdictOf(sources, proposed, one);
-        const refusal = after.refused.find((says) => !before.refused.includes(says));
-        if (refusal !== undefined) {
-            throw valueRefused.of(`${one}: ${refusal}`);
+        if (extending && isFile && after.unread !== undefined) {
+            throw rightsUnknown.of(`${one}: ${after.unread}`);
         }
-        const [kept] = after.refused;
-        if (kept !== undefined && one === file.name.toString()) {
-            throw faultFirst.of(`${holderOf(before, kept) ?? one}: ${kept}`);
+        const left = faultLeft(one, { after, before }, { ...change, mends });
+        if (left !== undefined) {
+            (isFile ? still : faulty).push(isFile ? left : one);
         }
-        if (extending) {
-            keepsRights(one, { after, before }, change);
+        if (extending && after.unread === undefined) {
+            unknown.push(...keepsRights(one, { after, before }, change));
         }
-        faulty.push(...(kept === undefined ? [] : [one]));
+        if (extending && isFile) {
+            parted.push(...partings(one, { after, before }));
+        }
     }
-    return faulty;
+    return { faulty, parted, still, unknown };
 }

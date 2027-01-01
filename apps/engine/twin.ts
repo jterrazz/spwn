@@ -118,9 +118,8 @@ export async function twinned(
     }
 }
 
-// value: a file of ours left beside by a change that was cut, by its exact name, which starts with the instant it was
-// made, in milliseconds.
-const ours = /^\.spwn-(?<high>[\da-f]{8})-(?<low>[\da-f]{4})-7[\da-f]{3}-[\da-f]{4}-[\da-f]{12}$/u;
+// value: a file of ours left beside by a change that was cut, by its exact name.
+const ours = /^\.spwn-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/u;
 
 const hour = 3_600_000;
 
@@ -129,24 +128,20 @@ export function besideName(): string {
     return `.spwn-${Bun.randomUUIDv7()}`;
 }
 
-function madeAt(name: string): number | undefined {
-    const { high, low } = ours.exec(name)?.groups ?? {};
-    return high === undefined || low === undefined ? undefined : Number.parseInt(high + low, 16);
-}
-
-// invariant: what a change cut short left beside is removed by the next one in that folder, once it is over an hour old
-// and by our own name alone. Nothing here refuses the change.
+// invariant: what a change cut short left beside is removed by the next one in that folder, when nothing of it changed
+// for an hour by the kernel's own word, which no name and no program can back-date. Only a plain file of the person goes,
+// by our exact name: a link, a folder or a file of somebody else stays. Nothing here refuses the change.
 export async function swept(context: Context, files: Files, at: string): Promise<void> {
-    const now = madeAt(besideName()) ?? 0;
-    try {
-        for (const one of await files.list(context, at)) {
-            const made = madeAt(one);
-            if (made !== undefined && now - made > hour) {
-                const read = await files.read(context, join(at, one), 16 * 1024 * 1024);
-                await files.remove(context, join(at, one), read.seen);
+    const names = await files.list(context, at).catch(() => []);
+    for (const name of names.filter((one) => ours.test(one)).map((one) => join(at, one))) {
+        try {
+            const altered = await files.fileAltered?.(context, name);
+            if (altered !== undefined && Date.now() - Number(altered / 1_000_000n) > hour) {
+                const read = await files.read(context, name, 16 * 1024 * 1024);
+                await files.remove(context, name, read.seen);
             }
+        } catch {
+            // value: a leftover nobody can remove stays, and the next change tries again.
         }
-    } catch {
-        // value: a leftover nobody can remove stays, and the next change tries again.
     }
 }

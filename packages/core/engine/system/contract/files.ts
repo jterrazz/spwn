@@ -122,6 +122,9 @@ export type Files = {
     readonly fileSize?: (context: Context, name: string) => Promise<number>;
     // value: when a file was made, to the nanosecond, none where its disk does not say. A clone of the disk system keeps
     // the instant of the file it was cloned from; a copy, a start and a write do not change it.
+    // value: when anything of the file last changed, its text, its name or its rights, in nanoseconds: the kernel alone
+    // writes it. None where the system does not say it.
+    readonly fileAltered?: (context: Context, name: string) => Promise<bigint | undefined>;
     readonly fileBorn?: (context: Context, name: string) => Promise<bigint | undefined>;
     readonly fileTakes?: (context: Context, name: string) => Promise<number | undefined>;
     readonly fileIdentity?: (context: Context, name: string) => Promise<Identity>;

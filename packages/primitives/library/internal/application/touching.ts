@@ -105,21 +105,43 @@ async function graphOf(sources: Sources, context: Context): Promise<Graph> {
 
 const machinefile = 'machinefile';
 
-// value: the files of the Library that name a file, every Machinefile that reaches it, and the shared sources that
-// could not be read for one.
+function nameOf({ name }: Node): string {
+    return name;
+}
+
+type Unsure = { readonly above: readonly string[]; readonly files: readonly string[] };
+
+// value: what may name a file of which nobody can say it: the files and the folders nobody could read, and every
+// Machinefile that builds on one of those and is not known to reach it.
+function unsureOf({ closed, nodes }: Graph, asked: string, sure: readonly string[]): Unsure {
+    const lost = nodes.filter((node) => node.unread && node.name !== asked).map(nameOf);
+    const over = above(nodes, lost).filter((node) => node.kind === machinefile);
+    return {
+        above: over.map(nameOf).filter((one) => one !== asked && !sure.includes(one)),
+        files: [...lost, ...closed],
+    };
+}
+
+// value: the files of the Library that name a file, every Machinefile that reaches it, those that may, and the shared
+// sources that could not be read for one.
 export async function reaching(
     sources: Sources,
     context: Context,
     name: Name,
-): Promise<Pick<Shown, 'touches' | 'unread' | 'usedBy'>> {
-    const { nodes, unread } = await graphOf(sources, context);
+): Promise<Pick<Shown, 'touches' | 'unread' | 'unsure' | 'usedBy'>> {
+    const graph = await graphOf(sources, context);
+    const { nodes, unread } = graph;
     const asked = name.toString();
+    const touches = above(nodes, [asked])
+        .filter((node) => node.kind === machinefile)
+        .map(nameOf);
+    const { above: over, files } = unsureOf(graph, asked, touches);
+    const unsure = [...files, ...over];
     return {
-        touches: above(nodes, [asked])
-            .filter((node) => node.kind === machinefile)
-            .map((node) => node.name),
-        usedBy: nodes.filter((node) => node.names.includes(asked)).map((node) => node.name),
+        touches,
+        usedBy: nodes.filter((node) => node.names.includes(asked)).map(nameOf),
         ...(unread.length === 0 ? {} : { unread }),
+        ...(unsure.length === 0 ? {} : { unsure }),
     };
 }
 
@@ -139,7 +161,7 @@ export type Touched = {
     readonly files: readonly string[];
     readonly machines: readonly string[];
     readonly unread: readonly string[];
-    readonly unsure: { readonly files: readonly string[]; readonly machines: readonly string[] };
+    readonly unsure: Unsure & { readonly machines: readonly string[] };
 };
 
 type Follower = Awaited<ReturnType<NonNullable<Sources['following']>>>[number];
@@ -204,14 +226,15 @@ async function follows(
 }
 
 export async function touchedBy(sources: Sources, context: Context, name: Name): Promise<Touched> {
-    const { closed, nodes, unread } = await graphOf(sources, context);
+    const graph = await graphOf(sources, context);
+    const { closed, nodes, unread } = graph;
     const asked = name.toString();
     const holding = [...nodes.filter((node) => node.name === asked), ...above(nodes, [asked])];
     const lost = nodes.filter((node) => node.unread);
     const partial = [...unread, ...closed.map((folder) => folder.split('/')[0] ?? '')];
-    const lostNames = lost.map((node) => node.name);
+    const files = holding.filter((node) => node.kind === machinefile).map(nameOf);
     const words: Words = {
-        doubted: wordsOf([...lost, ...above(nodes, lostNames)]),
+        doubted: wordsOf([...lost, ...above(nodes, lost.map(nameOf))]),
         known: wordsOf(nodes),
         partial: new Set(partial.map((source) => `@${source}`)),
         touched: wordsOf(holding),
@@ -221,11 +244,11 @@ export async function touchedBy(sources: Sources, context: Context, name: Name):
         machines[await follows(sources, context, one, words)].add(one.machine);
     }
     return {
-        files: holding.filter((node) => node.kind === machinefile).map((node) => node.name),
+        files,
         machines: [...machines.yes],
         unread,
         unsure: {
-            files: [...lostNames, ...closed],
+            ...unsureOf(graph, asked, files),
             machines: [...machines.unsure.difference(machines.yes)],
         },
     };

@@ -10,6 +10,11 @@ export const noFile = new Mode({
     when: 'the project holds no file of that name',
 });
 
+export const notInLibrary = new Restated(noFile, {
+    repair: 'run `spwn sources list` to read the sources and `spwn library list` to read their files, then name one of those',
+    when: 'the Library knows no source of that name, or the source holds no such file',
+});
+
 export const badFile = new Mode({
     code: 'machinefile.bad-file',
     repair: 'write it as YAML, one top-level key per thing the machine should have',

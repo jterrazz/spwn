@@ -7,7 +7,10 @@ import { join } from 'node:path';
 
 import { libraryPage, openedFile } from '../library.ts';
 import { fileOf, fleetOf, told } from './support/fleet.ts';
+import { cleared } from './support/ground.ts';
 import { shipped } from './support/shipped.ts';
+
+afterEach(cleared);
 
 const homes: string[] = [];
 

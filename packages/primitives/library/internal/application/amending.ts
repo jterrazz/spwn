@@ -3,13 +3,15 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import {
     notHeld,
+    notInPack,
+    packUnread,
     parentFirst,
     throughPack,
     unreachablePiece,
     valueRefused,
 } from '../../contract/changing.ts';
 import type { ChangeInput } from '../../contract/inputs.ts';
-import { references } from '../domain/layout.ts';
+import { documentOf, references } from '../domain/layout.ts';
 import { named } from '../domain/name.ts';
 import type { Name } from '../domain/name.ts';
 import { itemsOf } from '../domain/parts.ts';
@@ -57,22 +59,44 @@ async function add(
     draft.put({ by: 'name', does: 'add', item: piece.name.toString(), key });
 }
 
-// value: the pack of a file that holds a plugin, none when no pack does; a pack that cannot be read holds nothing.
+// value: the names a pack gives, as it writes them, or why it cannot be read.
+async function heldBy(
+    sources: Sources,
+    context: Context,
+    pack: Name,
+): Promise<Error | readonly string[]> {
+    try {
+        const { raw } = await found(sources, context, pack.toString());
+        documentOf(raw);
+        return references(raw);
+    } catch (error) {
+        return error instanceof Error ? error : new Error(String(error));
+    }
+}
+
+// value: the pack of a file that holds a plugin, none when no pack does.
+// invariant: a pack nobody can read is never said to hold nothing: with no other that holds it, it cannot be known.
 async function packOf(
     sources: Sources,
     context: Context,
     draft: Draft,
     plugin: Name,
 ): Promise<string | undefined> {
+    const lost: Error[] = [];
     for (const { name } of draft.items('packs')) {
         if (name === undefined) {
             continue;
         }
-        const pack = await found(sources, context, name.toString()).catch(() => undefined);
-        const holds = pack === undefined ? [] : references(pack.raw);
-        if (holds.some((one) => sameAs(one, name.source, plugin))) {
+        const holds = await heldBy(sources, context, name);
+        if (holds instanceof Error) {
+            lost.push(packUnread.because(`${plugin.toString()}, by ${name.toString()}`, holds));
+        } else if (holds.some((one) => sameAs(one, name.source, plugin))) {
             return name.toString();
         }
+    }
+    const [unread] = lost;
+    if (unread !== undefined) {
+        throw unread;
     }
     return undefined;
 }
@@ -85,7 +109,7 @@ async function drop(
     sources: Sources,
     context: Context,
     draft: Draft,
-    asked: string,
+    { asked, word }: { readonly asked: string; readonly word: string },
 ): Promise<void> {
     const piece = named(asked);
     const holding = Object.values(listed).filter((key) =>
@@ -102,7 +126,8 @@ async function drop(
         throw throughPack.of(`${asked} comes from ${pack}`);
     }
     if (holding.length === 0) {
-        throw notHeld.of(`${asked} is not in ${draft.name.toString()}`);
+        const mode = word === 'pack' ? notInPack : notHeld;
+        throw mode.of(`${asked} is not in ${draft.name.toString()}`);
     }
 }
 
@@ -209,7 +234,7 @@ export async function amended(
         await add(sources, context, draft, { asked: one, kinds });
     }
     for (const one of input.drop ?? []) {
-        await drop(sources, context, draft, one);
+        await drop(sources, context, draft, { asked: one, word: file.entry.kind.word });
     }
     return draft.text;
 }
