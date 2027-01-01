@@ -1,5 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { admittedFor } from '../../../device/contract/presented.ts';
+import { askedElsewhere } from '../../../device/contract/presented.ts';
 import { unwritten } from '../domain/rank.ts';
 import type { Draft } from '../domain/rank.ts';
 
@@ -20,8 +20,8 @@ export class Unwritten {
     }
 
     needs(context: Context): readonly Draft[] {
-        return admittedFor(context) === undefined
-            ? [...this.#lost.values()].map(({ done, name, times }) => unwritten(name, done, times))
-            : [];
+        return askedElsewhere(context)
+            ? []
+            : [...this.#lost.values()].map(({ done, name, times }) => unwritten(name, done, times));
     }
 }

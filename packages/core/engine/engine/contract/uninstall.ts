@@ -54,6 +54,7 @@ export const uninstallOf: Plans<Readonly<Record<never, never>>, Uninstall> = {
     inputs: {},
     mark: 'plans',
     name: 'engine.uninstall',
+    scope: 'never',
     summary:
         'Take Spwn away from this Mac while it is closed: what it keeps for itself and, from ~/Applications, its app and its command on PATH. An app in /Applications or any other folder stays, for you to move to the Trash. The disks of your machines stay. What stays is said, and where; the temporary files of the window are for macOS to clear.',
     word: 'uninstall',

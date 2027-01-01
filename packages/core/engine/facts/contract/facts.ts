@@ -70,5 +70,6 @@ export const watch: Reads<typeof watchInputs, Change> = {
     inputs: watchInputs,
     mark: 'reads',
     name: 'facts.watch',
+    scope: 'never',
     summary: 'Follow what Spwn knows, and be told each fact that changes.',
 };

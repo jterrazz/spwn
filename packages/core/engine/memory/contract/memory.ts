@@ -93,6 +93,7 @@ export const print: Reads<typeof dumpInputs, Dump> = {
     inputs: dumpInputs,
     mark: 'reads',
     name: 'memory.dump',
+    scope: 'never',
     summary: 'Print what the program remembers, as sorted text: every document of every store.',
 };
 
@@ -183,6 +184,7 @@ export const empty: Plans<typeof resetInputs, Reset> = {
     inputs: resetInputs,
     mark: 'plans',
     name: 'memory.reset',
+    scope: 'never',
     summary:
         'Empty what the program can fill again by itself, and nothing only the owner can redo.',
     word: 'reset',

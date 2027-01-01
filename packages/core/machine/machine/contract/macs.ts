@@ -51,6 +51,7 @@ export const unlock: Reads<typeof macInput, Unlocking> = {
     inputs: macInput,
     mark: 'reads',
     name: 'machines.unlock',
+    scope: 'never',
     summary:
         "Not available yet: reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.",
 };
@@ -62,6 +63,7 @@ export const wake: Acts<typeof wakeInput, Woken> = {
     inputs: wakeInput,
     mark: 'acts',
     name: 'machines.wake',
+    scope: 'never',
     summary:
         'Not available yet: wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.',
 };

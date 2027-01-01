@@ -79,6 +79,7 @@ export const brief: Reads<typeof noInput, Briefs> = {
     inputs: noInput,
     mark: 'reads',
     name: 'overview.brief',
+    scope: 'never',
     summary:
         'Read the one line each page of the program says of a machine, for the overview and the menu bar.',
 };
@@ -91,6 +92,7 @@ export const read: Reads<typeof noInput, Overview> = {
     inputs: noInput,
     mark: 'reads',
     name: 'overview.read',
+    scope: 'never',
     summary:
         'Read everything a machine needs from its owner, ranked, each need with its repair, and the line each page says of it.',
 };

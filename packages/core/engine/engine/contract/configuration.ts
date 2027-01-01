@@ -46,6 +46,7 @@ export const configurationOf: Reads<Readonly<Record<never, never>>, Configuratio
     inputs: {},
     mark: 'reads',
     name: 'configuration.show',
+    scope: 'never',
     summary:
         'Read how the program runs: every key each unit declares, and its value from its default or the file.',
 };

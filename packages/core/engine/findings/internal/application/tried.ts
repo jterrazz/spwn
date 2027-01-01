@@ -3,7 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { damaged, declare, kept, open } from '../../../../kernel/record/record.ts';
 import type { Book as Kept, Shelf } from '../../../../kernel/record/record.ts';
 import type { Row } from '../../../device/contract/device.ts';
-import { admittedFor } from '../../../device/contract/presented.ts';
+import { askedElsewhere } from '../../../device/contract/presented.ts';
 import { triedDocument } from '../../contract/findings.ts';
 import { link, tried as said, unread } from '../domain/rank.ts';
 import type { Draft } from '../domain/rank.ts';
@@ -62,7 +62,7 @@ export async function intruded(
     devices: Book | undefined,
 ): Promise<readonly Draft[]> {
     const book = bookOf(shelf);
-    if (admittedFor(context) !== undefined || book === undefined || devices === undefined) {
+    if (askedElsewhere(context) || book === undefined || devices === undefined) {
         return [];
     }
     let listed: Awaited<ReturnType<typeof book.list>>;

@@ -25,6 +25,7 @@ export const completionOf: Reads<typeof completionInput, Readonly<Record<never, 
     inputs: completionInput,
     mark: 'reads',
     name: 'engine.completion',
+    scope: { needs: 'machines:view', tells: () => ({}) },
     summary:
         "Print the script that makes Tab complete Spwn's commands and their options in your shell; add it to your shell yourself, since Spwn edits no file of yours.",
 };

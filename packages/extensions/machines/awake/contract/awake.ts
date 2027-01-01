@@ -150,6 +150,7 @@ export const show = {
     inputs: {},
     mark: 'reads',
     name: 'awake.show',
+    scope: 'never',
     summary: 'Say whether a Mac is kept from sleeping, until when, and how it is powered.',
 } as const;
 
@@ -177,6 +178,7 @@ export const keep = {
     },
     mark: 'acts',
     name: 'awake.keep',
+    scope: 'never',
     summary: 'Keep a Mac from sleeping when idle, for a term from one minute to a day.',
 } as const;
 
@@ -187,5 +189,6 @@ export const off = {
     inputs: {},
     mark: 'acts',
     name: 'awake.off',
+    scope: 'never',
     summary: 'End the keep-awake of a Mac now, so it sleeps as it is set to.',
 } as const;

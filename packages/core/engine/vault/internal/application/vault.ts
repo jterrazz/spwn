@@ -19,7 +19,7 @@ import type {
     RevokeInput,
     Row,
 } from '../../contract/vault.ts';
-import { Book, fromDocument, kind, named } from '../domain/book.ts';
+import { Book, fromDocument, grantee, kind, named } from '../domain/book.ts';
 import { approved, askable, living } from './access.ts';
 import { here, local, noted } from './bounds.ts';
 import { unnamed } from './carried.ts';
@@ -69,6 +69,17 @@ export class Vault {
     async #read(context: Context): Promise<Book> {
         const [document, found] = await this.#given.book.get(context, bookKey);
         return found && document !== undefined ? fromDocument(document) : new Book();
+    }
+
+    // invariant: a grant counts by the id it names, whatever creation or build wrote it, and a doubt counts as a secret.
+    async holds(context: Context, creation: string): Promise<boolean> {
+        try {
+            const { secrets } = await this.#read(context);
+            const granted = secrets.flatMap((entry) => entry.granted);
+            return granted.some((one) => grantee(one) === grantee(creation));
+        } catch {
+            return true;
+        }
     }
 
     async #write(context: Context, book: Book): Promise<void> {

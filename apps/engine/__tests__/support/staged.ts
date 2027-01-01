@@ -179,7 +179,7 @@ export function engine(
     calls: readonly Handler[],
     registry: Operations,
     ending: Context = background(),
-    heard: Pick<Guards, 'clock' | 'ended'> = {},
+    heard: Pick<Guards, 'clock' | 'ended' | 'gated'> = {},
 ): readonly Handler[] {
     const turn = {
         grace: 50,

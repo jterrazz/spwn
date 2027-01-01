@@ -173,6 +173,7 @@ export const list = {
     },
     mark: 'reads',
     name: 'ports.list',
+    scope: 'never',
     summary:
         'List every listening port by who can reach it: needs you, public, private, this machine only.',
 } as const;
@@ -207,6 +208,7 @@ export const share = {
     },
     mark: 'plans',
     name: 'ports.share',
+    scope: 'never',
     summary:
         "Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens. A guest with no Tailscale signed in is shared through its Mac, which the answer names.",
     when: 'to',
@@ -220,6 +222,7 @@ export const https = {
     inputs: { state: { help: 'on or off', how: 'argument' } },
     mark: 'plans',
     name: 'ports.https',
+    scope: 'never',
     summary:
         "Make a machine's private links https:// with a certificate, or plain http://; a public link stays https://, the one scheme Funnel takes.",
 } as const;
@@ -231,6 +234,7 @@ export const unshare = {
     inputs: portInput,
     mark: 'plans',
     name: 'ports.unshare',
+    scope: 'never',
     summary: 'Stop sharing a port, and do not share it again until asked.',
 } as const;
 
@@ -248,6 +252,7 @@ export const declare = {
     },
     mark: 'acts',
     name: 'ports.declare',
+    scope: 'never',
     summary: 'Say that a port is made public by something outside Spwn, so it is listed as such.',
 } as const;
 
@@ -258,5 +263,6 @@ export const undeclare = {
     inputs: portInput,
     mark: 'acts',
     name: 'ports.undeclare',
+    scope: 'never',
     summary: 'Take a declaration back.',
 } as const;

@@ -169,6 +169,7 @@ export const list: Reads<typeof listInput, Listing> = {
     inputs: listInput,
     mark: 'reads',
     name: 'vault.list',
+    scope: 'never',
     summary:
         'List the secrets this Mac keeps, by name and kind, the machines you approved for each, the file they read it in and whether each holds it now; never a value.',
 };
@@ -194,6 +195,7 @@ export const add: Plans<typeof addInput, Row> = {
     mark: 'plans',
     name: 'vault.add',
     secret: true,
+    scope: 'never',
     summary: "Keep a secret in this Mac's vault: its value is typed in a field this Mac shows.",
 };
 
@@ -212,6 +214,7 @@ export const remove: Plans<typeof removeInput, Removed> = {
     mark: 'plans',
     name: 'vault.remove',
     secret: true,
+    scope: 'never',
     summary:
         'Remove a secret from the vault, with every grant made from it and the copies its machines hold.',
     undone: undoneIn(removed, stopping, ({ left = [] }) => left),
@@ -240,6 +243,7 @@ export const grant: Plans<typeof grantInput, Granted> = {
     mark: 'plans',
     name: 'vault.grant',
     secret: true,
+    scope: 'never',
     summary:
         "Approve one of this Mac's Linux machines for a secret; you are asked at this Mac every time. The machine holds the value in its memory, now and each time Spwn starts it, until you revoke it.",
     undone: undoneIn(granted, '`spwn machines restart` with that machine', ({ left = [] }) => left),
@@ -256,6 +260,7 @@ export const revoke: Plans<typeof revokeInput, Revoked> = {
     mark: 'plans',
     name: 'vault.revoke',
     secret: true,
+    scope: 'never',
     summary:
         'Take back your approval for a machine to use a secret, and the copy it holds; the secret stays in the vault.',
     undone: undoneIn(revoked, stopping, ({ left = [] }) => left),

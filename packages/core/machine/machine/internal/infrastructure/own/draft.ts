@@ -2,12 +2,12 @@ import type { Plan } from '../../../../../kernel/call/call.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { noMachine } from '../../../contract/modes.ts';
 import { configFile, deviceFile, includedFile, knownFile } from '../../application/ssh.ts';
-import { imageNamed } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
 import { nat } from '../../domain/network.ts';
 import { available, capacityOf, diskOf } from './available.ts';
 import { noteOf } from './boot.ts';
 import type { Host } from './host.ts';
+import { imaged } from './imaged.ts';
 import { networkFor } from './locked.ts';
 import { verified } from './record.ts';
 import { shares } from './shares.ts';
@@ -62,7 +62,7 @@ function sizing(order: Order, capacity: number): string {
 }
 
 export async function previewCreate(host: Host, context: Context, order: Order) {
-    imageNamed(order.image);
+    await imaged(context, host, order.image);
     await networkFor(context, order, host.locks);
     const shared = await shares(context, host, order.mounts);
     const opened = await host.open(context);

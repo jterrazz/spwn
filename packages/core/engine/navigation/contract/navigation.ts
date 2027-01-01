@@ -51,6 +51,7 @@ export const read: Reads<typeof noInput, Navigation> = {
     inputs: noInput,
     mark: 'reads',
     name: 'navigation.read',
+    scope: 'never',
     summary:
         'Read the tree of the machines and of each machine, built from what every part of the program gave.',
 };
@@ -62,6 +63,7 @@ export const list: Reads<typeof noInput, Pages> = {
     inputs: noInput,
     mark: 'reads',
     name: 'pages.list',
+    scope: 'never',
     summary: 'List every page this build can read, by the name an entry of the tree opens.',
 };
 
@@ -72,6 +74,7 @@ export const page: Reads<typeof askedInput, Read> = {
     inputs: askedInput,
     mark: 'reads',
     name: 'pages.read',
+    scope: 'never',
     summary:
         'Read one page of blocks: the call of its part is asked, and its presenter folds the answer into a document.',
 };

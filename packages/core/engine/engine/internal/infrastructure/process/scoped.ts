@@ -1,0 +1,145 @@
+import type { Handler, Meta } from '../../../../../kernel/call/call.ts';
+import { isPlanning } from '../../../../../kernel/call/call.ts';
+import { calledBy } from '../../../../../kernel/call/caller.ts';
+import type { Caller } from '../../../../../kernel/call/caller.ts';
+import { isPlan } from '../../../../../kernel/call/foreseen.ts';
+import type { Scoped } from '../../../../../kernel/call/opened.ts';
+import { operating, operatingOn } from '../../../../../kernel/command/operation.ts';
+import { withCancel } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { isOperation, seenOperation } from '../../../contract/operations.ts';
+import type { Gated } from '../../../contract/scoped.ts';
+import { Gate } from '../../application/gate.ts';
+import type { Holds, Scopes } from '../../application/gate.ts';
+import { toldTo } from '../../application/untold.ts';
+
+type Each = Parameters<Handler['invoke']>[2];
+
+// invariant: a call asked inside another one is judged as its caller's own, so no call lifts the scope of the machine
+// that asked. It is judged again here where a call waited for its turn: a scope withdrawn meanwhile refuses it before
+// it begins.
+function judging(handler: Handler, gate: Gate): Handler {
+    return {
+        invoke: async (context, raw, each) => {
+            const caller = calledBy(context);
+            if (caller !== undefined) {
+                await gate.judge(context, caller, handler.meta(), raw);
+            }
+            return await handler.invoke(context, raw, each);
+        },
+        meta: () => handler.meta(),
+    };
+}
+
+// invariant: a plan is written by steps that name paths and programs of the Mac, so a machine reads that there is one,
+// the mark that runs it, and what the call does.
+function planned(plan: unknown, meta: Meta): unknown {
+    const { digest, seen } = isPlan(plan) ? plan : {};
+    return {
+        ...(digest === undefined ? {} : { digest }),
+        ...(seen === undefined ? {} : { seen }),
+        steps: [meta.summary],
+        writes: [],
+    };
+}
+
+// value: the same asker, told of the operations it waits for only what a machine reads.
+function hearing(context: Context): Context {
+    const line = operating(context);
+    return line === undefined
+        ? context
+        : operatingOn(context, (one) => {
+              if (isOperation(one)) {
+                  line(seenOperation(one));
+              }
+          });
+}
+
+type Asked = {
+    readonly caller: Caller;
+    readonly each: Each;
+    readonly gate: Gate;
+    readonly handler: Handler;
+    readonly raw: string;
+};
+
+// invariant: a stream is judged again before each document it hands, and at once when a scope is withdrawn, so a watch
+// that says nothing ends too. Its documents keep their order, and none leaves after the refusal.
+async function streamed(context: Context, asked: Asked): Promise<unknown> {
+    const { caller, each, gate, handler, raw } = asked;
+    const [own, stop] = withCancel(context);
+    const cut = Promise.withResolvers<{ readonly refused: unknown }>();
+    let open = true;
+    let last = Promise.resolve();
+    const judged = async (before: Promise<void>, then: (scope: Scoped) => void): Promise<void> => {
+        await before;
+        try {
+            const scope = open && (await gate.judge(context, caller, handler.meta(), raw));
+            if (scope !== false) {
+                then(scope);
+            }
+        } catch (error) {
+            open = false;
+            cut.resolve({ refused: error });
+            stop();
+        }
+    };
+    const unwatch = gate.changed(() => {
+        last = judged(last, () => undefined);
+    });
+    const ran = async (): Promise<undefined> => {
+        await handler.invoke(own, raw, (document) => {
+            last = judged(last, (scope) => each?.(scope.tells(document)));
+        });
+        await last;
+    };
+    try {
+        const ended = await Promise.race([ran(), cut.promise]);
+        if (ended !== undefined || !open) {
+            const { refused } = await cut.promise;
+            throw refused;
+        }
+        return undefined;
+    } finally {
+        open = false;
+        unwatch();
+        stop();
+    }
+}
+
+// invariant: a machine reads of an answer, of the lines told while it waits and of a failure only what the declaration
+// writes for it. The gate judges before anything waits or is registered.
+function gated(gate: Gate): Gated {
+    return (handler, tell) => ({
+        invoke: async (context, raw, each) => {
+            const caller = calledBy(context);
+            if (caller === undefined) {
+                return await handler.invoke(context, raw, each);
+            }
+            const meta = handler.meta();
+            try {
+                const scope = await gate.judge(context, caller, meta, raw);
+                const heard = hearing(context);
+                if (meta.watch || meta.follows) {
+                    return await streamed(heard, { caller, each, gate, handler, raw });
+                }
+                const answer = await handler.invoke(heard, raw);
+                return isPlanning(context) ? planned(answer, meta) : scope.tells(answer);
+            } catch (error) {
+                throw toldTo(error, { meta, raw, tell });
+            }
+        },
+        meta: () => handler.meta(),
+    });
+}
+
+// value: the calls of the program as they run, each judged for the machine that asks, and what a face puts around each
+// call it answers, outermost.
+export function gating(
+    calls: readonly Handler[],
+    scopes: Scopes | undefined,
+    holds: Holds,
+): { readonly calls: readonly Handler[]; readonly gated: Gated } {
+    const gate = new Gate(scopes, holds);
+    return { calls: calls.map((handler) => judging(handler, gate)), gated: gated(gate) };
+}

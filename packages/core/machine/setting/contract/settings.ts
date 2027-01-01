@@ -87,6 +87,7 @@ export const singleSet: Plans<typeof setInput, Applied> = {
     inputs: setInput,
     mark: 'plans',
     name: 'settings.set',
+    scope: 'never',
     summary: 'Set a setting on a machine, and say what it did.',
 };
 
@@ -98,6 +99,7 @@ export const get: Reads<typeof nameInput, Setting> = {
     inputs: nameInput,
     mark: 'reads',
     name: 'settings.show',
+    scope: 'never',
     summary: 'Read the value a setting has on a machine.',
 };
 
@@ -116,6 +118,7 @@ export const singleUnset: Plans<typeof nameInput, Cleared> = {
     inputs: nameInput,
     mark: 'plans',
     name: 'settings.unset',
+    scope: 'never',
     summary: 'Take a setting back from a machine, and say what was undone.',
 };
 

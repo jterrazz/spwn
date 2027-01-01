@@ -4,7 +4,7 @@ import { carry } from '../../kernel/command/carried.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { readingWithin } from '../../kernel/confirmation/context.ts';
 import { unlessEnded } from '../../kernel/confirmation/racing.ts';
-import { admittedFor } from '../device/contract/presented.ts';
+import { askedElsewhere } from '../device/contract/presented.ts';
 import { watch } from './contract/facts.ts';
 import type { Last } from './contract/lasting.ts';
 import { standsOn, touches } from './internal/application/fact.ts';
@@ -31,14 +31,9 @@ function after(ms: number, done: () => void): () => void {
     };
 }
 
-// invariant: a device that is not this Mac is never handed a kept answer, nor is a preview, nor a reading that gives its
-// guests less time than a call does: each asks the read itself.
+// invariant: each of these asks the read itself.
 function passes(context: Context): boolean {
-    return (
-        admittedFor(context) !== undefined ||
-        isPlanning(context) ||
-        readingWithin(context) !== undefined
-    );
+    return askedElsewhere(context) || isPlanning(context) || readingWithin(context) !== undefined;
 }
 
 // invariant: an act that is running must see what it just did, so a read it may change is asked beside the table.
@@ -245,7 +240,7 @@ export function compose(given: {
         again: facts.again.bind(facts),
         calls: [...answering(given.calls, kept, { acts, facts, stale }), watching],
         end: behind.end.bind(behind, facts),
-        last: lasting(facts, now, (context) => admittedFor(context) !== undefined),
+        last: lasting(facts, now, (context) => askedElsewhere(context)),
         seen: seenBy(facts, time.after),
         settle,
     };

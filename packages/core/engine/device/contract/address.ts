@@ -65,6 +65,7 @@ export const link: Plans<typeof linkInput, Address> = {
     lasts: 'operation',
     mark: 'plans',
     name: 'devices.link',
+    scope: 'never',
     summary: 'Reach the Mac named by device-target over SSH and remember it here.',
 };
 export const reach: Reads<typeof reachInput, Reached> = {
@@ -80,5 +81,6 @@ export const reach: Reads<typeof reachInput, Reached> = {
     inputs: reachInput,
     mark: 'reads',
     name: 'devices.reach',
+    scope: 'never',
     summary: 'Try a linked Mac now and show whether its engine answers.',
 };

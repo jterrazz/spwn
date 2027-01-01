@@ -5,6 +5,7 @@ A call declared once, with its name, its summary, its example, its inputs and th
 ## Owns
 
 - [Declarations](declaration.ts), [inputs](inputs.ts) and the [metadata](meta.ts) a face reads.
+- [What a machine may ask](opened.ts). Each declaration says the scope a machine needs, or `never`.
 - [Binding and dispatch](call.ts). A router lists handlers. A caller uses `ask` with
   the declaration that describes the expected answer.
 

@@ -6,8 +6,9 @@ import {
     recording,
 } from '@spwn/core/kernel/confirmation/context';
 
+import { operationsCalls } from '../asked.ts';
 import { nounOf } from '../cancelling.ts';
-import { Operations, operationsCalls } from '../operations.ts';
+import { Operations } from '../operations.ts';
 import { found } from './support/lasting.ts';
 import { settled } from './support/specimens.ts';
 

@@ -223,6 +223,7 @@ export const previewOf: Reads<typeof previewInput, Preview> = {
     inputs: previewInput,
     mark: 'reads',
     name: 'machinefile.preview',
+    scope: 'never',
     summary: 'Say everything a Machinefile would do on a new machine, before any machine exists.',
 };
 
@@ -242,6 +243,7 @@ export const covered: Reads<typeof coveredInput, Coverage> = {
     inputs: coveredInput,
     mark: 'reads',
     name: 'machinefile.covered',
+    scope: 'never',
     summary:
         'Say whether the plan of a machine just created does only what its preview showed, or name each difference.',
 };

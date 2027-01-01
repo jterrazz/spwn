@@ -1,3 +1,4 @@
+import { calledBy } from '../../../kernel/call/caller.ts';
 import { value, withValue } from '../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import type { Row } from './device.ts';
@@ -28,4 +29,9 @@ function isRow(held: unknown): held is Row {
 export function admittedFor(context: Context): Row | undefined {
     const device = value(context, admitted);
     return isRow(device) ? device : undefined;
+}
+
+// invariant: a call a paired device or a machine of this Mac asked is never the owner's at this Mac.
+export function askedElsewhere(context: Context): boolean {
+    return admittedFor(context) !== undefined || calledBy(context) !== undefined;
 }

@@ -1,4 +1,4 @@
-import { admittedFor } from '../../../../../engine/device/contract/presented.ts';
+import { askedElsewhere } from '../../../../../engine/device/contract/presented.ts';
 import { rootRefused } from '../../../../../engine/system/contract/errors.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -217,9 +217,10 @@ export function madeBy(
     const book = open(store, document, shelf);
     return async (context, machine) => {
         const [rows] = await book.list(context);
-        const found = rows
-            .map((row) => row.document)
-            .find((one) => one.name === machine || one.id === machine);
+        const found = guestNamed(
+            rows.map((row) => row.document),
+            machine,
+        );
         return found && { creation: creationIn(found), disk: found.guest ?? '', id: found.id };
     };
 }
@@ -262,7 +263,7 @@ export async function lockedFor(
     const locked =
         was.lockdown ??
         (was.network === bridged || (locks !== undefined && (await locks(context, was.image))));
-    if (locked && admittedFor(context) !== undefined) {
+    if (locked && askedElsewhere(context)) {
         throw rootRefused.of(
             `${name}: root is asked only on This Mac's own engine, never by a paired device`,
         );
