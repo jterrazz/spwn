@@ -55,16 +55,19 @@ When it fails:
 
 ## library new
 
-Create a file of yours, or in a folder you opened, from the kind's starting text, and print its path; it never replaces a file.
+Create a file of yours, or in a folder you opened, from the kind's starting text or the one you give, and print its path; it never replaces a file.
 
 ```sh
 spwn-next library new pack web-tools
 ```
 
-Usage: `spwn-next library new <kind> <name> [--json]`
+Usage: `spwn-next library new <kind> <name> [--text <text>] [--seen <seen>] [--plan] [--json]`
 
 - `<kind>`: the kind of the file
 - `<name>`: a bare name: the file is yours; @<folder>/<name> makes it in a folder you opened
+- `--text`: the whole text it takes, in place of the kind's starting text
+- `--seen`: the digest of the plan you read: another text, folder or meaning by now is refused
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -72,6 +75,9 @@ When it fails:
 - `library.bad-name` (refused, exit 2): the Library needs a file name or a reference like `@spwn/agent-ready`. Repair: use a name like `agent-ready` with lowercase letters, digits, dots and dashes.
 - `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `spwn sources list` to read the names, open a folder with `spwn sources open`, or follow a repository with `spwn sources add`.
 - `library.exists` (refused, exit 2): a file already holds that name there, and the Library never writes over a file of yours. Repair: give another name, or change the file you have by hand.
+- `library.invalid` (refused, exit 2): the Library found an unexpected file layout or a missing reference. Repair: correct the listed files or references, then run `spwn library validate` again.
+- `library.meanwhile` (refused, exit 2): the file was changed by someone else meanwhile, and their text was kept. Repair: read the file again, then run the change again.
+- `library.value-refused` (refused, exit 2): the file would no longer be valid, or no longer have a plan, so nothing was written. Repair: read the cause, and ask for a change the file can take.
 - `library.folder-foreign` (refused, exit 2): a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link. Repair: make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, then run it again.
 - `library.folder-refused` (refused, exit 2): the root of the disk, your home itself and the data of Spwn are never opened as a source. Repair: give a folder of your own inside your home, like `~/fleet`.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.

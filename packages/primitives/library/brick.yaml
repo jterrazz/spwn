@@ -45,6 +45,8 @@ publishes:
         library.new:
             - { name: kind, as: argument, takes: text, grammar: name, required: true }
             - { name: name, as: argument, takes: text, grammar: name, required: true }
+            - { name: text, as: option, takes: text }
+            - { name: seen, as: option, takes: text }
         library.copy:
             - { name: name, as: argument, of: library, required: true, subject: true }
             - { name: new-name, as: argument, takes: text, grammar: name }
@@ -99,6 +101,9 @@ publishes:
                 library.bad-name,
                 library.no-source,
                 library.exists,
+                library.invalid,
+                library.meanwhile,
+                library.value-refused,
                 library.folder-foreign,
                 library.folder-refused,
                 library.unreadable,

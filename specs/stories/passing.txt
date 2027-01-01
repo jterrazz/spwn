@@ -68,6 +68,7 @@ apps/cli/specs/stories/library/files.spec.yaml
 apps/cli/specs/stories/library/filters-linux.spec.yaml
 apps/cli/specs/stories/library/local-plugin-linux.spec.yaml
 apps/cli/specs/stories/library/names.spec.yaml
+apps/cli/specs/stories/library/new-text.spec.yaml
 apps/cli/specs/stories/library/occupied-linux.spec.yaml
 apps/cli/specs/stories/library/sources.spec.yaml
 apps/cli/specs/stories/logs/closed.spec.yaml

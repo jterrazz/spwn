@@ -60,7 +60,15 @@ folder is not read. The [reader](internal/infrastructure/files/doored.ts)
 sets that limit.
 
 `spwn library new` and `spwn library copy` create a file only where
-nothing stands. A listed name already used in any kind blocks creation.
+nothing stands. A listed name already used in any kind blocks creation, and so
+does one that differs only by its capitals.
+
+`library new --text` writes [the text you give](internal/application/making.ts)
+instead of the starting one. Its plan shows the whole text, what it comes to
+and the names nobody holds. A text that is no valid file, or that holds a hidden
+character, is refused with its line. `--seen` takes the digest of that plan, and
+refuses when the text, the folder or what it builds on has changed.
+
 Copying takes the [whole entry](internal/application/writing.ts), a plugin
 with its `files/`, `scripts/` and `bin/`. It reads every file before it
 writes one, so a link or an unreadable file copies nothing. The program

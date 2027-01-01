@@ -3,7 +3,7 @@ import type { Files } from '@spwn/core/engine/system';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held as failureOf } from '@spwn/core/kernel/failure/failure';
 import type { Mode } from '@spwn/core/kernel/failure/mode';
-import { errExists } from '@spwn/primitives/library';
+import { errExists, errNoFolder, ForeignError } from '@spwn/primitives/library';
 import type { Laid } from '@spwn/primitives/library';
 import { basename, dirname } from 'node:path';
 
@@ -12,7 +12,39 @@ export function is(error: unknown, mode: Mode): boolean {
 }
 
 export const absent = { sum: '', there: false };
-export const inTheWay = [changed, link, notAFile, taken, twoNames];
+const inTheWay = [changed, link, notAFile, taken, twoNames];
+
+// value: the words of the system for a disk with no room left, and for a folder nobody may write in.
+const full = /\b(?:ENOSPC|EDQUOT|EFBIG)\b/u;
+const closed = /\b(?:EACCES|EPERM|EROFS)\b/u;
+
+// value: the words of the system for a path that leads to no folder; any other word is of one that may stand.
+const GONE: ReadonlySet<string> = new Set(['ENOENT', 'ENOTDIR']);
+
+// invariant: a folder is gone by the system's own word alone, and any other cause is kept.
+export const goneOr = (error: unknown): unknown =>
+    is(error, noFolder) && GONE.has(failureOf(error)?.said() ?? '') ? errNoFolder : error;
+
+// value: why a new file was not made: another holds its name, or what its folder or its disk is.
+function unmade(error: unknown): unknown {
+    if (inTheWay.some((mode) => is(error, mode))) {
+        return errExists;
+    }
+    const why = error instanceof Error ? error.message : String(error);
+    if (full.test(why)) {
+        return new ForeignError('the disk is full', 'full');
+    }
+    return closed.test(why) ? new ForeignError(why, 'locked') : goneOr(error);
+}
+
+// invariant: a file, or an entry of several, is made whole or refused by what stands in its way.
+export async function placing(making: () => Promise<unknown>): Promise<void> {
+    try {
+        await making();
+    } catch (error) {
+        throw unmade(error);
+    }
+}
 
 // value: the folder an entry is made in before it takes its place, which no source reads since its name starts at a dot.
 const staged = '.library-copy';
@@ -75,6 +107,6 @@ export async function laid(context: Context, files: Files, entry: Laid): Promise
         if (placed) {
             await cleared(context, files, folder);
         }
-        throw inTheWay.some((mode) => is(error, mode)) ? errExists : error;
+        throw error;
     }
 }

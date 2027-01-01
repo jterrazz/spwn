@@ -77,17 +77,17 @@ export const show: Reads<typeof showInput, Shown> = {
     summary: 'Show one file: what it names, which files name it, where it lives, and its text.',
 };
 
-// value: `create` makes a new source. It writes a file of the owner, so it acts, though it asks no word.
-export const create: Acts<typeof newInput, Made> = {
+// value: `create` makes a new source. It writes a file of the owner, whose plan says it whole, though it asks no word.
+export const create: Plans<typeof newInput, Made> = {
     answers: made,
-    errors: [badKind, badName, noSource, exists, ...unread],
+    errors: [badKind, badName, noSource, exists, invalid, meanwhile, valueRefused, ...unread],
     example: 'library new pack web-tools',
     inputs: newInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'library.new',
     scope: 'never',
     summary:
-        "Create a file of yours, or in a folder you opened, from the kind's starting text, and print its path; it never replaces a file.",
+        "Create a file of yours, or in a folder you opened, from the kind's starting text or the one you give, and print its path; it never replaces a file.",
 };
 
 export const copy: Acts<typeof copyInput, Made> = {

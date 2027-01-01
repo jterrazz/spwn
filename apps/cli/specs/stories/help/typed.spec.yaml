@@ -60,7 +60,7 @@ runs:
             journal show: Print what the program did, one line per act, the oldest first.
             library list: List the Library as a tree: each source, each kind, each file, with what it is.
             library show: Show one file: what it names, which files name it, where it lives, and its text.
-            library new: Create a file of yours, or in a folder you opened, from the kind's starting text, and print its path; it never replaces a file.
+            library new: Create a file of yours, or in a folder you opened, from the kind's starting text or the one you give, and print its path; it never replaces a file.
             library copy: Copy a file of any source to yours, or to a folder you opened, so you can change it.
             library edit: Answer the path of a file of yours or of a folder you opened, which your editor opens; any other is refused.
             library change: Change a Machinefile or a pack of yours: add or drop a plugin or a pack, set its size, image or parent; every other line stays, and no machine is touched.
