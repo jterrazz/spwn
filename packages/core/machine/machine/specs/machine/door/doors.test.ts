@@ -34,44 +34,21 @@ describe('doors', () => {
     test.each([
         ['another disk', { proved: false }, 'its disk is not proved to be the one Spwn made', 1],
         ['no right program', { lacking: 'its disk is full' }, 'its disk is full', 2],
-        [
-            'a folder others read',
-            { back: 'admin 755 directory\nadmin 600 socket' },
-            'its folder in the machine reads `admin 755 directory`',
-            7,
-        ],
-        [
-            'a socket others dial',
-            { back: 'admin 700 directory\nadmin 666 socket' },
-            'its socket in the machine reads `admin 666 socket`',
-            7,
-        ],
-        [
-            'a socket of another user',
-            { back: 'admin 700 directory\nroot 600 socket' },
-            'its socket in the machine reads `root 600 socket`',
-            7,
-        ],
-        [
-            'an sshd that forbids it',
-            { refuses: 'Unable to bind', sshd: 'port 22\nallowtcpforwarding no\n' },
-            'the SSH server of the machine forbids it: `allowtcpforwarding no`',
-            7,
-        ],
-    ])('a machine with %s keeps its door shut, and says why', async (_what, asked, why, steps) => {
-        // Given - a machine that differs
-        const { begin, calls, did, doors, openings, waits } = stood(asked);
+    ])(
+        'a machine with %s keeps its door shut until it starts again, and says why',
+        async (_what, asked, why, steps) => {
+            // Given - a machine whose cause no wait changes
+            const { begin, did, doors, openings, waits } = stood(asked);
 
-        // When - its door is opened, and a program of it connects all the same
-        await begin();
-        const connection = openings[0]?.call();
+            // When - its door is opened
+            await begin();
 
-        // Then - nothing answers it, its connection is let go, and no other try is made
-        expect(doors.why('dev')).toBe(why);
-        expect(did).toHaveLength(steps);
-        expect([calls, waits]).toStrictEqual([[], []]);
-        expect(connection?.ended ?? true).toBe(true);
-    });
+            // Then - nothing is opened, and no other try is made
+            expect(doors.why('dev')).toBe(why);
+            expect(did).toHaveLength(steps);
+            expect([openings, waits]).toStrictEqual([[], []]);
+        },
+    );
 
     test('a machine whose record keeps no identity of its disk is said unproved, its disk never read nor tried again', async () => {
         // Given - a machine made before identities were kept

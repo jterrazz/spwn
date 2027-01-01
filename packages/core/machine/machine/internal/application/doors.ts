@@ -1,7 +1,8 @@
 import { withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { unlessEnded } from '../../../../kernel/confirmation/racing.ts';
-import { differs, forbidden, placed, prepare, readBack, waitAfter } from '../domain/door.ts';
+import { FailureError } from '../../../../kernel/failure/failure.ts';
+import { differs, forbidden, placed, prepare, readBack, told, waitAfter } from '../domain/door.ts';
 import type { Shell } from './gateway/guest.ts';
 import { ShutError } from './shut.ts';
 
@@ -61,31 +62,50 @@ const steady = 60_000;
 
 const decoder = new TextDecoder();
 
-function within(context: Context): Context {
+function within(context: Context, most: number): Context {
     return {
-        signal: AbortSignal.any([context.signal, AbortSignal.timeout(stepTime)]),
+        signal: AbortSignal.any([context.signal, AbortSignal.timeout(most)]),
         values: context.values,
     };
 }
 
+// value: a guest's sshd each of whose steps is cut once it took that long.
+function limited(shell: Doorway, most: number): Doorway {
+    return {
+        allows: async (context) => await shell.allows(within(context, most)),
+        close: shell.close.bind(shell),
+        gone: shell.gone,
+        inward: async (context, ...asked) => {
+            await shell.inward(within(context, most), ...asked);
+        },
+        run: async (context, ...asked) => await shell.run(within(context, most), ...asked),
+    };
+}
+
 async function said(context: Context, shell: Shell, words: readonly string[]): Promise<string> {
-    const { errors, exit, output } = await shell.run(within(context), words);
+    const { errors, exit, output } = await shell.run(context, words);
     if (exit !== 0) {
-        throw new Error(`\`${words[0]}\` failed in the machine: ${errors.trim()}`);
+        throw new Error(
+            `\`${words[0]}\` failed in the machine: ${told(errors) || 'it said nothing'}`,
+        );
     }
     return decoder.decode(output);
 }
 
-// invariant: a refusal of the socket names no cause, so what the guest's sshd allows is read there; a setting that
-// forbids it keeps the door shut, any other refusal is tried again.
+// invariant: a refusal of the socket names no cause, so what the guest's sshd allows is read there, and a setting that
+// forbids it is the reason said.
 async function refused(context: Context, shell: Doorway, error: unknown): Promise<Error> {
-    const setting = forbidden(await shell.allows(within(context)).catch(() => ''));
-    return setting === undefined
-        ? new Error(`the machine refused its socket: ${wordsOf(error)}`, { cause: error })
-        : new ShutError(setting, { cause: error });
+    const setting = forbidden(await shell.allows(context).catch(() => ''));
+    return new Error(setting ?? `the machine refused its socket: ${wordsOf(error)}`, {
+        cause: error,
+    });
 }
 
+// value: why a step failed, in the words its cause said, a code of the engine left out.
 function wordsOf(error: unknown): string {
+    if (error instanceof FailureError) {
+        return error.said() === '' ? error.mode.when : error.said();
+    }
     return error instanceof Error ? error.message : String(error);
 }
 
@@ -100,28 +120,32 @@ async function socketOf(
         throw new Error('the machine did not say where its socket goes');
     }
     try {
-        await shell.inward(within(context), path, take);
+        await shell.inward(context, path, take);
     } catch (error) {
         throw await refused(context, shell, error);
     }
     const wrong = differs(await said(context, shell, readBack(system, path)));
     if (wrong !== undefined) {
-        throw new ShutError(wrong);
+        throw new Error(wrong);
     }
 }
+
 // invariant: each machine made whole that runs has one door, a private socket in it that leads to this engine over a
 // connection of its own, which the engine opens: nothing listens on a port. A door opens only on the very disk its
 // record keeps, over the key pinned for it, with the program of this build in it, and only when its folder and its
-// socket read back as the user's alone. It is opened after each start, and again after a cut, each time later, only
-// while its machine runs. What stands in the way is kept, for whoever shows the machine. A caller is the creation the
+// socket read back as the user's alone. It is opened after each start, and again after a cut or a step that failed,
+// each time later, only while its machine runs: nothing but another disk, no pinned key, no program or no room for it
+// keeps it shut until the next start. What stands in the way is kept, inert and cut, for whoever shows the machine. A caller is the creation the
 // opening read on this Mac, held beside its connection: nothing a guest writes names it.
 export class Doors {
     readonly #given: DoorPorts;
     readonly #held = new Map<string, Held>();
+    readonly #step: number;
     #begun: undefined | { readonly answer: Answer; readonly context: Context };
 
-    constructor(given: DoorPorts) {
+    constructor(given: DoorPorts, step = stepTime) {
         this.#given = given;
+        this.#step = step;
     }
 
     // invariant: nothing opens before something answers; from then on the machines already running get theirs too, so an
@@ -191,7 +215,7 @@ export class Doors {
                 await this.#open(context, one, asked);
                 held.why = 'its connection ended, and Spwn opens it again';
             } catch (error) {
-                held.why = wordsOf(error);
+                held.why = told(wordsOf(error));
                 if (error instanceof ShutError) {
                     return;
                 }
@@ -227,7 +251,10 @@ export class Doors {
         if (lacking !== undefined) {
             throw new ShutError(lacking);
         }
-        const shell = await this.#given.dial(within(context), one.id);
+        const shell = limited(
+            await this.#given.dial(within(context, this.#step), one.id),
+            this.#step,
+        );
         const [lived, leave] = withCancel(context);
         const caller = { creation: one.creation, id: one.id };
         try {

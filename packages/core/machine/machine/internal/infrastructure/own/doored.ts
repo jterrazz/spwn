@@ -1,7 +1,6 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
 import { sameDisk } from '../../../../hypervisor/contract/same.ts';
-import { notRunning, unreached } from '../../../contract/modes.ts';
 import { Doors, waited } from '../../application/doors.ts';
 import type { Doorway, Running } from '../../application/doors.ts';
 import type { Fleet } from '../../application/fleet.ts';
@@ -13,7 +12,8 @@ import type { Host } from './host.ts';
 import { looking } from './lookup.ts';
 import { over } from './mending.ts';
 import { building, creationIn, systemOf, unread } from './record.ts';
-import { is, withoutCancel } from './said.ts';
+import type { Record } from './record.ts';
+import { withoutCancel } from './said.ts';
 
 // value: the dial of a guest's sshd, and what only a door asks of it, which a stand-in may lack.
 type Reached = Partial<Pick<Doorway, 'gone' | 'inward'>> & Shell;
@@ -28,28 +28,32 @@ type Given = {
 type Started = (context: Context, id: string) => Promise<string | undefined>;
 type Keeping = Pick<Given, 'programs'> & { readonly keep: Fleet['keep'] };
 
-// value: the machines made whole that run now, a build guest and one being changed left out.
-// invariant: the hypervisor is asked what runs only when a record could have a door, so an engine that keeps no machine
-// runs nothing as it opens.
-async function runningOn(host: Host, context: Context): Promise<readonly Running[]> {
-    const [rows] = await host.book.list(context);
-    const made = rows
-        .map((row) => row.document)
+// value: the machines of these records a door may open in once they run: each made whole, by its creation, its disk and
+// its system; a build guest, one whose system is not read yet and one still being made left out.
+export function doorable(records: readonly Record[]): readonly Running[] {
+    return records
         .filter((one) => !building(one) && one.system !== unread)
-        .filter((one) => (one.operation ?? '') === '');
-    if (made.length === 0) {
-        return [];
-    }
-    const machines = await host.machines(looking(context, false));
-    const on = new Set(machines.filter((one) => one.state === 'running').map((one) => one.id));
-    return made
-        .filter((one) => on.has(one.id))
+        .filter((one) => (one.operation ?? '') === '')
         .map((one) => ({
             creation: creationIn(one),
             disk: one.guest ?? '',
             id: one.id,
             system: systemOf(one),
         }));
+}
+
+// value: the machines made whole that run now.
+// invariant: the hypervisor is asked what runs only when a record could have a door, so an engine that keeps no machine
+// runs nothing as it opens.
+async function runningOn(host: Host, context: Context): Promise<readonly Running[]> {
+    const [rows] = await host.book.list(context);
+    const made = doorable(rows.map((row) => row.document));
+    if (made.length === 0) {
+        return [];
+    }
+    const machines = await host.machines(looking(context, false));
+    const on = new Set(machines.filter((one) => one.state === 'running').map((one) => one.id));
+    return made.filter((one) => on.has(one.id));
 }
 
 // value: what the sshd of a guest says it allows, read as root there; nothing when Spwn has no root in it.
@@ -67,17 +71,26 @@ async function allowedBy(host: Host, context: Context, id: string, shell: Shell)
     }
 }
 
+// invariant: a machine whose record pins no key of its sshd is never dialed for its door.
+async function pinOf(host: Host, context: Context, id: string): Promise<string> {
+    const print = await host.pinned(context, id);
+    if (print === '') {
+        throw new ShutError('no key of its SSH server is pinned');
+    }
+    return print;
+}
+
 // invariant: a door is dialed over a connection of its own, at the address the hypervisor says and under the pinned
-// key alone; a machine with no pin has none.
+// key alone. Another key that answers is tried again, since an address just leased may still be another guest's.
 async function dialed(
     host: Host,
     reach: Dial | undefined,
     context: Context,
     id: string,
 ): Promise<Doorway> {
-    const print = await host.pinned(context, id);
-    if (print === '' || reach === undefined) {
-        throw new ShutError('no key of its SSH server is pinned');
+    const print = await pinOf(host, context, id);
+    if (reach === undefined) {
+        throw new ShutError('this engine opens no door');
     }
     const { gone, inward, ...shell } = await reach(context, await host.address(context, id), print);
     if (gone === undefined || inward === undefined) {
@@ -89,7 +102,8 @@ async function dialed(
 }
 
 // invariant: a door needs the very program of this build in the guest, so a build that ships none opens none, and a
-// disk too full for it keeps its door shut. What a later try may change is thrown as it is.
+// disk too full for it keeps its door shut. Anything else that stops it, as a connection cut while it is read or laid, is
+// thrown as it is, so the door is tried again.
 async function kept(
     host: Host,
     { keep, programs }: Keeping,
@@ -100,23 +114,15 @@ async function kept(
     if (program === undefined) {
         return 'this build of Spwn has no program for it';
     }
+    await pinOf(host, context, id);
     const guests = {
         dial: host.dial.bind(host),
         pinned: host.pinned.bind(host),
     };
-    try {
-        const { full } = await keep(context, id, guests, program);
-        return full === undefined
-            ? undefined
-            : 'its disk is full, so it has not got the program of this Spwn: free some room, then restart it';
-    } catch (error) {
-        if (is(error, unreached) || is(error, notRunning)) {
-            throw error;
-        }
-        throw new ShutError(error instanceof Error ? error.message : String(error), {
-            cause: error,
-        });
-    }
+    const { full } = await keep(context, id, guests, program);
+    return full === undefined
+        ? undefined
+        : 'its disk is full, so it has not got the program of this Spwn: free some room, then restart it';
 }
 
 // value: the doors of the machines of this host, each opened by `dialed` and `kept`.
