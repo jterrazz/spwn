@@ -5,7 +5,7 @@ import type { Channel, Dialer } from 'ssh2';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { Crossed } from './crossed.ts';
 import { connected } from './dial.ts';
-import type { Guard } from './guarded.ts';
+import type { Brings, Time } from './guarded.ts';
 import { handed } from './handed.ts';
 import type { Input } from './handed.ts';
 import { listening } from './inward.ts';
@@ -25,11 +25,14 @@ function guestHostKeys(): readonly string[] {
     return ['ssh-ed25519'];
 }
 
-// value: who a guest is logged in as, the print of the host key pinned for it, and the sign of life asked of it, the
-// usual one when none is given.
+// value: who a guest is logged in as, the print of the host key pinned for it, what the connection is for, a command
+// when nothing is said, the sign of life asked of it, the usual one when none is given, and the time its reading is paid
+// in, this program's own when none is given.
 export type Login = {
+    readonly brings?: Brings | undefined;
     readonly fingerprint: string;
     readonly pulse?: Pulse;
+    readonly time?: Time;
     readonly user: string;
 };
 
@@ -130,12 +133,10 @@ export class Shell {
     readonly gone: Promise<Error | undefined>;
     readonly #client: Dialer;
     readonly #crossed = new Crossed();
-    readonly #guard: Guard | undefined;
     readonly #life: Life | undefined;
 
-    constructor(client: Dialer, life?: Life, guard?: Guard) {
+    constructor(client: Dialer, life?: Life) {
         this.#client = client;
-        this.#guard = guard;
         this.#life = life;
         const { promise, resolve } = Promise.withResolvers<Error | undefined>();
         client.on('close', () => {
@@ -149,7 +150,6 @@ export class Shell {
         path: string,
         take: (connection: Inward) => void,
     ): Promise<void> {
-        this.#guard?.door();
         await listening(context.signal, this.#client, path, take);
     }
 
@@ -228,7 +228,7 @@ export async function guest(
     key: Key,
     login: Login,
 ): Promise<Shell> {
-    const { fingerprint, pulse = usual, user } = login;
+    const { brings, fingerprint, pulse = usual, time, user } = login;
     let own;
     try {
         pinned(fingerprint);
@@ -240,15 +240,15 @@ export async function guest(
     const client = new Client();
     const agent = new Enclave(own);
     let other = false;
-    let guard: Guard;
     try {
-        guard = await connected(
+        await connected(
             context,
             client,
             {
                 ...asking(pulse),
                 algorithms: algorithms(guestHostKeys()),
                 authHandler: [{ agent, type: 'agent', username: user }],
+                brings,
                 hostVerifier: (blob) => {
                     other =
                         typeOf(blob) !== guestHostKeys()[0] || fingerprintOf(blob) !== fingerprint;
@@ -256,7 +256,9 @@ export async function guest(
                 },
                 readyTimeout: handshake,
                 sock: stream,
+                time,
                 username: user,
+                who: fingerprint,
             },
             () =>
                 other
@@ -272,7 +274,7 @@ export async function guest(
     } finally {
         await agent.settled();
     }
-    return new Shell(client, new Life(stream, 'the machine', pulse), guard);
+    return new Shell(client, new Life(stream, 'the machine', pulse));
 }
 
 // invariant: a guest at an address of the network is dialed as `guest` dials one, and a print that pins nothing

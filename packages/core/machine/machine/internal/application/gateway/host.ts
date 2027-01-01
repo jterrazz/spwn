@@ -53,7 +53,7 @@ export type Host = {
     // value: the machines Spwn starts or stops now; none is known of a host that keeps none.
     readonly moves?: Moves;
     // value: why the door of a running machine to this engine is shut, none when it is open or there is none.
-    readonly shut?: ((id: string) => string | undefined) | undefined;
+    readonly shut?: ((context: Context, id: string) => Promise<string | undefined>) | undefined;
     // value: the memory this computer has, in megabytes; none when it does not say.
     readonly memory?: (context: Context) => Promise<number | undefined>;
     readonly leftover?: (context: Context, id: string) => Promise<Leftover | undefined>;

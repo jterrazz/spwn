@@ -134,26 +134,16 @@ export async function reading(): Promise<{
 // value: a quick sign of life: 0.4 s without one is a far end gone.
 export const brisk: Pulse = { ...usual, every: 50 };
 
-async function after(ms: number): Promise<void> {
-    await new Promise<void>((resolve) => {
-        setTimeout(resolve, ms);
-    });
-}
-
-// value: a line dead twice, each time for half the quick limit.
-export async function faltered(on: Line): Promise<void> {
-    for (const pause of [200, 200]) {
-        await after(pause);
-        on.cut();
-        await after(pause);
-        on.mend();
-    }
-}
-
-// value: a guest whose `true` ends at once, whose `quiet` ends after two seconds in which it says nothing, and any
-// other of whose commands never ends; `begun` answers once it began one, and a `cat` once it was handed something.
-export async function stood(): Promise<{ begun: Promise<true>; fingerprint: string; on: Line }> {
+// value: a guest whose `true` ends at once, whose `quiet` says nothing and ends once `hush` is called, and any other of
+// whose commands never ends; `begun` answers once it began one, and a `cat` once it was handed something.
+export async function stood(): Promise<{
+    begun: Promise<true>;
+    fingerprint: string;
+    hush: () => void;
+    on: Line;
+}> {
     const on = await line();
+    const quiet: (() => void)[] = [];
     const begun = Promise.withResolvers<true>();
     const { fingerprint, on: stand } = sshd((channel, command) => {
         if (command.includes('cat')) {
@@ -164,18 +154,21 @@ export async function stood(): Promise<{ begun: Promise<true>; fingerprint: stri
             begun.resolve(true);
         }
         channel.resume();
-        if (command.includes('true') || command.includes('quiet')) {
-            setTimeout(
-                () => {
-                    channel.exit(0);
-                    channel.close();
-                },
-                command.includes('quiet') ? 2000 : 0,
-            );
+        const end = (): void => {
+            channel.exit(0);
+            channel.close();
+        };
+        if (command.includes('true')) {
+            setTimeout(end, 0);
+        } else if (command.includes('quiet')) {
+            quiet.push(end);
         }
     });
     stand(on.far);
-    return { begun: begun.promise, fingerprint, on };
+    const hush = (): void => {
+        quiet.shift()?.();
+    };
+    return { begun: begun.promise, fingerprint, hush, on };
 }
 
 // value: a clock turned by hand: each look comes when the proof brings it, after the time it says passed; `waits`

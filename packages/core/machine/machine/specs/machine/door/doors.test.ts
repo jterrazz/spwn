@@ -1,5 +1,8 @@
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import { at, dev, settled, stood } from '../../../__tests__/machine/door/stood.ts';
+import type { Running } from '../../../internal/application/doors.ts';
 
+const barred = 'Spwn cannot prove it made it';
 const opening = ['proved', 'keep', 'dial', 'sh', `socket ${at}`, 'stat'];
 
 describe('doors', () => {
@@ -50,17 +53,47 @@ describe('doors', () => {
         },
     );
 
-    test('a machine whose record keeps no identity of its disk is said unproved, its disk never read nor tried again', async () => {
-        // Given - a machine made before identities were kept
+    test('a machine its record bars is said why, its disk never read nor tried again', async () => {
+        // Given - a machine its record alone says no door opens in
         const { begin, did, doors, fleet, waits } = stood();
-        fleet.running = [{ ...dev, disk: '' }];
+        fleet.running = [{ ...dev, barred }];
 
         // When - the engine begins to answer
         await begin();
 
         // Then - the cause is the record, and no other try is made
-        expect(doors.why('dev')).toBe('Spwn cannot prove it made it');
+        expect(doors.why('dev')).toBe(barred);
         expect([did, waits]).toStrictEqual([[], []]);
+    });
+
+    test('a door is never said opening for a machine its record bars, even before what runs is known', async () => {
+        // Given - an engine that begins, whose list of what runs is still to come, and a machine its record bars
+        const { doors, end, fleet } = stood({ hangs: 'dial' });
+        const listed = Promise.withResolvers<readonly Running[]>();
+        const other = { ...dev, creation: 'free@20270101T000000Z', id: 'free' };
+        fleet.kept = [{ ...dev, barred }, other];
+        fleet.running = listed.promise;
+        const said = async () =>
+            await Promise.all(
+                ['dev', 'free', 'lost'].map(async (id) => await doors.told(background(), id)),
+            );
+        const quiet = await said();
+        void doors.begin(background(), () => undefined);
+
+        // When - each is asked for before the list comes, as its opening begins, then once it is known
+        const first = await said();
+        doors.started('dev');
+        doors.started('free');
+        const begun = await said();
+        listed.resolve(fleet.kept);
+        await settled();
+        const last = await said();
+
+        // Then - why is the same from the first answer, and only the other is ever said opening
+        const each = [barred, 'Spwn is opening it', undefined];
+        expect(quiet).toStrictEqual([undefined, undefined, undefined]);
+        expect([first, begun, last]).toStrictEqual([each, each, each]);
+        end();
     });
 
     test('a door cut is opened again, later each time, and never once its machine is off', async () => {

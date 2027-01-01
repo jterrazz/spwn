@@ -12,6 +12,11 @@ export function hello(): readonly string[] {
     return [programPath, '--version'];
 }
 
+// value: the words that let the program in its place be run, when its bytes alone are right.
+export function runnable(): readonly string[] {
+    return ['chmod', '0755', programPath];
+}
+
 // value: the words that write the input to the staged copy, its path the script's argument, never a word of it; a disk
 // with no room is said in the one language it is known by, whatever the machine speaks.
 export function write(): readonly string[] {

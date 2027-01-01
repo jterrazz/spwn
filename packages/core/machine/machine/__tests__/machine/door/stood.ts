@@ -134,7 +134,10 @@ export function stood(asked: Asked = {}, step?: number) {
     const waits: number[] = [];
     const calls: { readonly caller: Caller; readonly context: Context }[] = [];
     const openings: Opened[] = [];
-    const fleet = { running: [dev] as Promise<readonly Running[]> | readonly Running[] };
+    const fleet = {
+        kept: [dev] as readonly Running[],
+        running: [dev] as Promise<readonly Running[]> | readonly Running[],
+    };
     const clock = { now: 0 };
     const rest = resting(waits);
     const doors = new Doors(
@@ -150,6 +153,7 @@ export function stood(asked: Asked = {}, step?: number) {
                     ? Promise.resolve(asked.lacking)
                     : Promise.reject(new Error(asked.cut)));
             },
+            kept: async () => await Promise.resolve(fleet.kept),
             now: () => clock.now,
             proved: async () => {
                 did.push('proved');
