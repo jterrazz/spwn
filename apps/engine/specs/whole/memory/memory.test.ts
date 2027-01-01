@@ -209,7 +209,8 @@ describe('memory', () => {
     // memory at 0600 in its own folder alone; `reset` and `memory reset` both reach `memory.reset`, confirmed by
     // `--confirm reset` and never by `--yes` or another word, and each reset is an act the journal keeps; every seeded
     // path is the same bytes with the same time of change, and every path the engine made lies in the folder of its
-    // state, but the folder of its machines, made empty in the folder of its data, and the `tart` a Mac places there.
+    // state, but the folder of its machines, in the folder of its data, and the `tart` a Mac places there, which may have
+    // made its own two empty folders beside the machines.
     test('testTheMemoryIsTheEnginesAlone: reset with Spwn closed moves nothing, the memory is a file of the engine at 0600, each reset confirmed by its word alone is kept by the journal, and nothing outside its folders moves', async () => {
         // Given - a home seeded with another program's tree, the roots of the system at their defaults
         const place = placed();
@@ -245,13 +246,15 @@ describe('memory', () => {
         ]);
         // value: what an engine of a Mac with no `tart` of its own makes as it opens, in its folder of data.
         const placedTart = /^\.local\/share\/spwn-next\/tart(?:\.placing-[\da-f-]{36})?(?:\/|$)/u;
+        // value: the two empty folders that `tart` makes in the folder of the machines, when it is asked before the end.
+        const madeByTart = /^\.local\/share\/spwn-next\/vms\/(?:cache|tmp)$/u;
         const moves = moved(
             before,
             inventory(place.home),
             (name) =>
                 ownPaths.has(name) ||
                 name.startsWith('.local/state/spwn-next/') ||
-                (process.platform === 'darwin' && placedTart.test(name)),
+                (process.platform === 'darwin' && (placedTart.test(name) || madeByTart.test(name))),
         );
 
         // Then - closed it said not open and moved nothing; open, its memory its own, each reset kept, nothing else moved
