@@ -1,11 +1,14 @@
 import { bind } from '../../call/call.ts';
 import type { Handler } from '../../call/call.ts';
-import { given, named } from '../../confirmation/confirmation.ts';
+import { given, isGiven, named } from '../../confirmation/confirmation.ts';
 import { background } from '../../confirmation/context.ts';
 import { needsConfirmation } from '../../failure/failure.ts';
 import { wire } from '../../schema/schema.ts';
 import { help } from '../usage.ts';
+import { worded } from '../word.ts';
 import { across } from './support/connection.ts';
+import { byMark, gone } from './support/marked.ts';
+import { publish } from './support/publish.ts';
 import { burn, burnInputs, erase, machined, tidy, tidyInputs } from './support/specimens.ts';
 import type { Greeting } from './support/specimens.ts';
 import { demo, failure, tell, unread, wanted, wrong } from './support/told.ts';
@@ -24,25 +27,6 @@ const wipe = bind(
         word: 'wipe',
     },
     async (): Promise<Greeting> => await Promise.resolve({ text: 'wiped', heard: null }),
-);
-
-const publish = bind(
-    {
-        confirm: (input) => ({ consequence: `${input.name} read by everyone` }),
-        answers: wire.any(),
-        errors: [],
-        example: 'specimen publish letter --to everyone --confirm everyone',
-        inputs: {
-            name: { help: 'what is published', how: 'argument' },
-            to: { help: 'who reads it: friends or everyone', how: 'flag' },
-        },
-        mark: 'confirm',
-        name: 'specimen.publish',
-        summary: 'Publish something to friends, or to everyone once everyone is typed again.',
-        when: 'to',
-        word: 'everyone',
-    },
-    async (_context, input) => await Promise.resolve(input),
 );
 
 const base = {
@@ -360,6 +344,25 @@ describe('word', () => {
             needsConfirmation,
         ]);
     });
+
+    test.each([
+        ['beside the mark of the thing', byMark, '{"name":"letter","seen":"m"}', true],
+        ['with no mark', byMark, '{"name":"letter"}', false],
+        ['with an empty mark', byMark, '{"name":"letter","seen":""}', false],
+        ['beside a mark the call does not read', {}, '{"name":"letter","seen":"m"}', false],
+    ] as const)(
+        'a yes %s, on a call that asks a name, counts or not',
+        (_what, more, raw, counts) => {
+            // Given - a yes, and no name typed
+            const said = { named: false, typed: '', yes: true };
+
+            // When - the word is read
+            const read = worded(background(), gone(more).meta(), raw, said);
+
+            // Then - it is the word of the call only beside a mark it reads
+            expect(isGiven(read)).toBe(counts);
+        },
+    );
 
     test('testADeclarationTheCommandCannotReadIsRefusedWhenItIsBound', () => {
         // Given - declarations a command cannot read

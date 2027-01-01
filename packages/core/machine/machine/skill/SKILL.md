@@ -366,7 +366,7 @@ When it fails:
 - `machine.shared-host-key` (refused, exit 2): another machine of this Mac has the same host key, as two made from one image before each was given its own may, and a login signed for one would open the other, whatever its scopes. Repair: copy files with `spwn machines cp`, which still works, or ask the owner to make this machine again, which gives it a host key of its own.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
 
-Before launch, `--json` can format a Spwn refusal. Once started, SSH passes through its streams and exit status even in a script. Spwn does not wrap the output in JSON.
+Before launch, `--json` can format a Spwn refusal. Once started, SSH passes through its streams and exit status even in a script. Spwn does not wrap the output in JSON. A command with no terminal keeps running in the machine when the connection is cut.
 
 ## machines cp
 
