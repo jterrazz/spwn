@@ -1,6 +1,7 @@
 import type { Duplex } from 'node:stream';
 import type { Dialer, Opened, Opening, Protocol } from 'ssh2';
 
+import { Budget } from './budget.ts';
 import { ForbiddenError } from './forbidden.ts';
 import { Pace } from './pace.ts';
 
@@ -40,7 +41,7 @@ type Later = (then: () => void, ms: number) => void;
 // value: the time reading is paid in: its clock, in milliseconds, what ends a wait, and what the connections read by
 // that clock take together.
 export type Time = {
-    readonly all: Readonly<Record<Brings, Pace>>;
+    readonly all: Readonly<Record<Brings, Budget>>;
     readonly later: Later;
     readonly now: () => number;
 };
@@ -48,11 +49,19 @@ export type Time = {
 // value: a time nothing was taken of yet.
 export function time(now: () => number, later: Later): Time {
     const all = {
-        command: new Pace(shares.command.all, burst),
-        door: new Pace(shares.door.all, burst),
+        command: new Budget(shares.command.all, burst),
+        door: new Budget(shares.door.all, burst),
     };
     return { all, later, now };
 }
+
+// value: what is known of a connection before its first byte: what it is for, a command when nothing is said, the time it
+// is paid in, this program's own when none is given, and the print of the key its far end is dialed by, if it is.
+export type Known = {
+    readonly brings?: Brings | undefined;
+    readonly time?: Time | undefined;
+    readonly who?: string | undefined;
+};
 
 const real = time(
     () => performance.now(),
@@ -173,8 +182,7 @@ function inTurns(
 export function guarded(
     client: Pick<Dialer, '_chanMgr' | '_protocol'>,
     stream: Duplex,
-    brings: Brings = 'command',
-    { all, later, now }: Time = real,
+    { brings = 'command', time: { all, later, now } = real, who }: Known = {},
 ): void {
     const { _chanMgr: channels, _protocol: protocol } = client;
     if (channels === undefined || protocol === undefined) {
@@ -191,7 +199,7 @@ export function guarded(
         parse(data, from, to);
         const at = now();
         const cost = at - began + handed;
-        return { cost, wait: Math.max(own.spent(at, cost), all[brings].spent(at, cost)) };
+        return { cost, wait: Math.max(own.spent(at, cost), all[brings].spent(at, cost, who)) };
     };
     protocol.parse = inTurns(stream, read, later);
 }
