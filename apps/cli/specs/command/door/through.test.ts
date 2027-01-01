@@ -13,6 +13,10 @@ import { answering, homeOf, left, stateOf } from '../__setup__/device.ts';
 
 const entry = fileURLToPath(new URL('../../../spwn.bin.ts', import.meta.url));
 const root = '/tmp';
+
+// value: what the program laid in a machine is built with, as `make` builds it.
+const laid = ['--define', 'SPWN_GUEST:true'];
+
 const hostKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKdHCmQ1nX6E1rIw7Bp4Ag8Fz2uJ3c5Wl3P5vXy5S8bN';
 const granted = `${toldLine({ kind: 'none' })}\n`;
 
@@ -48,8 +52,13 @@ async function machine(each: (socket: Socket, rest: Buffer) => void) {
     };
 }
 
-function typed(home: string, stdin: 'ignore' | Blob, ...words: readonly string[]) {
-    return Bun.spawn([process.execPath, entry, ...words], {
+function typed(
+    home: string,
+    stdin: 'ignore' | Blob,
+    words: readonly string[],
+    build: readonly string[] = laid,
+) {
+    return Bun.spawn([process.execPath, ...build, entry, ...words], {
         cwd: home,
         env: { HOME: home, PATH: '/usr/bin:/bin' },
         stderr: 'pipe',
@@ -71,7 +80,7 @@ describe('through', () => {
         const bytes = new Uint8Array(24 * 1024 * 1024).map((_, at) => (at * 31) % 251);
 
         // When - its ssh has its own program carry a session
-        const run = typed(on.home, new Blob([bytes]), 'internal', 'pipe', 'machines.ssh', 'lab');
+        const run = typed(on.home, new Blob([bytes]), ['internal', 'pipe', 'machines.ssh', 'lab']);
         const came = Buffer.from(await new Response(run.stdout).arrayBuffer());
         const exit = await run.exited;
         on.close();
@@ -89,7 +98,7 @@ describe('through', () => {
         });
 
         // When - its ssh asks for a session
-        const run = typed(on.home, 'ignore', 'internal', 'pipe', 'machines.ssh', 'lab');
+        const run = typed(on.home, 'ignore', ['internal', 'pipe', 'machines.ssh', 'lab']);
         const said = [await new Response(run.stdout).text(), await new Response(run.stderr).text()];
         const exit = await run.exited;
         on.close();
@@ -128,7 +137,10 @@ describe('through', () => {
         });
 
         const spwn = join(on.home, 'spwn');
-        writeFileSync(spwn, `#!/bin/sh\nexec '${process.execPath}' '${entry}' "$@"\n`);
+        writeFileSync(
+            spwn,
+            `#!/bin/sh\nexec '${process.execPath}' ${laid.join(' ')} '${entry}' "$@"\n`,
+        );
         chmodSync(spwn, 0o700);
 
         // When - a command is run in lab by the words of its program
@@ -141,16 +153,21 @@ describe('through', () => {
         expect([exit, on.asked]).toStrictEqual([255, ['machines.exec lab']]);
     });
 
-    test('a computer that is no machine has no such command', async () => {
-        // Given - a home with no door
-        const home = homeOf(root);
+    test('a program that was not laid in a machine has no such command, whatever its folders hold', async () => {
+        // Given - a home with a door
+        const on = await machine((socket) => {
+            socket.end(granted);
+        });
 
-        // When - the words are typed
-        const run = typed(home, 'ignore', 'internal', 'pipe', 'machines.ssh', 'lab');
+        // When - the words are typed to any other build
+        const words = ['internal', 'pipe', 'machines.ssh', 'lab'];
+        const run = typed(on.home, 'ignore', words, []);
         const said = await new Response(run.stderr).text();
+        const exit = await run.exited;
+        on.close();
 
-        // Then - it is no command
-        await expect(run.exited).resolves.not.toBe(0);
+        // Then - it is no command, and the door heard nothing
+        expect([exit === 0, on.asked]).toStrictEqual([false, []]);
         expect(said).toMatch(/internal/u);
     });
 });
