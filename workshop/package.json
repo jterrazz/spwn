@@ -2,6 +2,9 @@
     "name": "@spwn/workshop-host",
     "private": true,
     "type": "module",
+    "imports": {
+        "#theme-values": "./src/theme-values.ts"
+    },
     "scripts": {
         "check": "tsc --noEmit",
         "build": "vite build --mode review",

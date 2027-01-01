@@ -40,6 +40,6 @@
             "title": "spwn"
         }
     },
-    "themes": "src/themes.ts",
+    "themes": "tokens.mjs",
     "theme": "dark"
 }

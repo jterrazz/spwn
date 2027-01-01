@@ -37,7 +37,7 @@ export default defineConfig({
         knip: {
             entry: {
                 'src/__tests__/browser/*.mjs': 'Executed against the fixture window by review.sh.',
-                'tokens.mjs': 'Generates the theme catalogue before running the Workshop.',
+                'tokens.mjs': 'Reads the desktop palette in the design CLI.',
                 'src/__tests__/review-all.mjs': 'Checks every state and scenario from review.sh.',
             },
         },
