@@ -293,7 +293,7 @@ describe('machine', () => {
         const fact = { kind: 'made', when: '14:02' };
         expect(made({ maker })).toStrictEqual([{ ...fact, label: other.name, route }]);
         expect(made({ maker: { ...maker, gone: true } })).toStrictEqual([
-            { ...fact, label: 'before, deleted' },
+            { ...fact, label: 'before (deleted)' },
         ]);
         expect(made({ maker: { ...maker, id: 'nobody' } })).toStrictEqual([
             { ...fact, label: 'before' },

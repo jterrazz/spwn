@@ -113,22 +113,22 @@ const LATEST = 5;
 
 function Did({
     entries,
-    id,
+    machine,
     now,
 }: {
     readonly entries: readonly JournalEntry[];
-    readonly id: string;
+    readonly machine: Machine;
     readonly now: number;
 }): null | ReactElement {
     const { open } = usePage();
-    const { days, more } = didOf(entries, id, now, LATEST);
+    const { days, more } = didOf(entries, machine, now, LATEST);
     return days.length === 0 ? null : (
         <Section
             action={
                 more ? (
                     <Button
                         press={() => {
-                            open({ page: 'journal', query: { machine: id } });
+                            open({ page: 'journal', query: { machine: machine.id } });
                         }}
                         small
                         weight="quiet"
@@ -168,14 +168,13 @@ export function Family({
     const kept = valueOf(useRead(fleet.journal));
     const entries = (kept === undefined ? undefined : servedOf(kept)) ?? [];
     const machines = servedOf(device.machines) ?? [];
-    const { id } = machine;
-    const made = madeBy(machines, id);
+    const made = madeBy(machines, machine.id);
     const now = clock();
     return (
         <>
             <Granted machine={machine} />
             {made.length === 0 ? null : <Made machines={made} seat={seat} />}
-            <Did entries={entries} id={id} now={now} />
+            <Did entries={entries} machine={machine} now={now} />
         </>
     );
 }

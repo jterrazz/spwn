@@ -67,11 +67,11 @@ describe('reports', () => {
 
         // Then - each names dev, and the second what it lacked
         const said = read.map((one) => description(one));
-        expect(said[0]).toBe('dev started tmp-build');
+        expect(said[0]).toBe('Machine dev started tmp-build');
         expect(said[1]).toBe(
-            'dev could not delete lab. It may not create, change or delete machines.',
+            'Machine dev could not delete lab. It may not create or delete machines.',
         );
-        expect(said[2]).toMatch(/^dev could not run machines\.list/u);
+        expect(said[2]).toMatch(/^Machine dev could not run machines\.list/u);
         expect(read[1]?.asker).toStrictEqual({
             creation: by.creation,
             name: 'dev',
@@ -104,7 +104,7 @@ describe('reports', () => {
         const said = (linesOf({ damaged: [], lines: [kept] }) ?? []).map((one) => description(one));
 
         // Then - one sentence says the act, the next why
-        expect(said).toStrictEqual([`dev could not delete lab. ${why}.`]);
+        expect(said).toStrictEqual([`Machine dev could not delete lab. ${why}.`]);
     });
 
     test('a line a machine asked that kept no name is said of a machine, never of the owner', () => {

@@ -24,12 +24,12 @@ const shown = {
 
 // value: the engine, and the files of its Library by what they are made of.
 function composing() {
-    const { engine, fleet } = told(undefined, actsOf());
+    const { engine, fleet, timer } = told(undefined, actsOf());
     if (fleet.composing === undefined) {
         throw new Error('this fleet reads no composition');
     }
     const held: Composing = fleet.composing;
-    return { composing: held, engine, fleet };
+    return { composing: held, engine, fleet, timer };
 }
 
 describe('composed', () => {
@@ -160,6 +160,51 @@ describe('composed', () => {
         // Then - the page says it without being opened again
         expect(after.length).toBeGreaterThan(before);
         expect(valueOf(last(reads))).toStrictEqual({ protection: false, scope: 'machines:use' });
+    });
+
+    test('a door found shut is asked about again each minute, until it is open', () => {
+        // Given - the page of a machine whose connection ended
+        const { composing: files, engine, timer } = composing();
+        const reads = heard(files.granted('m1'));
+        const asked = () => engine.of('machines.show').length;
+        const tell = (answer: object) => {
+            engine.of('machines.show').at(-1)?.tell(line({ answer }));
+        };
+        const first = asked();
+        tell({ door: 'its connection ended', scope: 'machines:use' });
+
+        // When - a minute passes and the read fails, then another and the door is open, then more
+        timer.pass(60_000);
+        engine
+            .of('machines.show')
+            .at(-1)
+            ?.tell(line({ failure: { code: 'engine.busy', when: 'it is busy' } }));
+        timer.pass(60_000);
+        tell({ scope: 'machines:use' });
+        const open = asked();
+        timer.pass(600_000);
+
+        // Then - the page no longer says it is shut, and nothing is asked any more
+        expect([open - first, asked() - open]).toStrictEqual([2, 0]);
+        expect(valueOf(last(reads))).toStrictEqual({ protection: false, scope: 'machines:use' });
+    });
+
+    test('a page that closes asks nothing more of a shut door', () => {
+        // Given - a door found shut
+        const { composing: files, engine, timer } = composing();
+        const stop = files.granted('m1')(() => undefined);
+        engine
+            .of('machines.show')
+            .at(-1)
+            ?.tell(line({ answer: { door: 'its disk is full', scope: 'machines:use' } }));
+        const before = engine.of('machines.show').length;
+
+        // When - the page closes, and a minute passes
+        stop();
+        timer.pass(60_000);
+
+        // Then - the engine is left alone
+        expect(engine.of('machines.show')).toHaveLength(before);
     });
 
     test('only a plain yes is read as a protection, of a machine and of a file', () => {

@@ -204,10 +204,10 @@ describe('erased', () => {
 
     test.each([
         [0, undefined],
-        [1, 'The machine it made stays: m0'],
-        [3, 'The machines it made stay: m0, m1 and m2'],
-        [6, 'The machines it made stay: m0, m1, m2, m3, m4 and m5'],
-        [7, 'The machines it made stay: m0, m1, m2, m3, m4 and 2 more'],
+        [1, 'The machine it made stays: “m0”'],
+        [3, 'The machines it made stay: “m0”, “m1” and “m2”'],
+        [6, 'The machines it made stay: “m0”, “m1”, “m2”, “m3”, “m4” and “m5”'],
+        [7, 'The machines it made stay: “m0”, “m1”, “m2”, “m3”, “m4” and 2 more'],
     ])('the delete of a machine that made %d says which stay', (many, text) => {
         // Given - a machine, and those it made
         const [device] = engine.devices;

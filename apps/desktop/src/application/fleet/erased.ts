@@ -33,7 +33,7 @@ const NAMED = 6;
 // value: the machines it made, which stay when it goes.
 function staying(view: View, id: string): readonly Consequence[] {
     const names = madeBy(servedOf(placed(view, id).device?.machines) ?? [], id).map(
-        ({ name }) => name,
+        ({ name }) => `“${name}”`,
     );
     const shown = names.length > NAMED ? names.slice(0, NAMED - 1) : names;
     const last = shown.length < names.length ? `${names.length - shown.length} more` : shown.at(-1);

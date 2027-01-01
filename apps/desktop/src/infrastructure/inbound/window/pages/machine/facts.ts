@@ -1,7 +1,7 @@
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { StateWord as Word } from '../../../../../application/fleet/rules.ts';
-import { stamp } from '../../../../../application/fleet/said.ts';
+import { day, hm } from '../../../../../application/fleet/said.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { madeAt } from '../../tabs/overview/did.ts';
 import { valueOf } from './acting.ts';
@@ -14,7 +14,7 @@ export function useFacts(
     state: Word,
     library: readonly LibraryEntry[],
 ): readonly Fact[] {
-    const { clock, fleet } = usePage();
+    const { fleet } = usePage();
     const kept = valueOf(useRead(fleet.journal));
     const at =
         seat.kind === 'machine' && kept !== undefined
@@ -26,6 +26,6 @@ export function useFacts(
                 ? fact.text.split(' · ').map((text) => ({ ...fact, text }))
                 : [fact],
         ),
-        ...makerFact(seat, at === undefined ? undefined : stamp(at, clock())),
+        ...makerFact(seat, at === undefined ? undefined : `${day(at)}, ${hm(at)}`),
     ];
 }

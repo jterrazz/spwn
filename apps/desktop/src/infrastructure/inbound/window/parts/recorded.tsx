@@ -1,8 +1,9 @@
+import { markedMachine } from '@spwn/core/extension/display';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { JournalEntry } from '../../../../application/fleet/model.ts';
-import { dur, hm, serviceName, stamp } from '../../../../application/fleet/said.ts';
+import { capital, dur, hm, serviceName, stamp } from '../../../../application/fleet/said.ts';
 import { lackedSaid } from '../../../../application/fleet/scoped.ts';
 import { sentenced } from './worded.tsx';
 
@@ -125,14 +126,15 @@ export type Told = 'all' | 'its';
 
 const lowered = (words: string): string => words.charAt(0).toLowerCase() + words.slice(1);
 
-// invariant: an act a machine asked is said as that machine's, by the name it had then.
+// invariant: an act a machine asked is said as that machine's, by the name it had then, marked as a machine: one named
+// invariant: "you" or "Spwn" never passes for its owner or the app.
 export function description(entry: JournalEntry, told: Told = 'all'): string {
     const said = saidOf(entry);
     const { asker } = entry;
     if (asker === undefined) {
         return said;
     }
-    const who = asker.name === '' ? 'A machine' : asker.name;
+    const who = asker.name === '' ? 'A machine' : capital(markedMachine(asker.name));
     const own = told === 'its' ? said : `${who} ${lowered(said)}`;
     return asker.needs === undefined
         ? own

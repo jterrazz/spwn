@@ -52,7 +52,7 @@ describe('family', () => {
         const said = await told({ protection: true, scope: 'machines:manage' });
 
         // Then - what it may do is there, and the file is not named
-        expect(said).toContain('May create, change and delete machines');
+        expect(said).toContain('create machines, and start, stop or delete the ones it made');
         expect(said).toContain('Protected');
         expect(said).toContain('Its Machinefile gives this.');
     });

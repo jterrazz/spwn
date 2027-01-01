@@ -19,8 +19,8 @@ const line = (ago: number, more: Partial<JournalEntry>): JournalEntry => ({
 const by = (creation: string) => ({ asker: { creation, name: 'dev' } });
 const OWN = by('dev@2');
 
-const whats = (entries: readonly JournalEntry[], most = 5) => {
-    const { days, more } = didOf(entries, 'dev', NOW, most);
+const whats = (entries: readonly JournalEntry[], most = 5, name = 'dev') => {
+    const { days, more } = didOf(entries, { id: 'dev', name }, NOW, most);
     const rows = days.flatMap((day) => day.rows);
     return { more, rows: rows.map(({ again, entry }) => [entry.what, again.length]) };
 };
@@ -49,6 +49,26 @@ describe('did', () => {
         ];
 
         // Then - the first is left out, and the refused creation cuts nothing
+        expect(whats(entries).rows).toStrictEqual([['after', 0]]);
+    });
+
+    test('a machine named otherwise than its id takes none of the acts of the one before it', () => {
+        // Given - the same id twice, named Dev One: the engine writes that name where one is made and deleted
+        const before = line(9, { ...OWN, what: 'before' });
+        const gone = line(8, { where: 'Dev One', who: 'machines.delete' });
+
+        // Then - nothing before its making is its own
+        expect(whats([before, gone], 5, 'Dev One').rows).toStrictEqual([]);
+    });
+
+    test('of two machines that had its id, the creation tells them apart when no line says which was made', () => {
+        // Given - an act of each, and no line of a making or a delete kept
+        const entries = [
+            line(9, { ...OWN, what: 'before' }),
+            line(2, { ...by('dev@3'), what: 'after' }),
+        ];
+
+        // Then - only the acts of the last are its own
         expect(whats(entries).rows).toStrictEqual([['after', 0]]);
     });
 

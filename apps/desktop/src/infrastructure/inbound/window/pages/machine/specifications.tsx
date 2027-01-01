@@ -31,7 +31,7 @@ export function FactOf({ fact }: { readonly fact: Fact }): ReactElement {
         return (
             <span>
                 made by {link}
-                {fact.when === undefined ? null : `, ${fact.when}`}
+                {fact.when === undefined ? null : ` on ${fact.when}`}
             </span>
         );
     }

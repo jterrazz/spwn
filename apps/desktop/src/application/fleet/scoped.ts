@@ -1,17 +1,20 @@
 import type { Composed, Granted } from './composed.ts';
 import type { Gives } from './foreseen.ts';
 
-// value: what a scope lets a machine do, in plain words. Every machine may look, so that one alone says nothing.
+// value: what a scope lets a machine do, in plain words. Every machine may look, so that one alone says nothing. Each is
+// value: whole by itself, since a file may name the higher one alone, and it reaches only those it made to start, stop or
+// value: delete them.
 const SCOPES: Readonly<Record<string, string>> = {
-    'machines:manage': 'May create, change and delete machines',
-    'machines:use': 'May start and stop your other machines, and run commands on them',
+    'machines:manage':
+        'May run commands on your other machines, create machines, and start, stop or delete the ones it made',
+    'machines:use': 'May run commands on your other machines, open a terminal and copy files',
     'machines:view': 'May look at your machines',
 };
 
 // value: what a machine was refused for, in the words of what it may do.
 const LACKED: Readonly<Record<string, string>> = {
-    'machines:manage': 'It may not create, change or delete machines.',
-    'machines:use': 'It may not start, stop or enter your other machines.',
+    'machines:manage': 'It may not create or delete machines.',
+    'machines:use': 'It may only look at your other machines.',
     'machines:view': 'It may not look at your machines.',
 };
 

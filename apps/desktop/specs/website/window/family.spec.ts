@@ -160,7 +160,7 @@ describe.each(['cr', 'wk'] as const)('family — machines that make machines in 
 
         // Then - each is in words, with what to do, and none of it says you
         const rights = await visible(may);
-        expect(rights).toContain('May create, change and delete machines');
+        expect(rights).toContain('create machines, and start, stop or delete the ones it made');
         expect(rights).toContain('Its disk is full. Free some room in it, then restart it.');
         const did = await visible(section(page, 'What it did'));
         expect(did).toMatch(
@@ -174,7 +174,7 @@ describe.each(['cr', 'wk'] as const)('family — machines that make machines in 
     test('the page of a machine leads to those it made, and theirs back to it', async () => {
         // Given - a machine that made two, and whose maker its header names
         const page = await on('family', 'machine/tests/overview');
-        await textIn(page, ['.headwrap', /made by dev, .*\d\d:\d\d/u]);
+        await textIn(page, ['.headwrap', /made by dev on [A-Z][a-z]{2} \d+, \d\d:\d\d/u]);
 
         // When - one it made is pressed, then the maker in the header of that one
         await section(page, 'Machines it made').getByText('tests-linux').click();
@@ -192,7 +192,7 @@ describe.each(['cr', 'wk'] as const)('family — machines that make machines in 
     test('hundreds of refusals are one line, on the page of the machine and in the Journal', async () => {
         // Given - a machine refused two hundred and fourteen times
         const page = await on('family', 'machine/preview/overview');
-        const line = 'ould not create scratch. It may not create, change or delete machines.';
+        const line = 'ould not create scratch. It may not create or delete machines.';
         const own = page.locator('.recorded', { hasText: line });
         await textIn(page, ['.recorded', line]);
         const [before, said] = [await own.count(), await visible(own)];
@@ -207,7 +207,7 @@ describe.each(['cr', 'wk'] as const)('family — machines that make machines in 
         const after = [await own.count(), await page.locator('.recorded').count()];
         expect(said).toMatch(/Could not create scratch[\s\S]*214 times/u);
         expect([before, ...after]).toStrictEqual([1, 1, 2]);
-        await expect(visible(own)).resolves.toContain(`preview c${line}`);
+        await expect(visible(own)).resolves.toContain(`Machine preview c${line}`);
         await page.context().close();
     });
 
@@ -246,7 +246,7 @@ describe.each(['cr', 'wk'] as const)('family — machines that make machines in 
 
         // Then - the sheet names them
         await expect(visible(sheet)).resolves.toContain(
-            'The machines it made stay: tests and preview',
+            'The machines it made stay: “tests” and “preview”',
         );
         await page.context().close();
     });

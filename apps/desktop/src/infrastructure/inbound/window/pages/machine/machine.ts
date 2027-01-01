@@ -109,7 +109,7 @@ export function makerFact(seat: Seat, when: string | undefined): readonly Fact[]
     return [
         {
             kind: 'made',
-            label: there?.name ?? `${maker.name}${gone ? ', deleted' : ''}`,
+            label: there?.name ?? `${maker.name}${gone ? ' (deleted)' : ''}`,
             ...(there === undefined
                 ? {}
                 : { route: { machine: there.id, page: 'machine', tab: 'overview' } as const }),

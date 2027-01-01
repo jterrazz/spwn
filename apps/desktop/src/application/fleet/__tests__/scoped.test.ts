@@ -9,7 +9,10 @@ describe('scoped', () => {
 
         // Then - the words come first, and the name can be found in the file
         expect(said).toStrictEqual([
-            { detail: 'machines:manage', title: 'May create, change and delete machines' },
+            {
+                detail: 'machines:manage',
+                title: 'May run commands on your other machines, create machines, and start, stop or delete the ones it made',
+            },
             PROTECTED,
         ]);
     });
@@ -96,8 +99,8 @@ describe('scoped', () => {
 
         // Then - none names a scope
         expect(said).toStrictEqual([
-            'It may not create, change or delete machines.',
-            'It may not start, stop or enter your other machines.',
+            'It may not create or delete machines.',
+            'It may only look at your other machines.',
             'It may not look at your machines.',
             'Its Machinefile does not let it.',
         ]);
