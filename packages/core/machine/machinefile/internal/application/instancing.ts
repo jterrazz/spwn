@@ -13,10 +13,12 @@ import { Foreseeing } from './foreseeing.ts';
 import type { Seer } from './foreseeing.ts';
 import type { Files } from './gateway/files.ts';
 import type { Foresee } from './gateway/foresee.ts';
+import type { Pieces } from './gateway/pieces.ts';
 import type { Root } from './gateway/root.ts';
 import { Machinefiles } from './machinefile.ts';
 import { ownersOf } from './planning.ts';
 import { pressed, Presses } from './presses.ts';
+import { Showing } from './showing.ts';
 
 // value: this brick as a part that adapts to a system, which the engine hands what the machine says it is, read, where
 // any other part is handed what it said last. It applies everywhere.
@@ -73,6 +75,21 @@ export function previewing(
     }
     const foreseen = new Foreseeing(files, keys, seer);
     return [bind(previewOf, async (context, input) => await foreseen.preview(context, input))];
+}
+
+// value: what shows the composition of a file, and judges one for who would change it.
+export function showingOf(
+    files: Files,
+    keys: readonly Key[],
+    given: { readonly pieces: Pieces | undefined; readonly seer: Seer | undefined },
+): Showing {
+    const foreseen = given.seer && new Foreseeing(files, keys, given.seer);
+    return new Showing({
+        files,
+        owners: ownersOf(keys),
+        pieces: given.pieces,
+        planned: foreseen && (async (context, file) => await foreseen.readable(context, file)),
+    });
 }
 
 // value: what a create follows a file with: the keys and the port of root of an apply, `open`, which answers the handle

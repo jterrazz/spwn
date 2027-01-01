@@ -3,8 +3,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Kind } from '../domain/kind.ts';
 import { Name } from '../domain/name.ts';
 import type { Sources } from './gateway/gateways.ts';
-import { apart } from './listing.ts';
-import { all, entriesOf, sourced, textOf } from './reading.ts';
+import { all, apart, entriesOf, sourced, textOf } from './reading.ts';
 import type { Unread } from './reading.ts';
 
 // value: the file of every entry of one kind, of every source, by the name the Library lists it under: what a reader

@@ -297,6 +297,8 @@ verb!(peercred, call, call.number(call.descriptor(0).and_then(verbs::peer).map(|
 verb!(peerpid, call, call.number(call.descriptor(0).and_then(verbs::peer).map(|(_, pid)| f64::from(pid))));
 verb!(writer, call, call.number(call.descriptor(0).and_then(verbs::writer).map(f64::from)));
 verb!(ahead, call, call.number(call.descriptor(0).and_then(verbs::ahead).map(f64::from)));
+verb!(marks, call, call.names(call.descriptor(0).and_then(verbs::marks)));
+verb!(carry, call, call.nothing((|| verbs::carry(call.descriptor(0)?, call.descriptor(1)?))()));
 verb!(getsid, call, call.number(call.descriptor(0).and_then(verbs::getsid).map(f64::from)));
 verb!(getpgid, call, call.number(call.descriptor(0).and_then(verbs::getpgid).map(f64::from)));
 verb!(dup, call, call.number(call.descriptor(0).and_then(verbs::dup).map(f64::from)));
@@ -423,7 +425,7 @@ unsafe fn prompt(call: Call, field: bool) -> Value {
 }
 
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 30] = [
+const VERBS: [(&CStr, Verb); 32] = [
     (c"peercred", peercred),
     (c"peerpid", peerpid),
     (c"openat", openat),
@@ -436,6 +438,8 @@ const VERBS: [(&CStr, Verb); 30] = [
     (c"readdir", readdir),
     (c"flock", flock),
     (c"writer", writer),
+    (c"marks", marks),
+    (c"carry", carry),
     (c"fchdir", fchdir),
     (c"getsid", getsid),
     (c"ahead", ahead),

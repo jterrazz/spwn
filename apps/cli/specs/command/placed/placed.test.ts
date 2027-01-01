@@ -65,6 +65,7 @@ const calls = declared(
 // value: the inputs whose help says a file, a folder or a path that no folder the owner stands in places, and why.
 const elsewhere = {
     'engine.doctor path': 'the folders a terminal searches, each absolute already',
+    'library.change name': 'the name of a file of the Library',
     'library.copy name': 'the name of a file of the Library',
     'library.copy new-name': 'the name of a file of the Library',
     'library.edit name': 'the name of a file of the Library',

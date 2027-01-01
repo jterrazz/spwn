@@ -1,4 +1,6 @@
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import { first, ground, later } from '../../../__tests__/checks/checks.ts';
+import { following } from '../../../composition.ts';
 
 describe('kept', () => {
     test('a later list preserves the run and its time without another read', async () => {
@@ -172,5 +174,22 @@ describe('kept', () => {
 
         // Then - only the second was written
         expect(dates).toStrictEqual([first, '2026-12-16T13:00:00.000Z']);
+    });
+
+    test('a machine whose record cannot be read is said so, and hides none of the others', async () => {
+        // Given - two machines, neither of which opens
+        const follow = following(
+            async () => await Promise.resolve(['one', 'two']),
+            async () => await Promise.reject(new Error('the record is torn')),
+        );
+
+        // When - the files they follow are asked
+        const followers = await follow(background());
+
+        // Then - each is there, its file unknown
+        expect(followers).toStrictEqual([
+            { file: '', machine: 'one', unread: true },
+            { file: '', machine: 'two', unread: true },
+        ]);
     });
 });

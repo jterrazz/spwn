@@ -86,6 +86,11 @@ checks the path, size and permissions for the operation the caller requested.
   following a link. Rename and hard link both use one directory. Rename
   has plain, exclusive and swap modes. A hard link to a symlink names
   the link itself. Creating a symlink does not read its target.
+- `marks` tells what an open file carries beside its text and dates: mode,
+  owner, group, flags on macOS, access list and extended attributes.
+  `carry` puts them on another open file through `fcopyfile` on macOS and
+  the attribute calls on Linux. Neither starts a program. The caller compares
+  the marks of both files to find what the system left out.
 - `writer` uses `F_GETLK` on a descriptor to report a conflicting POSIX
   writer's process id or zero. It takes no lock.
 - `flock` accepts nonblocking shared or exclusive locks and unlock.

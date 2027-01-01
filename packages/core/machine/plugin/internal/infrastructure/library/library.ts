@@ -1,5 +1,6 @@
 import { tellSource } from '../../../../../engine/host/told.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { held as failed, refused as refusal } from '../../../../../kernel/failure/failure.ts';
 import { document } from '../../../../../plugin/manifest.ts';
 import type { Manifest } from '../../../../../plugin/manifest.ts';
 import { serversOf } from '../../../../../plugin/servers.ts';
@@ -31,6 +32,26 @@ export type Kept = (
     from: string,
 ) => Promise<Uint8Array | undefined>;
 
+// invariant: a file its source refuses, a link or one others can write, refuses the plugin in the words of the source,
+// which name the file and what sets it right; one that is not there is none, for the caller to say.
+async function beside(
+    context: Context,
+    kept: Kept | undefined,
+    name: string,
+    from: string,
+): Promise<Uint8Array | undefined> {
+    try {
+        return await kept?.(context, name, from);
+    } catch (error) {
+        const why = failed(error);
+        if (why?.mode.type !== refusal) {
+            return undefined;
+        }
+        const said = why.said() === '' ? why.message : why.said();
+        throw unfit.of(`${name}: cannot read its file ${quoted(from)}: ${said}`);
+    }
+}
+
 // value: every file a manifest takes from beside its file, in the order of its `files`, read: from the store for a plugin of the
 // store, from its source's folder beside it otherwise; and one sentence for each neither gives.
 async function taken(
@@ -42,7 +63,7 @@ async function taken(
     const held: Uint8Array[] = [];
     const said: string[] = [];
     for (const file of manifest.files ?? []) {
-        const bytes = await kept?.(context, name, file.from).catch(() => undefined);
+        const bytes = await beside(context, kept, name, file.from);
         if (bytes === undefined) {
             said.push(
                 `its file ${quoted(file.from)} is read neither from the store nor from the folder beside the plugin's file in its source, so what it puts on a machine cannot be consented to`,
@@ -73,7 +94,7 @@ async function installers(
                 `${name}: installer ${quoted(from)} also exists in @spwn/${name}: rename this plugin, or name it by its source, @<source>/${name}`,
             );
         }
-        const bytes = await kept?.(context, name, from).catch(() => undefined);
+        const bytes = await beside(context, kept, name, from);
         if (bytes !== undefined) {
             scripts.set(from, bytes.slice());
         }
@@ -93,7 +114,7 @@ async function served(
     if (mcp === undefined) {
         return [manifest, undefined, []];
     }
-    const bytes = await kept?.(context, name, mcp.from).catch(() => undefined);
+    const bytes = await beside(context, kept, name, mcp.from);
     if (bytes === undefined) {
         return [
             manifest,

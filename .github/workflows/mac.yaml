@@ -21,7 +21,7 @@ on:
 
 # invariant: what only a Mac runs and no marked guest is asked for, on virtual Macs of GitHub: both apps built, unsigned, and read, the desktop's native part with its menu bar, the Bun suites, the stories of the command line, and the system brick through the door linked on Linux
 # invariant: every job calls Makefile gestures alone, `-k` so that one red hides no other, and reads no secret; a pull request runs them only when it changes how an app is built, the door, the brick that opens it, or this file
-# invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac`, which the two workflows share and which cancels nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one; a draft asks for none until it is marked ready
+# invariant: GitHub has few Macs, so at most two are asked for at once: the jobs of the pull requests wait their turn in the group `mac-pull`, every other in `mac-main`, which the two workflows share and which cancel nothing, and the half hour of the Bun suites on `main` holds back no pull request; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one; a draft asks for none until it is marked ready
 # invariant: a Mac GitHub never found leaves `main` without its proof, so the whole is played again each day
 # invariant: the door's job builds the guest's program for Linux too, for each channel, as a release does, and the bundles embed those
 # invariant: a door Linux fails to link reddens the bundles and `mac-door` alone: the other proofs of a Mac are played without it
@@ -63,7 +63,7 @@ jobs:
         if: ${{ !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
         timeout-minutes: 30
         concurrency:
-            group: mac
+            group: mac-${{ github.event_name == 'pull_request' && 'pull' || 'main' }}
             queue: max
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -99,7 +99,7 @@ jobs:
         if: ${{ !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
         timeout-minutes: 30
         concurrency:
-            group: mac
+            group: mac-${{ github.event_name == 'pull_request' && 'pull' || 'main' }}
             queue: max
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -126,7 +126,7 @@ jobs:
         if: github.event_name != 'pull_request'
         timeout-minutes: 60
         concurrency:
-            group: mac
+            group: mac-${{ github.event_name == 'pull_request' && 'pull' || 'main' }}
             queue: max
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

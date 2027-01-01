@@ -2,6 +2,7 @@ import type { Plan } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type {
+    Changed,
     Followed as Follows,
     Sources as Kept,
     Made,
@@ -14,6 +15,7 @@ import type {
 } from '../../contract/documents.ts';
 import type {
     AddInput,
+    ChangeInput,
     CopyInput,
     EditInput,
     ListInput,
@@ -27,10 +29,22 @@ import type {
 import type { Filesystem } from '../../contract/ports.ts';
 import { kindOf } from '../domain/kind.ts';
 import type { Titles } from '../domain/titles.ts';
+import { changed, changing } from './changing.ts';
 import { besideOf, manifestOf } from './entry.ts';
-import type { Copies, Folders, Followed, Followers, Sources, Yours } from './gateway/gateways.ts';
+import type {
+    Copies,
+    Folders,
+    Followed,
+    Followers,
+    Following,
+    Judge,
+    Sources,
+    Yours,
+} from './gateway/gateways.ts';
 import { listed, namesOf, shownOf } from './listing.ts';
 import { opened } from './opening.ts';
+import { pieceOf } from './piece.ts';
+import type { Piece } from './piece.ts';
 import type { Unread } from './reading.ts';
 import { removed } from './removing.ts';
 import { added, kept, updated } from './sources.ts';
@@ -49,6 +63,8 @@ export class Library {
         readonly folders: Folders;
         readonly followed: Followed;
         readonly followers?: Followers | undefined;
+        readonly following?: Following | undefined;
+        readonly judge?: Judge | undefined;
         readonly shipped: Filesystem;
         readonly titles?: Titles | undefined;
         readonly yours: Yours;
@@ -62,6 +78,10 @@ export class Library {
 
     async show(context: Context, input: ShowInput): Promise<Shown> {
         return await shownOf(this.#sources, context, input.name);
+    }
+
+    async piece(context: Context, name: string): Promise<Piece> {
+        return await pieceOf(this.#sources, context, name);
     }
 
     async manifest(context: Context, name: string): ReturnType<typeof manifestOf> {
@@ -90,6 +110,14 @@ export class Library {
 
     async edit(context: Context, input: EditInput): Promise<Made> {
         return await edited(this.#sources, context, input.name);
+    }
+
+    async change(context: Context, input: ChangeInput): Promise<Changed> {
+        return await changed(this.#sources, context, input);
+    }
+
+    async changing(context: Context, input: ChangeInput): Promise<Plan> {
+        return await changing(this.#sources, context, input);
     }
 
     async validate(context: Context, input: ValidateInput): Promise<Validated> {

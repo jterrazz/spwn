@@ -15,4 +15,4 @@ specs/acceptance/pending.txt ceiling 16
 specs/architecture/baseline.txt ceiling 0
 specs/architecture/channels/owed.txt ceiling 0
 specs/architecture/patched.txt ceiling 1
-specs/stories/passing.txt floor 288
+specs/stories/passing.txt floor 290

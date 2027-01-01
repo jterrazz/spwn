@@ -100,6 +100,11 @@ export class Foreseeing {
         return read;
     }
 
+    // value: a file planned for the system it asks itself, shown to nobody: it throws whatever leaves it with no plan.
+    async readable(context: Context, machinefile: string): Promise<unknown> {
+        return await this.#read(context, { arch: '', machinefile, release: '', system: '' });
+    }
+
     // invariant: why a create may not be tied to a preview: this engine did not show it, of that file, or read again now
     // it is another; or it covers no plan. Reading it again shows nothing, so no digest nobody read is one that was shown.
     async untied(

@@ -122,6 +122,11 @@ function judgedOn(judge: Judge, root: string, files: Folder): Folder {
             await allowed(name, ['file', 'link']);
             return await files.read(context, name, most);
         },
+        replace: async (context, name, text) => {
+            await allowed(name, ['file', 'link']);
+            await files.replace(context, name, text);
+        },
+        writable: writableIn(judge, root),
         written: async (_context, name) => {
             const stand = await judge.stand(join(root, name));
             if (stand === undefined) {
@@ -130,6 +135,16 @@ function judgedOn(judge: Judge, root: string, files: Folder): Folder {
             return new Date(stand.mtime).toISOString();
         },
     };
+}
+
+// value: whether the owner's own rights let him write a file below a folder, and trade names in the folder it is in.
+export function writableIn(judge: Judge, root: string): NonNullable<Folder['writable']> {
+    const lets = async (path: string): Promise<boolean> => {
+        const stand = await judge.stand(path);
+        return stand !== undefined && Math.floor(stand.mode / 0o200) % 2 === 1;
+    };
+    return async (_context, name) =>
+        (await lets(join(root, dirname(name)))) && (await lets(join(root, name)));
 }
 
 async function unjudged(path: string): Promise<never> {

@@ -9,6 +9,7 @@ What changes for you in each version of Spwn, newest first. The page of each
 
 - **Compare two builds.** Choose Reverse engineer in the Library to get Reverse Engineer Anything (REA), its agent skill and a sample that shows which functions changed.
 - **Open a folder and edit it live.** `spwn sources open ~/fleet` reads your Machinefiles and plugins as they are on disk. Save a file, and the next plan has it. No commit and no update are needed.
+- **Change a Machinefile with one command.** `spwn machinefile show` lists the image, the size, the packs and the plugins, each with the file it comes from. `spwn library change @fleet/dev --add @spwn/bun` adds a plugin and keeps your comments.
 
 ### Changes
 
@@ -16,6 +17,10 @@ What changes for you in each version of Spwn, newest first. The page of each
 - An open folder can be any folder of yours, with git or without. Spwn never runs git in it, and leaves aside the files it does not know.
 - A file with a fault is listed with what is wrong, and no longer hides the others.
 - `spwn library new` and `spwn library copy` can write in an open folder, such as `@fleet/tools`.
+- `spwn library change` also drops a plugin or a pack, and sets the image, the parent and the size. Add `--plan` to see the lines, the Machinefiles and the machines it touches. It never commits and never applies. Your file keeps its rights, its Finder tags and its access list.
+- When a parent cannot be read, `spwn library change` names it and writes nothing. It also refuses a new parent that would change what the machine may ask of Spwn, or its protection.
+- A file with no plugin list of its own uses its parent's. Spwn refuses to add a plugin there, because a new list would hide the inherited ones. Change the parent, or add `--own` to copy them first.
+- `spwn library show` says which Machinefiles and machines use the file.
 - `spwn sources remove` also names the machines that still use the source.
 - A machine starts only when the memory of the Mac has room for it. If not, Spwn names the machines that hold the memory. Add `--wait` to `spwn machines start` to start it once there is room, or `--anyway` to start it now.
 - A server that Spwn brings back waits while there is no room, and `spwn needs list` says which machines hold it.
@@ -32,6 +37,8 @@ What changes for you in each version of Spwn, newest first. The page of each
 
 ### Fixes
 
+- A plan says what is wrong when a source is your home folder itself, which version 0.2.0 could follow.
+- When others can write the script of a plugin, or it is a link, the refusal names the file and gives the `chmod` line that repairs its rights.
 - `spwn open` finds the app before macOS has seen it once.
 - `spwn machines cp` notices a file rewritten at the same size within the same millisecond.
 - What you typed or pasted before a question can no longer answer it. A command that waits for a name, a word or a yes then changes nothing and tells you to run it again.

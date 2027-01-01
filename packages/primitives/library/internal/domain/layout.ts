@@ -48,6 +48,9 @@ export function said(fault: Fault): string {
 // value: the keys under which a file of the Library names another, each a name or a list of names.
 const naming = ['extends', 'image', 'packs', 'plugins', 'requires', 'template', 'templates'];
 
+// value: the key whose items may be a map that holds the name beside its manager and version.
+const pinning = 'plugins';
+
 function isKeyed(document: Plain): document is ReadonlyMap<string, Plain> {
     return document instanceof Map;
 }
@@ -55,7 +58,7 @@ function isKeyed(document: Plain): document is ReadonlyMap<string, Plain> {
 // invariant: a file of the Library is one YAML document of keys, read by the kernel's reader of every file of the
 // program, as go-yaml decodes one into a map of text keys: a file that holds nothing is a document of no key, and a
 // list or a text is no document of keys.
-function documentOf(raw: Uint8Array): ReadonlyMap<string, Plain> {
+export function documentOf(raw: Uint8Array): ReadonlyMap<string, Plain> {
     const document = plain(raw);
     if (document === null) {
         return new Map();
@@ -140,8 +143,9 @@ function namesOf(document: ReadonlyMap<string, Plain>): readonly string[] {
             names.push(value);
         } else if (Array.isArray(value)) {
             for (const item of value as readonly Plain[]) {
-                if (typeof item === 'string') {
-                    names.push(item);
+                const name = key === pinning ? (under(item, 'name') ?? item) : item;
+                if (typeof name === 'string') {
+                    names.push(name);
                 }
             }
         }

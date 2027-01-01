@@ -53,6 +53,7 @@ runs:
             upkeep show: Show the default local hour for upkeep.
             upkeep set: Set the default local hour for upkeep.
             machinefile preview: Say everything a Machinefile would do on a new machine, before any machine exists.
+            machinefile show: Show what a Machinefile is made of: its parents, image, size, packs and plugins, each with where it comes from.
             checks list: Show the last checks of each machine and when each was read, without running any.
             hypervisor show: Show the hypervisor that runs the machines of this Mac: its version, and whether Spwn trusts its copy.
             init: Make this computer known to Spwn, safe to run again: it names it and prepares Spwn's folders.
@@ -62,6 +63,7 @@ runs:
             library new: Create a file of yours, or in a folder you opened, from the kind's starting text, and print its path; it never replaces a file.
             library copy: Copy a file of any source to yours, or to a folder you opened, so you can change it.
             library edit: Answer the path of a file of yours or of a folder you opened, which your editor opens; any other is refused.
+            library change: Change a Machinefile or a pack of yours: add or drop a plugin or a pack, set its size, image or parent; every other line stays, and no machine is touched.
             library validate: Check files or a source's folder: the layout, every key the Library reads, every name they give.
             sources list: List the sources of this Mac: each folder by its path, each repository by its address and the commit its copy stands at, and why one cannot be read.
             sources add: Follow a shared repository under a name; its files are then @<name>/... The address is checked first.
@@ -145,6 +147,7 @@ runs:
           spwn-next machinefile <verb> <inputs> [--json] [--help]
 
             machinefile preview: Say everything a Machinefile would do on a new machine, before any machine exists.
+            machinefile show: Show what a Machinefile is made of: its parents, image, size, packs and plugins, each with where it comes from.
             machinefile plan: Say what would bring a machine to what its file declares, and change nothing.
             machinefile apply: Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.
             machinefile update: Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.

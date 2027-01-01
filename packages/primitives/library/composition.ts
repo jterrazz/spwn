@@ -2,7 +2,7 @@ import { bind, bindPlan } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import { copy, create, edit, list, show, validate } from './contract/library.ts';
+import { change, copy, create, edit, list, show, validate } from './contract/library.ts';
 import type {
     Filesystem,
     Folder,
@@ -12,8 +12,9 @@ import type {
     Record,
 } from './contract/ports.ts';
 import { add, open, remove, sourcesOf, update } from './contract/sources.ts';
-import type { Followers } from './internal/application/gateway/gateways.ts';
+import type { Followers, Following, Judge } from './internal/application/gateway/gateways.ts';
 import { Library } from './internal/application/library.ts';
+import type { Piece } from './internal/application/piece.ts';
 import { titlesOf } from './internal/domain/titles.ts';
 import { Doored } from './internal/infrastructure/files/doored.ts';
 import { Folders } from './internal/infrastructure/files/folders.ts';
@@ -37,6 +38,7 @@ export type {
 export {
     errExists,
     errInvalid,
+    errMeanwhile,
     errNoFile,
     errNoFolder,
     errNoGit,
@@ -46,6 +48,7 @@ export {
 } from './contract/ports.ts';
 export { Library } from './internal/application/library.ts';
 export { shown, source, tree } from './contract/documents.ts';
+export type { Following, Judge, Verdict } from './internal/application/gateway/gateways.ts';
 export type { Shown, Tree } from './contract/documents.ts';
 export { copy, create, list, show } from './contract/library.ts';
 export { add, open } from './contract/sources.ts';
@@ -60,6 +63,10 @@ export type Given = {
     readonly folders: Opens;
     // value: the machines that follow a file of a source, which `sources.remove` says; none is said without it.
     readonly followers?: Followers;
+    // value: the machines that follow a file, which a change says; none is said without it.
+    readonly following?: Following;
+    // value: what reads a Machinefile as a plan does; with none, no file a Machinefile reaches is changed.
+    readonly judge?: Judge;
     readonly git: Git;
     readonly open: (path: string) => Promise<Folder>;
     readonly project: Folder;
@@ -80,6 +87,8 @@ function composed(given: Given): Library {
         folders: new Folders(given.folders),
         followed: new Followed(given.sources),
         followers: given.followers,
+        following: given.following,
+        judge: given.judge,
         shipped: given.shipped,
         titles: given.titles === undefined ? undefined : titlesOf(given.titles),
         yours: new Yours({ files: given.project, open: given.open, root: given.root }),
@@ -94,6 +103,11 @@ export function over(library: Library): readonly Handler[] {
         bind(create, async (context, input) => await library.new(context, input)),
         bind(copy, async (context, input) => await library.copy(context, input)),
         bind(edit, async (context, input) => await library.edit(context, input)),
+        bindPlan(
+            change,
+            async (context, input) => await library.change(context, input),
+            async (context, input) => await library.changing(context, input),
+        ),
         bind(validate, async (context, input) => await library.validate(context, input)),
         bind(sourcesOf, async (context) => await library.sources(context)),
         bind(add, async (context, input) => await library.add(context, input)),
@@ -126,6 +140,8 @@ export type Shelved = {
         kind: string,
         unread?: (error: Error) => void,
     ) => Promise<readonly string[]>;
+    // value: one file of the Library as a composition shows it, with the files it names, whole.
+    readonly piece: (context: Context, name: string) => Promise<Piece>;
     // value: the file of every entry of one kind, by the names `names` gives, each source opened once; `unread` is as there.
     readonly texts: (
         context: Context,
@@ -159,6 +175,7 @@ export function compose(given: Given): Shelved {
     return {
         beside: async (context, name, from) => await library.beside(context, name, from),
         calls: over(library),
+        piece: async (context, name) => await library.piece(context, name),
         pinned: async (context, name) => await library.manifest(context, name),
         texts: async (context, kind, unread) => await library.texts(context, kind, telling(unread)),
         names: async (context, kind, unread) => await library.names(context, kind, telling(unread)),

@@ -1,4 +1,4 @@
-# ADR-053: A machine asks Spwn through a private socket
+# ADR-054: A machine asks Spwn through a private socket
 
 **Status:** Proposed
 **Date:** 2027-01-01

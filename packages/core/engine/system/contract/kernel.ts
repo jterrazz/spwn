@@ -64,6 +64,11 @@ export type Door = {
     readonly dup: (fd: number) => Promise<Answer<number>>;
     readonly enclave: EnclaveDoor;
     readonly fchmodat: (dir: number, name: string, mode: number) => Promise<Answer<undefined>>;
+    // value: all an open file carries beside its text and its dates, one line each: `mode`, `owner`, `group`, `flags` on
+    // a Mac, `list` for each line of its access list, and `attribute` with its name and its value in hex; and all of it
+    // put on another open file.
+    readonly carry?: (from: number, to: number) => Promise<Answer<undefined>>;
+    readonly marks?: (fd: number) => Promise<Answer<readonly string[]>>;
     readonly writer?: (fd: number) => Promise<Answer<number>>;
     readonly field: FieldDoor;
     readonly flock: (fd: number, operation: number) => Promise<Answer<undefined>>;

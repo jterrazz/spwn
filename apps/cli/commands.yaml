@@ -80,6 +80,7 @@ commands:
     - { name: library list, group: spwn, bare: true }
     - { name: library show, group: spwn }
     - { name: library new, group: spwn }
+    - { name: library change, group: spwn }
     - { name: library copy, group: spwn }
     - { name: library edit, group: spwn }
     - { name: library validate, group: spwn }
@@ -110,6 +111,7 @@ commands:
     - { name: checks run, group: machine }
     - { name: checks list, group: machine }
     - { name: machinefile list, group: machine, bare: true }
+    - { name: machinefile show, group: machine }
     - { name: machinefile preview, group: machine }
     - { name: machinefile covered, group: machine }
     - { name: machinefile plan, group: machine }
