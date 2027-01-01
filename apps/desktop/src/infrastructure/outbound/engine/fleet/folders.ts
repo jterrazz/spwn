@@ -32,23 +32,23 @@ export function causeOf(cause: string): Unheard {
     return kind === undefined ? { kind: 'other', said: inWords(cause) } : { kind };
 }
 
-// value: how the engine says that a file of a folder is not read, after where it is when it says so, before the cause.
-const UNREAD = /^(?<where>.*?)it cannot be read: (?<cause>[\s\S]+)$/u;
+// value: how the engine says that a file of a folder, or a folder in it, is not read, after where it is when it says so, before the cause.
+const UNREAD = /^(?<where>.*?)(?:it|the folder) cannot be read: (?<cause>[\s\S]+)$/u;
 const SHARING = 'In Finder, choose File, Get Info, and under Sharing & Permissions';
 
-// value: why one file of a folder that is read is not, in the window's words, then what to do of it.
+// value: why one file or folder in a folder that is read is not, in the window's words, then what to do of it.
 const FILE: Readonly<Partial<Record<Unheard['kind'], string>>> = {
     another: 'it belongs to another user, so it is not read. Put a copy of your own in its place.',
-    link: 'it is a link, which is never followed. Put the file itself in its place.',
+    link: 'it is a link, which is never followed. Put the file or the folder itself in its place.',
     macos: 'macOS keeps it closed. Allow this app in System Settings, under Privacy & Security, Files & Folders.',
     others: `other people can change it, so it is not read. ${SHARING} give everyone but you Read only.`,
-    rights: `you do not have the right to read it. ${SHARING} give yourself Read & Write.`,
+    rights: `you do not have the right to read it. ${SHARING} give yourself Read only.`,
 };
 
 function faultOf(fault: string): string {
     const { cause = '', where = '' } = UNREAD.exec(fault)?.groups ?? {};
     const worded = FILE[causeOf(cause).kind];
-    return worded === undefined ? fault : `${where}${worded}`;
+    return worded === undefined ? fault : `${where.replace(/\/: $/u, ': ')}${worded}`;
 }
 
 const textsOf = (value: unknown, key: string): readonly string[] =>
@@ -93,7 +93,11 @@ export function foldersOf(answer: unknown): readonly Folder[] | undefined {
         if (name === undefined || files === undefined) {
             return;
         }
-        const [path, unread] = [textOf(source, 'path'), textOf(source, 'unread')];
+        const [expects, path, unread] = [
+            textOf(source, 'expects'),
+            textOf(source, 'path'),
+            textOf(source, 'unread'),
+        ];
         if (name === SHIPPED || (path === undefined && unread !== undefined)) {
             return [];
         }
@@ -103,6 +107,7 @@ export function foldersOf(answer: unknown): readonly Folder[] | undefined {
                 files,
                 name,
                 own: name === OWN,
+                ...(expects === undefined ? {} : { expects }),
                 ...(path === undefined ? {} : { path }),
                 ...(unread === undefined ? {} : { unheard: unheardOf(unread) }),
             },

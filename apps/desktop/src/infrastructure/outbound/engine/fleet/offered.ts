@@ -62,8 +62,8 @@ function unplaced(
 }
 
 // invariant: a skill that failed is named with what to check, and the retry reads the plan again before it asks.
-function skillOf(call: Call, failure: Failure, { said, target }: Asking): Ran | undefined {
-    const found = call.name === 'machinefile.apply' ? unplaced(failure) : undefined;
+function skillOf(failure: Failure, { said, target }: Asking): Ran | undefined {
+    const found = unplaced(failure);
     return (
         found && {
             kind: 'refused',
@@ -90,6 +90,23 @@ function replanned(call: Call, { said, target }: Asking): Ran {
         },
         said: `The plan for ${said} changed since you read it. Nothing ran.`,
     };
+}
+
+// value: what an apply that was refused offers: its plan read again, or the skill that failed.
+function unapplied(call: Call, failure: Failure, asking: Asking): Ran | undefined {
+    return failure.code === refusals.planChanged
+        ? replanned(call, asking)
+        : skillOf(failure, asking);
+}
+
+// value: a folder whose closing the disk did not keep is still open, and is closed again.
+function stillOpen(call: Call, { code }: Failure): Ran | undefined {
+    return code === refusals.folderUnkept && call.name === 'sources.remove'
+        ? {
+              kind: 'refused',
+              said: 'The folder is still open: Spwn could not write the change to your disk. If the disk is full, free some space, then close the folder again.',
+          }
+        : undefined;
 }
 
 // value: a refusal one act of the window gets out of, said with that act beside it; every other keeps its own words.
@@ -120,10 +137,9 @@ export function wayOutOf(call: Call, failure: Failure, asking: Asking): Ran | un
             said: roomOf(image, failure),
         };
     }
-    if (code === refusals.planChanged && call.name === 'machinefile.apply') {
-        return replanned(call, asking);
-    }
-    return skillOf(call, failure, asking);
+    return call.name === 'machinefile.apply'
+        ? unapplied(call, failure, asking)
+        : stillOpen(call, failure);
 }
 
 // value: what follows an act that ran: an image deleted can be fetched again, a guest a build or an update left cannot.

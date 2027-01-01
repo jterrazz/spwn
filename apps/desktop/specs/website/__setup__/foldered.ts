@@ -6,7 +6,9 @@ import { openedOf } from '../../../src/infrastructure/outbound/shell/folders.ts'
 type Asked =
     | 'accents'
     | 'busy'
+    | 'copies'
     | 'faults'
+    | 'inside'
     | 'kept'
     | 'macos'
     | 'missing'
@@ -17,6 +19,8 @@ type Asked =
     | 'two';
 
 type Source = {
+    readonly expects?: string;
+    readonly faults?: readonly string[];
     readonly kinds: readonly unknown[];
     readonly path?: string;
     readonly source: string;
@@ -89,6 +93,21 @@ const closed = (cause: string): Source => ({
     unread: `library.unreadable: lab: ${cause}`,
 });
 
+const INSIDE: Source = {
+    faults: [
+        `machinefiles/: the folder cannot be read: your own rights do not let you read ${HOME}/Projects/machines/machinefiles`,
+    ],
+    kinds: [],
+    path: `${HOME}/Projects/machines`,
+    source: 'machines',
+};
+const SECOND: Source = {
+    expects: 'machines',
+    kinds: holding('machines-2', RELEASES),
+    path: `${HOME}/Documents/machines`,
+    source: 'machines-2',
+};
+
 // value: what the engine writes for a refusal, line for line: specs/architecture/contracts/folders.test.ts holds its shape.
 const TAKEN = JSON.stringify({
     failure: {
@@ -122,6 +141,8 @@ const UNKEPT = JSON.stringify({
 const FOLDERS: Readonly<Record<Asked, readonly Source[]>> = {
     accents: [MINE, SUMMER],
     busy: [MINE, TEAM],
+    copies: [MINE, TEAM, SECOND],
+    inside: [MINE, INSIDE],
     faults: [MINE, TORN],
     kept: [MINE, TEAM],
     macos: [MINE, TEAM, closed(`macOS does not let Spwn read ${HOME}/Documents/lab`)],

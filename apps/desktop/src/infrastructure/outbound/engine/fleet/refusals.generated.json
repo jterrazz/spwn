@@ -16,6 +16,8 @@
     "elsewhere": "engine.not-here",
     "folderRefused": "library.folder-refused",
     "folderTaken": "library.taken",
+    "folderUnkept": "library.unkept",
+    "folderUnwritable": "library.bad-name",
     "interrupted": "machine.interrupted",
     "left": "rules.machine-unproved",
     "notEnded": "accounts.not-ended",

@@ -56,6 +56,7 @@ export {
     noFile,
     noSource,
     taken,
+    unkept,
 } from './contract/modes.ts';
 export { kinds } from './internal/domain/kind.ts';
 

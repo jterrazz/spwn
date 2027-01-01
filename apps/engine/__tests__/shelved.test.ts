@@ -293,6 +293,52 @@ describe('shelved', () => {
         ]);
     });
 
+    // invariant: a folder whose path the record could not hold is refused before it is kept, and the lists still answer.
+    test.each(['a\tb', 'a\nb'])(
+        'a folder named %j is refused, and nothing is kept',
+        async (name) => {
+            // Given - a folder of that name
+            const { beside } = await judged();
+            const path = folderOf({ 'machinefiles/dev.yaml': dev }, name);
+
+            // When - it is opened, then the sources are listed
+            const opened = await asked(beside, 'sources.open', { free: 'true', path });
+            const listed = await asked(beside, 'sources.list', {});
+
+            // Then - its name is what is refused, and no folder is open
+            expect(opened).toStrictEqual({
+                refused: true,
+                said: `library.bad-name: ${JSON.stringify(path)}`,
+            });
+            expect(listed.said).toBe(JSON.stringify({ sources: [] }));
+        },
+    );
+
+    // invariant: a second copy of a folder is told while a file of it calls it as the first, and only then.
+    test('a second copy says which name its files still use', async () => {
+        // Given - two copies whose Machinefile names a plugin of theirs as `@team/`, both opened
+        const { beside } = await judged();
+        const files = {
+            'machinefiles/dev.yaml': `${dev}plugins: ['@team/lint']\n`,
+            'plugins/lint.yaml': "kind: plugin\nsummary: 'Lint.'\n",
+        };
+        const [first, second] = [folderOf(files, 'team'), folderOf(files, 'team')];
+        await asked(beside, 'sources.open', { free: 'true', path: first });
+        await asked(beside, 'sources.open', { free: 'true', path: second });
+
+        // When - the Library is listed, then again once the second copy uses its own name
+        const before = await asked(beside, 'library.list', {});
+        lay(join(second, 'machinefiles/dev.yaml'), `${dev}plugins: ['@team-2/lint']\n`);
+        const after = await asked(beside, 'library.list', {});
+
+        // Then - it is said once, of the second copy, then no more
+        expect(before.said.match(/"source":"team-2"|"expects":"[^"]+"/gu)).toStrictEqual([
+            '"source":"team-2"',
+            '"expects":"team"',
+        ]);
+        expect(after.said).not.toContain('"expects"');
+    });
+
     // invariant: a folder that is open already is said so, by the name it is open under, and never opened twice.
     test('a folder open already is refused as open when the next free name is asked', async () => {
         // Given - a folder open

@@ -39,25 +39,41 @@ const faultsOf = ({ faults }: Folder, files: readonly FolderFile[]): readonly st
     ...files.flatMap((file) => file.faults.slice(0, 1).map((fault) => `${file.name}: ${fault}`)),
 ];
 
+// value: what the files of a second copy name when they call it as the first: the files of that one, and not its own.
+function secondOf({ expects }: Folder, folders: readonly Folder[]): readonly string[] {
+    if (expects === undefined) {
+        return [];
+    }
+    const first = folders.find(({ name }) => name === expects);
+    return [
+        first?.path === undefined
+            ? `Some files here use @${expects}/…, and no open folder has that name. Close this folder, then open it again to give it that name.`
+            : `Some files here use @${expects}/…, which is the copy in ${shortOf(first.path, folders)}, not this one.`,
+    ];
+}
+
 function Body({
     app,
     every,
     files,
     folder,
+    folders,
 }: {
     readonly app: string;
     readonly every: Galleried;
     readonly files: readonly FolderFile[];
     readonly folder: Folder;
+    readonly folders: readonly Folder[];
 }): ReactNode {
     const trouble = troubleOf(folder, app);
     if (trouble !== undefined) {
         return <Said detail={trouble.repair} title={trouble.title} trouble />;
     }
     const ids = new Set(files.map(({ id }) => id));
+    const faults = [...secondOf(folder, folders), ...faultsOf(folder, files)];
     return (
         <>
-            {faultsOf(folder, files).map((fault) => (
+            {faults.map((fault) => (
                 <p className="folder-fault" key={fault}>
                     <Dot tone="warn" />
                     <span>
@@ -65,13 +81,16 @@ function Body({
                     </span>
                 </p>
             ))}
-            {files.length === 0 ? (
+            {files.length === 0 && folder.faults.length === 0 ? (
                 <Said
                     detail="A Machinefile you save here in any editor shows up by itself."
                     title="No Machinefiles here yet"
                 />
-            ) : (
-                <Grid entries={every.entries.filter(({ id }) => ids.has(id))} every={every} />
+            ) : null}
+            {files.length === 0 ? null : (
+                <div className="folder-files">
+                    <Grid entries={every.entries.filter(({ id }) => ids.has(id))} every={every} />
+                </div>
             )}
         </>
     );
@@ -131,7 +150,7 @@ export function FolderSection({
                     </button>
                 )
             }
-            bare={files.length > 0}
+            bare={files.length > 0 || (folder.unheard === undefined && folder.faults.length > 0)}
             description={
                 path === undefined ? (
                     'Shared source'
@@ -141,7 +160,7 @@ export function FolderSection({
             }
             title={title}
         >
-            <Body app={app} every={every} files={files} folder={folder} />
+            <Body app={app} every={every} files={files} folder={folder} folders={folders} />
         </Section>
     );
 }

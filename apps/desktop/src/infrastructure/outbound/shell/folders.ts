@@ -30,7 +30,7 @@ const WHY: Readonly<Record<Exclude<Unheard['kind'], 'other'>, string>> = {
     missing: 'This folder is no longer there. Choose it where it is now.',
     moved: 'This folder moved while it was being opened. Choose it again.',
     others: `Other people can change this folder, so Spwn does not open it. ${SHARING} give everyone but you Read only, for the folder and the items in it, then open it again.`,
-    rights: `You do not have the right to read this folder. ${SHARING} give yourself Read & Write, then open it again.`,
+    rights: `You do not have the right to read this folder. ${SHARING} give yourself Read only, then open it again.`,
 };
 
 // value: the refusals of `sources.open` a person can act on in the window, each from what the engine says it is about,
@@ -47,6 +47,9 @@ function whyOf(failure: unknown): string | undefined {
     }
     if (code === refusals.folderRefused) {
         return 'Choose another folder. Spwn opens any folder of yours, on another disk too, but not your home itself, a whole disk or a folder that holds the data of Spwn.';
+    }
+    if (code === refusals.folderUnwritable) {
+        return 'The name of this folder, or of one around it, holds a tab, a new line or another character Spwn cannot keep. Rename it, then open it again.';
     }
     const { kind } = causeOf(cause);
     if (kind !== 'other') {

@@ -54,7 +54,9 @@ export async function kept(sources: Sources, context: Context): Promise<Listed> 
         try {
             recorded(one);
         } catch (error) {
-            throw unkept.because(one.name, error);
+            const { name, path } = one;
+            listed.push({ name, path, fault: unkept.because(name, error).message });
+            continue;
         }
         listed.push(await listedFolder(sources, context, one));
     }

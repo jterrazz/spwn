@@ -33,7 +33,8 @@ class Tampered implements Record {
         await Promise.resolve();
     };
 
-    readonly forget = async (): Promise<void> => {
+    readonly forget = async (_context: unknown, name: string): Promise<void> => {
+        this.held.splice(0, this.held.length, ...this.held.filter((kept) => kept.name !== name));
         await Promise.resolve();
     };
 }
@@ -171,7 +172,7 @@ async function told(held: Kept): Promise<unknown> {
 describe('record', () => {
     // invariant: the record is read as anyone's: a source it holds that `sources add` would refuse, a name that climbs
     // out, an address git would run as a program, a folder outside the repository, is refused by every call that reads
-    // it, before git runs; nothing is written outside the folder of the copies, and the record is left as it was.
+    // it, before git runs, and told apart by the list of the Library; nothing is written outside the folder of the copies, and the record is left as it was.
     test('testATamperedRecordIsRefusedAndNothingIsWrittenOutside', async () => {
         // Given - three records, each holding one source `sources add` would refuse
         const records: readonly Kept[] = [
@@ -187,11 +188,11 @@ describe('record', () => {
             seen.push(await told(held));
         }
 
-        // Then - every call refused it, git never ran, nothing was laid or written outside, the record is as it was
+        // Then - each update refused it, the list told it apart, git never ran, nothing was laid or written outside, the record is as it was
         expect(seen).toStrictEqual(
             records.map((held) => ({
                 copies: [],
-                exits: [1, 1, 1],
+                exits: [1, 1, 0],
                 outside: ['sources'],
                 record: [held],
                 runs: 0,
@@ -199,9 +200,9 @@ describe('record', () => {
         );
     });
 
-    // invariant: a record that names a folder is read as anyone's: a path that is no clean absolute one is refused by
-    // every call that reads it, before anything is opened.
-    test('a record whose folder is no clean absolute path is refused, and nothing is opened', async () => {
+    // invariant: a record that names a folder is read as anyone's: a path that is no clean absolute one is never
+    // opened. It hides none of the other folders, and can be closed by its name as any other.
+    test('a record whose folder is no clean absolute path is never opened, hides no other, and can be closed', async () => {
         // Given - records of a folder by a relative path, a path that climbs, the root, and a path with a new line
         const opened: string[] = [];
         const folders: Folders = {
@@ -215,9 +216,11 @@ describe('record', () => {
             (path) => ({ name: 'acme', path }),
         );
 
-        // When - each is read by the list of the sources and the list of the Library
+        // When - each is read beside a sound one by the lists, by its name alone, then closed
         const exits = [];
+        const left = [];
         for (const held of records) {
+            const record = new Tampered([held, { name: 'lab', path: '/work/lab' }]);
             const program = new Program({
                 calls: compose({
                     copies: { at: '/copies', open: standing },
@@ -227,27 +230,32 @@ describe('record', () => {
                     project: bare,
                     root: '/yours',
                     shipped: new Mapped(),
-                    sources: new Tampered([held]),
+                    sources: record,
                 }).calls,
                 name: 'spwn',
             });
             for (const args of [
                 ['sources', 'list'],
                 ['library', 'list'],
+                ['library', 'list', '--source', 'acme'],
+                ['sources', 'remove', 'acme', '--yes'],
             ]) {
                 const [exit] = await program.told(background(), args);
                 exits.push(exit);
             }
+            left.push(record.held);
         }
 
-        // Then - every call refused it, and no folder was opened
-        expect([exits, opened]).toStrictEqual([Array.from({ length: 8 }, () => 1), []]);
+        // Then - only the read of it alone is refused, the sound one is the only one opened, and the only one left
+        expect(exits).toStrictEqual(records.flatMap(() => [0, 0, 1, 0]));
+        expect([...new Set(opened)]).toStrictEqual(['/work/lab']);
+        expect(left).toStrictEqual(records.map(() => [{ name: 'lab', path: '/work/lab' }]));
     });
 
     // invariant: the list and the show of the Library check the record again themselves, whatever an update did: a
-    // source whose copy stands at the commit its record holds, whole and clean, is still refused when the record holds
+    // source whose copy stands at the commit its record holds, whole and clean, is never read when the record holds
     // an address `sources add` would refuse, and none of its files is read.
-    test('a tampered record is refused by the list and the show, even over a copy that stands', async () => {
+    test('a tampered record is read by neither the list nor the show, even over a copy that stands', async () => {
         // Given - a copy laid at the commit its record holds, and a record of it whose address git would run as a program
         const read: string[] = [];
         const copy = linted(read);
@@ -284,7 +292,7 @@ describe('record', () => {
             exits.push(exit);
         }
 
-        // Then - both are refused, git never ran, and no file of the copy was read
-        expect([exits, runs(), read]).toStrictEqual([[1, 1], 0, []]);
+        // Then - the list tells it apart, the show is refused, git never ran, and no file of the copy was read
+        expect([exits, runs(), read]).toStrictEqual([[0, 1], 0, []]);
     });
 });

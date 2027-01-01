@@ -139,8 +139,10 @@ export type FolderFile = {
 };
 
 // value: where the Library finds Machinefiles: a folder of this Mac, with its `path`, `own` when it is the person's, or
-// value: a source shared at an address, which has none. `faults` is what is wrong beside its files.
+// value: a source shared at an address, which has none. `faults` is what is wrong beside its files, and `expects` the
+// value: name its files call it by when another folder had it first.
 export type Folder = {
+    readonly expects?: string;
     readonly faults: readonly string[];
     readonly files: readonly FolderFile[];
     readonly name: string;

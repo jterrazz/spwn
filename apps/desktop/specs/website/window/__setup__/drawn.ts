@@ -5,6 +5,9 @@ import { opened } from './kept.ts';
 import { started } from './measure.ts';
 import type { Engine } from './measure.ts';
 
+// value: how long what a page is to show is waited for: a hosted machine under load took over ten seconds to draw one.
+const PATIENCE = 15_000;
+
 const browsers = new Map<'whole' | Engine, Browser>();
 
 /** The browser of an engine, started once for the file that asks it. */
@@ -127,7 +130,7 @@ export async function textOn(page: Page, text: RegExp | string): Promise<void> {
         .getByText(text)
         .filter({ visible: true })
         .first()
-        .waitFor({ timeout: 3000 });
+        .waitFor({ timeout: PATIENCE });
 }
 
 /** The read a page was asked to stall was made: only from there does its wait run. */
@@ -141,7 +144,7 @@ export async function following(page: Page): Promise<void> {
 }
 
 export async function waitingFor(page: Page, state: 'hidden' | 'visible'): Promise<void> {
-    await page.locator('main .notices').waitFor({ state, timeout: 3000 });
+    await page.locator('main .notices').waitFor({ state, timeout: PATIENCE });
 }
 
 export async function diskShown(
@@ -150,14 +153,14 @@ export async function diskShown(
     state: 'hidden' | 'visible',
 ): Promise<void> {
     if (meter) {
-        await page.locator('main .bm[aria-label^="Disk 60"]').waitFor({ state, timeout: 3000 });
+        await page.locator('main .bm[aria-label^="Disk 60"]').waitFor({ state, timeout: PATIENCE });
         return;
     }
     await page
         .locator('main')
         .getByText(/40\s*GB free/u)
         .first()
-        .waitFor({ state, timeout: 3000 });
+        .waitFor({ state, timeout: PATIENCE });
 }
 
 /** Where a part is drawn, empty when it is not. */

@@ -3,34 +3,29 @@ import { FailureError } from '@spwn/core/kernel/failure/failure';
 
 import type { OpenedFolder } from '../../contract/documents.ts';
 import type { OpenInput } from '../../contract/inputs.ts';
-import { badName, taken, unkept, unreadable } from '../../contract/modes.ts';
+import { badName, taken, unkept, unreadable, unwritable } from '../../contract/modes.ts';
 import { errNotExist, ForeignError } from '../../contract/ports.ts';
 import type { Filesystem, Opened } from '../../contract/ports.ts';
-import { references, said } from '../domain/layout.ts';
+import { placed } from '../domain/filesystem.ts';
+import { said } from '../domain/layout.ts';
 import type { ListedEntry } from '../domain/layout.ts';
 import { longest, shipped, sourceNamed, named as writtenName } from '../domain/name.ts';
 import { errTaken } from './gateway/gateways.ts';
 import type { Source, Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
-import { foreign, textOf } from './reading.ts';
+import { foreign } from './reading.ts';
 import { isOpened, isSource } from './recorded.ts';
 import { everyOf } from './sources.ts';
 
 // value: the source most of the names in these files call by, among those whose file these files are: what the folder
 // that holds them is called by its own files. None when they name none of their own.
-async function calledBy(
-    context: Context,
-    tree: Filesystem,
-    entries: readonly ListedEntry[],
-): Promise<string | undefined> {
+function calledBy(entries: readonly ListedEntry[]): string | undefined {
     const bases = new Set(entries.map((entry) => entry.base));
     const counted = new Map<string, number>();
-    for (const entry of entries.filter((one) => one.unread !== true)) {
-        for (const reference of references(await textOf(context, tree, entry, entry.base))) {
-            const source = ownSource(reference, bases);
-            if (source !== undefined) {
-                counted.set(source, (counted.get(source) ?? 0) + 1);
-            }
+    for (const reference of entries.flatMap(({ names }) => names)) {
+        const source = ownSource(reference, bases);
+        if (source !== undefined) {
+            counted.set(source, (counted.get(source) ?? 0) + 1);
         }
     }
     const [most] = [...counted].toSorted(([, one], [, other]) => other - one);
@@ -87,6 +82,9 @@ function* namesFor(path: string, called: string | undefined): Generator<string> 
 
 // value: a failure met opening a folder: a refusal names the path it is about, any other is said by the path he gave.
 function unopened(path: string, error: unknown): Error {
+    if (error instanceof FailureError) {
+        return error;
+    }
     if (error instanceof ForeignError) {
         return foreign[error.what].of(error.message);
     }
@@ -162,8 +160,8 @@ async function keptAs(
     throw taken.of(path);
 }
 
-// invariant: a folder is opened by its real path, once it is seen to be its owner's alone, and nothing is written in
-// it. What is wrong in it is said and refuses nothing: its other files are read.
+// invariant: a folder is opened by its real path, one the record can keep, once it is seen to be its owner's alone, and
+// nothing is written in it. What is wrong in it is said and refuses nothing: its other files are read.
 export async function opened(
     sources: Sources,
     context: Context,
@@ -176,6 +174,9 @@ export async function opened(
     let tree: Filesystem;
     try {
         path = await sources.folders.real(input.path);
+        if (!placed(path) && path !== '/') {
+            throw unwritable.of(JSON.stringify(path));
+        }
         const place = await sources.folders.place(path);
         tree = place.tree();
         await tree.list(context, '.');
@@ -183,7 +184,7 @@ export async function opened(
         throw unopened(input.path, error);
     }
     const [entries, faults] = await read(context, tree);
-    const called = await calledBy(context, tree, entries);
+    const called = calledBy(entries);
     const free = input.name === '' && input.free === 'true';
     const names = free
         ? namesFor(path, called)

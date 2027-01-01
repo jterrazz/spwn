@@ -6,11 +6,11 @@ import { boxOf, closed, shown, textIn, visible, windowOn } from './__setup__/dra
 afterAll(closed);
 
 describe.each(['cr', 'wk'] as const)('folders — the Machinefiles of the person in %s', (engine) => {
-    const staged = async (folders: string) =>
+    const staged = async (folders: string, width = 1440) =>
         await windowOn(website, engine, {
             query: `real&folders=${folders}`,
             route: 'build',
-            width: 1440,
+            width,
         });
 
     test('a folder chosen in the panel is listed, and an edit made elsewhere shows without a click', async () => {
@@ -150,6 +150,76 @@ describe.each(['cr', 'wk'] as const)('folders — the Machinefiles of the person
         await page.context().close();
     });
 
+    test('a closed folder inside an open one is said, and the folder is not called empty', async () => {
+        // Given - a folder whose Machinefiles cannot be read
+        const page = await staged('inside');
+
+        // When - it is drawn
+        await shown(page, '.folder-fault');
+
+        // Then - what is closed is named with the way out, and nothing says there is no file
+        await expect(visible(page.locator('.folder-fault'))).resolves.toMatch(
+            /^\s*machinefiles: you do not have the right to read it\. In Finder.*Read only\.\s*$/u,
+        );
+        await expect(visible(page.locator('main'))).resolves.not.toContain('No Machinefiles here');
+        // Then - the line stands on the page, and no frame cuts its dot
+        await expect(
+            page
+                .locator('.folder-fault')
+                .evaluate((line) => getComputedStyle(line.parentElement ?? line).boxShadow),
+        ).resolves.toBe('none');
+        await page.context().close();
+    });
+
+    test('a second copy says that its files use the first one', async () => {
+        // Given - two copies of one folder, whose files call both by the name of the first
+        const page = await staged('copies');
+
+        // When - they are drawn
+        await shown(page, '.folder-fault');
+
+        // Then - one line says it, of the second copy alone
+        await expect(page.locator('.folder-fault').allInnerTexts()).resolves.toStrictEqual([
+            'Some files here use @machines/…, which is the copy in ~/Projects/machines, not this one.',
+        ]);
+        await page.context().close();
+    });
+
+    test.each([1440, 1100, 900])(
+        'a card keeps one size whatever their number, at %i',
+        async (width) => {
+            // Given - a folder of two files, and one of a single file
+            const page = await staged('accents', width);
+            await textIn(page, ['main .pgrid', 'Valise']);
+
+            // When - each card is measured
+            const [two, one] = [
+                await boxOf(page.locator('.folder-files .pcard', { hasText: 'Notes' })),
+                await boxOf(page.locator('.folder-files .pcard', { hasText: 'Valise' })),
+            ];
+
+            // Then - both are as wide
+            expect(Math.abs(one.width - two.width)).toBeLessThan(1);
+            await page.context().close();
+        },
+    );
+
+    test('the dot of a folder that is not read stands on the line of its title', async () => {
+        // Given - a folder whose trouble takes several lines
+        const page = await staged('missing', 900);
+        await shown(page, '.folder-said .dot');
+
+        // When - the dot and the title are measured
+        const [dot, title] = [
+            await boxOf(page.locator('.folder-said .dot')),
+            await boxOf(page.locator('.folder-said .tx > *').first()),
+        ];
+
+        // Then - their centres meet within two pixels
+        expect(Math.abs(dot.y + dot.height / 2 - title.y - title.height / 2)).toBeLessThan(2);
+        await page.context().close();
+    });
+
     test('a search leaves the files that match, and the folders that hold one', async () => {
         // Given - two folders
         const page = await staged('two');
@@ -183,7 +253,10 @@ describe.each(['cr', 'wk'] as const)('folders — the Machinefiles of the person
         // Then - the failure is drawn until it is dismissed, and the folder is still listed
         const results = page.getByRole('region', { name: 'Results' });
         await shown(page, 'section[aria-label="Results"]');
-        await expect(visible(results)).resolves.toMatch(/disk|kept|record/u);
+        await expect(visible(results)).resolves.toContain(
+            'The folder is still open: Spwn could not write the change to your disk.',
+        );
+        await expect(visible(results)).resolves.not.toContain('cause above');
         await expect(visible(page.locator('main h2'))).resolves.toContain('machines');
         await page.context().close();
     });

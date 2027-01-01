@@ -30,7 +30,7 @@ export function troubleOf(folder: Folder, app: string): Trouble | undefined {
             }
             case 'rights': {
                 return {
-                    repair: `${SHARING} give yourself Read & Write. Its files then return by themselves.`,
+                    repair: `${SHARING} give yourself Read only. Its files then return by themselves.`,
                     title: 'You do not have the right to read this folder.',
                 };
             }

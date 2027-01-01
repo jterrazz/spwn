@@ -207,7 +207,9 @@
     }
 }
 @container pg (max-width: 799.98px) {
-    :not(.collection) > .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(2n + 3),
+    :not(.collection, .folder-files)
+        > .pgrid:not(.spawn)
+        > .pcard:first-child:nth-last-child(2n + 3),
     .shelves .shh + .pcard:nth-last-child(2n + 3) {
         grid-column: span 2;
     }
@@ -221,18 +223,22 @@
     }
 }
 @container pg (min-width: 800px) and (max-width: 1027.98px) {
-    :not(.collection) > .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(4n + 5),
+    :not(.collection, .folder-files)
+        > .pgrid:not(.spawn)
+        > .pcard:first-child:nth-last-child(4n + 5),
     .shelves .shelf.all .shh + .pcard:nth-last-child(4n + 5) {
         grid-column: span 2;
     }
 }
 @container pg (min-width: 1028px) {
-    :not(.collection) > .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(5n + 6),
+    :not(.collection, .folder-files)
+        > .pgrid:not(.spawn)
+        > .pcard:first-child:nth-last-child(5n + 6),
     .shelves .shelf.all .shh + .pcard:nth-last-child(5n + 6) {
         grid-column: span 2;
     }
 }
-:not(.collection) > .pgrid:not(.spawn) > .pcard:only-child {
+:not(.collection, .folder-files) > .pgrid:not(.spawn) > .pcard:only-child {
     grid-column: 1/-1;
 }
 .shelves {
@@ -547,5 +553,6 @@ html:root .win .main .in .sxh:has(.folder-path) {
     gap: var(--sp2);
 }
 .win .row.folder-said {
+    align-items: first baseline;
     padding-block: var(--sp3);
 }

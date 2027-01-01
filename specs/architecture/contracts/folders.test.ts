@@ -156,6 +156,44 @@ describe('folders', () => {
         expect(said[2]).toBe('Your own folder is always open.');
     });
 
+    test('a folder whose name holds a new line is refused with the way out', async () => {
+        // Given - such a folder
+        const path = folderOf('a\nb');
+        const { listed, open } = await engineOf();
+
+        // When - it is chosen in the panel
+        const said = await open(path);
+
+        // Then - it is to be renamed, and no folder is open
+        expect(said).toStartWith('The name of this folder, or of one around it, holds a tab');
+        expect(said).toEndWith('Rename it, then open it again.');
+        await expect(listed()).resolves.toStrictEqual([]);
+    });
+
+    test('a closed folder inside an open one is said in the words of the window', async () => {
+        // Given - a folder open, whose Machinefiles nobody may then read
+        const path = folderOf('lab');
+        const { listed, open } = await engineOf();
+        await open(path);
+
+        // When - the folders are listed
+        const inside = join(path, 'machinefiles');
+        const folders = await leftIn('rights', inside, async () => await listed());
+
+        // Then - the folder is read, and says which part of it is not, and what to do
+        expect(folders.map(({ faults, files, unheard }) => [faults, files, unheard])).toStrictEqual(
+            [
+                [
+                    [
+                        'machinefiles: you do not have the right to read it. In Finder, choose File, Get Info, and under Sharing & Permissions give yourself Read only.',
+                    ],
+                    [],
+                    undefined,
+                ],
+            ],
+        );
+    });
+
     test.each(['missing', 'others', 'rights'])(
         'a folder open, then left %s, is listed so',
         async (state) => {
