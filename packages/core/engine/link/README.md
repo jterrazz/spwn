@@ -55,10 +55,15 @@ stands on every connection to a guest, for the door and for commands:
 
 - A packet size under 4 KiB, bytes on a stream nobody asked for, bytes after the end or past the
   window end the connection.
-- Past 64 standing channels, or 64 MiB waiting to leave, it ends too.
+- Past 64 standing channels, the next one is refused and the connection stands.
+- A channel is believed to have 4 MiB of room at most, so that is what waits for a guest that reads
+  nothing. Past 64 MiB waiting to leave in all, the connection ends.
 - The engine [spends a tenth](internal/infrastructure/door/pace.ts) of its time on one door and a
-  quarter on all. Commands have a half and three quarters. What comes faster waits in the guest.
+  quarter on all, from the first byte of the dial. Commands have a half and three quarters. What
+  comes faster waits in the guest.
 - A connection that was closed and does not end is cut [a few seconds later](internal/infrastructure/door/life.ts).
+
+The same guard stands on a Mac that is dialed by a paired one, with the share of a command.
 
 ## What do the protocol tests establish?
 

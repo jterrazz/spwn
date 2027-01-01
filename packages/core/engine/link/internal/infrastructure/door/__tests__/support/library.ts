@@ -16,6 +16,7 @@ export function library(parse: (data: Buffer, from: number, to: number) => void 
         CHANNEL_OPEN: note('open'),
         CHANNEL_OPEN_CONFIRMATION: note('opened'),
         CHANNEL_OPEN_FAILURE: note('unopened'),
+        CHANNEL_WINDOW_ADJUST: note('room'),
         GLOBAL_REQUEST: note('request'),
     };
     const protocol: Protocol = {
@@ -23,8 +24,10 @@ export function library(parse: (data: Buffer, from: number, to: number) => void 
         channelData: note('data sent'),
         channelEOF: note('end sent'),
         channelExtData: note('errors sent'),
+        channelOpen: note('open sent'),
         channelOpenConfirm: note('open answered'),
         channelOpenFail: note('open refused'),
+        channelWindowAdjust: note('room sent'),
         openssh_forwardedStreamLocal: note('opens'),
         parse,
         requestFailure: note('refused'),

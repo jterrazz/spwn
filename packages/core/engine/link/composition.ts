@@ -192,10 +192,19 @@ export type Guest = {
 export function guestDial(
     key: Key,
     login: { readonly most: number; readonly user: string },
-): (context: Context, address: string, fingerprint: string) => Promise<Guest> {
-    return async (context, address, fingerprint) => {
+): (
+    context: Context,
+    address: string,
+    fingerprint: string,
+    brings?: 'command' | 'door',
+) => Promise<Guest> {
+    return async (context, address, fingerprint, brings) => {
         const at = address.includes(':') ? `[${address}]:22` : `${address}:22`;
-        const reached = await reachGuestDoor(context, at, key, { fingerprint, user: login.user });
+        const reached = await reachGuestDoor(context, at, key, {
+            brings,
+            fingerprint,
+            user: login.user,
+        });
         return {
             close: async () => {
                 reached.close();

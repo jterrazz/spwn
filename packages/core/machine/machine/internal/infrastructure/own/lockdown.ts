@@ -12,7 +12,7 @@ import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor, Lockdown, Marker } from '../../../../hypervisor/contract/hypervisor.ts';
-import type { Shell } from '../../application/gateway/guest.ts';
+import type { Reach } from '../../application/gateway/guest.ts';
 import { macOS } from '../../domain/machine.ts';
 import { barred, closed, heard, laid } from './closing.ts';
 import { staying, writable } from './full.ts';
@@ -37,9 +37,6 @@ export type Keys = {
     readonly install: (context: Context, system: string) => Promise<readonly Admin[]>;
     readonly prove: (context: Context, address: string, hostKey: string) => Promise<void>;
 };
-
-// value: the dial of a guest's own sshd at an address, as `admin`, answered only by the host key of the print handed.
-export type Reach = (context: Context, address: string, fingerprint: string) => Promise<Shell>;
 
 // value: why a lockdown with no key of this Mac refuses, in the words its start fails with.
 const keyless = new Error(

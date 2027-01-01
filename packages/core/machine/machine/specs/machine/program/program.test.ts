@@ -193,9 +193,9 @@ describe('program', () => {
         },
         {
             bytes: garbage,
-            code: 'machine.rolled-back',
-            name: 'a broken one again, put back',
-            want: { [programPath]: older },
+            code: 'machine.unreached',
+            name: 'a broken one again, not written again',
+            want: { [before]: older, [programPath]: 'garbage' },
         },
     ])(
         'testAProgramThatAnsweredNoVersionNeverBecomesTheCopyBefore: $name',

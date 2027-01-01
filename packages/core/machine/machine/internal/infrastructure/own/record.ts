@@ -271,12 +271,8 @@ export function verified(record: Record | undefined): void {
 }
 
 // value: the host key pinned for a machine, as its record holds it, empty when none is.
-export async function hostKeyOf(
-    context: Context,
-    book: Book<Record>,
-    name: string,
-): Promise<string> {
-    const [one] = await book.get(context, name);
+export async function hostKeyOf(context: Context, book: Book<Record>, id: string): Promise<string> {
+    const [one] = await book.get(context, id);
     verified(one);
     return one?.host_key ?? '';
 }
