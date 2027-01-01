@@ -166,10 +166,12 @@ function useWriting(
         hold({ area, step: { ...step, kind: 'writing' } });
         begin(async () => {
             const ran = await fleet.run(call, { kind: 'yes' });
-            if (ran.kind !== 'refused') {
+            const left = turn.current !== mine;
+            // invariant: a writing its person stopped looking at still says how it ended, refused or not.
+            if (left || ran.kind !== 'refused') {
                 announce(ran.said);
             }
-            if (turn.current !== mine) {
+            if (left) {
                 return;
             }
             if (ran.kind !== 'refused') {

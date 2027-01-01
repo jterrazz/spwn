@@ -19,6 +19,14 @@ function defaults(key: string, answer: unknown): CreationDefaults {
     return sizes(value);
 }
 
+// value: the image and the size a preview says its file writes.
+export function writtenOf(answer: unknown): CreationDefaults {
+    const rows = isObject(answer) && Array.isArray(answer.values) ? answer.values : [];
+    const said = (key: string): CreationDefaults =>
+        defaults(key, { values: rows.filter((one) => textOf(one, 'key') === key) });
+    return { ...said('image'), ...said('size') };
+}
+
 export function sizes(value: unknown): CreationDefaults {
     const cpus = isObject(value) ? value.cpus : undefined;
     const memory = textOf(value, 'memory');

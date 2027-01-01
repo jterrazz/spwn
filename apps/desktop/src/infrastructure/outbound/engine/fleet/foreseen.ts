@@ -2,15 +2,17 @@ import type { Change } from '../../../../application/fleet/changed.ts';
 import type {
     Brought,
     Foreseen,
+    Gives,
     Unknown,
     Written,
 } from '../../../../application/fleet/foreseen.ts';
-import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import type { CreationDefaults, Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
 import type { Link } from '../watched.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 import { plannedOf, previewOf } from './choices.ts';
+import { writtenOf } from './defaults.ts';
 
 type Mine = (id: string) => boolean;
 
@@ -35,6 +37,31 @@ function written(value: unknown): undefined | Written {
         : { does, run, root: value.root === true };
 }
 
+const SCOPE = /^record scopes (?<scope>\S+)\s*$/u;
+const PROTECTION = /^record protected (?<held>true|false)\s*$/u;
+
+// value: whether a step gives the computer something to ask of Spwn, or protects it: by its key, or by what it records.
+const isGift = (value: unknown): boolean =>
+    ['protected', 'spwn'].includes(textOf(value, 'key') ?? '') ||
+    /^record\s/u.test(textOf(value, 'run') ?? '');
+
+// invariant: what a press gives is read from the steps it covers. One that cannot be read leaves no preview at all, so
+// invariant: no press covers what the sheet could not name.
+function gives(steps: unknown): Gives | undefined {
+    const gifts = everyOf(Array.isArray(steps) ? steps.filter(isGift) : undefined, (value) => {
+        const run = textOf(value, 'run') ?? '';
+        const scope = SCOPE.exec(run)?.groups?.scope;
+        const held = PROTECTION.exec(run)?.groups?.held;
+        return scope === undefined && held === undefined ? undefined : { held, scope };
+    });
+    return (
+        gifts && {
+            protection: gifts.some(({ held }) => held === 'true'),
+            scopes: gifts.flatMap(({ scope }) => (scope === undefined ? [] : [scope])),
+        }
+    );
+}
+
 const row = (value: unknown): string | undefined => textOf(value, 'says');
 
 function unread(value: unknown): undefined | Unknown {
@@ -56,12 +83,14 @@ function foreseen(answer: unknown, file: string): Foreseen | undefined {
     const steps = everyOf(answer.steps, written);
     const unknown = everyOf(answer.unknown, unread);
     const notices = everyOf(answer.notices ?? [], row);
-    if (!plugins || !steps || !unknown || !notices) {
+    const given = gives(answer.steps);
+    if (!given || !plugins || !steps || !unknown || !notices) {
         return;
     }
     return {
         coverable: answer.coverable,
         digest,
+        gives: given,
         notices,
         plugins,
         steps,
@@ -71,14 +100,16 @@ function foreseen(answer: unknown, file: string): Foreseen | undefined {
 
 // invariant: the engine reads the system from the file and its image, so the window names none.
 // invariant: a preview that is refused, late or of another shape is none, and the job is then set up as it is without.
-export async function foreseenOf(
+export async function previewedOf(
     link: Link,
     file: string,
     attempt?: Attempt,
-): Promise<Foreseen | undefined> {
+): Promise<undefined | { readonly defaults: CreationDefaults; readonly foreseen: Foreseen }> {
     const input = { machinefile: file };
     const told = await once(link, { call: 'machinefile.preview', input, word: {} }, attempt);
-    return told.kind === 'answer' ? foreseen(told.answer, file) : undefined;
+    const answer = told.kind === 'answer' ? told.answer : undefined;
+    const seen = foreseen(answer, file);
+    return seen && { defaults: writtenOf(answer), foreseen: seen };
 }
 
 // invariant: a row of `changes` counts only at the place of the sentence it repeats; without it the sentence stands alone.

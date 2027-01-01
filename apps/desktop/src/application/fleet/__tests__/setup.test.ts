@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { Job } from '../gateway.ts';
 import type { Operation } from '../model.ts';
 import { UNSERVED } from '../read.ts';
-import { finishSetup, imaged } from '../setup.ts';
+import { asksAgain, covers, finishSetup, imaged } from '../setup.ts';
 import type { Engine } from '../setup.ts';
 import { checkedSetup, lookedAgain } from '../stage.ts';
 import type { Setup } from '../stage.ts';
@@ -101,6 +101,7 @@ describe('setup', () => {
         const foreseen = {
             coverable: true,
             digest,
+            gives: { protection: false, scopes: [] },
             notices: [],
             plugins: [],
             steps: [],
@@ -111,6 +112,26 @@ describe('setup', () => {
         // Then - nothing said of one image stands for another
         expect(imaged(seen, undefined).foreseen).toBe(foreseen);
         expect(imaged(seen, 'debian').foreseen).toBeUndefined();
+    });
+
+    test('an image typed over a file of the person is always reviewed after its creation', () => {
+        // Given - a file told by its preview alone, and a built-in whose tools the engine lists
+        const foreseen = {
+            coverable: true,
+            digest,
+            gives: { protection: false, scopes: [] },
+            notices: [],
+            plugins: [],
+            steps: [],
+            unknown: [],
+        };
+        const own = { ...job, foreseen, previewed: true };
+        const typed = imaged(own, 'debian');
+
+        // Then - one press covers the first as it stands, never with another image
+        expect([covers(own), asksAgain(own)]).toStrictEqual([true, false]);
+        expect([covers(typed), asksAgain(typed)]).toStrictEqual([false, true]);
+        expect(asksAgain(imaged({ ...job, foreseen }, 'debian'))).toBe(false);
     });
 
     test('an installation that stops says so in plain words, and keeps the words of the engine', async () => {

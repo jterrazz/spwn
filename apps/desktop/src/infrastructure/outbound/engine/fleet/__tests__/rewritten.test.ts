@@ -158,4 +158,34 @@ describe('rewritten', () => {
             said: expect.stringContaining('moon is in the way') as unknown,
         });
     });
+
+    test('a line that holds the word that parts it is parted by its key, or said whole', () => {
+        // Given - a sentence of the file with that word, one that could be parted twice, and a list item with no key
+        const clear = 'Change line 2: summary: a becomes b becomes summary: c';
+        const twice = 'Change line 2: summary: a becomes summary: b becomes summary: c';
+        const item = 'Change line 9: - a becomes b becomes c';
+
+        // When - they are read
+        const read = rewritingOf([clear, twice, item]);
+
+        // Then - no text is cut in the wrong place
+        expect(read?.lines).toStrictEqual([
+            { is: 'summary: c', line: 2, was: 'summary: a becomes b' },
+        ]);
+        expect(read?.notices.map(({ said }) => said)).toStrictEqual([twice, item]);
+    });
+
+    test('a piece that leaves a file is said to stay on the machines until their review', () => {
+        // Given - the step of a plugin dropped
+        const step =
+            'Nothing is uninstalled from a machine: review its plan to remove what the file no longer names';
+
+        // Then - its person knows where it is removed
+        expect(rewritingOf([step])?.notices).toStrictEqual([
+            {
+                names: [],
+                said: 'Nothing is uninstalled from a machine. When you review its changes, you choose what to remove.',
+            },
+        ]);
+    });
 });

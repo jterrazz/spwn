@@ -48,6 +48,12 @@ const gives = (scope: string, machine: string): Held => ({
     run: ['record', 'scopes', scope, machine],
 });
 
+const protects = (machine: string): Held => ({
+    does: `${machine} is protected`,
+    key: 'protected',
+    run: ['record', 'protected', 'true', machine],
+});
+
 describe('changes', () => {
     afterEach(released);
 
@@ -80,6 +86,16 @@ describe('changes', () => {
             kindOf([named], [planned]),
             kindOf([named], [gives('machines:manage', 'dev')]),
         ]).toStrictEqual([[], [['added', 'spwn']]]);
+    });
+
+    test('what Spwn records is covered only in the order the preview showed it', () => {
+        // Given - a scope then a protection, as a preview names them and as two plans do
+        const seen = [gives('machines:use', ''), protects('')];
+        const [scope, protection] = [gives('machines:use', 'dev'), protects('dev')];
+
+        // Then - the same order differs in nothing, and the other one does
+        expect(kindOf(seen, [scope, protection])).toStrictEqual([]);
+        expect(kindOf(seen, [protection, scope])).toHaveLength(1);
     });
 
     // invariant: who shows a difference reads no sentence: each one says its kind and what it is about, and its sentence

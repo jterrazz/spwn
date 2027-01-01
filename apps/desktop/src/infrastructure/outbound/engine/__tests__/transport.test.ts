@@ -9,7 +9,7 @@ import { DEADLINE, PLAN_DEADLINE, request } from '../deadline.ts';
 import { nextEngine } from '../engine.ts';
 import { clock, COMPOSED, FLEET, holding, line, lined } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
-import { coveredOf, foreseenOf } from '../fleet/foreseen.ts';
+import { coveredOf, previewedOf } from '../fleet/foreseen.ts';
 import { tauriTransport } from '../tauri.ts';
 import { acts, waitsOf } from '../transport.ts';
 import type { Link } from '../watched.ts';
@@ -231,7 +231,7 @@ function foreseeing(link: Link, call: string, see: (value: unknown) => void) {
         const seen = { digest: 'sha256:1', press: '1' };
         return call === 'machinefile.covered'
             ? await coveredOf(link, () => true)('m1', seen, attempt)
-            : await foreseenOf(link, '@spwn/web', attempt);
+            : await previewedOf(link, '@spwn/web', attempt);
     }, see);
 }
 

@@ -1,4 +1,5 @@
-import type { Composed, Granted } from './composed.ts';
+import type { Granted } from './composed.ts';
+import type { Gives } from './foreseen.ts';
 
 // value: what a scope lets a machine do, in plain words. Every machine may look, so that one alone says nothing.
 const SCOPES: Readonly<Record<string, string>> = {
@@ -20,12 +21,9 @@ const scopeSaid = (scope: string): Said => ({
 });
 
 // value: what a file gives the machines made from it, none when it gives nothing beyond a look.
-export function givenBy({ protection, scopes }: Composed): readonly Said[] {
-    const names = (scopes?.names ?? []).filter((one) => one !== 'machines:view');
-    return [
-        ...names.map((one) => scopeSaid(one)),
-        ...(protection?.held === true ? [PROTECTED] : []),
-    ];
+export function givenBy({ protection, scopes }: Gives): readonly Said[] {
+    const names = scopes.filter((one) => one !== 'machines:view');
+    return [...names.map((one) => scopeSaid(one)), ...(protection ? [PROTECTED] : [])];
 }
 
 // invariant: a scope nobody could read is said, and never taken for none.

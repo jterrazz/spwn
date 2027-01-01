@@ -193,6 +193,8 @@ export type Job = {
     readonly tools: readonly Tool[];
     readonly packs: readonly string[];
     readonly foreseen?: Foreseen | undefined;
+    // value: whether its preview is the only thing that told its tools, so without one nobody knows them all.
+    readonly previewed?: boolean;
 };
 // value: the real plan of a computer held to the preview it was created with, and each difference in the engine's words.
 type Covered = {

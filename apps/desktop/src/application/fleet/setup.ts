@@ -13,7 +13,12 @@ export const unlisted = (job: Job): readonly string[] =>
 
 // invariant: a job stops for a review once its computer runs when a part of it could not be read before the press.
 export const asksAgain = (job: Job): boolean =>
-    job.foreseen === undefined ? unlisted(job).length > 0 : !job.foreseen.coverable;
+    job.foreseen === undefined
+        ? job.previewed === true || unlisted(job).length > 0
+        : !job.foreseen.coverable;
+
+// invariant: the one place that says whether a press covers all of a job. The sheet says it and the press obeys it.
+export const covers = (job: Job | undefined): boolean => job?.foreseen?.coverable === true;
 
 // invariant: an image the owner typed is not the one previewed, so the preview says nothing of that computer.
 export const imaged = (job: Job, image: unknown): Job =>

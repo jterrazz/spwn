@@ -756,8 +756,11 @@
 .job-fields {
     margin-top: var(--sp4);
 }
-.job-fields > .btn {
-    align-self: flex-start;
+.job-only {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp2);
 }
 .job .hint {
     font: var(--f-label);

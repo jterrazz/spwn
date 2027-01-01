@@ -9,13 +9,16 @@ import type { Made } from './made.tsx';
 /** What the machines of a file may ask of Spwn, in plain words, and where that is changed. */
 export function Allowed({ made }: { readonly made: Made }): ReactElement {
     const { composed } = made;
-    const given = givenBy(composed);
+    const given = givenBy({
+        protection: composed.protection?.held === true,
+        scopes: composed.scopes?.names ?? [],
+    });
     const fromOf = (title: string): string =>
         (title.startsWith('Protected') ? composed.protection?.from : composed.scopes?.from) ?? '';
     return (
         <Section title="What its machines may do">
             {given.map(({ detail, title }) => (
-                <div className="row two part" key={title}>
+                <div className="row two part" key={detail}>
                     <Icon name={title.startsWith('Protected') ? 'lock' : 'key'} />
                     <div className="tx">
                         <span className="nm">{title}</span>

@@ -7,7 +7,8 @@ import refusals from './refusals.generated.json' with { type: 'json' };
 // value: the steps of a planned `library.change` (packages/primitives/library/internal/application/changing.ts).
 const ADDED = /^Add line (?<line>\d+): (?<is>[\s\S]*)$/u;
 const DROPPED = /^Drop line (?<line>\d+): (?<was>[\s\S]*)$/u;
-const CHANGED = /^Change line (?<line>\d+): (?<was>[\s\S]*?) becomes (?<is>[\s\S]*)$/u;
+const CHANGED = /^Change line (?<line>\d+): (?<both>[\s\S]*)$/u;
+const BECOMES = ' becomes ';
 const FILES = 'Machinefiles it touches';
 const MACHINES = 'Machines that follow one, none changed until you apply';
 const SAME = 'Change nothing: ';
@@ -36,8 +37,36 @@ const WITHDRAWN = 'Nothing is uninstalled';
 const STAYS =
     'Nothing is uninstalled from a machine. When you review its changes, you choose what to remove.';
 
+const keyOf = (text: string): string | undefined => /^[^:]*:/u.exec(text.trim())?.[0];
+
+// invariant: a line may hold the very word that parts the old text from the new. Of several ways to part them, only the
+// invariant: one whose two texts are of the same key is taken; with none or many, the step stays whole, and is said so.
+function partedOf(both: string): undefined | { readonly is: string; readonly was: string } {
+    const parts = both.split(BECOMES);
+    const ways = parts.slice(1).map((_, index) => ({
+        is: parts.slice(index + 1).join(BECOMES),
+        was: parts.slice(0, index + 1).join(BECOMES),
+    }));
+    const alike = ways.filter(({ is, was }) => {
+        const key = keyOf(was);
+        return key !== undefined && key === keyOf(is);
+    });
+    const found = ways.length === 1 ? ways : alike;
+    return found.length === 1 ? found[0] : undefined;
+}
+
+function changedOf(step: string): Line | undefined {
+    const { both, line } = CHANGED.exec(step)?.groups ?? {};
+    const parted = both === undefined ? undefined : partedOf(both);
+    return parted && { line: Number(line), ...parted };
+}
+
 function lineOf(step: string): Line | undefined {
-    const written = CHANGED.exec(step) ?? ADDED.exec(step) ?? DROPPED.exec(step);
+    const changed = changedOf(step);
+    if (changed !== undefined) {
+        return changed;
+    }
+    const written = ADDED.exec(step) ?? DROPPED.exec(step);
     const { is, line, was }: Partial<Record<string, string>> = written?.groups ?? {};
     return line === undefined
         ? undefined

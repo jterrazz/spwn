@@ -135,7 +135,7 @@ function Granted({ id }: { readonly id: string }): null | ReactElement {
             title="What it may do"
         >
             {said.map(({ detail, title }) => (
-                <div className="row two given" key={title}>
+                <div className="row two given" key={detail}>
                     <Icon name={title.startsWith('Protected') ? 'lock' : 'key'} />
                     <RowText detail={detail} title={title} />
                 </div>

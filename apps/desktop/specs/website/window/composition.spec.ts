@@ -223,7 +223,7 @@ describe.each(['cr', 'wk'] as const)(
             const both = /May create, change and delete machines[^]*Protected from other machines/u;
             expect(main).toMatch(both);
             expect(sheet).toMatch(both);
-            expect(sheet).toContain('This click also gives it');
+            expect(sheet).toContain('Given as soon as you spawn it');
             const icon = await boxOf(page.locator('.giving svg').first());
             expect([icon.width, icon.height]).toStrictEqual([16, 16]);
             await page.context().close();
@@ -241,12 +241,29 @@ describe.each(['cr', 'wk'] as const)(
             const plan = await visible(page.locator('.job-plan'));
             expect(plan).toMatch(/4 CPUs · 8\sGB memory · 40\sGB disk/u);
             expect(plan).not.toMatch(/size unknown|default size/u);
-            expect(plan).toMatch(/This click also gives it[^]*Exact steps/u);
+            expect(plan).toMatch(/Given as soon as you spawn it[^]*Exact steps/u);
             const [card, step] = [
                 await boxOf(page.locator('.job-plan')),
                 await boxOf(page.locator('.job-steps li').first()),
             ];
             expect(step.x - card.x).toBeGreaterThanOrEqual(16);
+            await page.context().close();
+        });
+
+        test('what the click gives is in sight in the smallest window, above the button that gives it', async () => {
+            // Given - the sheet of a file with a scope and the protection, at the smallest size
+            const page = await staged('giving', FILE, 900);
+            await page.setViewportSize({ height: 600, width: 900 });
+            await page.getByRole('button', { name: 'Spawn this computer' }).click();
+
+            // When - nothing is scrolled
+            await shown(page, '.giving li');
+            const last = await boxOf(page.locator('.giving li').last());
+            const button = await boxOf(page.getByRole('button', { exact: true, name: 'Spawn it' }));
+
+            // Then - the last gift ends above the line of the button
+            expect(last.y).toBeGreaterThan(0);
+            expect(last.y + last.height).toBeLessThan(button.y);
             await page.context().close();
         });
 

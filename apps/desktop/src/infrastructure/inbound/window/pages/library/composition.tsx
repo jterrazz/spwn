@@ -1,5 +1,5 @@
 import { Dot, Section } from '@spwn/components/graphite';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Composed, Fault } from '../../../../../application/fleet/composed.ts';
@@ -76,15 +76,27 @@ function comparedOf(
 }
 
 function FollowerRow({
+    answered,
     every: { entry, open },
+    isAsked,
     one,
 }: {
+    readonly answered: (id: string) => void;
     readonly every: Opened;
+    readonly isAsked: boolean;
     readonly one: Follower;
 }): ReactElement {
     const { fleet } = usePage();
     const { id, name } = one.machine ?? one.device;
-    const read = useRead(useMemo(() => fleet.machinefile(id), [fleet, id]));
+    const read = useRead(
+        useMemo(() => (isAsked ? fleet.machinefile(id) : UNASKED), [fleet, id, isAsked]),
+    );
+    const isAnswered = read.kind !== 'waiting';
+    useEffect(() => {
+        if (isAnswered) {
+            answered(id);
+        }
+    }, [answered, id, isAnswered]);
     const { differs, said } = comparedOf(read, one);
     return (
         <div className="row two part">
@@ -108,13 +120,26 @@ function FollowerRow({
     );
 }
 
+// value: how many machines are compared with their file at once, from the top of the list.
+const AT_ONCE = 4;
+
 // invariant: a change of a file is applied to one machine at a time, from its own page: no button applies it to all.
 function Following({ every }: { readonly every: Opened }): ReactElement {
     const followers = followersOf(every.entry.id, every.devices);
+    const [told, tell] = useState<ReadonlySet<string>>(new Set());
+    const answered = useCallback((id: string) => {
+        tell((before) => (before.has(id) ? before : new Set([...before, id])));
+    }, []);
     return (
         <Section title="Machines that follow it">
-            {followers.map((one) => (
-                <FollowerRow every={every} key={(one.machine ?? one.device).id} one={one} />
+            {followers.map((one, index) => (
+                <FollowerRow
+                    answered={answered}
+                    every={every}
+                    isAsked={index < AT_ONCE + told.size}
+                    key={(one.machine ?? one.device).id}
+                    one={one}
+                />
             ))}
             {followers.length === 0 ? <p className="none">None yet.</p> : null}
         </Section>

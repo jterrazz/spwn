@@ -73,7 +73,6 @@ function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: S
                 shown({ kind: 'spawn', spawn: editedSpawn(spawn, next) });
             }}
             close={close}
-            composing={fleet.composing}
             copy={copy}
             defaults={fleet.defaults}
             job={fleet.job}

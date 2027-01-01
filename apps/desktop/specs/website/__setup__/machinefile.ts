@@ -187,7 +187,17 @@ const plannedFor = (machine: unknown) => ({
     steps: [{ does: 'install bun 1.3', key: 'plugins', run: 'mise use bun@1.3' }],
 });
 
-const previewOf = (plugins: readonly string[]) => ({
+// value: what the press of a file gives, as the engine writes its steps: the machine it is for has no name yet.
+const GIVEN = [
+    {
+        does: 'let the machine create, change and delete machines',
+        key: 'spwn',
+        run: 'record scopes machines:manage ',
+    },
+    { does: 'protect the machine', key: 'protected', run: 'record protected true ' },
+];
+
+const previewOf = (asked: Asked, plugins: readonly string[]) => ({
     coverable: true,
     digest: '0123456789abcdef',
     file: FILE,
@@ -197,8 +207,16 @@ const previewOf = (plugins: readonly string[]) => ({
         name,
         packages: [{ version: '1.0' }],
     })),
-    steps: [],
+    steps: asked === 'giving' ? GIVEN : [],
     unknown: [],
+    values: [
+        { from: FILE, key: 'image', value: '@spwn/ubuntu-24.04' },
+        {
+            from: FILE,
+            key: 'size',
+            value: { cpus: 4, disk: isBare(asked) ? '40G' : '60G', memory: '8G' },
+        },
+    ],
 });
 
 /**
@@ -224,7 +242,7 @@ export function engineOf(asked: Asked) {
                       machine,
                   },
         'machinefile.plan': ({ machine }) => plannedFor(machine),
-        'machinefile.preview': () => previewOf(file.plugins),
+        'machinefile.preview': () => previewOf(asked, file.plugins),
         'machinefile.show': () => composedOf(asked, file),
     };
     return (call: string, input: Input, isPlan: boolean): Heard | undefined => {

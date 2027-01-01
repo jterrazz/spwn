@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { changeOf } from '../../../../../application/fleet/composed.ts';
 import type { Composing } from '../../../../../application/fleet/composed.ts';
+import { actsOf } from '../../watched.ts';
 import { heard, last, line, valueOf } from './bench.ts';
 import { passed, told } from './told.ts';
 
@@ -23,7 +24,7 @@ const shown = {
 
 // value: the engine, and the files of its Library by what they are made of.
 function composing() {
-    const { engine, fleet } = told();
+    const { engine, fleet } = told(undefined, actsOf());
     if (fleet.composing === undefined) {
         throw new Error('this fleet reads no composition');
     }
@@ -128,5 +129,55 @@ describe('composed', () => {
             { protection: true, scope: 'machines:manage' },
             { protection: false },
         ]);
+    });
+
+    test('what a machine was given is read again once a file is applied', async () => {
+        // Given - the page of a machine that was given nothing
+        const { composing: files, engine, fleet } = composing();
+        const reads = heard(files.granted('m1'));
+        engine
+            .of('machines.show')
+            .at(-1)
+            ?.tell(line({ answer: {} }));
+
+        // When - its file is applied, and gives it a scope
+        const before = engine.of('machines.show').length;
+        void fleet.run(
+            { inputs: { machines: ['m1'], seen: ['6f5f'] }, name: 'machinefile.apply' },
+            { kind: 'yes' },
+        );
+        await passed();
+        engine
+            .of('machinefile.apply')
+            .at(-1)
+            ?.tell(line({ answer: { digest: '6f5f', machine: 'm1', steps: [] } }));
+        await passed();
+        const after = engine.of('machines.show');
+        after.at(-1)?.tell(line({ answer: { scope: 'machines:use' } }));
+
+        // Then - the page says it without being opened again
+        expect(after.length).toBeGreaterThan(before);
+        expect(valueOf(last(reads))).toStrictEqual({ protection: false, scope: 'machines:use' });
+    });
+
+    test('only a plain yes is read as a protection, of a machine and of a file', () => {
+        // Given - a machine and a file whose protection is a word
+        const { composing: files, engine } = composing();
+        const machine = heard(files.granted('m1'));
+        const file = heard(files.of(FILE));
+
+        // When - both are read
+        engine
+            .of('machines.show')
+            .at(-1)
+            ?.tell(line({ answer: { protected: 'yes' } }));
+        engine
+            .of('machinefile.show')
+            .at(-1)
+            ?.tell(line({ answer: { ...shown, protected: { from: FILE, value: 'yes' } } }));
+
+        // Then - neither is said to be protected
+        expect(valueOf(last(machine))).toStrictEqual({ protection: false });
+        expect(valueOf(last(file))).not.toHaveProperty('protection');
     });
 });

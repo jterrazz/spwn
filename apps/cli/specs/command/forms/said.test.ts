@@ -45,6 +45,24 @@ function genericFields(): void {
     ]);
 }
 
+// invariant: what a file lets its machines do is read in the terminal, with the file that says it.
+function givenByAFile(): void {
+    // Given - a Machinefile with a scope, which protects its machines
+    const document = {
+        file: '@yours/web-app',
+        protected: { from: '@yours/web-app', value: true },
+        scopes: { from: '@yours/base', names: ['machines:manage'] },
+    };
+
+    const told = said('machinefile.show', document);
+
+    // Then - each is a line of its own
+    expect(told).toBe(
+        'file\t@yours/web-app\nprotected\tfrom @yours/web-app; value yes\n' +
+            'scopes\tfrom @yours/base; names machines:manage\n',
+    );
+}
+
 function emptyList(): void {
     // Given - This Mac has no plugins
     const document = { machine: 'This Mac', plugins: [] };
@@ -305,6 +323,8 @@ describe('said', () => {
     );
 
     test('an empty list is said empty under its key', emptyList);
+
+    test('a Machinefile says the scopes and the protection it gives', givenByAFile);
 
     test('a plan says each step by what it does, then the line that applies it', planSteps);
 

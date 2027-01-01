@@ -76,4 +76,43 @@ describe('head', () => {
         expect(drawn[0]).toBe('no such device');
         expect(drawn[1]).toMatch(/Last tried [\d:]+\.$/u);
     });
+
+    test('the keyboard stays on a fact when an answer gives it its name', async () => {
+        // Given - the page of a machine whose Machinefile has no title yet, the Library still being read
+        globalThis.history.replaceState(null, '', '#/machine/tmp-bench9/overview');
+        const base = fleetOf();
+        const waits: (() => void)[] = [];
+        const fleet: Fleet = {
+            ...base,
+            library: (tell) => {
+                const stops: (() => void)[] = [];
+                waits.push(() => {
+                    stops.push(base.library(tell));
+                });
+                return () => {
+                    stops.at(0)?.();
+                };
+            },
+        };
+        const seen: (boolean | null | string | undefined)[] = [];
+        await component.render(
+            <Overlaid clock={() => NOW} fleet={fleet} pages={[machinePage]} tabs={[]} />,
+            async (visitor) => {
+                await visitor.see(button('· bench', { exact: true }));
+                const held = document.querySelector<HTMLElement>('.facts > .lnk');
+                held?.focus();
+                seen.push(held?.textContent);
+
+                // When - the Library answers
+                for (const answered of waits) {
+                    answered();
+                }
+                await visitor.gone(button('· bench', { exact: true }));
+                seen.push(held?.textContent === 'bench', document.activeElement === held);
+            },
+        );
+
+        // Then - the same fact has its title, and the keyboard is still on it
+        expect(seen).toStrictEqual(['bench', false, true]);
+    });
 });

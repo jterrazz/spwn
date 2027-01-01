@@ -5,22 +5,22 @@ import type { Command } from '../../../../application/fleet/commands.ts';
 import { readJob } from '../../../../application/fleet/creation.ts';
 import type { CreationDefaults, Job } from '../../../../application/fleet/gateway.ts';
 import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
-import { asksAgain, imaged } from '../../../../application/fleet/setup.ts';
+import { asksAgain, covers, imaged } from '../../../../application/fleet/setup.ts';
 import { CommandLine } from './command.tsx';
 import { NameFields, OnField } from './fields.tsx';
 import { Foretold, Unknowns } from './foretold.tsx';
 import { Given } from './giving.tsx';
-import type { Giving } from './giving.tsx';
 import { Head } from './notice.tsx';
 import { Hardware, Sizes } from './resources.tsx';
 import type { Spawning } from './spawn.tsx';
 import { sourceOf, weighed } from './spawning.ts';
 import { Steps, stepsOf } from './steps.tsx';
 
+// invariant: what was read is that of one file: the sheet is made anew for another, so nothing of it is kept.
 export function useJob(sheet: Spawning, entry: LibraryEntry) {
     const { job, begin } = sheet;
     const available = entry.kind === 'machinefile' ? job : undefined;
-    const [read, set] = useState<{ readonly file: string; readonly job: Job | null }>();
+    const [read, set] = useState<Job | null>();
     useEffect(() => {
         if (!available || !begin) {
             return;
@@ -29,7 +29,7 @@ export function useJob(sheet: Spawning, entry: LibraryEntry) {
         begin(async () => {
             const result = await readJob(available, entry.id);
             if (active) {
-                set({ file: entry.id, job: result ?? null });
+                set(result ?? null);
             }
         });
         return () => {
@@ -43,7 +43,7 @@ export function useJob(sheet: Spawning, entry: LibraryEntry) {
     if (again?.file === entry.id) {
         return again.job ?? null;
     }
-    return read?.file === entry.id ? read.job : undefined;
+    return read;
 }
 
 type Props = {
@@ -51,7 +51,6 @@ type Props = {
     readonly entry: LibraryEntry;
     readonly device: Device;
     readonly command: Command;
-    readonly giving: Giving;
     readonly job: Job | null | undefined;
     readonly closed: boolean;
     readonly go: () => void;
@@ -67,7 +66,7 @@ function said(entry: LibraryEntry, job: Job | null | undefined): string {
         return 'This image has no setup file. Add one later from its page.';
     }
     return job === null
-        ? 'Spwn cannot verify what this file installs. You review it after creation.'
+        ? 'Spwn cannot verify what this file installs or lets its machine do. You review it after creation.'
         : 'Reading the tools in this file…';
 }
 
@@ -76,7 +75,7 @@ type Detail = Props & { readonly known: CreationDefaults };
 export function JobDetail(props: Detail): ReactElement {
     const { device, sheet, entry, go, known } = props;
     const { change, spawn, view } = sheet;
-    const job = props.job && imaged(props.job, spawn.options?.image);
+    const job = props.job ? imaged(props.job, spawn.options?.image) : undefined;
     const weighs = weighed(view, entry, spawn);
     const steps = stepsOf({
         count: spawn.count,
@@ -103,12 +102,14 @@ export function JobDetail(props: Detail): ReactElement {
                 weighs={weighs}
             />
             <div className="job-plan">
+                {props.job?.foreseen === undefined ? null : (
+                    <Given later={!covers(job)} seen={props.job.foreseen} />
+                )}
                 <Steps steps={steps.filter((one) => !one.later)} />
-                <p className="hint">{said(entry, job)}</p>
+                <p className="hint">{said(entry, job ?? props.job)}</p>
                 {steps.some((one) => one.later) ? (
                     <Steps label="After your review" steps={steps.filter((one) => one.later)} />
                 ) : null}
-                <Given later={!job || asksAgain(job)} read={props.giving} />
                 {job?.foreseen === undefined ? null : <Foretold seen={job.foreseen} />}
             </div>
             <Details {...props} job={job} />
@@ -143,16 +144,21 @@ function Details({ sheet, entry, device, command, known, job, closed }: Detail):
                     <p className="hint">The computer follows this file. Nothing runs by itself.</p>
                 ) : null}
                 {job ? (
-                    <button
-                        className="btn"
-                        disabled={closed}
-                        onClick={() => {
-                            sheet.go();
-                        }}
-                        type="button"
-                    >
-                        Create only
-                    </button>
+                    <div className="job-only">
+                        <button
+                            className="btn"
+                            disabled={closed}
+                            onClick={() => {
+                                sheet.go();
+                            }}
+                            type="button"
+                        >
+                            Create only
+                        </button>
+                        <p className="hint">
+                            Makes the machine and gives it nothing. You review the file later.
+                        </p>
+                    </div>
                 ) : null}
             </div>
         </details>
