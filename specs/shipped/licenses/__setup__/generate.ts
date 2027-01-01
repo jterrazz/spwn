@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { notices } from './notices.ts';
+import { bare as label, optional } from './packages.ts';
 import { crates, inside, locked, others, packages, read, shipped, tree } from './parts.ts';
 import type { Part } from './parts.ts';
 
@@ -58,7 +59,27 @@ function tabled(text: string, title: string, some: readonly Part[]): string {
     const table = [`| License | ${title} |`, '| --- | --- |', ...rows(some)].join('\n');
     return text.replace(old, () => `${table}\n`);
 }
-const first = tabled(read(page), 'Crates', app);
+// value: pnpm lists optional peers beside optional packages. Keep their transitive names
+// value: separate from the versions that ship in the app.
+function choices(text: string): string {
+    const area =
+        /(?<start><summary>Optional packages in the lockfile<\/summary>)[\s\S]*?<\/details>/u;
+    if (!area.test(text)) {
+        throw new Error(`${page} holds no list of optional packages`);
+    }
+    const names = new Set(optional.map((key) => label(key).replace(/ .*$/u, '')));
+    const groups = Map.groupBy([...names].toSorted(), (name) =>
+        name.startsWith('@') ? name.split('/')[0] : name.slice(0, 1).toUpperCase(),
+    );
+    const lines = [...groups].map(
+        ([initial, group]) => `- **${initial}** ${group.map((name) => `\`${name}\``).join(', ')}`,
+    );
+    return text.replace(
+        area,
+        (_, start: string) => `${start}\n\n${lines.join('\n')}\n\n</details>`,
+    );
+}
+const first = tabled(choices(read(page)), 'Crates', app);
 writeFileSync(join(tree, page), tabled(first, 'Parts of Bun', held));
 
 // value: the crates a lockfile holds and no release takes, those of another platform or of the build alone.

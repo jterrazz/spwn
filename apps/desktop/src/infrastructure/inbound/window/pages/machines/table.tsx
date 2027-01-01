@@ -5,6 +5,7 @@ import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 import { alike } from '../../../../../application/fleet/same.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { OperationLine } from '../../parts/operation.tsx';
+import { Mark } from '../../ui/marks.tsx';
 import { ChecksCell, LoadCell, LoadHeads, PhoneCell, StateCell } from './cells.tsx';
 import type { Row, Verb } from './rows.ts';
 
@@ -83,6 +84,7 @@ function NameCell({ open, row }: { readonly open: () => void; readonly row: Row 
         <td className="name">
             <button
                 aria-description={row.need}
+                aria-label={row.name}
                 className="nbtn"
                 onClick={(event) => {
                     event.stopPropagation();
@@ -91,8 +93,11 @@ function NameCell({ open, row }: { readonly open: () => void; readonly row: Row 
                 title={row.kindName}
                 type="button"
             >
-                <Icon name={row.kind} />
+                <Mark name={row.head ? 'device' : 'guest'} />
                 <span className="nm">{row.name}</span>
+                {!row.head && row.machinefile && (
+                    <small className="sp-file-ref">{row.machinefile}</small>
+                )}
             </button>
             {row.spawn === undefined ? null : (
                 <OperationLine

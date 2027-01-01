@@ -34,12 +34,12 @@ export function Bar({
             <label className="fsearch">
                 <Icon name="search" />
                 <input
-                    aria-label="Search the Library"
+                    aria-label="Search Machinefiles"
                     {...AS_TYPED}
                     onChange={(event) => {
                         filter({ ...query, q: event.target.value });
                     }}
-                    placeholder="Search the Library"
+                    placeholder="Search Machinefiles"
                     value={q}
                 />
             </label>

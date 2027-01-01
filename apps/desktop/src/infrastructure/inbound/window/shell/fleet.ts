@@ -99,6 +99,7 @@ function machineOf(machine: Machine, device: Device, around: Around): TreeMachin
         machine.power === 'running' &&
         spawnedOf(machine.id, valueOf(around.heard.operations) ?? [], around.now);
     return {
+        mac: machine.system === 'macos',
         icon: machineIcon(machine, valueOf(around.heard.library) ?? []),
         id: machine.id,
         name: machine.name,

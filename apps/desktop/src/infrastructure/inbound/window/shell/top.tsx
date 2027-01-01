@@ -1,4 +1,4 @@
-import { Dot } from '@spwn/components/graphite';
+import { Dot, SearchButton } from '@spwn/components/graphite';
 import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 
@@ -6,6 +6,7 @@ import type { Route } from '../../../../application/routes/route.ts';
 import { Icon } from '../parts/icons.tsx';
 import { useWaiting } from '../parts/wait.tsx';
 import type { Addressed } from './address.ts';
+import { Brand, Extras, Shortcuts } from './chrome.tsx';
 import { crumbs } from './crumbs.ts';
 import type { Drawer } from './drawer.ts';
 import type { ShellView } from './view.ts';
@@ -14,17 +15,17 @@ type Open = (route: Route) => void;
 
 type Placed = { readonly open: Open; readonly route: Route; readonly view: ShellView };
 
-function Crumbs({ open, route, view }: Placed): ReactElement {
+function Location({ open, route, view }: Placed): ReactElement {
     const path = crumbs(route, view);
     return (
         <nav aria-label="Breadcrumb" className="crumbs">
             {path.map((crumb, index) => {
                 const { to } = crumb;
                 if (to === undefined || index === path.length - 1) {
-                    return <b key={crumb.label}>{crumb.label}</b>;
+                    return <b key={index}>{crumb.label}</b>;
                 }
                 return (
-                    <Fragment key={crumb.label}>
+                    <Fragment key={index}>
                         <button
                             onClick={() => {
                                 open(to);
@@ -136,15 +137,21 @@ export function Top({
 }): ReactElement {
     return (
         <header className="top" data-tauri-drag-region="deep">
+            <Brand />
             <Moves address={address} drawer={drawer} />
-            <Crumbs open={open} route={address.route} view={view} />
-            <span className="sp" />
+            <div className="st-trail">
+                <Location open={open} route={address.route} view={view} />
+                <Shortcuts />
+            </div>
             <Chip open={open} route={address.route} view={view} />
-            <button aria-label="Find or do (⌘K)" className="find" onClick={find} type="button">
-                <Icon name="search" />
-                <span>Find or do…</span>
-                <kbd>⌘K</kbd>
-            </button>
+            <SearchButton
+                className="find"
+                onPress={find}
+                opensDialog
+                shortcut="⌘K"
+                shortcutKeys="Meta+K Control+K"
+            />
+            <Extras />
         </header>
     );
 }

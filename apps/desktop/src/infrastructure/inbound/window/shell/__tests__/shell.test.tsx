@@ -80,9 +80,7 @@ describe('shell', () => {
         ]);
         expect(result.content.text).toMatch(/Mac mini Local[\s\S]*MacBook Pro Remote/u);
         expect(result.html.text).toContain('<span class="vh-only">Away since Dec 10</span>');
-        expect(result.html.text).toContain(
-            'aria-label="Engine ready · 1.0.0-beta.5 · 3 needs you"',
-        );
+        expect(result.html.text).toContain('title="Engine ready · 1.0.0-beta.5 · 3 needs you"');
         expect(result.errors.text).toBe('');
     });
 
@@ -156,16 +154,16 @@ describe('shell', () => {
         expect(result.html.text).toContain('aria-label="Show the machines of Mac mini"');
     });
 
-    test('the sidebar starts with its pages, then each device', async () => {
+    test('the sidebar leads from search to workspace pages and devices', async () => {
         // Given - the window on the Command post
         at('#/overview');
         const result = await component.render(shell(), async (visitor) => {
             await visitor.see(heading('overview'));
         });
 
-        // Then - the first words of the sidebar are its pages, and nothing stands before them
+        // Then - search precedes workspace pages and the host tree
         expect(result.content.text).toMatch(
-            /^\s*(?:Skip to content\s+)?Command post[\s\S]*?Machines\s+Library\s+Journal\s+Mac mini Local/u,
+            /^\s*(?:Skip to content\s+)?spwn\s+Search\s+⌘K\s+Workspace\s+Home[\s\S]*?Machines\s+Machinefiles\s+Extensions[\s\S]*?Mac mini Local/u,
         );
     });
 
@@ -173,14 +171,12 @@ describe('shell', () => {
         // Given - the Journal, which no page of this window draws
         at('#/journal');
         const result = await component.render(shell(), async (visitor) => {
-            await visitor.see(content('Go to the Command post'));
+            await visitor.see(content('Go Home'));
         });
 
         // Then - the breadcrumb still names the place, and the way back is the Command post
         expect(result.html.text).toContain('<b>Journal</b>');
-        expect(result.html.text).toContain(
-            'No such place. <a href="#/overview">Go to the Command post</a>',
-        );
+        expect(result.html.text).toContain('No such place. <a href="#/overview">Go Home</a>');
     });
 
     test('shows a running operation as a chip on other pages, never on its own machine', async () => {
@@ -271,13 +267,16 @@ describe('shell', () => {
     });
 
     test('walks the frame by Tab in the order it is drawn, from the skip link on', async () => {
-        // Given - the Command post, whose title holds the focus and closes the page, then three Tabs
+        // Given - the Command post, whose title holds the focus and closes the page, then the keyboard path through search
         at('#/overview');
         await component.render(shell(), async (visitor) => {
             await visitor.see(focused(heading('overview')));
             await visitor.press('Tab');
             await visitor.see(focused(link('Skip to content')));
             await visitor.press('Tab');
+            await visitor.see(focused(button('Search')));
+            await visitor.press('Tab');
+            await visitor.see(focused(button('Home')));
             await visitor.press('Tab');
             await visitor.see(focused(button('Machines')));
         });
@@ -297,7 +296,12 @@ describe('shell', () => {
                 await visitor.see(focused(button('Machines')));
                 await visitor.press(chord('Shift', '{Tab}'));
                 await visitor.press(chord('Shift', '{Tab}'));
-                await visitor.see(focused(button('Settings')));
+                await visitor.see(focused(button('Search')));
+                await visitor.press(chord('Shift', '{Tab}'));
+                await visitor.see(focused(button('Close sidebar')));
+                await visitor.press(chord('Shift', '{Tab}'));
+                const dark = document.documentElement.dataset.appearance === 'night';
+                await visitor.see(focused(button(dark ? 'Light appearance' : 'Dark appearance')));
                 await visitor.press('Escape');
                 await visitor.gone(dialog('Sidebar'));
                 await visitor.see(focused(button('Open the menu')));

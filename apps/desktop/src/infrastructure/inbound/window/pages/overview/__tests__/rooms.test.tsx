@@ -37,7 +37,7 @@ describe('rooms', () => {
         });
         let tones: unknown;
         await component.render(page, async (visitor) => {
-            await visitor.see(heading('Command post'));
+            await visitor.see(heading('Home'));
             tones = [...document.querySelectorAll<HTMLElement>('.capc .hd [data-tone]')].map(
                 (one) => one.dataset.tone,
             );
@@ -60,7 +60,7 @@ describe('rooms', () => {
                 }),
         });
         const result = await component.render(page, async (visitor) => {
-            await visitor.see(heading('Command post'));
+            await visitor.see(heading('Home'));
         });
 
         // Then - its share is named in the bar

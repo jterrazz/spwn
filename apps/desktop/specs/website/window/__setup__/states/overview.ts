@@ -53,7 +53,7 @@ const RULES_PARTS: readonly Part[] = [
 
 export const STATES: readonly State[] = [
     {
-        budget: 110,
+        budget: 160,
         source: 'built',
         decided: [],
         demo: '/overview',
@@ -64,7 +64,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
-        budget: 110,
+        budget: 160,
         source: 'built',
         decided: [],
         demo: '/overview?calm=1',

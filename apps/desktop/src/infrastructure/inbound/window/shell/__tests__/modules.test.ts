@@ -7,6 +7,8 @@ import { pageOf, registered } from '../modules.ts';
 
 // value: one address of each page a route names, by its page, so a page the routes gain is a type error here first.
 const ADDRESSES: Readonly<Record<Page, string>> = {
+    build: '#/build',
+    compose: '#/compose',
     devices: '#/devices',
     extension: '#/extensions/awake',
     extensions: '#/extensions',

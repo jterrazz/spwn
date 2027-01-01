@@ -17,6 +17,7 @@ const CONFIRM_PARTS: readonly Part[] = [
 ];
 
 // value: the spawn sheet F8 A: its two panes, the Machinefiles listed, the fields, the device's memory and the command.
+const SPAWN_CHOICES = '#ovl .det .seg button, #ovl .det [aria-label="How many"] label';
 const SPAWN_PARTS: readonly Part[] = [
     ['sheet', '#ovl .sheet', '#ovl .sheet'],
     ['title', '#ovl .sheader h2', '#ovl .sheader h2'],
@@ -25,7 +26,7 @@ const SPAWN_PARTS: readonly Part[] = [
     ['entry', '#ovl .lst [role=option]', '#ovl .lst [role=option]'],
     ['detail', '#ovl .spw .det', '#ovl .spw .det'],
     ['field', '#ovl .det .fld', '#ovl .det .fld'],
-    ['choice', '#ovl .det .seg button', '#ovl .det .seg button'],
+    ['choice', SPAWN_CHOICES, SPAWN_CHOICES],
     ['input', '#ovl .det input', '#ovl .det input'],
     ['share', '#ovl .det .share', '#ovl .det .share'],
     ['command', '#ovl .cmdline', '#ovl .cmdline'],
@@ -49,7 +50,7 @@ const SAID: Counted = {
     skip: '.cmdline, .conseq, .fld, .dia',
 };
 
-const FIND = 'Find or do (⌘K)';
+const FIND = 'Search';
 
 // value: a decided difference no measured state reaches, since only a typed query lists the Actions: the demo adds two
 // value: rows from its own script state, "Free space on Mac mini…" (`S.freed`) and "Update the macOS system image…"
@@ -57,7 +58,7 @@ const FIND = 'Find or do (⌘K)';
 // value: Add a device, a spawn per Machinefile), so both are absent. Pinned by found.test.ts.
 
 // value: an act carried out begins an operation on the open machine, whose dot in the sidebar turns busy.
-const BEGUN = '.nl .ni.child[aria-current=page] .dot[data-tone=busy]';
+const BEGUN = '.sp-nav .ni.child[aria-current=page] .dot[data-tone=busy]';
 
 // value: the ⋯ menu F6 A of a machine's header: its box and its items.
 const MENU_PARTS: readonly Part[] = [
@@ -140,7 +141,7 @@ export const STATES: readonly State[] = [
     }),
     {
         ...confirmation({ id: 'check-now', machine: 'mac-mini', press: ['Check now'] }),
-        decided: [['text', 'the question names the Mac by its name, no longer by its id']],
+        decided: [],
         demo: '/machine/mac-mini/machinefile',
         route: '#/machine/mac-mini/machinefile',
     },

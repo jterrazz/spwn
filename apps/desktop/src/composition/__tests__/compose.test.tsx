@@ -218,8 +218,8 @@ describe('compose', () => {
             drawnOn(on, launched('release', [])),
             async (visitor) => {
                 await visitor.see(heading('Machines'));
-                await visitor.click(button('Library'));
-                await visitor.see(heading('Library'));
+                await visitor.click(button('Machinefiles'));
+                await visitor.see(heading('Machinefiles'));
             },
         );
 
@@ -227,7 +227,7 @@ describe('compose', () => {
         expect([on.drawn(), result.html.text.includes('id="guide"')]).toStrictEqual([1, false]);
         expect(keptOf(on.shell.kept())).toStrictEqual({
             guide: 'walked',
-            route: '#/library/gallery',
+            route: '#/build',
         });
     });
 
@@ -240,7 +240,7 @@ describe('compose', () => {
         const result = await component.render(
             drawnOn(on, launched('release', [])),
             async (visitor) => {
-                await visitor.see(heading('Command post'));
+                await visitor.see(heading('Home'));
                 await visitor.see(heading('What do you call this Mac?'));
             },
         );

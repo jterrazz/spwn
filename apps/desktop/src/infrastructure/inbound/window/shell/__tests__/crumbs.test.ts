@@ -13,6 +13,7 @@ describe('crumbs', () => {
 
         // Then - the device, the machine, the tab named by its extension
         expect(at('#/machine/web-server/usage')).toStrictEqual([
+            { label: 'Devices', to: { page: 'devices' } },
             {
                 label: 'MacBook Pro',
                 to: { machine: 'macbook-pro', page: 'machine', tab: 'overview' },
@@ -42,11 +43,12 @@ describe('crumbs', () => {
 
         // Then - a device has no device above it, Health is under the Command post
         expect(at('#/machine/mac-mini/machines')).toStrictEqual([
+            { label: 'Devices', to: { page: 'devices' } },
             { label: 'Mac mini', to: { machine: 'mac-mini', page: 'machine', tab: 'overview' } },
-            { label: 'Machines' },
+            { label: 'Guests' },
         ]);
         expect(at('#/overview/health')).toStrictEqual([
-            { label: 'Command post', to: { page: 'overview', query: {} } },
+            { label: 'Home', to: { page: 'overview', query: {} } },
             { label: 'Health' },
         ]);
     });
@@ -56,19 +58,19 @@ describe('crumbs', () => {
 
         // Then - the Machinefile's own name, then the plain pages
         expect(at('#/library/webdev')).toStrictEqual([
-            { label: 'Library', to: { page: 'library', query: {} } },
+            { label: 'Machinefiles', to: { page: 'build', query: {} } },
             { label: "Software developer's computer" },
         ]);
         expect(at('#/library/macos-xcode')).toStrictEqual([
-            { label: 'Library', to: { page: 'library', query: {} } },
+            { label: 'Machinefiles', to: { page: 'build', query: {} } },
             { label: 'macos-xcode' },
         ]);
         expect(
             ['#/overview', '#/machines', '#/journal', '#/settings'].map((each) => at(each)),
         ).toStrictEqual([
-            [{ label: 'Command post' }],
+            [{ label: 'Home' }],
             [{ label: 'Machines' }],
-            [{ label: 'Journal' }],
+            [{ label: 'Settings', to: { page: 'settings' } }, { label: 'Journal' }],
             [{ label: 'Settings' }],
         ]);
     });
@@ -98,6 +100,6 @@ describe('crumbs', () => {
 
         // Then - the name its owner gave it, never an empty path
         expect(labels.slice(-2)).toStrictEqual(['Reverse engineer', 'Overview']);
-        expect(labels).toHaveLength(3);
+        expect(labels).toHaveLength(4);
     });
 });

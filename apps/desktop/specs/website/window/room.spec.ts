@@ -15,6 +15,72 @@ const REFUSED =
 const LONG = 'tmp-desktop7-build-of-the-whole-design-team';
 
 describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) => {
+    test('the resize handle tracks the straight edge of the floating sidebar', async () => {
+        // Given - the sidebar has rounded corners and a margin around it
+        const page = await windowOn(website, engine, {
+            query: 'real',
+            route: 'settings',
+            width: 1440,
+        });
+        const rail = page.locator('#nav');
+        const edge = page.getByRole('separator', { name: 'Sidebar width' });
+        const before = await boxOf(rail);
+        const radius = await rail.evaluate((node) =>
+            Number.parseFloat(getComputedStyle(node).borderTopRightRadius),
+        );
+
+        // When - drag the middle of the visible edge and fine tune it by keyboard
+        await page.mouse.move(before.x + before.width - 1, before.y + before.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(before.x + before.width + 63, before.y + before.height / 2);
+        await page.mouse.up();
+        await edge.press('ArrowRight');
+        await still(page);
+        const after = await boxOf(rail);
+        const hit = await boxOf(edge);
+        await page.context().close();
+
+        // Then - the hit area follows the border and leaves both curved corners clear
+        expect(after.width).toBe(before.width + 80);
+        expect(hit.x + hit.width / 2).toBe(after.x + after.width - 0.5);
+        expect(hit.y).toBe(after.y + radius);
+        expect(hit.height).toBe(after.height - 2 * radius);
+    });
+
+    test.each(['settings', 'machines', 'devices', 'library', 'extensions', 'journal', 'compose'])(
+        'the page and toolbar share their edges in %s',
+        async (route) => {
+            // Given - enough room to expose conflicting page width limits
+            const page = await windowOn(website, engine, {
+                query: 'real&store',
+                route,
+                width: 1613,
+            });
+            await page.evaluate(() => {
+                document.documentElement.classList.add('window-native');
+            });
+            await still(page);
+            // When - compare the controls with the available page area
+            const back = await boxOf(page.locator('[data-do="back"]'));
+            const action = await boxOf(page.locator('.top .st-new'));
+            const brand = await boxOf(page.locator('.spwn-brand'));
+            const toggle = await boxOf(page.locator('.rail-switch'));
+            const edges = await page.locator('.in').evaluate((node) => {
+                const rect = node.getBoundingClientRect();
+                const style = getComputedStyle(node);
+                return [
+                    rect.left + Number.parseFloat(style.paddingLeft),
+                    rect.right - Number.parseFloat(style.paddingRight),
+                ];
+            });
+            await page.context().close();
+            // Then - changing page preserves the header grid and the native brand group
+            expect(edges).toStrictEqual([back.x, action.x + action.width]);
+            expect(toggle.x - brand.x - brand.width).toBe(12);
+            expect(brand.y + brand.height / 2).toBe(toggle.y + toggle.height / 2);
+        },
+    );
+
     test('the actions of a machine drop below before its name is cut', async () => {
         // Given - a machine at 900, first under its short name, then under a long one
         const route = 'machine/tmp-desktop7-build/overview';
@@ -185,8 +251,10 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
     ] as const)('twenty machines fit %s at %i', async (route, width) => {
         // Given - a fleet of twenty machines
         const page = await windowOn(website, engine, { query: 'drawn&crowd', route, width });
-        const row =
-            route === 'machines' ? 'main tbody .nbtn' : '#nav button, #nav a, #nav [role="link"]';
+        if (route === 'overview') {
+            await page.getByRole('button', { name: 'Show sidebar' }).click();
+        }
+        const row = route === 'machines' ? 'main tbody .nbtn' : '.sp-machine-list .ni';
 
         // Then - the twentieth has its row, and nothing scrolls sideways
         await shown(page, row, 19);
@@ -195,36 +263,31 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
     });
 
     test.each([
-        ['left', 'accounts', '.tarr.l'],
-        ['right', 'network', '.tarr.r'],
+        ['accounts', 'ArrowLeft'],
+        ['network', 'ArrowRight'],
     ] as const)(
-        'the Tab key brings a tab half out of the %s end clear of the arrows',
-        async (end, view, arrow) => {
-            // Given - a strip wider than its place, scrolled until its open tab stands half out of one end
+        'the compact strip keeps %s and its keyboard neighbor visible',
+        async (view, key) => {
+            // Given - the selected extension in a narrow window
             const route = `machine/mac-mini/${view}`;
             const page = await windowOn(website, engine, { query: 'drawn', route, width: 390 });
-            const open = page.locator('.tabs [aria-selected="true"]');
-            await page.locator('.mh button').last().focus();
-            await page.locator('.tabs').evaluate((bar, side) => {
-                const tab = bar.querySelector<HTMLElement>('[aria-selected="true"]');
-                const middle = (tab?.offsetLeft ?? 0) + (tab?.offsetWidth ?? 0) / 2;
-                bar.scrollLeft = side === 'left' ? middle : middle - bar.clientWidth;
-            }, end);
-            await shown(page, arrow);
-
-            // When - Tab reaches that tab
-            await page.keyboard.press('Tab');
-            await expect(open.evaluate((tab) => tab.matches(':focus'))).resolves.toBe(true);
-
-            // Then - an arrow is drawn, and none covers any of the tab
-            const tab = await boxOf(open);
-            const arrows = await page.locator('.tarr').filter({ visible: true }).all();
-            const places = await Promise.all(arrows.map(boxOf));
-            const over = places.filter(
-                ({ width, x }) => tab.x < x + width && x < tab.x + tab.width,
+            const strip = page.locator('.sp-tabs');
+            const open = strip.locator('[aria-selected="true"]');
+            await open.focus();
+            const previous = await open.getAttribute('data-tab');
+            await page.keyboard.press(key);
+            await page.waitForFunction(
+                (before) =>
+                    document.querySelector<HTMLElement>('.sp-tabs [aria-selected=true]')?.dataset
+                        .tab !== before,
+                previous,
             );
-            expect(places.length).toBeGreaterThan(0);
-            expect(over).toStrictEqual([]);
+            // Then - focus and selection stay together inside the strip
+            const tab = await boxOf(open);
+            const bounds = await boxOf(strip);
+            expect(tab.x).toBeGreaterThanOrEqual(bounds.x);
+            expect(tab.x + tab.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+            await expect(open.evaluate((one) => one.matches(':focus'))).resolves.toBe(true);
             await page.context().close();
         },
     );
@@ -280,7 +343,8 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
             route: 'journal',
             width: 900,
         });
-        await page.getByText('Machines', { exact: true }).first().click();
+        await page.getByRole('button', { name: 'Show sidebar' }).click();
+        await page.locator('.sp-nav').getByText('Machines', { exact: true }).click();
         await shown(page, 'main .fbar.fleet');
         const middles = await page
             .locator('main .fbar')
@@ -319,9 +383,9 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
         // Then - the table, and each box it stands in, is as wide as what it holds
         const wide = await page
             .locator('main')
-            .filter({ has: page.locator('.tbl') })
+            .filter({ has: page.locator('.tbl, .sp-systems') })
             .evaluate((main) =>
-                [...main.querySelectorAll('.tbl, :has(.tbl)')]
+                [...main.querySelectorAll('.tbl, .sp-systems, :has(.tbl, .sp-systems)')]
                     .filter((box) => box.clientWidth > 0 && box.scrollWidth > box.clientWidth + 1)
                     .map(
                         (box) =>

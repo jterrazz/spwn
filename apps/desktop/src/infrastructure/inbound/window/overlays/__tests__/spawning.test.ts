@@ -167,7 +167,7 @@ describe('spawning', () => {
     test('a spawn with nothing to spawn from says why in words', () => {
         // Given - a view with no Library read, then one whose devices do not answer
         // Then - each says its reason
-        expect(nothingOf({ ...view, library: [] })).toContain('The Library is not read yet');
+        expect(nothingOf({ ...view, library: [] })).toContain('Machinefiles have not loaded yet');
         expect(nothingOf({ ...view, devices: [] })).toBe(
             'No device answers, so there is nowhere to spawn a machine.',
         );

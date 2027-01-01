@@ -26,6 +26,7 @@ import { portOrBuilder, withinSandbox } from './sandbox.ts';
 // import each of them too. The window and its components are drawn with React, and the window reaches its shell
 // through Tauri's API. The link rides ssh2 in the one folder of its transport (ADR-028).
 const libraries: Readonly<Record<string, readonly string[]>> = {
+    '@jterrazz/design': ['packages/ui/components/package'],
     '@tauri-apps/api': ['apps/desktop'],
     react: ['apps/desktop', 'packages/ui'],
     'react-dom': ['apps/desktop'],

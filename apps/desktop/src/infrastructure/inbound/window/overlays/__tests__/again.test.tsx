@@ -31,7 +31,8 @@ async function visited(
 async function elsewhere(visitor: Visitor): Promise<void> {
     await visitor.click(button('Sign in to Claude'));
     await visitor.see(content('Waiting for you to finish in Terminal.'));
-    await visitor.click(button('Library'));
+    await visitor.click(button('Machinefiles'));
+    await visitor.click(button('Browse templates', { exact: false }));
     await visitor.see(content('Build software.'));
 }
 
@@ -77,7 +78,7 @@ describe('again', () => {
         await visited(here, async (visitor, looked) => {
             await elsewhere(visitor);
             looks.push(looked());
-            globalThis.history.back();
+            globalThis.history.go(-2);
             await visitor.see(content('Not signed in yet.', { exact: false }));
             first = accounts();
             looks.push(looked());
@@ -155,9 +156,10 @@ describe('again', () => {
         const looks: number[] = [];
         await visited(here, async (visitor, looked) => {
             looks.push(looked());
-            await visitor.click(button('Library'));
+            await visitor.click(button('Machinefiles'));
+            await visitor.click(button('Browse templates', { exact: false }));
             await visitor.see(content('Build software.'));
-            globalThis.history.back();
+            globalThis.history.go(-2);
             await visitor.see(button('Sign in to Claude'));
             await settled(visitor);
             looks.push(looked());
@@ -177,11 +179,12 @@ describe('again', () => {
             await visitor.click(button('Sign in to Claude'));
             await visitor.see(content('Opening Terminal.'));
             looks.push(looked());
-            await visitor.click(button('Library'));
+            await visitor.click(button('Machinefiles'));
+            await visitor.click(button('Browse templates', { exact: false }));
             await visitor.see(content('Build software.'));
             here.answer({ state: 'refused', why: 'Terminal did not open' });
             await visitor.see(content('Build software.'));
-            globalThis.history.back();
+            globalThis.history.go(-2);
             await visitor.see(button('Sign in to Claude'));
             await settled(visitor);
             looks.push(looked());
@@ -205,7 +208,8 @@ describe('again', () => {
             here.back();
             await visitor.see(content('Checking whether', { exact: false }));
             slow.clear();
-            await visitor.click(button('Library'));
+            await visitor.click(button('Machinefiles'));
+            await visitor.click(button('Browse templates', { exact: false }));
             await remade(visitor, engine);
             fresh = await whole(visitor);
             ended.shift()?.();

@@ -139,7 +139,7 @@ describe('policy', () => {
                 height: 900,
                 borderRadius: '0px',
                 boxShadow: 'none',
-                controls: 'hidden',
+                controls: 'absent',
             });
             expect(errors).toStrictEqual([]);
         },
@@ -197,7 +197,7 @@ describe('policy', () => {
 
             // Then - the sheets of the window apply, and the policy refuses nothing
             expect(body.margin).toBe('0px');
-            expect(body.font).toContain('Geist');
+            expect(body.font).toContain('Hanken Grotesk');
             expect(errors).toStrictEqual([]);
         },
     );

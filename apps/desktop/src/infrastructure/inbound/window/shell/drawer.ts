@@ -7,7 +7,7 @@ import { titleKept } from './holding.ts';
 const PHONE = 720;
 
 export function phone(): boolean {
-    return globalThis.innerWidth < PHONE;
+    return globalThis.innerWidth <= PHONE;
 }
 
 export type Drawer = {

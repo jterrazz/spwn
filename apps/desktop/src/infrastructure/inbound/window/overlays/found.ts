@@ -23,14 +23,16 @@ type Row = Omit<Found, 'group'>;
 
 // value: the pages the palette opens, in its order.
 const PAGES: readonly (readonly [route: string, label: string])[] = [
-    ['overview', 'Command post'],
+    ['overview', 'Home'],
     ['machines', 'Machines'],
-    ['library/gallery', 'Library'],
+    ['build', 'Machinefiles'],
+    ['extensions', 'Extensions'],
+    ['library/gallery', 'Templates'],
+    ['library/images', 'OS Images'],
     ['journal', 'Journal'],
     ['overview/health', 'Health'],
     ['overview/rules', 'Rules'],
     ['devices', 'Devices'],
-    ['extensions', 'Extensions'],
     ['settings', 'Settings'],
 ];
 

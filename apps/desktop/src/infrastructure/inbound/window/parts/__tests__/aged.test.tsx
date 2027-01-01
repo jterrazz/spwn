@@ -113,8 +113,8 @@ describe('aged', () => {
         const fleet = fixture('drawn');
 
         // Then - the needs, the checks and the rules each say when they were read
-        await expect(dates(overview, '#/overview', 'Command post', aged(fleet))).resolves.toBe(3);
-        await expect(dates(overview, '#/overview', 'Command post', fleet)).resolves.toBe(0);
+        await expect(dates(overview, '#/overview', 'Home', aged(fleet))).resolves.toBe(3);
+        await expect(dates(overview, '#/overview', 'Home', fleet)).resolves.toBe(0);
     });
 
     test.each(['hidden', 'covered'])(

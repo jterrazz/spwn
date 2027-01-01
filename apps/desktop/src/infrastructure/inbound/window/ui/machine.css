@@ -1,0 +1,105 @@
+.f-overview,
+.f-stat,
+.f-grid {
+    display: grid;
+    min-width: 0;
+    gap: 14px;
+}
+.f-stat,
+.f-identity {
+    background: var(--paper);
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    padding: 18px;
+}
+.f-stat {
+    align-content: center;
+    justify-items: start;
+}
+.f-stat h3,
+.f-identity h2 {
+    margin: 0;
+    font: var(--f-title);
+    letter-spacing: -0.03em;
+}
+.f-stat strong {
+    font: var(--f-fig);
+    letter-spacing: -0.05em;
+}
+.f-stat p,
+.f-stat small,
+.f-identity p,
+.f-legend {
+    color: var(--t3);
+    font: var(--f-label);
+}
+.f-status,
+.f-identity,
+.f-legend,
+.f-identity h2 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+}
+.f-identity > div {
+    flex: 1;
+    min-width: 100px;
+}
+.f-identity h2 {
+    font-size: 20px;
+    margin-bottom: 4px;
+}
+.f-identity > svg {
+    width: 32px;
+    height: 32px;
+}
+.f-model {
+    background: radial-gradient(var(--edge) 0.9px, transparent 1px) center / 10px 10px;
+    display: grid;
+    place-items: center;
+    padding: 22px;
+}
+.f-model .sp-computer {
+    width: min(82%, 300px);
+    overflow: visible;
+}
+.f-model .sp-computer[data-mac='true'] .sp-cover {
+    filter: brightness(0.63);
+}
+.f-model :is(.sp-middle, .sp-cover) {
+    transition: transform var(--reveal);
+}
+.f-model:is(:hover, :focus-visible) .sp-cover {
+    transform: translateY(-21px);
+}
+.f-model:is(:hover, :focus-visible) .sp-middle {
+    transform: translateY(-8px);
+}
+.f-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr));
+}
+.switch-target {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    background: var(--subtle);
+    border-radius: 50%;
+}
+.switch-target select {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+}
+.switch-target:focus-within {
+    outline: 2px solid var(--focus);
+}
+.f-stat .share {
+    width: 100%;
+}

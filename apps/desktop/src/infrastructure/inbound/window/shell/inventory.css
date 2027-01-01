@@ -1,0 +1,205 @@
+/* invariant: Inventory rows share a baseline and keep the recipe under its machine. */
+html:root .win .main .in .tbl th {
+    height: 38px;
+    background: var(--jd-well);
+    color: var(--jd-text-secondary);
+    font: var(--jd-type-label);
+    font-weight: var(--jd-weight-label);
+}
+html:root .win .main .in .tbl td {
+    font: var(--jd-type-body);
+    line-height: 18px;
+    vertical-align: middle;
+}
+@media (min-width: 721px) {
+    html:root .win .main .in .tbl:is(.fleet, .dev) td {
+        height: 60px;
+        padding-block: 10px;
+    }
+}
+html:root .win .main .in .tbl:is(.fleet, .dev) .nbtn {
+    display: inline-grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 2px 10px;
+    align-items: center;
+    max-width: 100%;
+    text-align: left;
+    vertical-align: middle;
+    white-space: normal;
+}
+html:root .win .main .in .tbl .nbtn:has(.sp-file-ref) {
+    grid-template-rows: auto auto;
+    height: auto;
+}
+html:root .win .main .in .tbl .nbtn .nm {
+    color: var(--jd-text-primary);
+    font-weight: 600;
+    line-height: 18px;
+}
+html:root .win .main .in .tbl .sp-file-ref {
+    grid-column: 2;
+    white-space: nowrap;
+    font: var(--jd-type-label);
+    color: var(--jd-text-tertiary);
+}
+html:root .win .main .in .tbl:is(.fleet, .dev) .nbtn svg {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    color: var(--jd-text-secondary);
+    background: var(--jd-well);
+    border-radius: 9px;
+    box-shadow: inset 0 0 0 1px var(--jd-line-hair);
+}
+html:root .win .main .in .tbl .kid .nbtn {
+    max-width: calc(100% - 8px);
+    border-radius: 0;
+    border-color: var(--jd-line-frame);
+}
+html:root .win .main .in .tbl .stc .st {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: var(--jd-well);
+    color: var(--jd-text-secondary);
+    font: var(--jd-type-label);
+    font-weight: var(--jd-weight-label);
+    vertical-align: middle;
+}
+html:root .win .main .in .tbl .stc .st:has(.dot[data-tone='ok']) {
+    --state: var(--jd-status-success);
+}
+html:root .win .main .in .tbl .stc .st:has(.dot[data-tone='warn']) {
+    --state: var(--jd-status-warning);
+}
+html:root .win .main .in .tbl .stc .st:has(.dot[data-tone='bad']) {
+    --state: var(--jd-status-danger);
+}
+html:root .win .main .in .tbl .stc .st:has(.dot[data-tone='busy']) {
+    --state: var(--jd-status-busy);
+}
+html:root
+    .win
+    .main
+    .in
+    .tbl
+    .stc
+    .st:has(.dot:is([data-tone='ok'], [data-tone='warn'], [data-tone='bad'], [data-tone='busy'])) {
+    color: var(--state);
+    background: color-mix(in srgb, var(--state) 8%, var(--jd-surface-raised));
+}
+html:root .win .main .in .tbl .hc {
+    font-size: 12px;
+}
+html:root .win .main .in .tbl tr.go:is(:hover, :focus-within) td {
+    background: var(--jd-hover);
+}
+html:root .win .main .in .tbl tr.go:has(.cbx:checked) td {
+    background: color-mix(in srgb, var(--jd-line-focus) 7%, var(--jd-surface-card));
+}
+html:root[data-appearance='day']
+    .win
+    .main
+    .in
+    :is(.grp, .sp-unit, .sp-pulse, .st-card, .answer, .sp-system-card, .wg) {
+    box-shadow:
+        0 0 0 1px var(--jd-line-hair),
+        var(--jd-shadow-sheet);
+}
+html:root[data-appearance='day'] .win .main .in .fbar.fleet :is(.fsearch, .fsel) {
+    background-color: var(--jd-surface-field);
+    border-color: var(--jd-line-frame);
+}
+html:root[data-appearance='day'] .win .main .in .fbar.fleet :is(.fsearch, .fsel):hover {
+    border-color: var(--jd-line-edge);
+}
+@container pg (max-width: 800px) {
+    html:root .win .main .in .tbl:is(.fleet, .dev) .nbtn {
+        grid-template-columns: 24px minmax(0, 1fr);
+        column-gap: 6px;
+    }
+    html:root .win .main .in .tbl:is(.fleet, .dev) .nbtn svg {
+        height: 24px;
+        width: 24px;
+        padding: 4px;
+    }
+    html:root .win .main .in .tbl .kid .nbtn {
+        margin-left: 0;
+        padding-left: 8px;
+        max-width: 100%;
+    }
+}
+@media (max-width: 720px) {
+    html:root .win .main .in .tbl.fleet tr {
+        row-gap: 8px;
+        padding-block: 12px;
+    }
+    html:root .win .main .in .tbl.fleet .kid .nbtn {
+        border: 0;
+        padding-left: 0;
+    }
+}
+html:root[data-appearance='day'] .win {
+    background-color: var(--jd-surface-canvas);
+}
+/* invariant: A wide sidebar can leave less room than a phone. Keep the desktop actions accessible. */
+@media (min-width: 721px) {
+    @container pg (max-width: 620px) {
+        html:root .win .main .in .fbar.fleet {
+            flex-wrap: wrap;
+        }
+        html:root .win .main .in .fbar.fleet .fsearch {
+            flex: 1 0 100%;
+        }
+        html:root .win .main .in .fbar.fleet .fsel {
+            flex: 1 1 80px;
+        }
+        html:root .win .main .in .tbl.fleet,
+        html:root .win .main .in .tbl.fleet :is(thead, tbody) {
+            display: block;
+        }
+        html:root .win .main .in .tbl.fleet tr {
+            display: grid;
+            grid-template-columns: 32px minmax(0, 1fr) auto;
+            grid-template-areas: 'check name state' 'check checks load';
+            padding: 10px 14px;
+            align-items: center;
+            row-gap: 6px;
+        }
+        html:root .win .main .in .tbl.fleet thead tr {
+            background: var(--jd-well);
+        }
+        html:root .win .main .in .tbl.fleet tr :is(td, th) {
+            height: auto;
+            padding: 0;
+            width: auto;
+            box-shadow: none;
+            background: transparent;
+            border: 0;
+        }
+        html:root .win .main .in .tbl.fleet tr + tr {
+            border-top: 1px solid var(--jd-line-hair);
+        }
+        html:root .win .main .in .tbl.fleet tr > :first-child {
+            grid-area: check;
+        }
+        html:root .win .main .in .tbl.fleet tr > :nth-child(2) {
+            grid-area: name;
+        }
+        html:root .win .main .in .tbl.fleet tr > :nth-child(3) {
+            grid-area: state;
+            text-align: right;
+        }
+        html:root .win .main .in .tbl.fleet tr > :nth-child(4) {
+            grid-area: checks;
+        }
+        html:root .win .main .in .tbl.fleet tr > :nth-child(5) {
+            grid-area: load;
+        }
+    }
+}

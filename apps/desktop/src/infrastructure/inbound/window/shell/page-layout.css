@@ -1,0 +1,299 @@
+html:root {
+    --bar-label: 16px;
+    --page-label: 25px;
+    --action-height: 32px;
+}
+html:root .win .top button.ib:not(.navt) {
+    width: var(--action-height);
+    height: var(--action-height);
+    border-radius: 50%;
+    box-shadow: none;
+    background: var(--jd-surface-raised);
+    border: 0;
+}
+html:root .win .top .find {
+    height: var(--action-height);
+    border: 0;
+    background: var(--jd-surface-raised);
+    box-shadow: inset 0 0 0 1px var(--jd-line-hair);
+    font-size: 13px;
+    border-radius: 20px;
+    gap: 9px;
+}
+html:root .win .top .st-new {
+    height: var(--action-height);
+    border: 0;
+    box-shadow: none;
+}
+html:root .win .top :is(button.ib, .find):hover:not(:disabled) {
+    background: var(--jd-surface-subtle);
+}
+html:root .win:has(.headwrap > .sp-caption) .top .st-trail .crumbs b {
+    font: 600 var(--bar-label)/22px var(--jd-type-sans-family);
+    letter-spacing: -0.03em;
+}
+html:root .in > .headwrap:has(> .sp-caption) .ph h1 {
+    margin: 0;
+    font: var(--jd-type-page);
+    letter-spacing: -0.044em;
+}
+html:root .in > .headwrap > .sp-caption {
+    margin: 0;
+    font: var(--jd-type-body);
+    color: var(--jd-text-tertiary);
+    letter-spacing: -0.008em;
+    max-width: 84ch;
+}
+html:root .main .in:has(> .headwrap > .sp-caption) {
+    padding-top: 3px;
+    gap: 16px;
+}
+html:root .main .in > .headwrap:has(> .sp-caption) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    margin: 0;
+}
+html:root .in > .headwrap > .sp-caption + .sp-local {
+    margin: 14px 0 0;
+    padding: 0;
+    min-height: 32px;
+}
+html:root .in > .headwrap > .sp-caption + .sp-local .sp-tab {
+    height: 32px;
+    min-height: 32px;
+    border-radius: 9px;
+    font: 500 13px/18px var(--jd-type-sans-family);
+    letter-spacing: -0.012em;
+    padding: 0 11px;
+    box-shadow: none;
+}
+html:root .in > .headwrap:has(> .sp-caption) .ph h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+html:root .in > .headwrap:has(> .sp-caption) .ph {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+html:root .win .top button.ib:not(.navt) {
+    background: color-mix(in srgb, var(--jd-text-primary) 5%, var(--jd-surface-canvas));
+}
+html:root .win .top button.ib:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--jd-text-primary) 10%, var(--jd-surface-canvas));
+}
+html:root .win .top button.ib:disabled {
+    opacity: 0.43;
+}
+@media (min-width: 721px) {
+    html:root .win .top {
+        padding-top: 12px;
+    }
+    html:root .main .in:has(> .headwrap > .sp-caption) {
+        padding-top: 7px;
+    }
+}
+@media (max-width: 720px) {
+    html:root .win:has(.headwrap > .sp-caption) .top .st-trail .crumbs b {
+        font-size: 13px;
+    }
+}
+html:root {
+    --bar-label: 20px;
+    --mist: color-mix(in srgb, var(--jd-text-primary) 5%, var(--jd-surface-canvas));
+    --tint: color-mix(in srgb, var(--jd-text-primary) 9%, var(--jd-surface-canvas));
+}
+html:root .win .top .find {
+    box-shadow: none;
+    background: var(--mist);
+}
+html:root .in > .headwrap > .sp-caption {
+    font-size: 13px;
+    line-height: 18px;
+}
+@media (min-width: 721px) {
+    html:root .main .in:has(> .headwrap > .sp-caption) {
+        padding-top: 0;
+    }
+    html:root .in > .headwrap > .sp-caption + .sp-local {
+        margin-top: 16px;
+    }
+}
+html:root .win .build-actions button,
+html:root .win .pcard {
+    border-color: transparent;
+    background: var(--mist);
+    box-shadow: none;
+}
+html:root .win .build-actions button {
+    padding: 14px 16px;
+    border-radius: 12px;
+}
+html:root .win .build-actions button:hover,
+html:root .win .pcard:hover,
+html:root .win .top .find:hover {
+    background: var(--tint);
+}
+html:root .win .top .find {
+    background: var(--jd-surface-raised);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jd-text-primary) 16%, transparent);
+}
+html:root .win .top .find:hover {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jd-text-primary) 28%, transparent);
+}
+html:root .win:has(.in :is(.ph, .headwrap) h1) .st-trail .crumbs:has(b:only-child),
+html:root .win:has(.headwrap > .sp-caption) .st-trail .crumbs {
+    display: none;
+}
+html:root .main .in:has(> .sp-caption, > .headwrap > .sp-caption, > .ph) {
+    padding-top: 12px;
+    gap: 16px;
+}
+html:root .main .in :is(.ph, .headwrap > .ph) {
+    padding: 0;
+    margin: 0;
+    min-height: 0;
+}
+html:root .main .in .ph h1 {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    margin: 0;
+    padding: 0;
+    font: 600 22px/28px var(--jd-type-sans-family);
+    letter-spacing: -0.04em;
+}
+html:root .main .in > .ph:has(+ .sp-caption) > div:first-child {
+    display: flex;
+    align-items: baseline;
+    gap: 2px 10px;
+    flex-wrap: wrap;
+}
+html:root .main .in > .ph:has(+ .sp-caption) p {
+    margin: 0;
+    color: var(--jd-text-tertiary);
+    font-size: 12px;
+}
+html:root .main .in .sp-caption {
+    margin: 4px 0 0;
+    font: var(--jd-type-caption);
+    color: var(--jd-text-tertiary);
+    letter-spacing: -0.008em;
+    max-width: 90ch;
+}
+html:root .in > .headwrap > .sp-caption + .sp-local {
+    margin-top: 16px;
+}
+html:root .main .in .sp-local {
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 36px;
+    background: var(--jd-surface-raised);
+    border: none;
+    box-shadow: none;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 12px;
+    align-items: center;
+}
+html:root .main .in .sp-local .sp-tab {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 11px;
+    gap: 6px;
+    border-radius: 9px;
+    font: 500 13px/18px var(--jd-type-sans-family);
+    background: transparent;
+    color: var(--jd-text-tertiary);
+    box-shadow: none;
+    border: 0;
+}
+html:root .main .in .sp-local .sp-tab:hover {
+    color: var(--jd-text-primary);
+    background: var(--tint);
+}
+html:root .main .in .sp-local .sp-tab[aria-selected='true'] {
+    color: var(--jd-text-primary);
+    background: color-mix(in srgb, var(--jd-text-primary) 14%, var(--jd-surface-canvas));
+    box-shadow:
+        0 1px 3px #0002,
+        inset 0 0 0 1px #ffffff0a;
+}
+html:root .win .main .in > .headwrap:has(> .sp-caption) .ph h1 {
+    position: static;
+    clip-path: none;
+    height: auto;
+    width: auto;
+    font-size: 22px;
+    line-height: 28px;
+}
+html:root .win .main .in .sp-caption + .sp-local {
+    padding: 3px;
+    min-height: 36px;
+    margin: 16px 0 0;
+}
+html:root .win .main .in > .sp-caption + .sp-local {
+    margin-top: 0;
+}
+html:root .win .main .in .sp-caption + .sp-local .sp-tab {
+    height: 30px;
+    min-height: 30px;
+}
+html:root .main .in .sp-local {
+    background: color-mix(in srgb, var(--jd-text-primary) 7%, var(--jd-surface-canvas));
+}
+html:root[data-jd-mode='light'] .main .in .sp-local .sp-tab[aria-selected='true'] {
+    background: white;
+    box-shadow:
+        0 1px 3px #0002,
+        inset 0 0 0 1px #0001;
+}
+html:root .win .main .in:has(> .ph, > .headwrap > .sp-caption) {
+    row-gap: 0;
+}
+html:root .win .main .in:has(> .ph, > .headwrap > .sp-caption) > * + * {
+    margin-block-start: var(--jd-page-nav-gap);
+}
+html:root .win .main .in .ph + .sp-caption {
+    margin-block-start: var(--jd-page-caption-gap);
+}
+html:root .win .main .in > .ph:has(+ .sp-caption) p {
+    line-height: 16px;
+}
+html:root .win .main .in .sp-caption + .sp-local {
+    margin-block-start: var(--jd-page-nav-gap);
+}
+html:root
+    .win
+    .main
+    .in
+    > :is(.headwrap:has(> .sp-caption), .ph, .sp-caption, .sp-local)
+    + :not(.sp-caption, .sp-local) {
+    margin-block-start: var(--jd-page-content-gap);
+}
+html:root .win .main .in > .sx + .sx,
+html:root .win .main .in > .journal-entry + .sx,
+html:root .win .main .in > .sp-pulse + .sx {
+    margin-block-start: var(--jd-page-section-gap);
+}
+html:root .win .main .in .build-shelf,
+html:root .win .main .in > .sx {
+    row-gap: var(--jd-page-group-gap);
+}
+html:root .win .main .in .build-list-head {
+    margin-top: calc(var(--jd-page-section-gap) - var(--jd-page-group-gap));
+}
+html:root .win .main .in #ext-detail > .sxh h2,
+html:root .win .main .in .build-list-head h2 {
+    font: 600 16px/22px var(--jd-type-sans-family);
+    letter-spacing: -0.025em;
+}

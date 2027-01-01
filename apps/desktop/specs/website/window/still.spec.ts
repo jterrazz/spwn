@@ -80,14 +80,13 @@ async function rested(page: Page): Promise<void> {
 // value: the start of Books, as the engine feeds it, is on the screen.
 async function begun(page: Page): Promise<void> {
     await engineDoes(page, 'began');
-    await shown(page, '.ghost.fill');
+    await shown(page, '.opchip');
     await shown(page, '.tbl.fleet tbody tr:has-text("books") :text-is("Starting…")');
 }
 
-// value: the start of Books ended, and the ghost turned back.
+// value: the start of Books ended, and the progress indicator closed.
 async function ended(page: Page): Promise<void> {
     await engineDoes(page, 'ended');
-    await shown(page, '.ghost.turned:not(.fill)');
     await page.waitForFunction(() => document.querySelector('.opchip') === null);
 }
 
@@ -120,16 +119,14 @@ describe.each(['cr', 'wk'] as const)('still — a window where nothing happens i
         await page.context().close();
     });
 
-    test('a start moves the ghost and the row a few times a second', async () => {
+    test('a start moves the row a few times a second', async () => {
         // Given - the machines at rest, then the start of Books
         const page = await opened(engine, 'machines');
         await rested(page);
         await begun(page);
 
         // Then - both move, and nothing moves at each refresh of the screen
-        await expect(moving(page)).resolves.toStrictEqual(
-            expect.arrayContaining(['gfill', 'pulse']),
-        );
+        await expect(moving(page)).resolves.toStrictEqual(expect.arrayContaining(['pulse']));
         await expect(smooth(page)).resolves.toStrictEqual([]);
         await page.context().close();
     });
@@ -141,7 +138,7 @@ describe.each(['cr', 'wk'] as const)('still — a window where nothing happens i
 
         // Then - the bar says it with its name, the row without the one beside it, and no name of a call is on the screen
         await expect(visible(page.locator('.opchip'))).resolves.toBe('Starting books');
-        await expect(visible(page.locator('body'))).resolves.not.toContain('machines.');
+        await expect(visible(page.locator('body'))).resolves.not.toMatch(/machines\.[a-z]+/u);
         await page.context().close();
     });
 

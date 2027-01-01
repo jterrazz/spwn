@@ -17,7 +17,7 @@ export type Opened = {
     readonly mute?: true;
 };
 
-const FIND = 'Find or do (⌘K)';
+const FIND = 'Search';
 const ASKED = '#ovl [role=alertdialog]';
 const RAISED = ':is(#ovl, #pal) :is([aria-modal=true], [role=menu])';
 

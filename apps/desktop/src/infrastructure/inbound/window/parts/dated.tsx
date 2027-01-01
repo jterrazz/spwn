@@ -76,3 +76,19 @@ export function Cut({
         </>
     );
 }
+
+// invariant: keep the explanatory line's footprint when a read becomes stale.
+export function ReadCaption({
+    children,
+    isDrawn,
+}: {
+    readonly children: ReactNode;
+    readonly isDrawn: boolean;
+}): ReactElement {
+    return (
+        <p className="sp-caption read-caption">
+            <span>{children}</span>
+            <Line said={useWords(isDrawn)} />
+        </p>
+    );
+}

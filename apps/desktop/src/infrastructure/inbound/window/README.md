@@ -48,3 +48,30 @@ A window where nothing happens is still. The ghost moves once, under two
 seconds, when its pose turns. Movements that last as long as an act are drawn a
 few images a second and are listed, each with the state that ends it, in
 [the rule of the build](../../../../../../specs/architecture/__setup__/rules/still.ts).
+
+## How does a Machinefile draft work?
+
+In **Machinefiles → Files**, import a single YAML file, start a blank draft
+or adapt a template. Import reads a copy. Folder registration and live reads
+belong to the engine. A draft never writes to the original file.
+
+The [editor](shell/composer.tsx) shows the values in one file. Its dependency
+view follows the bundled definitions and keeps each immediate requester.
+It does not resolve parents or inspect installed programs. For the current
+format a list replaces its parent's list. Removing its last entry keeps
+an empty list. **Use inherited plugins** removes that override.
+
+**Save draft** keeps the draft for this window. To keep it after closing
+the window, use **Copy YAML**, wait for **YAML copied.** and paste into a file.
+If the clipboard is unavailable, open **YAML** and copy the text manually.
+The [YAML writer](shell/source.ts) preserves unedited source text and patches
+changed fields. Check the **Changes** tab against the starting file.
+
+Size defaults may be partial. A device estimate needs an explicit image,
+a positive core count, memory and disk. It reads M, G and T in powers of 1024
+and requires a whole number of gigabytes for disk. Only an engine plan for
+a chosen target can establish which actions are needed. Editing applies none.
+
+## Which views can be shown independently?
+
+The [Workshop](../../../../../../workshop/README.md) draws value-only UI with the browser adapter. Keep routing, reads, confirmation and command execution in the feature. For example, the creation overlay maps its steps to CreationPlan, passing formatted content as slots. CommandOption accepts a reason or an enabled callback. SwitchRow receives a readable setting or the reason the feature could not read it.

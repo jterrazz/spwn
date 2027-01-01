@@ -9,83 +9,18 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { stampOf } from '../../../../../application/fleet/said.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { focusHeading } from '../../shell/holding.ts';
+import { DraftShelf } from '../../shell/studio.tsx';
 import { Bar, View } from './bar.tsx';
-import { Card } from './card.tsx';
 import { Files } from './files.tsx';
 import type { Galleried, Shown } from './galleried.ts';
+import { Carded, Grid } from './grid.tsx';
 import { Head } from './head.tsx';
-import { fitOf, followersOf, kindOf } from './placed.ts';
 import type { Gallery as Laid, Shelf } from './shelved.ts';
 import { filterOf, galleryOf, sectorOf, shelfOf } from './shelved.ts';
 import { Stated } from './stated.tsx';
 
 // value: how many columns a shelf spans, as the sheet's `--n` reads it.
 const spanOf = (span: number): CSSProperties => Object.fromEntries([['--n', span]]);
-
-function Carded({
-    entry,
-    every,
-    job = false,
-    told,
-}: {
-    readonly entry: LibraryEntry;
-    readonly every: Galleried;
-    readonly job?: boolean;
-    readonly told: boolean;
-}): ReactElement {
-    return (
-        <Card
-            entry={entry}
-            fit={fitOf(entry, every.devices, every.operations, kindOf(entry.id, every.devices))}
-            followers={followersOf(entry.id, every.devices).length}
-            job={job}
-            open={() => {
-                every.open({ id: entry.id, page: 'machinefile' });
-            }}
-            single={every.entries.length === 1}
-            spawn={() => {
-                every.spawn(entry);
-            }}
-            tagged={(tag) => {
-                every.filter({ ...every.query, sector: '', tag });
-            }}
-            told={told}
-        />
-    );
-}
-
-// value: whether a shelf holds previews alone, which is then said once above it rather than on every card.
-const previews = (entries: readonly LibraryEntry[]): boolean =>
-    entries.length > 1 && entries.every((one) => servedOf(one.proof) === 'preview');
-
-const Untried = (): ReactElement => <span className="chip pv">Preview · no verified run yet</span>;
-
-function Grid({
-    entries,
-    every,
-    title,
-}: {
-    readonly entries: readonly LibraryEntry[];
-    readonly every: Galleried;
-    readonly title?: string;
-}): ReactElement {
-    const told = previews(entries);
-    return (
-        <>
-            {title === undefined && !told ? null : (
-                <div className="shelved">
-                    {title === undefined ? null : <h3 className="shh">{title}</h3>}
-                    {told ? <Untried /> : null}
-                </div>
-            )}
-            <div className="pgrid">
-                {entries.map((entry) => (
-                    <Carded entry={entry} every={every} key={entry.id} told={told} />
-                ))}
-            </div>
-        </>
-    );
-}
 
 // value: how many cards the All grid draws before the owner asks for the rest.
 const FIRST_CARDS = 24;
@@ -177,7 +112,7 @@ function Empty({ every }: { readonly every: Galleried }): ReactElement {
         <EmptyState
             command={`${program} library list`}
             docs={every.docs}
-            sentence="Nothing in the Library matches."
+            sentence="No Machinefiles match these filters."
             verb={
                 <button
                     className="btn sm"
@@ -265,8 +200,10 @@ export function Gallery({
     library,
     now,
     unlisted,
+    personal,
     ...given
 }: Omit<Galleried, 'entries'> & {
+    readonly personal: boolean;
     readonly library: Read<readonly LibraryEntry[]>;
     readonly now: number;
     // value: the shared sources whose files are missing below.
@@ -274,10 +211,28 @@ export function Gallery({
 }): ReactElement {
     return (
         <>
-            <Head date={stampOf(library, now)} open={given.open} tab="gallery" />
+            <Head
+                date={stampOf(library, now)}
+                open={given.open}
+                tab={personal ? 'build' : 'gallery'}
+            />
+            {personal && <DraftShelf />}
             {unlisted}
-            <Stated label="Reading the Library" read={library}>
-                {(entries) => <Shelved {...given} entries={entries} />}
+            <Stated label="Reading Machinefiles" read={library}>
+                {(entries) => {
+                    const unknown = entries.every((entry) => servedOf(entry.shipped) === undefined);
+                    const visible =
+                        unknown && !personal
+                            ? entries
+                            : entries.filter((entry) => {
+                                  const shipped =
+                                      servedOf(entry.shipped) ?? entry.source === 'spwn';
+                                  return personal ? !shipped : shipped;
+                              });
+                    return visible.length || !personal ? (
+                        <Shelved {...given} entries={visible} />
+                    ) : null;
+                }}
             </Stated>
         </>
     );

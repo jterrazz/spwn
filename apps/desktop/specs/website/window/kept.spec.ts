@@ -107,7 +107,7 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
         await textIn(page, DATED, 'hidden');
 
         // Then - the date was said under the title, and nothing moved when it left
-        expect(before).toMatch(/machines?\s+· as of \d\d:\d\d[\s\S]*dev[\s\S]*ios-build/u);
+        expect(before).toMatch(/machines?\s+As of \d\d:\d\d[\s\S]*dev[\s\S]*ios-build/u);
         await expect(placesOf(page)).resolves.toStrictEqual(places);
         await page.context().close();
     });

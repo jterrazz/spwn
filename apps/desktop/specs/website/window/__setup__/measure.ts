@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
 import type { Browser, Page } from 'playwright';
 
+import { forHost } from './reference.ts';
 import { CLOCK, FRAME, HEIGHT } from './state.ts';
 import type { Part, State, Width } from './state.ts';
 
@@ -260,9 +261,9 @@ function numbers(value: unknown): Record<string, number> {
     return flat;
 }
 
-/** The reference of a state as it was recorded for a browser and a width. */
-export function recorded(state: State, engine: Engine, width: Width): Measured {
-    const parsed: unknown = JSON.parse(readFileSync(filed(state, engine, width), 'utf8'));
+/** All the measured coordinates with a single set of words. */
+export function readReference(file: string | URL) {
+    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
     const read: object = typeof parsed === 'object' && parsed !== null ? parsed : {};
     const size = numbers(Reflect.get(read, 'size'));
     const text: unknown = Reflect.get(read, 'text');
@@ -272,8 +273,14 @@ export function recorded(state: State, engine: Engine, width: Width): Measured {
     );
     return {
         flat: numbers(Reflect.get(read, 'flat')),
+        linux: numbers(Reflect.get(read, 'linux')),
         size: { height: size.height ?? 0, width: size.width ?? 0 },
         text: typeof text === 'string' ? text : '',
         ...(said.length > 0 ? { words: Object.fromEntries(said) } : {}),
     };
+}
+
+/** The reference of a state as it was recorded for this browser, host and width. */
+export function recorded(state: State, engine: Engine, width: Width): Measured {
+    return forHost(readReference(filed(state, engine, width)), process.platform);
 }

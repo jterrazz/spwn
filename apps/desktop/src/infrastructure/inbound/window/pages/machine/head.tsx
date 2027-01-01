@@ -3,6 +3,7 @@ import { useContext } from 'react';
 import type { ReactElement } from 'react';
 
 import type { LibraryEntry, Operation } from '../../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
 import { askingTone } from '../../../../../application/fleet/rules.ts';
 import type { StateWord as Word } from '../../../../../application/fleet/rules.ts';
 import { capital, stamp } from '../../../../../application/fleet/said.ts';
@@ -15,29 +16,13 @@ import { TriesGiven } from '../../parts/tries.ts';
 import type { Tried } from '../../parts/tries.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { Differ } from '../../tabs/machinefile/picked.ts';
+import { Computer, Mini } from '../../ui/computer.tsx';
+import { MachinePicker } from '../../ui/machine.tsx';
 import type { Acting } from './acting.ts';
 import { factsOf, idOf, isRunning, nameOf, primaryOf } from './machine.ts';
 import type { Fact, Primary, Seat } from './machine.ts';
 import { useOpeners } from './openers.tsx';
-
-function FactOf({ fact }: { readonly fact: Fact }): ReactElement {
-    const { open } = usePage();
-    if (fact.kind === 'text') {
-        return <span>{fact.text}</span>;
-    }
-    const link = (
-        <button
-            className="lnk"
-            onClick={() => {
-                open(fact.route);
-            }}
-            type="button"
-        >
-            {fact.label}
-        </button>
-    );
-    return fact.kind === 'on' ? <span>on {link}</span> : link;
-}
+import { FactOf, Specifications } from './specifications.tsx';
 
 function PrimaryVerb({
     acting,
@@ -110,11 +95,12 @@ function Verbs({
                 <Button
                     disabled={!isRunning(seat) || state.key === 'silent'}
                     icon={<Icon name="term" />}
+                    label="Open terminal"
                     press={() => {
                         openers.terminal(id);
                     }}
                 >
-                    {' Open terminal'}
+                    <span className="terminal-action">Open terminal</span>
                 </Button>
             )}
             <button
@@ -184,15 +170,7 @@ function Said({
     );
 }
 
-export function Head({
-    acting,
-    asks,
-    differ,
-    library,
-    operation,
-    seat,
-    state,
-}: {
+type Heading = {
     readonly acting: Acting;
     // value: why this place asks for someone, none when it does not.
     readonly asks: string | undefined;
@@ -201,36 +179,83 @@ export function Head({
     readonly operation: Operation | undefined;
     readonly seat: Seat;
     readonly state: Word;
-}): ReactElement {
-    useLooked([seat.device]);
-    const facts = factsOf(seat, state, library);
+};
+function Identity({ seat, asks, state, library }: Heading) {
+    const { open } = usePage();
+    const host = seat.kind === 'device';
+    const guests = servedOf(seat.device.machines);
+
+    const facts = factsOf(seat, state, library).flatMap<Fact>((fact) =>
+        fact.kind === 'text' ? fact.text.split(' · ').map((text) => ({ ...fact, text })) : [fact],
+    );
+
+    const selectMachine = (machine: string) => {
+        open({ page: 'machine', machine, tab: 'overview' });
+    };
     const tried = useContext(TriesGiven)[seat.device.id];
     return (
-        <header className="mh">
+        <div className="identity" style={{ minWidth: 0 }}>
+            <small className="scope-label">
+                {host ? (seat.device.local ? 'Local device' : 'Remote device') : 'Guest machine'}
+            </small>
+            <div className="nm">
+                <h1>{nameOf(seat)}</h1>
+                <MachinePicker
+                    guests={guests ?? []}
+                    host={seat.device}
+                    icon={<Icon name="down" />}
+                    onSelect={selectMachine}
+                    selected={idOf(seat)}
+                />
+                <Said asks={asks} state={state} />
+            </div>
+            <div className="facts">
+                {facts.map((fact) => (
+                    <FactOf fact={fact} key={fact.kind === 'text' ? fact.text : fact.label} />
+                ))}
+            </div>
+
+            <Specifications facts={facts} seat={seat} />
+            {host && guests && seat.device.reach === 'ok' && (
+                <button
+                    className="hero-guests"
+                    onClick={() => {
+                        open({ page: 'machine', machine: seat.device.id, tab: 'machines' });
+                    }}
+                    type="button"
+                >
+                    {guests.length} {guests.length === 1 ? 'guest' : 'guests'} ·{' '}
+                    {guests.filter((g) => g.power === 'running').length} running{' '}
+                    <Icon name="chev" />
+                </button>
+            )}
+            <p>
+                <Dated />
+            </p>
+            <Next device={seat.device.name} state={state} tried={tried} />
+        </div>
+    );
+}
+export function Head(props: Heading): ReactElement {
+    const { acting, differ, library, operation, seat, state } = props;
+    useLooked([seat.device]);
+    const { open } = usePage();
+    const host = seat.kind === 'device';
+
+    const mac = seat.kind === 'machine' && servedOf(seat.machine.system) === 'macos';
+
+    const tried = useContext(TriesGiven)[seat.device.id];
+    return (
+        <header className="mh" data-kind={seat.kind}>
             <div className="ph">
                 <span className="htile">
+                    <Mini host={host} mac={mac} />
                     <Icon
                         name={seat.kind === 'device' ? 'host' : machineIcon(seat.machine, library)}
                     />
                 </span>
-                <div style={{ minWidth: 0 }}>
-                    <div className="nm">
-                        <h1>{nameOf(seat)}</h1>
-                        <Said asks={asks} state={state} />
-                    </div>
-                    <div className="facts">
-                        {facts.map((fact) => (
-                            <FactOf
-                                fact={fact}
-                                key={fact.kind === 'text' ? fact.text : fact.label}
-                            />
-                        ))}
-                    </div>
-                    <p>
-                        <Dated />
-                    </p>
-                    <Next device={seat.device.name} state={state} tried={tried} />
-                </div>
+
+                <Identity {...props} />
                 <Verbs
                     acting={acting}
                     differ={differ}
@@ -239,6 +264,22 @@ export function Head({
                     state={state}
                     trying={state.key === 'away' && tried?.trying === true}
                 />
+                <button
+                    aria-label="Inspect Machinefile"
+                    className="header-model"
+                    onClick={() => {
+                        open({ page: 'machine', machine: idOf(seat), tab: 'machinefile' });
+                    }}
+                    type="button"
+                >
+                    <Computer
+                        active={
+                            isRunning(seat) && seat.device.reach === 'ok' && state.key !== 'silent'
+                        }
+                        host={host}
+                        mac={mac}
+                    />
+                </button>
             </div>
         </header>
     );

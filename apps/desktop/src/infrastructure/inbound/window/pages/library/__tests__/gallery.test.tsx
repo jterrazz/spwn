@@ -29,7 +29,7 @@ function reading(fleet: Fleet): ReactElement {
 describe('gallery', () => {
     test('a long All grid draws its first 24 cards and one verb for the rest', async () => {
         // Given - 48 different project files on a single shelf
-        at('#/library/gallery');
+        at('#/build');
         const fleet = fixtureFleet({
             timer: { after: () => () => undefined },
             variant: 'unserved',
@@ -77,7 +77,7 @@ describe('gallery', () => {
 
     test('names each shared source whose files are missing, with the act that repairs a moved one', async () => {
         // Given - a source whose clone moved, and one that could not be read
-        at('#/library/gallery');
+        at('#/build');
         const fleet: Fleet = {
             ...fixtureFleet({ timer: { after: () => () => undefined }, variant: 'unserved' }),
             built: () => true,

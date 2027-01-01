@@ -107,7 +107,7 @@ function Bare({
     }
     const said = `${label} ${gauge.text}${dated(gauge.read)}`;
     const meter = (
-        <span aria-label={said} className={aged('bm', gauge.read)} title={said}>
+        <span aria-label={said} className={aged('bm', gauge.read)} data-metric={label} title={said}>
             <b className={gauge.high ? 'hi' : undefined} style={{ width: width(gauge.share) }} />
         </span>
     );

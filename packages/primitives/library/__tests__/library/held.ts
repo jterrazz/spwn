@@ -19,7 +19,7 @@ const errOnFire = new Error('the disk is on fire');
 
 // value: a folder of this Mac in memory, rooted at a path. A write to a path that holds anything is errExists, and the
 // path is left as it was; broken fails every write.
-export function placeOf(files: Mapped, root: string, broken = false): Place {
+function placeOf(files: Mapped, root: string, broken = false): Place {
     const stands = async (context: Context, path: string): Promise<boolean> =>
         await files
             .stat(context, path)

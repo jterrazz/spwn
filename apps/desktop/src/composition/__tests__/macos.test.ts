@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
@@ -9,13 +9,11 @@ import { desktop } from '../macos.ts';
 const SOURCE = fileURLToPath(new URL('../../', import.meta.url));
 const SPECS = fileURLToPath(new URL('../../../specs/', import.meta.url));
 
-// value: the files a glob of the window names: every folder under its stem holding the file it ends with.
+// value: the source modules imported by window globs, excluding static art and store data.
 function globbed(from: string, pattern: string): string[] {
-    const [stem = '', file = ''] = pattern.split('/*/');
-    const folder = join(dirname(from), stem);
-    return readdirSync(folder)
-        .map((name) => join(folder, name, file))
-        .filter((path) => existsSync(path));
+    return globSync(pattern, { cwd: dirname(from) })
+        .filter((name) => /\.[cm]?[jt]sx?$/u.test(name))
+        .map((name) => join(dirname(from), name));
 }
 
 // value: every file of code a module loads at run time, by its imports and its globs, at any depth; an import of types

@@ -8,6 +8,7 @@ import type { Work } from '../application/gateway/work.ts';
 import { Overlaid } from '../infrastructure/inbound/window/overlays/overlaid.tsx';
 import { Guide } from '../infrastructure/inbound/window/pages/guide/guide.tsx';
 import type { Guiding } from '../infrastructure/inbound/window/pages/guide/guiding.ts';
+import { DraftWindow } from '../infrastructure/inbound/window/shell/draft-window.tsx';
 import { registered } from '../infrastructure/inbound/window/shell/modules.ts';
 import type { PageModule, TabModule } from '../infrastructure/inbound/window/shell/modules.ts';
 import type { Line } from '../infrastructure/outbound/engine/deadline.ts';
@@ -21,6 +22,7 @@ import type { Visibility } from '../infrastructure/outbound/engine/visible.ts';
 import { actsOf } from '../infrastructure/outbound/engine/watched.ts';
 import type { Acts, Timer } from '../infrastructure/outbound/engine/watched.ts';
 import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
+import { documents } from './documents.ts';
 import { guiding } from './guide.ts';
 import { colouring, guidedAt, keeping, keptOf, openedAt, stepsOn } from './launch.ts';
 import type { Launch } from './launch.ts';
@@ -147,7 +149,8 @@ export function windowOf(composed: Composed): ReactElement {
         { clock: () => Date.now(), fleet, moved, pages: PAGES, shell, tabs: TABS },
         over,
     );
-    return createElement(Drawn, { children: windowed, drawn: shell.drawn });
+    const editor = createElement(DraftWindow, { documents, children: windowed });
+    return createElement(Drawn, { children: editor, drawn: shell.drawn });
 }
 
 /**

@@ -1,13 +1,4 @@
-import {
-    createContext,
-    useCallback,
-    useContext,
-    useEffect,
-    useMemo,
-    useReducer,
-    useRef,
-    useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { ReactElement, ReactNode, RefObject } from 'react';
 
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
@@ -21,10 +12,11 @@ import { Composed } from '../shell/composed.tsx';
 import { returned } from '../shell/holding.ts';
 import type { PageModule, TabModule } from '../shell/modules.ts';
 import { useVoice } from '../shell/voice.ts';
+import { OverlaysGiven } from './context.ts';
 import { useCopy } from './copy.ts';
 import { grownFrom } from './focus.ts';
 import { foundIn, verbOn } from './found.ts';
-import type { Layering, MenuAt, Overlays } from './held.ts';
+import type { Layering, MenuAt } from './held.ts';
 import { useActing, useLayering, useOpener } from './held.ts';
 import type { Doing } from './items.ts';
 import { menuOf } from './items.ts';
@@ -43,16 +35,7 @@ import { useTries } from './tries.ts';
 
 import sheet from './overlays.css?inline';
 
-export const OverlaysGiven = createContext<null | Overlays>(null);
-
-// invariant: a page or a tab opens an overlay only through the overlays the window holds, never outside them.
-export function useOverlays(): Overlays {
-    const overlays = useContext(OverlaysGiven);
-    if (overlays === null) {
-        throw new Error('an overlay of the window is opened inside its overlays');
-    }
-    return overlays;
-}
+export { OverlaysGiven, useOverlays } from './context.ts';
 
 function here(): string | undefined {
     const { route } = parsed(globalThis.location.hash);
