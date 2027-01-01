@@ -2,8 +2,7 @@ import { background, withCancel } from '../../../../../kernel/confirmation/conte
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import { code, owned } from '../../../__tests__/machine/owned.ts';
-import { awake } from '../../../internal/infrastructure/own/boot.ts';
-import { LateError } from '../../../internal/infrastructure/own/late.ts';
+import { awake, LateError } from '../../../internal/infrastructure/own/late.ts';
 
 const context = background();
 const name = 'build-dev';

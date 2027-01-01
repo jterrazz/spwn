@@ -26,7 +26,7 @@ import type { Forgetting } from './forget.ts';
 import { goneOf } from './gone.ts';
 import { imaged } from './imaged.ts';
 import { leftover } from './leftover.ts';
-import { enteredBehind, readBack, sealedFor, unaddressed } from './linux.ts';
+import { enteredBehind, ownKeys, readBack, sealedFor, unaddressed } from './linux.ts';
 import { fingerprint, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { behindStart, locatedAt, lockedHere, lockedStart, networkFor } from './locked.ts';
@@ -177,6 +177,7 @@ export class Host {
         await behindStart(context, at, shared);
         await still(context, shared, at);
         progressOf(context).step(`verify host key ${name}`);
+        await ownKeys(context, this, at, kept);
         await pinBehind(context, this, at, kept);
         await enteredBehind(context, this, at, { kept, steps });
     }

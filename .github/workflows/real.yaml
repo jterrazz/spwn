@@ -6,13 +6,17 @@ on:
         types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
         paths:
             - .github/workflows/real.yaml
+            - Makefile
             - apps/engine/specs/whole/footprint/**
             - packages/core/engine/engine/specs/contract/**
             - packages/core/engine/engine/specs/engine/guest/**
+            - packages/core/engine/link/**
             - packages/core/engine/system/**
             - packages/core/machine/*/specs/cell/**
             - packages/core/machine/*/specs/contract/**
+            - packages/core/machine/machine/internal/infrastructure/**
             - packages/native/door/**
+            - packages/ssh2-types/**
             - packages/test/cell/**
             - packages/test/double/src/bin.ts
             - packages/test/route/**
@@ -27,7 +31,7 @@ on:
         - cron: '53 3 * * *'
 
 # invariant: the real tiers on throwaway runners of GitHub: each is marked as one in the words `packages/test/cell/src/linux/marker.regex` and `packages/test/double/src/bin.ts` take, which this file alone writes (rule R-07), and is gone after its job with its mark
-# invariant: every job calls the Makefile's gestures, `-k` so that one red hides no other; a pull request runs them only when it changes the real kernel, the cell, a suite of a guest or this file
+# invariant: every job calls the Makefile's gestures, `-k` so that one red hides no other; a pull request runs them only when it changes the real kernel, the cell, a suite of a guest, what reaches a guest over ssh, the Makefile or this file
 # invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac-pull` of the pull requests or `mac-main` of every other run, which the two workflows share and which cancel nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one; a draft asks for none until it is marked ready
 # invariant: a Mac GitHub never found leaves `main` without its proof, so the whole is played again each day
 

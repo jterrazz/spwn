@@ -48,7 +48,7 @@ function appended(over: readonly Release[]): boolean {
 
 function frozen(): void {
     // Given - the release history already present on users' computers
-    const next: Release = { release: '0.26', stamp: 12, step: second };
+    const next: Release = { release: '0.27', stamp: 12, step: second };
     const [first, other, ...rest] = releases;
     if (first === undefined || other === undefined) {
         throw new Error('the ledger holds no release');

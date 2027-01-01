@@ -2,17 +2,19 @@ import type { Admin, Authorized } from '../../../../../engine/system/contract/ro
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { linux } from '../../../../hypervisor/contract/hypervisor.ts';
-import { unlocked, unreached } from '../../../contract/modes.ts';
+import { unlocked, unreached, unready } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import { rooted, rootedOr } from './boot.ts';
 import type { Booting } from './boot.ts';
 import { script } from './closing.ts';
 import { unwritable, writable } from './full.ts';
-import { awaited, boot } from './late.ts';
+import { owing, renewed } from './hostkeys.ts';
+import { awaited, awake, boot, LateError, over } from './late.ts';
 import { unkeyed } from './lockdown.ts';
 import { closedNow, stillOpen, unclosed, unread } from './notes.ts';
 import { systemOf } from './record.ts';
 import type { Record } from './record.ts';
+import { refused } from './refused.ts';
 import { carries, channel, halted, joined, withoutCancel } from './said.ts';
 import type { At } from './said.ts';
 import { flushed } from './steps.ts';
@@ -199,6 +201,38 @@ async function closedBehind(context: Context, host: Closing, at: At, image: stri
         onNetwork.notes(id, await shutBehind(context, authorized, id));
     } finally {
         await authorized.end(withoutCancel(context)).catch(() => undefined);
+    }
+}
+
+// invariant: a machine never locked down makes its own host key at its first start, once its agent answers and before one
+// is read to be pinned, over the hypervisor's channel and as root through the one port of root. It is asked once: what it
+// left half done would answer a second ask of the same boot. A step that fails stops the machine, its record still owing
+// it the key, so its next start makes it from the beginning.
+export async function ownKeys(
+    context: Context,
+    host: Booting,
+    at: At,
+    kept: Record,
+): Promise<void> {
+    if (!owing(at.opened, kept)) {
+        return;
+    }
+    try {
+        await awake(context, host, at);
+        await rooted(context, host, at, [renewed]);
+    } catch (error) {
+        const why = joined(error, await halted(context, at));
+        const twoRun = refused(at.name, error);
+        if (twoRun !== undefined) {
+            throw twoRun;
+        }
+        if (LateError.in(error) !== undefined || over(error)) {
+            throw unready.because(at.name, why);
+        }
+        throw unreached.because(
+            `${at.name}: its own host key was not made, so it was stopped`,
+            why,
+        );
     }
 }
 
