@@ -203,7 +203,7 @@ export class Doors {
     ): Promise<void> {
         const { held, id } = asked;
         for (let failed = 0; !context.signal.aborted;) {
-            const from = this.#given.now();
+            let stood = 0;
             try {
                 const running = await this.#given.running(context);
                 const one = running.find((each) => each.id === id);
@@ -212,7 +212,7 @@ export class Doors {
                     return;
                 }
                 held.creation = one.creation;
-                await this.#open(context, one, asked);
+                stood = await this.#open(context, one, asked);
                 held.why = 'its connection ended, and Spwn opens it again';
             } catch (error) {
                 held.why = told(wordsOf(error));
@@ -220,7 +220,7 @@ export class Doors {
                     return;
                 }
             }
-            failed = this.#given.now() - from > steady ? 1 : failed + 1;
+            failed = stood > steady ? 1 : failed + 1;
             await this.#given.wait(context.signal, waitAfter(failed));
         }
     }
@@ -231,12 +231,13 @@ export class Doors {
         }
     }
 
-    // value: one opening, from its proofs to the end of its connection.
+    // value: one opening, from its proofs to the end of its connection, and how long it stood open: the time it took to
+    // open buys nothing, so a guest that is slow on purpose waits longer each time.
     async #open(
         context: Context,
         one: Running,
         { answer, held }: { readonly answer: Answer; readonly held: Held },
-    ): Promise<void> {
+    ): Promise<number> {
         if (one.disk === '') {
             throw new ShutError('Spwn cannot prove it made it');
         }
@@ -266,7 +267,9 @@ export class Doors {
                 answer(lived, connection, caller);
             });
             held.why = undefined;
+            const from = this.#given.now();
             await unlessEnded(lived.signal, shell.gone);
+            return this.#given.now() - from;
         } finally {
             leave();
             await shell.close();

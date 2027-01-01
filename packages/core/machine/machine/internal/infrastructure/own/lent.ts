@@ -5,9 +5,9 @@ import type { Reach } from './lockdown.ts';
 // invariant: the act lends the engine's turn while the guest is dialed and while it runs a command, so a guest that
 // answers nothing holds no act on another machine.
 export function reachOnLoan(reach: Reach): Reach {
-    return async (context, address, fingerprint) =>
+    return async (context, ...asked) =>
         await steppingOf(context)(async (inside) => {
-            const shell = await reach(inside, address, fingerprint);
+            const shell = await reach(inside, ...asked);
             return {
                 close: async () => {
                     await shell.close();

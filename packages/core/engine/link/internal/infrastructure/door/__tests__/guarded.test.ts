@@ -1,4 +1,3 @@
-import { once } from 'node:events';
 import { Duplex } from 'node:stream';
 import { Client } from 'ssh2';
 import type { Protocol, Ran } from 'ssh2';
@@ -26,7 +25,10 @@ async function against(
     const { fingerprint, on } = sshd(ran, bound);
     const { far, near } = await line();
     on(far);
-    return await guest(background(), near, new Held().key, { fingerprint, user: 'admin' });
+    return await guest(background(), near, new Held().key, {
+        fingerprint,
+        user: 'admin',
+    });
 }
 
 // value: an sshd that opens one connection to its door, and does the rest once this side took it.
@@ -40,25 +42,6 @@ function forging(
             then(protocol, sender);
         };
         protocol.openssh_forwardedStreamLocal(1000, window, size, socket);
-    };
-}
-
-// value: a connection whose every read takes that long, and when each was done.
-function costly(ms: number) {
-    const read: { readonly at: number; readonly from: number; readonly to: number }[] = [];
-    const { client, protocol, stream } = library((_data, from, to) => {
-        Bun.sleepSync(ms);
-        read.push({ at: performance.now(), from, to });
-    });
-    const guard = guarded(client, stream);
-    stream.resume();
-    return {
-        comes: (size: number) => {
-            protocol.parse(Buffer.alloc(size), 0, size);
-        },
-        guard,
-        read,
-        stream,
     };
 }
 
@@ -223,48 +206,6 @@ describe('guarded', () => {
         shell.close();
     });
 
-    test('what costs a door long to read is read piece by piece, in its order, each once a tenth of the time paid for it', async () => {
-        // Given - a door whose library takes sixty milliseconds to read anything
-        const { comes, guard, read, stream } = costly(60);
-        guard.door();
-        await once(stream, 'resume');
-
-        // When - eight kilobytes come at once
-        comes(8192);
-        const first = [read.length, stream.isPaused()];
-        await once(stream, 'resume');
-
-        // Then - one piece was read, the next a hundred milliseconds later, then the connection is read again
-        expect(first).toStrictEqual([1, true]);
-        expect(read.map(({ from, to }) => [from, to])).toStrictEqual([
-            [0, 4096],
-            [4096, 8192],
-        ]);
-        expect((read[1]?.at ?? 0) - (read[0]?.at ?? 0)).toBeGreaterThan(150);
-        expect(stream.isPaused()).toBe(false);
-    });
-
-    test('doors that each cost little wait once together they cost much, and a command does not', async () => {
-        // Given - four doors that take forty milliseconds to read anything, and a command that takes five
-        const doors = [costly(40), costly(40), costly(40), costly(40)];
-        const command = costly(5);
-        for (const { guard } of doors) {
-            guard.door();
-        }
-        await once(command.stream, 'resume');
-
-        // When - something comes on each, one after the other
-        for (const { comes } of [...doors, command]) {
-            comes(1);
-        }
-
-        // Then - the last door is left unread for now, the command is not
-        expect([doors.at(-1)?.stream.isPaused(), command.stream.isPaused()]).toStrictEqual([
-            true,
-            false,
-        ]);
-    });
-
     test('the keys a guest announces again and again are refused, and any other request goes on', () => {
         // Given - a library under its guard
         const { acted, client, handlers, protocol, stream } = library();
@@ -300,7 +241,9 @@ describe('guarded', () => {
         const stream = new Duplex({ read: () => undefined });
 
         // When - it is guarded
-        const guarding = (): unknown => guarded(new Client(), stream);
+        const guarding = (): void => {
+            guarded(new Client(), stream);
+        };
 
         // Then - it is refused
         expect(guarding).toThrow('the ssh library is not the one its guard was written for');

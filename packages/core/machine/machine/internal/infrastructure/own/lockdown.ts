@@ -36,8 +36,15 @@ export type Keys = {
     readonly prove: (context: Context, address: string, hostKey: string) => Promise<void>;
 };
 
-// value: the dial of a guest's own sshd at an address, as `admin`, answered only by the host key of the print handed.
-export type Reach = (context: Context, address: string, fingerprint: string) => Promise<Shell>;
+// value: the dial of a guest's own sshd at an address, as `admin`, answered only by the host key of the print handed,
+// and what it is for, a command when nothing is said.
+export type Brings = 'command' | 'door';
+export type Reach = (
+    context: Context,
+    address: string,
+    fingerprint: string,
+    brings?: Brings,
+) => Promise<Shell>;
 
 // value: why a lockdown with no key of this Mac refuses, in the words its start fails with.
 const keyless = new Error(

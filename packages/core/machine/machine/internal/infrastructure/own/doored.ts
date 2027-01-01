@@ -9,6 +9,7 @@ import type { Program } from '../../application/program.ts';
 import { ShutError } from '../../application/shut.ts';
 import { allowed } from '../../domain/door.ts';
 import type { Host } from './host.ts';
+import type { Reach } from './lockdown.ts';
 import { looking } from './lookup.ts';
 import { over } from './mending.ts';
 import { building, creationIn, systemOf, unread } from './record.ts';
@@ -17,7 +18,7 @@ import { withoutCancel } from './said.ts';
 
 // value: the dial of a guest's sshd, and what only a door asks of it, which a stand-in may lack.
 type Reached = Partial<Pick<Doorway, 'gone' | 'inward'>> & Shell;
-export type Dial = (context: Context, address: string, fingerprint: string) => Promise<Reached>;
+export type Dial = (...asked: Parameters<Reach>) => Promise<Reached>;
 
 type Given = {
     readonly forget?: (context: Context, creation: string) => Promise<void>;
@@ -81,7 +82,8 @@ async function pinOf(host: Host, context: Context, id: string): Promise<string> 
 }
 
 // invariant: a door is dialed over a connection of its own, at the address the hypervisor says and under the pinned
-// key alone. Another key that answers is tried again, since an address just leased may still be another guest's.
+// key alone, known as a door's before its first byte, as is the one its program is kept over: until a door stands a
+// guest is owed no more of this engine than after. Another key that answers is tried again, since an address just leased may still be another guest's.
 async function dialed(
     host: Host,
     reach: Dial | undefined,
@@ -92,7 +94,12 @@ async function dialed(
     if (reach === undefined) {
         throw new ShutError('this engine opens no door');
     }
-    const { gone, inward, ...shell } = await reach(context, await host.address(context, id), print);
+    const { gone, inward, ...shell } = await reach(
+        context,
+        await host.address(context, id),
+        print,
+        'door',
+    );
     if (gone === undefined || inward === undefined) {
         await shell.close();
         throw new ShutError('this engine opens no door');
@@ -116,7 +123,8 @@ async function kept(
     }
     await pinOf(host, context, id);
     const guests = {
-        dial: host.dial.bind(host),
+        dial: async (asked: Context, name: string, print: string) =>
+            await host.dial(asked, name, print, 'door'),
         pinned: host.pinned.bind(host),
     };
     const { full } = await keep(context, id, guests, program);

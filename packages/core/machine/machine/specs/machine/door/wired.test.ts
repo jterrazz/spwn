@@ -67,6 +67,24 @@ describe('wired', () => {
         end();
     });
 
+    test('each connection of a door is dialed as one from its first byte, that of a start as a command', async () => {
+        // Given - dev, whose start dials it for its steps
+        const { brought, end, openings, typed } = await wired(ships);
+
+        // When - it is started, and its door opens
+        await typed('machines', 'start', 'dev');
+        await once(() => openings.length === 1);
+
+        // Then - what was dialed once it ran is a door's, its program's included, and a command is a command's
+        const first = brought.indexOf('door');
+        expect(first).toBeGreaterThan(0);
+        expect([new Set(brought.slice(0, first)), new Set(brought.slice(first))]).toStrictEqual([
+            new Set([undefined]),
+            new Set(['door']),
+        ]);
+        end();
+    });
+
     test('a machine this build ships no program for has no door, and is shown with why', async () => {
         // Given - a build with no program
         const { end, openings, typed } = await wired(new Map());

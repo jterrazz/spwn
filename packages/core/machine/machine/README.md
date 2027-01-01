@@ -329,6 +329,8 @@ for embedding: each is built on its own system, and Linux hands its own to the M
    When the first word matches, ignoring a leading `v`, check the installed
    SHA-256 against the sum embedded with this build. Only an exact match
    skips the write. An unreadable sum stops the update.
+   A program that does not answer but has that very sum is made runnable
+   and asked once more. Still silent, the update fails and writes nothing.
 2. Check the packed program's bytes against the build sum. Write a
    `.new` sibling and check its SHA-256 in the guest before renaming.
    A failure can leave staging data.
@@ -412,6 +414,12 @@ account `agent` cannot enter the folder.
 **A Mac that does not answer is said so.** sshd leaves its socket behind after a cut, and
 a program that dials it reaches nobody. The command in the machine stops after twenty silent
 seconds and says to open Spwn on the Mac, or to read there why the door is shut.
+
+**A socket removed inside the machine is not noticed.** The connection still stands, so the Mac
+keeps saying that the door is open. Restart the machine to get its socket back.
+
+**A door that fails fast waits longer each time.** Only the time it stood open counts: after a
+minute of it, the next wait starts again from one second.
 
 ## Which files can the guest change?
 

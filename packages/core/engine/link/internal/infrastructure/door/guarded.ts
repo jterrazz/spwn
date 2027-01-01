@@ -1,5 +1,5 @@
 import type { Duplex } from 'node:stream';
-import type { Dialer, Opened, Protocol } from 'ssh2';
+import type { Dialer, Opened, Opening, Protocol } from 'ssh2';
 
 import { ForbiddenError } from './forbidden.ts';
 import { Pace } from './pace.ts';
@@ -9,6 +9,10 @@ import { Pace } from './pace.ts';
 const leastPacket = 4096;
 const mostChannels = 64;
 const mostUnsent = 64 * 1024 * 1024;
+
+// value: the most room one channel of a far end is believed to have: sshd gives 2 MiB, and a hostile one 4 GiB it never
+// reads, which would all wait in this program.
+const mostRoom = 4 * 1024 * 1024;
 
 // value: how long one turn of reading should take, in milliseconds, and the fewest and the most bytes it reads.
 const turnMs = 10;
@@ -25,11 +29,13 @@ const stderr = 1;
 // value: the share of this program's time the reading of one connection may take, and of all of them together: a
 // command may bring a whole file, and a door brings only what is asked.
 const burst = 50;
-const command = { all: new Pace(3 / 4, burst), share: 1 / 2 };
-const door = { all: new Pace(1 / 4, burst), share: 1 / 10 };
+const paces = {
+    command: { all: new Pace(3 / 4, burst), share: 1 / 2 },
+    door: { all: new Pace(1 / 4, burst), share: 1 / 10 },
+};
 
-// value: the guard of one connection, told once it became a door.
-export type Guard = { readonly door: () => void };
+// value: what a connection is for, known before it is dialed.
+export type Brings = keyof typeof paces;
 
 function packet(size: number): void {
     if (size < leastPacket) {
@@ -51,12 +57,18 @@ function allowed(channel: Opened | true | undefined, data: Buffer): Opened {
     return channel;
 }
 
+// value: the opening of a channel with no more room than is believed.
+function believed(asked: Opening): Opening {
+    return { ...asked, window: Math.min(asked.window, mostRoom) };
+}
+
 // invariant: every message is checked before the library acts on it, since the library loops for ever on packets of no
-// byte, keeps without bound what is past a window, and ends this program on errors sent after an end.
+// byte, keeps without bound what is past a window, and ends this program on errors sent after an end. The room a far end
+// gives is cut to what is believed of it, so what waits for it to read is bounded, a key exchange it never ends included.
 function checked(protocol: Protocol, channels: NonNullable<Dialer['_chanMgr']>): void {
     const { _handlers: own } = protocol;
     const { CHANNEL_DATA, CHANNEL_EXTENDED_DATA, CHANNEL_OPEN, CHANNEL_OPEN_CONFIRMATION } = own;
-    const { GLOBAL_REQUEST } = own;
+    const { CHANNEL_WINDOW_ADJUST, GLOBAL_REQUEST } = own;
     own.CHANNEL_OPEN = (on, asked) => {
         packet(asked.packetSize);
         const { _count: standing } = channels;
@@ -64,11 +76,16 @@ function checked(protocol: Protocol, channels: NonNullable<Dialer['_chanMgr']>):
             on.channelOpenFail(asked.sender, shortage, '');
             return;
         }
-        CHANNEL_OPEN(on, asked);
+        CHANNEL_OPEN(on, believed(asked));
     };
     own.CHANNEL_OPEN_CONFIRMATION = (on, asked) => {
         packet(asked.packetSize);
-        CHANNEL_OPEN_CONFIRMATION(on, asked);
+        CHANNEL_OPEN_CONFIRMATION(on, believed(asked));
+    };
+    own.CHANNEL_WINDOW_ADJUST = (on, recipient, room) => {
+        const channel = channels.get(recipient);
+        const left = typeof channel === 'object' ? mostRoom - channel.outgoing.window : 0;
+        CHANNEL_WINDOW_ADJUST(on, recipient, Math.min(room, left));
     };
     own.CHANNEL_DATA = (on, recipient, data) => {
         allowed(channels.get(recipient), data);
@@ -126,16 +143,20 @@ function inTurns(
 
 // invariant: a far end is never trusted to speak ssh as it should, a machine's administrator writing what its sshd
 // says: what it may not send ends its connection at that very message, what it does not read is bounded, and what it
-// costs to read is a share of the time, its connection left unread meanwhile. A library without the insides this stands
-// on is no connection.
-export function guarded(client: Dialer, stream: Duplex): Guard {
+// costs to read is a share of the time, its connection left unread meanwhile, that of what it is for from its first
+// byte. A library without the insides this stands on is no connection.
+export function guarded(
+    client: Pick<Dialer, '_chanMgr' | '_protocol'>,
+    stream: Duplex,
+    brings: Brings = 'command',
+): void {
     const { _chanMgr: channels, _protocol: protocol } = client;
     if (channels === undefined || protocol === undefined) {
         throw new Error('the ssh library is not the one its guard was written for');
     }
     checked(protocol, channels);
-    let { all, share } = command;
-    let own = new Pace(share, burst);
+    const { all, share } = paces[brings];
+    const own = new Pace(share, burst);
     const parse = protocol.parse.bind(protocol);
     const read = (data: Buffer, from: number, to: number) => {
         const began = performance.now();
@@ -148,10 +169,4 @@ export function guarded(client: Dialer, stream: Duplex): Guard {
         return { cost, wait: Math.max(own.spent(at, cost), all.spent(at, cost)) };
     };
     protocol.parse = inTurns(stream, read);
-    return {
-        door: () => {
-            ({ all, share } = door);
-            own = new Pace(share, burst);
-        },
-    };
 }
