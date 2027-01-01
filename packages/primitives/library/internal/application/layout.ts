@@ -5,7 +5,15 @@ import { errNotExist } from '../../contract/ports.ts';
 import type { Filesystem, Listed } from '../../contract/ports.ts';
 import { kinds } from '../domain/kind.ts';
 import type { Kind } from '../domain/kind.ts';
-import { besideManifest, fileOf, foldered, judged, manifestOf, said } from '../domain/layout.ts';
+import {
+    besideManifest,
+    fileOf,
+    foldered,
+    judged,
+    keptBeside,
+    manifestOf,
+    said,
+} from '../domain/layout.ts';
 import type { Entry, Fault, ListedEntry } from '../domain/layout.ts';
 import { isBase } from '../domain/name.ts';
 
@@ -98,7 +106,9 @@ async function strays(
         .filter((one) => (one.folder ? !besideManifest.includes(one.name) : one.name !== manifest))
         .map((one) => ({
             file: `${at}/${one.name}`,
-            says: `a plugin's folder holds its manifest \`${manifest}\` and, beside it, only the folders ${allowed}`,
+            says:
+                keptBeside(one.name) ??
+                `a plugin's folder holds its manifest \`${manifest}\` and, beside it, only the folders ${allowed}`,
         }));
 }
 
@@ -164,7 +174,9 @@ async function readKind(
         } else if (name === undefined) {
             into.faults.push({
                 file: at,
-                says: 'a kind holds its files, `<name>.yaml`, and its README alone',
+                says:
+                    keptBeside(file.name) ??
+                    'a kind holds its files, `<name>.yaml`, and its README alone',
             });
         } else if (isBase(name)) {
             await readEntry(context, tree, { base: name, kind }, into);

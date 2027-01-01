@@ -108,6 +108,20 @@ describe('made', () => {
         expect(given.fleet.text('machinefiles/draft.yaml')).toBe(draft);
     });
 
+    test('the digest of a plan is that of its folder too', async () => {
+        // Given - one pack, whose plan says nothing of a folder, and two folders it may go in
+        const given = resolving();
+        const pack = { kind: 'pack', text: 'kind: pack\n' };
+
+        // When - it is foretold in each
+        const shared = await given.library.making(context, asked(pack));
+        const own = await given.library.making(context, asked({ ...pack, name: 'draft' }));
+
+        // Then - only the path differs, and so does the digest
+        expect(own.steps).toStrictEqual(shared.steps);
+        expect(own.digest).not.toBe(shared.digest);
+    });
+
     test('a bare name is made in the folder of the person', async () => {
         // Given - a draft with a bare name
         const given = resolving();

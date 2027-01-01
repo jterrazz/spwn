@@ -60,7 +60,34 @@ const trading = (fails: Readonly<Record<number, 'after' | 'before'>>, first = ()
     }));
 };
 
+// value: a disk that reads no hidden file from a moment on.
+const blind = (isSo: () => boolean) =>
+    acting((files) => ({
+        read: async (given, name, most) =>
+            isSo() && name.includes('.spwn-') ? failing() : await files.read(given, name, most),
+    }));
+
 describe('crossed', () => {
+    test('a trade that failed while the hidden file cannot be read keeps both texts, and says where', async () => {
+        // Given - a disk that trades nothing the first time, and reads no hidden file from then on
+        const ended = await endedBy(() => {
+            let isTried = false;
+            const first = (): void => {
+                isTried = true;
+            };
+            return (files) => blind(() => isTried)(trading({ 1: 'before' }, first)(files));
+        });
+
+        // Then - the file is as it was, the change is the one text beside it, and the refusal says what each holds
+        const texts = ended.kept.filter((text) => text !== '');
+        expect([ended.says, ...texts]).toStrictEqual(['was\n', 'is\n']);
+        expect(ended.why).toMatchObject({ what: 'crossed' });
+        expect(String(ended.why)).toMatch(shown);
+        expect(String(ended.why)).toMatch(
+            /dev\.yaml holds the text before it, .* holds the change$/u,
+        );
+    });
+
     test('a second save while the first is put back keeps both, and the refusal says where', async () => {
         // Given - one save before the trade, and one before it is undone
         const { kept, says, why } = await endedWith(
@@ -136,13 +163,7 @@ describe('crossed', () => {
                 byRename(root, 'theirs\n');
                 isTraded = true;
             };
-            const blind = acting((files) => ({
-                read: async (given, name, most) =>
-                    isTraded && name.includes('.spwn-')
-                        ? failing()
-                        : await files.read(given, name, most),
-            }));
-            return (files) => blind(trading({ 2: 'after' }, first)(files));
+            return (files) => blind(() => isTraded)(trading({ 2: 'after' }, first)(files));
         });
 
         // Then - their text is there, and the refusal says where

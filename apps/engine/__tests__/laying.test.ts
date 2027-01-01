@@ -1,6 +1,7 @@
 import { planning } from '@spwn/core/kernel/call/call';
 import { program as command } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
+import { errExists } from '@spwn/primitives/library';
 import {
     chmodSync,
     existsSync,
@@ -315,6 +316,23 @@ describe('laying', () => {
         },
         20_000,
     );
+
+    test('a file that took the name first is told, and is left as it was', async () => {
+        // Given - a folder where somebody made a file of that name
+        const root = join(short(), 'fleet');
+        const home = short();
+        const { files } = await local(home, join(home, 'state'));
+        mkdirSync(join(root, 'machinefiles'), { recursive: true });
+        writeFileSync(join(root, 'machinefiles/draft.yaml'), 'theirs\n');
+        const folder = held(async () => await files(root));
+
+        // When - a file is made there
+        const making = folder.create(background(), 'machinefiles/draft.yaml', new Uint8Array(4));
+
+        // Then - it is said to be taken, and theirs stands
+        await expect(making).rejects.toBe(errExists);
+        expect(textAt(root, 'machinefiles/draft.yaml')).toBe('theirs\n');
+    });
 
     test('a full disk is said so, and leaves no file', async () => {
         // Given - the files of a folder whose disk takes no byte more
