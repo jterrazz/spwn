@@ -145,17 +145,19 @@ describe('inward', () => {
         // Given - a connection closed that still has words on their way
         const { sent, stream } = channel(false);
         const connection = inwardOver(stream);
+        connection.write(bytes('before'));
         connection.close();
         await Bun.sleep(1);
 
         // When - more comes, and more is written
         stream.push('more');
         connection.write(bytes('late'));
+        await Bun.sleep(1);
 
-        // Then - neither is kept
+        // Then - neither is kept, and the words before the close still wait for the guest
         expect(stream.readableLength).toBe(0);
-        expect(sent).toStrictEqual([]);
-        expect(stream.writableLength).toBe(0);
+        expect(Buffer.concat(sent).toString()).toBe('before');
+        expect([stream.writableLength, stream.destroyed]).toStrictEqual([6, false]);
         stream.destroy();
     });
 

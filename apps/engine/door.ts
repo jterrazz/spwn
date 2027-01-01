@@ -185,8 +185,6 @@ export class Door {
         const unwatch = closedOn(context, connection.close);
         try {
             await serve(callingAs(lookingOnly(context), caller), one.connection, this.#handlers);
-        } catch {
-            return;
         } finally {
             unwatch();
             one.done();

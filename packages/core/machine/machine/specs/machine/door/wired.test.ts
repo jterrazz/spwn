@@ -204,6 +204,37 @@ describe('wired', () => {
         ]);
     });
 
+    test('a machine that does not run is asked nothing by the next engine', async () => {
+        // Given - dev, never started
+        const { another, disk } = await wired(ships);
+        const before = disk.asked;
+
+        // When - another engine opens
+        const { end, openings } = await another();
+        await Bun.sleep(20);
+
+        // Then - its disk is not read, and nothing is opened
+        expect(disk.asked).toBe(before);
+        expect(openings).toStrictEqual([]);
+        end();
+    });
+
+    test('a disk that cannot be read is never said to be another', async () => {
+        // Given - dev, whose disk tells nothing for now
+        const { disk, end, openings, typed } = await wired(ships);
+        disk.born = '';
+
+        // When - it is started
+        await typed('machines', 'start', 'dev');
+        await Bun.sleep(20);
+        const shown = await typed('machines', 'show', 'dev');
+
+        // Then - why is said as it is, and nothing is opened in it
+        expect(shown).toContain('"door":"its disk could not be read"');
+        expect(openings).toStrictEqual([]);
+        end();
+    });
+
     test('another disk under the name of a machine gets no door', async () => {
         // Given - dev, whose disk was made at another instant than its record keeps
         const { disk, end, openings, typed } = await wired(ships);

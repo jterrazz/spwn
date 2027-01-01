@@ -24,8 +24,8 @@ export type Asked = {
     readonly back?: string;
     // value: what the keep of the program throws, as a connection cut while it is read.
     readonly cut?: string;
-    // value: whether the guest never answers what reads its socket back.
-    readonly hangs?: boolean;
+    // value: the step the guest never answers.
+    readonly hangs?: 'allows' | 'dial' | 'inward' | 'run';
     readonly lacking?: string;
     readonly proved?: 'unread' | boolean;
     // value: called as the socket is read back.
@@ -71,8 +71,9 @@ export function dialed(asked: Asked, did: string[], openings: Opened[]): Doorway
         resolve(undefined);
     };
     return {
-        allows: async () => {
+        allows: async (context) => {
             did.push('sshd');
+            await (asked.hangs === 'allows' ? cutBy(context) : Promise.resolve());
             return await Promise.resolve(asked.sshd ?? '');
         },
         close: async () => {
@@ -81,8 +82,9 @@ export function dialed(asked: Asked, did: string[], openings: Opened[]): Doorway
             await Promise.resolve();
         },
         gone: promise,
-        inward: async (_context, path, take) => {
+        inward: async (context, path, take) => {
             did.push(`socket ${path}`);
+            await (asked.hangs === 'inward' ? cutBy(context) : Promise.resolve());
             const call = () => {
                 const connection = connected();
                 take(connection);
@@ -97,7 +99,7 @@ export function dialed(asked: Asked, did: string[], openings: Opened[]): Doorway
             did.push(words.includes('stat') ? 'stat' : (words[0] ?? ''));
             if (did.at(-1) === 'stat') {
                 asked.reading?.();
-                await (asked.hangs === true ? cutBy(context) : Promise.resolve());
+                await (asked.hangs === 'run' ? cutBy(context) : Promise.resolve());
             }
             const answers = { sh: at, stat: asked.back ?? right };
             const said = Object.entries(answers).find(([one]) => one === did.at(-1))?.[1];
@@ -137,8 +139,9 @@ export function stood(asked: Asked = {}, step?: number) {
     const rest = resting(waits);
     const doors = new Doors(
         {
-            dial: async () => {
+            dial: async (context) => {
                 did.push('dial');
+                await (asked.hangs === 'dial' ? cutBy(context) : Promise.resolve());
                 return await Promise.resolve(dialed(asked, did, openings));
             },
             keep: async () => {
