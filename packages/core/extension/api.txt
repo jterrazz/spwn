@@ -353,6 +353,7 @@ face core/extension/display.ts
     isDocument  core/extension/display.ts
     labelSaid  core/extension/worded.ts
     mark  core/extension/mark.generated.ts
+    markedMachine  core/kernel/call/marked.ts
     program  core/kernel/configuration/place.ts
     underwayOf  core/extension/worded.ts
 
@@ -1503,6 +1504,9 @@ type ValueOf<D extends Declared> = D extends {
 } ? null | readonly string[] : D extends {
     readonly held: 'optional';
 } ? null | string : string;
+
+file core/kernel/call/marked.ts
+export declare const markedMachine: (name: string) => string;
 
 file core/kernel/call/meta.ts
 export type Handler = {

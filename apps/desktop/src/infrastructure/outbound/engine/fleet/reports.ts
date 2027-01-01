@@ -53,7 +53,21 @@ function eachOnce(lines: readonly JournalEntry[]): readonly JournalEntry[] {
     return told.size === 0 ? lines : lines.filter((one) => !told.has(one));
 }
 
+function askerOf(item: Record<string, unknown>): JournalEntry['asker'] {
+    const [name, creation] = [textOf(item, 'machine'), textOf(item, 'creation')];
+    const needs = textOf(item, 'needs');
+    return name === undefined
+        ? undefined
+        : {
+              ...(creation === undefined ? {} : { creation }),
+              name,
+              ...(needs === undefined ? {} : { needs }),
+              ...(typeof item.times === 'number' ? { times: item.times } : {}),
+          };
+}
+
 function details(item: Record<string, unknown>) {
+    const asker = askerOf(item);
     const reason =
         leftOf(item) ??
         textOf(item, 'sentence') ??
@@ -62,6 +76,7 @@ function details(item: Record<string, unknown>) {
     return {
         ...(cancelled ? { cancelled } : {}),
         ...(typeof item.actor === 'string' ? { actor: item.actor } : {}),
+        ...(asker === undefined ? {} : { asker }),
         ...(typeof item.rule === 'string' ? { rule: item.rule } : {}),
         ...(typeof item.part === 'string' ? { part: item.part } : {}),
         ...(typeof item.took === 'number' ? { took: item.took } : {}),

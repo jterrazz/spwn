@@ -5,7 +5,7 @@ import type { JournalEntry } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { ago, dur, stamp } from '../../../../../application/fleet/said.ts';
-import { grouped } from '../../pages/journal/lines.ts';
+import { grouped, latestOf } from '../../pages/journal/lines.ts';
 import { Recorded } from '../../parts/recorded.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { historyOf, isUntold } from './history.ts';
@@ -64,7 +64,7 @@ function groupsOf(
         return undefined;
     }
     return recent
-        ? grouped(journal.toSorted((a, b) => b.at - a.at).slice(0, 3), now).map((group) => ({
+        ? grouped(latestOf(journal), now).map((group) => ({
               entries: group.lines,
               name: group.title,
           }))

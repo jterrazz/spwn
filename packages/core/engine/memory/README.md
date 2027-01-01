@@ -49,8 +49,8 @@ refuses a memory with a log in it, so `spwn memory dump` would answer
 
 ## What must a change to stored data prove?
 
-[Kept stores](internal/domain/shape.ts), including `journal.lines`,
-must match their declared descriptions or composition can fail with
+[Kept stores](internal/domain/shape.ts), including `journal.lines`
+and `journal.machines`, must match their declared descriptions or composition can fail with
 `memory.unshaped`. Their sorted names and fingerprints determine the
 `user_version` stamp. The [composition test](__tests__/composition.test.ts)
 pins it. Refillable stores are outside that table.

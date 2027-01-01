@@ -40,6 +40,31 @@ describe('history', () => {
         ]);
     });
 
+    test('lines of machines take no room of the others, and what they were refused is not there', () => {
+        // Given - three old acts of the owner, then four acts and three refusals of dev
+        const asker = { creation: 'dev@20261130T000000Z', name: 'dev' };
+        const own = ['Started', 'Stopped', 'Applied'].map((what, n) =>
+            entry(NOW - (n + 10) * 60_000, what),
+        );
+        const acts = ['a', 'b', 'c', 'd'].map((what, n) => ({
+            ...entry(NOW - (n + 4) * 60_000, what),
+            asker,
+            result: 'done' as const,
+        }));
+        const refusals = [1, 2, 3].map((n) => ({
+            ...entry(NOW - n * 60_000, 'refused'),
+            asker,
+            result: 'refused' as const,
+        }));
+
+        // Then - the owner's three stay, under the three newest acts of dev
+        expect(
+            historyOf([...refusals, ...acts, ...own], 'domekitchen-linux', NOW).flatMap((group) =>
+                group.entries.map((one) => one.what),
+            ),
+        ).toStrictEqual(['a', 'b', 'c', 'Started', 'Stopped', 'Applied']);
+    });
+
     test('a Mac linked under the name of a machine leaves nothing in its history', () => {
         // Given - a restart of the machine, and another Mac of its name linked then forgotten
         const journal = ['machines.restart', 'devices.link', 'devices.forget'].map((who) => ({

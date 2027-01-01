@@ -1,9 +1,14 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Granted } from '../../contract/scope.ts';
 
-// value: a machine as its record says it: its creation, its id, and the identity of the disk Spwn made for it, empty
-// for a record that kept none.
-export type Made = { readonly creation: string; readonly disk: string; readonly id: string };
+// value: a machine as its record says it: its creation, its id, its name, and the identity of the disk Spwn made for
+// it, empty for a record that kept none.
+export type Made = {
+    readonly creation: string;
+    readonly disk: string;
+    readonly id: string;
+    readonly name: string;
+};
 
 // value: what the keys are handed: the machine of a name, none when no record names it, the identity of the disk that
 // stands under an id now, empty when it cannot be read, whether two identities are of one disk, and the clock.
