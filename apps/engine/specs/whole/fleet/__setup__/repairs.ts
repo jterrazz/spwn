@@ -1,9 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { homed, inTree } from '../../__setup__/homes.ts';
+import { homed } from '../../__setup__/homes.ts';
 import type { Place } from '../../__setup__/homes.ts';
-import { cloned, said } from './fleet.ts';
+import { folderAt, said } from './fleet.ts';
 import type { Said } from './fleet.ts';
 
 // value: a command answered with `--json`.
@@ -36,39 +36,27 @@ export function refusal(ran: Said): readonly [number, string, string] {
 
 export const done = [0, '', ''] as const;
 
-// value: a fleet of the proof, its files by their paths, cloned as the owner keeps it and added to the Library.
+// value: a fleet of the proof, its files by their paths, in a folder as the owner keeps it, open in the Library.
 export function followed(place: Place, files: Readonly<Record<string, string>>): string {
     const from = join(homed(), 'fleet');
     for (const [path, text] of Object.entries(files)) {
         mkdirSync(join(from, path, '..'), { recursive: true });
         writeFileSync(join(from, path), text);
     }
-    const clone = cloned(homed(), from);
-    said(place, ['sources', 'add', 'fleet', '--clone', clone]);
-    return clone;
+    const folder = folderAt(homed(), from);
+    said(place, ['sources', 'open', folder, '--name', 'fleet']);
+    return folder;
 }
 
-// value: a plugin of the fleet's clone changed by a commit of its owner, as he edits a role in his clone: `added`
+// value: a plugin of the fleet changed by its owner, as he edits a role in his folder: `added`
 // written at its end, or in the place of the words named.
-export function edited(clone: string, plugin: string, added: string, place = ''): void {
-    const file = join(clone, 'plugins', `${plugin}.yaml`);
+export function edited(folder: string, plugin: string, added: string, place = ''): void {
+    const file = join(folder, 'plugins', `${plugin}.yaml`);
     const text = readFileSync(file, 'utf8');
     if (!text.includes(place)) {
         throw new Error(`${plugin} does not say ${place}`);
     }
     writeFileSync(file, place === '' ? `${text}${added}` : text.replace(place, () => added));
-    for (const args of [
-        ['add', '-A'],
-        ['-c', 'user.name=a', '-c', 'user.email=a@a', 'commit', '-q', '-m', `edit ${plugin}`],
-    ]) {
-        const ran = inTree(
-            ['/bin/sh', '-c', 'umask 022 && exec /usr/bin/git "$@"', 'git', '-C', clone, ...args],
-            { HOME: join(clone, '..', '..'), PATH: '/usr/bin:/bin' },
-        );
-        if (ran.exit !== 0) {
-            throw new Error(`git ${args.join(' ')}: ${ran.stderr}`);
-        }
-    }
 }
 
 // value: a program of the guest replaced by a script of `sh`; what is answered puts the program back.

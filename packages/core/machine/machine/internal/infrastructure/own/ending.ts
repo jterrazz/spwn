@@ -1,9 +1,10 @@
 import type { GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { paused } from '../../../../../kernel/confirmation/paused.ts';
 import { ends, find, goingDown, macOS, ownShutdown, powerOff } from '../../domain/machine.ts';
 import type { Answer, Machine } from '../../domain/machine.ts';
-import { channel, paused, withoutCancel } from './said.ts';
+import { channel, withoutCancel } from './said.ts';
 import type { At } from './said.ts';
 
 // value: how long a guest is given to end its own run when it is stopped, and how often it is looked at meanwhile, in

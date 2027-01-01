@@ -1,8 +1,8 @@
 import { background } from '@spwn/core/kernel/confirmation/context';
 
-import { Clones } from '../../../__tests__/library/clones.adapter.ts';
 import { Copies } from '../../../__tests__/library/copies.adapter.ts';
 import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
+import { foldersOf } from '../../../__tests__/library/held.ts';
 import { listed, shownOf } from '../../../internal/application/listing.ts';
 import { jobOf } from '../../../internal/domain/job.ts';
 import { titlesOf } from '../../../internal/domain/titles.ts';
@@ -17,11 +17,14 @@ const card = [
     'start: {waits: [reporting], sample: "Draws one chart."}',
 ].join('\n');
 
+// value: when the files in memory were written: none says it.
+const dates: ReadonlyMap<string, string> = new Map();
+
 // value: one tree of files read both as the owner's and as what ships, with the names the store gives.
 function sourcesOf(files: Mapped, titles = '') {
     return {
         index: {},
-        clones: new Clones(),
+        folders: foldersOf(),
         copies: new Copies(),
         followed: {
             list: async () => await Promise.resolve([]),
@@ -37,6 +40,8 @@ function sourcesOf(files: Mapped, titles = '') {
             folder: async () => await Promise.resolve(files),
             tree: () => files,
             where: (path: string) => path,
+            written: async (_context: unknown, file: string) =>
+                await Promise.resolve(dates.get(file)),
         },
     };
 }

@@ -1,9 +1,8 @@
 import { background } from '@spwn/core/kernel/confirmation/context';
 
-import { Clones } from '../../../__tests__/library/clones.adapter.ts';
 import { Copies } from '../../../__tests__/library/copies.adapter.ts';
 import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
-import { followedOf, yoursOf } from '../../../__tests__/library/held.ts';
+import { foldersOf, followedOf, yoursOf } from '../../../__tests__/library/held.ts';
 import { validated } from '../../../internal/application/validate.ts';
 
 const plugin = `kind: plugin
@@ -16,7 +15,7 @@ app:
 const files = () => new Mapped({ 'plugins/tool.yaml': plugin });
 
 const sources = () => ({
-    clones: new Clones(),
+    folders: foldersOf(),
     copies: new Copies(),
     followed: followedOf([], false),
     index: {},

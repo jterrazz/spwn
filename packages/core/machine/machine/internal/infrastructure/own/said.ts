@@ -1,5 +1,6 @@
 import type { GuestRun } from '../../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { paused } from '../../../../../kernel/confirmation/paused.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../../kernel/failure/mode.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
@@ -57,24 +58,6 @@ export async function halted(context: Context, at: At): Promise<unknown> {
     } catch (error) {
         return error;
     }
-}
-
-// value: whether the time passed, false when the context ended first.
-export async function paused(context: Context, ms: number): Promise<boolean> {
-    if (context.signal.aborted) {
-        return false;
-    }
-    return await new Promise((resolve) => {
-        const ended = (): void => {
-            clearTimeout(timer);
-            resolve(false);
-        };
-        const timer = setTimeout(() => {
-            context.signal.removeEventListener('abort', ended);
-            resolve(true);
-        }, ms);
-        context.signal.addEventListener('abort', ended, { once: true });
-    });
 }
 
 // value: how often a watch looks at the fleet, in milliseconds.

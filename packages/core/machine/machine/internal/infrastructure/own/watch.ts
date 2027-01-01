@@ -1,8 +1,8 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { Lookout } from '../../../../../kernel/confirmation/lookout.ts';
 import type { Machine } from '../../domain/machine.ts';
 import type { Host } from './host.ts';
 import { notMade } from './listing.ts';
-import { Lookout } from './lookout.ts';
 import { Looks } from './looks.ts';
 import { lookupOf } from './lookup.ts';
 import { unread } from './record.ts';

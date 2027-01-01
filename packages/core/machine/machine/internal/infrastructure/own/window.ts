@@ -1,9 +1,10 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { paused } from '../../../../../kernel/confirmation/paused.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { selfAssigned } from '../../../../hypervisor/contract/modes.ts';
 import { changed, quiet } from './notes.ts';
 import type { Silence } from './notes.ts';
-import { joined, paused } from './said.ts';
+import { joined } from './said.ts';
 
 // value: how long a machine booted onto the network is waited for at an address of its own and for its ssh there, in
 // milliseconds from its boot, the first and the longest wait between two dials, and what is said while no such address

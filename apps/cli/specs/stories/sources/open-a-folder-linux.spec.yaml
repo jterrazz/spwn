@@ -1,0 +1,84 @@
+description: a folder opens by the name its files use, is read as it stands, and is left whole once closed
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/opened/]
+
+runs:
+    - command: sources open $PWD/fleet
+      exit: 0
+      stdout: |
+          name	team
+          path	$PROJECT/fleet
+          files	2
+          faults
+          none
+    - command: sources open $PWD/fleet --name again
+      exit: 2
+      stderr: |
+          that name, or that folder, already belongs to a source of this Mac, and a source is never written over: $PROJECT/fleet is open as team
+            repair: give another name, or remove the source you have first with `spwn-next sources remove`
+    - command: sources list
+      exit: 0
+      stdout: |
+          sources
+          team	$PROJECT/fleet
+    - command: library show @team/lint
+      exit: 0
+      stdout: |+
+          name	@team/lint
+          source	team
+          kind	plugin
+          path	$PROJECT/fleet/plugins/lint.yaml
+          summary	Lint.
+          names
+          none
+          usedBy
+          @team/dev
+          text	kind: plugin
+          summary: Lint.
+          app:
+              install:
+                  apt: lint
+
+    - command: library new plugin @team/format
+      exit: 0
+      stdout: |
+          name	@team/format
+          path	$PROJECT/fleet/plugins/format.yaml
+    - command: library list --source team
+      exit: 0
+      stdout: |
+          sources
+          team	kind plugin; files name @team/format; summary What it is for, in one sentence.; written {{iso8601}}, name @team/lint; summary Lint.; written {{iso8601}}, kind machinefile; files name @team/dev; summary The machine of the team.; written {{iso8601}}	yes	$PROJECT/fleet
+    - command: library show @team/format
+      exit: 0
+      stdout: |+
+          name	@team/format
+          source	team
+          kind	plugin
+          path	$PROJECT/fleet/plugins/format.yaml
+          summary	What it is for, in one sentence.
+          names
+          none
+          usedBy
+          none
+          text	kind: plugin
+          summary: 'What it is for, in one sentence.'
+
+    - command: sources update team
+      exit: 2
+      stderr: |
+          a folder is read as it is, so there is nothing to update: team
+            repair: edit its files: the next read shows them
+    - command: sources remove team --yes
+      exit: 0
+      stdout: |
+          name	team
+          pointed
+          none
+          machines
+          none
+    - command: library show @team/lint
+      exit: 2
+      stderr: |
+          this Mac follows no shared source of that name: team
+            repair: run `spwn-next sources list` to read the names, open a folder with `spwn-next sources open`, or follow a repository with `spwn-next sources add`

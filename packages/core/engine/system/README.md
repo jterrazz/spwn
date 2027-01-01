@@ -37,10 +37,8 @@ Use [the test guide](../../../../docs/guides/test.md) to choose a guest for real
   with no tools behind it opens an install window, so it is never run. The choice
   stands while that git and the tools are as they were. A step of a setting that
   runs `git` [chooses the same way](contract/chosen.ts).
-- A [clone you keep](internal/application/clone.ts) that did not change since
-  the last read starts no program for a page that shows it: its HEAD, its tree
-  and its files are asked of git once. A plan and an act ask git for its HEAD
-  again each time.
+- A folder you opened is [judged](internal/domain/owned.ts) with no program:
+  it and each file read must be yours, written by you alone, and no link.
 - The [file interface](contract/files.ts) works under an opened root. A read
   takes a clean relative path and a byte limit. It rejects links along the
   path, files with multiple names and files over the limit. A write checks
@@ -102,7 +100,8 @@ signal as failure.
 
 The [local adapter](internal/infrastructure/local/local.ts) resolves
 the root once, including a link at the root. Replacing that path later
-does not redirect the descriptor. Ordinary reads below it open each step
+does not redirect the descriptor. `visited` opens a folder for one use and
+closes it after, so a disk it lies on can be ejected. Ordinary reads below it open each step
 without following links or waiting on pipes. Avoid empty components,
 `.`, `..` and NUL. Listing accepts `.` for the root and returns sorted
 names. Use the exact spelling even on a case-insensitive volume.

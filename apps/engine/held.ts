@@ -218,6 +218,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
         'plugins.install': (input) => [...filed(named, 'plugins.install', input), registered],
         'plugins.update': (input) => [...filed(named, 'plugins.update', input), registered],
         'sources.add': () => [alone, exclusive(sources)],
+        'sources.open': () => [alone, exclusive(sources)],
         'sources.remove': () => [alone, exclusive(sources)],
         'sources.update': () => [alone, exclusive(sources)],
         'vault.add': () => lent([exclusive(vault)]),

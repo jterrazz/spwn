@@ -78,6 +78,38 @@ type Sources = Pick<Reader, 'creation'> & {
     readonly now: Reader['clock'];
 };
 
+// value: the name of the file a machine follows, empty for none.
+async function fileFollowed(
+    context: Context,
+    open: (context: Context, machine: string) => Promise<Machine>,
+    machine: string,
+): Promise<string> {
+    const files = await historyOf(followed, context, await open(context, machine), follows);
+    return files.at(-1)?.file ?? '';
+}
+
+// value: the machines that follow a file, each with the name of that file, for whoever is about to take the file away.
+export type Following = (
+    context: Context,
+) => Promise<readonly { readonly file: string; readonly machine: string }[]>;
+
+// invariant: a machine that cannot be read is passed over, and hides none of the others.
+export function following(
+    machines: Listing['names'],
+    open: (context: Context, machine: string) => Promise<Machine>,
+): Following {
+    return async (context) => {
+        const found: { readonly file: string; readonly machine: string }[] = [];
+        for (const machine of await machines(context)) {
+            const file = await fileFollowed(context, open, machine).catch(() => '');
+            if (file !== '') {
+                found.push({ file, machine });
+            }
+        }
+        return found;
+    };
+}
+
 export function sources(
     given: Sources,
     open: (context: Context, machine: string) => Promise<Machine>,
@@ -90,10 +122,7 @@ export function sources(
         shelf: given.shelf,
         names: given.listed,
         device: async (context: Context) => (await given.called(context)) || thisMac,
-        file: async (context: Context, machine: string) => {
-            const handle = await open(context, machine);
-            const files = await historyOf(followed, context, handle, follows);
-            return files.at(-1)?.file ?? '';
-        },
+        file: async (context: Context, machine: string) =>
+            await fileFollowed(context, open, machine),
     };
 }

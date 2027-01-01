@@ -1,8 +1,9 @@
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { paused } from '../../../../../kernel/confirmation/paused.ts';
 import { FailureError, held } from '../../../../../kernel/failure/failure.ts';
 import { full, halted, missing } from '../../../../hypervisor/contract/modes.ts';
-import { is, joined, paused, words } from './said.ts';
+import { is, joined, words } from './said.ts';
 
 // value: how long a guest that booted is given to answer, and the first and the longest wait between two asks, in
 // milliseconds.

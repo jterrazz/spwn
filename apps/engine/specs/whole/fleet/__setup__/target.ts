@@ -3,10 +3,10 @@ import { join } from 'node:path';
 
 import { endedWithin, homed, unmade } from '../../__setup__/homes.ts';
 import type { Place } from '../../__setup__/homes.ts';
-import { cloned, doesOf, openedOver, said, started } from './fleet.ts';
+import { doesOf, folderAt, openedOver, said, started } from './fleet.ts';
 import type { Said } from './fleet.ts';
 import { repeats } from './restated.ts';
-import { committed, folders, namesIn, privateFleet, probesOf, served, targets } from './targets.ts';
+import { folders, namesIn, privateFleet, probesOf, served, targets } from './targets.ts';
 import type { Target } from './targets.ts';
 
 // value: what a refused run said, on one line per line it printed, its streams together.
@@ -142,20 +142,20 @@ function without(text: string, peel: Peel): string {
     return withoutKey(text, peel);
 }
 
-// value: a target as one engine judges it: on which fake system, through which home, from which clone.
+// value: a target as one engine judges it: on which fake system, through which home, from which folder.
 type Judging = {
-    readonly clone: string;
+    readonly folder: string;
     readonly place: Place;
     readonly system: string;
     readonly target: Target;
 };
 
-// invariant: what the build refuses is taken out of every Machinefile and pack of the clone, by a commit of its
-// owner, and the source updated to it, so the next refusal behind it shows; each peel is printed, a line of the
+// invariant: what the build refuses is taken out of every Machinefile and pack of the folder, so the next
+// refusal behind it shows; each peel is printed, a line of the
 // backlog, never a repair of the target, whose fixture keeps every word.
-function peeled({ clone, place, system, target }: Judging, given: Peel): void {
+function peeled({ folder, system, target }: Omit<Judging, 'place'>, given: Peel): void {
     const emptied: string[] = [];
-    const packs = join(clone, 'packs');
+    const packs = join(folder, 'packs');
     if (given.kind === 'names' && existsSync(packs)) {
         for (const file of readdirSync(packs).filter((one) => one.endsWith('.yaml'))) {
             const path = join(packs, file);
@@ -169,12 +169,11 @@ function peeled({ clone, place, system, target }: Judging, given: Peel): void {
     }
     const peel: Peel =
         given.kind === 'names' ? { kind: 'names', names: [...given.names, ...emptied] } : given;
-    const machinefiles = join(clone, 'machinefiles');
+    const machinefiles = join(folder, 'machinefiles');
     for (const file of readdirSync(machinefiles).filter((one) => one.endsWith('.yaml'))) {
         const path = join(machinefiles, file);
         writeFileSync(path, without(readFileSync(path, 'utf8'), peel));
     }
-    committed(clone, 'peel');
     const what =
         peel.kind === 'names'
             ? `${String(peel.names.length)} plugins taken out of every pack and Machinefile: ${peel.names.join(' ')}`
@@ -184,8 +183,6 @@ function peeled({ clone, place, system, target }: Judging, given: Peel): void {
                 ? peel.key
                 : `${peel.under}.${peel.key}`;
     process.stdout.write(`${system}\tpeeled, to read what it hid: ${what}\n`);
-    const update = ['sources', 'update', target.source];
-    told(system, update, said(place, update));
 }
 
 // invariant: validate plans the file it reads, so a file it refuses is refused again by the first follow or plan of
@@ -208,20 +205,20 @@ async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> 
     const { engine, place } = await openedOver(system);
     const made = await started(place);
     process.stdout.write(`${system}\tmachine dev made and started: ${String(made)}\n`);
-    const clone = cloned(homed(), target.folder);
-    served(target, clone);
+    const folder = folderAt(homed(), target.folder);
+    served(target, folder);
     const ask = (words: readonly string[]): Said => {
         const ran = said(place, words);
         told(system, words, ran);
         return ran;
     };
-    ask(['sources', 'add', target.source, '--clone', clone]);
+    ask(['sources', 'open', folder, '--name', target.source]);
     const validated = folders
-        .flatMap((folder) => namesIn(target, folder))
+        .flatMap((kind) => namesIn(target, kind))
         .map((name) => ask(['library', 'validate', name]));
     const missing = missingIn(validated);
     if (missing.length > 0) {
-        peeled({ clone, place, system, target }, { kind: 'names', names: missing });
+        peeled({ folder, system, target }, { kind: 'names', names: missing });
     }
     for (const probe of probesOf(target)) {
         const file = `@${target.source}/${probe}`;
@@ -246,7 +243,7 @@ async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> 
             if (peel === undefined) {
                 break;
             }
-            peeled({ clone, place, system, target }, peel);
+            peeled({ folder, system, target }, peel);
         }
         const steps = doesOf(said(place, ['machinefile', 'plan', '--on', 'dev', '--json']).stdout);
         process.stdout.write(

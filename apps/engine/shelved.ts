@@ -1,7 +1,5 @@
-import type { Source, Sources } from '@spwn/core/engine/engine';
-import { errTaken as engineTaken } from '@spwn/core/engine/engine';
 import { noFolder, noFile as noSystemFile } from '@spwn/core/engine/system';
-import type { Files } from '@spwn/core/engine/system';
+import type { Files, Local } from '@spwn/core/engine/system';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import {
     badName,
@@ -9,11 +7,10 @@ import {
     errNoFile,
     errNoFolder,
     errNotExist,
-    errTaken,
     noFile,
     noSource,
 } from '@spwn/primitives/library';
-import type { Filesystem, Folder, Kept, Listed, Record } from '@spwn/primitives/library';
+import type { Filesystem, Folder, Listed } from '@spwn/primitives/library';
 import { carried } from '@spwn/store';
 import { dirname } from 'node:path';
 
@@ -130,6 +127,42 @@ export function held(files: Opened, made?: Made): Folder {
     };
 }
 
+// invariant: a folder of the owner's is opened for each read or write and let go when it ends, so the disk it is on may
+// be ejected, and one that came back is read at once. One that is not there is errNoFolder, here and at each read.
+export async function visiting(visited: Local['visited'], root: string): Promise<Folder> {
+    const during = async <Value>(use: (folder: Folder) => Promise<Value>): Promise<Value> => {
+        try {
+            return await visited(root, async (files) => {
+                const opened = async (): Promise<Files> => await Promise.resolve(files);
+                return await use(held(opened));
+            });
+        } catch (error) {
+            throw is(error, noFolder) ? errNoFolder : error;
+        }
+    };
+    await visited(root, async () => {
+        await Promise.resolve();
+    }).catch((error: unknown) => {
+        throw is(error, noFolder) ? errNoFolder : error;
+    });
+    return {
+        create: async (context, name, data) => {
+            await during(async (folder) => {
+                await folder.create(context, name, data);
+            });
+        },
+        createEntry: async (context, entry) => {
+            await during(async (folder) => {
+                await folder.createEntry(context, entry);
+            });
+        },
+        list: async (context, folder) =>
+            await during(async (opened) => await opened.list(context, folder)),
+        read: async (context, name, most) =>
+            await during(async (folder) => await folder.read(context, name, most)),
+    };
+}
+
 // invariant: a path of the store is read only as one the program carries: the root, a folder of a kind, or a clean
 // path below one, never hidden; any other is no file of the store.
 function inStore(path: string): string {
@@ -204,50 +237,6 @@ export function shipped(store: Carried | undefined): Filesystem {
 
 function below(folder: string, name: string): string {
     return folder === '.' ? name : `${folder}/${name}`;
-}
-
-function keptOf(source: Source): Kept {
-    return {
-        address: source.address,
-        ...(source.clone === undefined || source.clone === '' ? {} : { clone: source.clone }),
-        commit: source.commit,
-        folder: source.folder ?? '',
-        name: source.name,
-    };
-}
-
-const unkept: Kept = { address: '', commit: '', folder: '', name: '' };
-
-// value: the sources the engine keeps, as the Library reads them.
-export function recordOf(sources: Sources): Record {
-    return {
-        follow: async (context, source) => {
-            try {
-                await sources.follow(context, {
-                    address: source.address,
-                    commit: source.commit,
-                    name: source.name,
-                    ...(source.folder === '' ? {} : { folder: source.folder }),
-                    ...(source.clone === undefined || source.clone === ''
-                        ? {}
-                        : { clone: source.clone }),
-                });
-            } catch (error) {
-                throw error === engineTaken ? errTaken : error;
-            }
-        },
-        forget: async (context, name) => {
-            await sources.forget(context, name);
-        },
-        get: async (context, name) => {
-            const [source, found] = await sources.get(context, name);
-            return [source === undefined ? unkept : keptOf(source), found];
-        },
-        list: async (context) => {
-            const sourced = await sources.list(context);
-            return sourced.map(keptOf);
-        },
-    };
 }
 
 // invariant: a file of an entry the Library holds as the one file of one of its folders `<folder>`, or a plugin's

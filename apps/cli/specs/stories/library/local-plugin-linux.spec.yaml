@@ -13,7 +13,7 @@ runs:
       exit: 0
       stdout: |
           sources
-          yours	kind plugin; files name sample; summary What it is for, in one sentence.
+          yours	kind plugin; files name sample; summary What it is for, in one sentence.	yes	$PARENT/{{string}}
       stderr: ''
     - command: library show sample --json
       exit: 0

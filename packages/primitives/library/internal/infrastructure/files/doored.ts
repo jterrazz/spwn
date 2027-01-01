@@ -1,6 +1,12 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import { errInvalid, errNoFile, errNoFolder, errNotExist } from '../../../contract/ports.ts';
+import {
+    errInvalid,
+    errNoFile,
+    errNoFolder,
+    errNotExist,
+    ForeignError,
+} from '../../../contract/ports.ts';
 import type { Filesystem, Folder, Held, Listed } from '../../../contract/ports.ts';
 import { joined, validPath } from '../../domain/filesystem.ts';
 
@@ -70,8 +76,9 @@ export class Doored implements Filesystem {
         try {
             await this.#folder.list(context, at);
             return true;
-        } catch {
-            return false;
+        } catch (error) {
+            // invariant: a folder refused for who may write it is still a folder, so what reads it says that refusal.
+            return error instanceof ForeignError && error.what === 'folder';
         }
     }
 }

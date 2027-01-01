@@ -12,8 +12,7 @@ export type { Marked, Plan } from './plan.ts';
 
 export type Meta = {
     readonly acts: boolean;
-    // value: the documents the call reads and answers, as the wire carries them, for what is generated from them and
-    // what two builds compare of the call.
+    // value: the documents the call reads and answers, as the wire carries them, for the generators and two builds.
     readonly answers: Wired<unknown>;
     readonly confirmationHelp?: string;
     readonly confirms: boolean;
@@ -25,6 +24,8 @@ export type Meta = {
     readonly example: string;
     readonly far: boolean;
     readonly follows: boolean;
+    // value: the options no longer read, each with the sentence that says what is typed now (declaration.ts, `Acts`).
+    readonly former?: Readonly<Record<string, string>>;
     // value: how long its last answer is worth showing (declaration.ts, `Fresh`); absent for a call nothing keeps.
     readonly fresh?: Fresh;
     readonly halts?: ((raw: string) => boolean) | true | undefined;
@@ -104,8 +105,7 @@ export function writtenOnce(name: string, raw: string): void {
     }
 }
 
-// invariant: one input of a document is read as a call decodes the document into its input: the last key that is the
-// input's name in any case fills it, and a null leaves it as it was.
+// invariant: as a call decodes it, the last key that is the input's name in any case fills it, and a null does not.
 export function field(raw: string, name: string): string {
     let read = '';
     for (const one of held(raw, name)) {

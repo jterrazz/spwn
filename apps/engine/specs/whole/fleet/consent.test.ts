@@ -1,6 +1,14 @@
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
-import { cloned, digestOf, doesOf, openedOver, outcome, said, started } from './__setup__/fleet.ts';
+import {
+    digestOf,
+    doesOf,
+    folderAt,
+    openedOver,
+    outcome,
+    said,
+    started,
+} from './__setup__/fleet.ts';
 import type { Said } from './__setup__/fleet.ts';
 import { edited } from './__setup__/repairs.ts';
 
@@ -30,30 +38,28 @@ function appliedOn(place: Place, machine: string): readonly [Said, Said] {
 }
 
 describe('consent', () => {
-    // invariant: a plugin the owner changes in his clone of the fleet is consented to per machine by the apply of
-    // the plan that shows it (the apply --seen is the consent): after `sources update`, each machine's plan marks
-    // its steps "changed since its install" with its new sum, the digest read before the update no longer applies, and
-    // the new one carries it, with no `plugins install --confirm`. Words that run nothing are planned by none, though a
-    // digest read before them names another commit and is refused.
-    test("a plugin of the fleet changed in the owner's clone is planned again on two machines, marked, and applied by each machine's apply --seen; the digest read before the change runs nothing", async () => {
+    // invariant: a plugin the owner changes in his folder of the fleet is consented to per machine by the apply of
+    // the plan that shows it (the apply --seen is the consent): once he saved it, each machine's plan marks
+    // its steps "changed since its install" with its new sum, the digest read before the change no longer applies, and
+    // the new one carries it, with no `plugins install --confirm`. Words that run nothing are planned by
+    // none, and a digest read before them still holds.
+    test("a plugin of the fleet changed in the owner's folder is planned again on two machines, marked, and applied by each machine's apply --seen; the digest read before the change runs nothing", async () => {
         // Given - two fresh Ubuntu machines that follow @fleet/workshop, each applied once
         const { engine, place } = await openedOver('linux');
         const made = [...(await started(place)), ...(await started(place, 'ci'))];
-        const clone = cloned(homed());
-        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const folder = folderAt(homed());
+        const added = said(place, ['sources', 'open', folder, '--name', 'fleet']);
         const first = ['dev', 'ci'].map((machine) => {
             said(place, ['machinefile', 'follow', '@fleet/workshop', '--on', machine]);
             return appliedOn(place, machine);
         });
         const old = digestOf(said(place, ['machinefile', 'plan', '--on', 'dev', '--json']).stdout);
 
-        // When - the owner commits a comment in a plugin of his clone, then another package, each taken and applied
-        edited(clone, 'dev-apt', '# a byte more\n');
-        const commented = said(place, ['sources', 'update', 'fleet']);
+        // When - the owner writes a comment in a plugin of his folder, then another package, each applied
+        edited(folder, 'dev-apt', '# a byte more\n');
         const passed = said(place, ['machinefile', 'apply', '--on', 'dev', '--seen', old, '--yes']);
         const [same, nothing] = appliedOn(place, 'dev');
-        edited(clone, 'dev-apt', '- zip\n', '- unzip\n');
-        const updated = said(place, ['sources', 'update', 'fleet']);
+        edited(folder, 'dev-apt', '- zip\n', '- unzip\n');
         const stale = said(place, ['machinefile', 'apply', '--on', 'dev', '--seen', old, '--yes']);
         const second = ['dev', 'ci'].map((machine) => appliedOn(place, machine));
         const after = ['dev', 'ci'].map((machine) =>
@@ -62,27 +68,19 @@ describe('consent', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - the comment planned nothing; the digest read before it, which names another commit, ran nothing
+        // Then - the comment planned nothing; the digest read before it still held, and ran nothing
         expect([
-            outcome(commented),
             outcome(passed),
             doesOf(same.stdout),
             outcome(nothing),
             doesOf(nothing.stdout),
-        ]).toStrictEqual([
-            [0, ''],
-            [2, expect.stringContaining('the plan is no longer the one you read')],
-            [],
-            [0, ''],
-            [],
-        ]);
+        ]).toStrictEqual([[0, ''], [], [0, ''], []]);
 
         // Then - each answered; the old digest refused, each plan marked, each apply ran it, and nothing is left
         expect([
             made,
             outcome(added),
             first.map(([planned, applied]) => [outcome(planned), outcome(applied)]),
-            outcome(updated),
             outcome(stale),
             ended,
         ]).toStrictEqual([
@@ -98,7 +96,6 @@ describe('consent', () => {
                     [0, ''],
                 ],
             ],
-            [0, ''],
             [2, expect.stringContaining('the plan is no longer the one you read')],
             0,
         ]);

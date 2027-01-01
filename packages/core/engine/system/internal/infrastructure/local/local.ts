@@ -104,6 +104,14 @@ async function composed(kernel: Kernel, told: Loaded): Promise<Opened> {
             pid: kernel.self.pid,
             signalled: (handler) => kernel.self.signalled(['SIGTERM', 'SIGINT'], handler),
             uid: kernel.self.uid,
+            visited: async (root, use) => {
+                const { fd } = await reached(kernel, root);
+                try {
+                    return await use(new Files(kernel, door, fd));
+                } finally {
+                    await kernel.boot.close(fd);
+                }
+            },
             wait: async (ms, cancelled, reason) => {
                 await kernel.clock.timer(kernel.clock.now() + ms, cancelled, reason);
             },
@@ -111,16 +119,12 @@ async function composed(kernel: Kernel, told: Loaded): Promise<Opened> {
     };
 }
 
-// invariant: the root is resolved once, its links followed, then opened as a folder with no link at its end and held
-// by its descriptor from then on; what cannot be resolved or opened is no folder. One files are held per folder,
-// known by its device and its number: a folder asked again, by any name, answers the files that hold it, and the
-// descriptor opened to know it is closed, so the descriptors held are the folders asked, however often.
-async function folder(
+// invariant: the root is resolved once, its links followed, then opened as a folder with no link at its end; what cannot
+// be resolved or opened is no folder. What it answers is its caller's to close.
+async function reached(
     kernel: Kernel,
-    door: Verbs,
     root: string,
-    kept: Map<string, Door>,
-): Promise<Door> {
+): Promise<{ readonly fd: number; readonly known: string }> {
     const resolved = await kernel.boot.realpath(root);
     if ('errno' in resolved) {
         throw noFolder.because(root, kernel.named(resolved.errno));
@@ -134,13 +138,25 @@ async function folder(
         await kernel.boot.close(fd.value);
         throw noFolder.because(root, kernel.named(stat.errno));
     }
-    const known = `${String(stat.value.dev)}:${String(stat.value.ino)}`;
+    return { fd: fd.value, known: `${String(stat.value.dev)}:${String(stat.value.ino)}` };
+}
+
+// invariant: a folder asked is held by its descriptor from then on. One files are held per folder,
+// known by its device and its number: a folder asked again, by any name, answers the files that hold it, and the
+// descriptor opened to know it is closed, so the descriptors held are the folders asked, however often.
+async function folder(
+    kernel: Kernel,
+    door: Verbs,
+    root: string,
+    kept: Map<string, Door>,
+): Promise<Door> {
+    const { fd, known } = await reached(kernel, root);
     const already = kept.get(known);
     if (already !== undefined) {
-        await kernel.boot.close(fd.value);
+        await kernel.boot.close(fd);
         return already;
     }
-    const files = new Files(kernel, door, fd.value);
+    const files = new Files(kernel, door, fd);
     kept.set(known, files);
     return files;
 }

@@ -152,7 +152,7 @@ function flagged(
 
 // invariant: the words left after the command are its arguments in their order; one that may be left out is left out
 // only once every word is taken. A flag that holds many values holds each one typed, in its order; any other flag
-// given again holds the last. `--on` is read by a call that acts on a machine alone: any other command refuses it, as
+// given again holds the last. An option the command dropped is refused before any input that lacks. `--on` is read by a call that acts on a machine alone: any other command refuses it, as
 // it refuses every flag it does not read, and one that acts on a machine without it is answered for This Mac. The
 // input is written as Go writes the map it is built in, its keys sorted.
 export function input(
@@ -166,6 +166,11 @@ export function input(
     const form = usage(said.program, meta, said.typed);
     const refused = (why?: string): FailureError =>
         badUsage.of(why === undefined ? form : `${why}. Usage: ${form}`);
+    for (const [gone, instead] of Object.entries(meta.former ?? {})) {
+        if (flags.has(gone)) {
+            throw badUsage.of(instead);
+        }
+    }
     for (const one of meta.inputs) {
         let held: Held | undefined;
         if (one.on) {

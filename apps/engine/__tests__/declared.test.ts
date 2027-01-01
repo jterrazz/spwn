@@ -82,9 +82,8 @@ function generatedPages(): void {
     // When - render the Library page from the current declarations
     const library = emitSkill(skillText('packages/primitives/library/skill/SKILL.md'), metas);
 
-    // Then - each family is present, every page is current and the Library explains how clones are read
-    expect(library).toContain('dirty: not counted');
-    expect(library).toContain('at the commit its HEAD named when it was added');
+    // Then - each family is present, every page is current and the Library explains how a folder is read
+    expect(library).toContain('read as they are on disk, committed or not');
     expect(emitSkill(library, metas)).toBe(library);
 
     expect(

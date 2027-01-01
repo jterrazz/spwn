@@ -32,8 +32,8 @@ const folder: Folder = {
 };
 
 const { calls } = compose({
-    clone: { blob: refused, entries: refused, head: refused, origin: refused },
     copies: { at: join(root, '.copies'), open: refused },
+    folders: { open: refused, real: refused },
     git: {
         changed: refused,
         checkout: refused,
@@ -49,8 +49,7 @@ const { calls } = compose({
     sources: {
         follow: refused,
         forget: refused,
-        get: async () =>
-            await Promise.resolve([{ address: '', commit: '', folder: '', name: '' }, false]),
+        get: async () => await Promise.resolve([undefined, false]),
         list: async () => await Promise.resolve([]),
     },
 });

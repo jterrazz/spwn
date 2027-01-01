@@ -77,7 +77,7 @@ export type { Made, Pinned, Reach } from './internal/application/machinery.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { List } from './internal/application/lists.ts';
 export type { Declared } from './internal/application/switches.ts';
-export type { Source, Sources } from './contract/sources.ts';
+export type { Opened, Source, Sources } from './contract/sources.ts';
 export { errTaken } from './contract/sources.ts';
 export { followed, openSources as sources } from './internal/application/sources.ts';
 export { channels, guards } from './internal/application/channels.ts';

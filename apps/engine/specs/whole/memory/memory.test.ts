@@ -1,5 +1,5 @@
 import { constants, Database } from 'bun:sqlite';
-import { chmodSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/support/ground.ts';
@@ -94,6 +94,50 @@ function oldJournal(place: Place, stamp: number): Uint8Array {
     return bytes;
 }
 
+// value: the memory the code of v0.2.0 made, with two clones no Mac holds and one address.
+const left = join(
+    import.meta.dirname,
+    '../../../../../packages/core/engine/memory/specs/memory/followed/__fixtures__/released-0.2.0.db',
+);
+
+async function upgradedSources(): Promise<void> {
+    // Given - the memory v0.2.0 left, at the place of the engine
+    const place = placed();
+    mkdirSync(place.state, { mode: 0o700, recursive: true });
+    const file = join(place.state, 'memory.db');
+    copyFileSync(left, file);
+    chmodSync(file, 0o600);
+    const adds = defaults(place.home);
+    const missing: unknown = expect.stringContaining('is not there');
+
+    // When - this engine opens it and is asked for its sources
+    const engine = opened(place.home, adds);
+    const ready = await soon(async () => await answers(place.socket));
+    const said = told(place.home, ['sources', 'list', '--json'], adds).stdout;
+    await engine.stdin.end();
+    await endedWithin(engine);
+
+    // Then - both folders are listed with why they cannot be read, and the address with its commit
+    expect(ready).toBe(true);
+    expect(JSON.parse(said)).toMatchObject({
+        data: {
+            sources: [
+                {
+                    fault: missing,
+                    name: 'fleet',
+                    path: '/Users/example/Developer/estate/infra/fleet',
+                },
+                {
+                    fault: missing,
+                    name: 'harbour',
+                    path: '/Users/example/Developer/harbour',
+                },
+                { commit: 'c'.repeat(40), folder: 'library', name: 'shared' },
+            ],
+        },
+    });
+}
+
 async function upgradedJournal(stamp: number): Promise<void> {
     // Given - a database with journal and install records written by an older release
     const place = placed();
@@ -127,7 +171,7 @@ async function upgradedJournal(stamp: number): Promise<void> {
     );
     try {
         expect(db.query('PRAGMA user_version').get()).toStrictEqual({
-            user_version: 1_360_847_454,
+            user_version: 2_142_087_853,
         });
         expect(
             db.query("SELECT count(*) AS lost FROM row WHERE store = 'memory.aside'").get(),
@@ -266,4 +310,9 @@ describe('memory', () => {
             ended,
         ]).toStrictEqual([true, true, true, true, true, [false, false], 0]);
     }, 60_000);
+
+    test(
+        'the sources v0.2.0 followed are all listed, its clones as folders though neither stands',
+        upgradedSources,
+    );
 });

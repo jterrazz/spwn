@@ -174,6 +174,7 @@ function composed<I extends Inputs>(
             ...meta,
             follows: how.follows,
             ...('confirmationHelp' in d ? { confirmationHelp: d.confirmationHelp } : {}),
+            ...('former' in d ? { former: d.former } : {}),
             ...haltsOf(d),
             ...(confirm === undefined
                 ? {}

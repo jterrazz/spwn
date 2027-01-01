@@ -4,10 +4,10 @@ import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import { call } from '../__setup__/life.ts';
 import {
     aboutMachines,
-    cloned,
     dataOf,
     digestOf,
     doesOf,
+    folderAt,
     openedOver,
     outcome,
     readBy,
@@ -45,8 +45,8 @@ describe('recreated', () => {
         // Given - `dev` applied @fleet/workshop through the program, and its timezone set
         const { engine, place, state } = await openedOver('linux');
         const made = await started(place);
-        const clone = cloned(homed());
-        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const folder = folderAt(homed());
+        const added = said(place, ['sources', 'open', folder, '--name', 'fleet']);
         const followed = said(place, ['machinefile', 'follow', '@fleet/workshop', '--on', 'dev']);
         const planned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
         const applied = said(place, [
@@ -123,8 +123,8 @@ describe('recreated', () => {
         // Given - `Dev`, selected by its id `dev`, applied @fleet/workshop through the program
         const { engine, place, state } = await openedOver('linux');
         const made = await started(place, 'Dev');
-        const clone = cloned(homed());
-        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const folder = folderAt(homed());
+        const added = said(place, ['sources', 'open', folder, '--name', 'fleet']);
         const followed = said(place, [
             'machinefile',
             'follow',

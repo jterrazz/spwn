@@ -8,7 +8,14 @@ import { named } from './name.ts';
 // folder, its manifest inside it, `plugins/<base>/plugin.yaml` (`inside`).
 export type Entry = { readonly base: string; readonly kind: Kind; readonly inside?: boolean };
 
-export type ListedEntry = Entry & { readonly summary: string; readonly title: string };
+// value: an entry as a read of its source tells it: its own sentence and name, what is wrong with it, and whether its
+// file could not be read at all, when it says neither.
+export type ListedEntry = Entry & {
+    readonly faults: readonly string[];
+    readonly summary: string;
+    readonly title: string;
+    readonly unread?: true;
+};
 
 export function fileOf(entry: Entry): string {
     return entry.inside === true
@@ -27,7 +34,12 @@ export function manifestOf(kind: Kind): string {
 }
 
 // value: what is wrong in a source, said of one file.
-export type Fault = { readonly file: string; readonly says: string };
+// `refused` is why the folder of a kind could not be read, none for any other fault.
+export type Fault = {
+    readonly file: string;
+    readonly refused?: Error;
+    readonly says: string;
+};
 
 export function said(fault: Fault): string {
     return `${fault.file}: ${fault.says}`;

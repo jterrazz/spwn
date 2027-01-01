@@ -1,12 +1,4 @@
-import {
-    chmodSync,
-    cpSync,
-    existsSync,
-    mkdirSync,
-    readdirSync,
-    readFileSync,
-    writeFileSync,
-} from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { answers, homed, inTree, opened, placed, soon, told } from '../../__setup__/homes.ts';
@@ -59,31 +51,22 @@ export type Said = { exit: number; stderr: string; stdout: string };
 // the PATH, git found in `/usr/bin`, and the engine's own `tart` as its hypervisor.
 export const adds = { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };
 
-// invariant: the fleet is a throwaway clone the owner keeps in his home: a repository of git holding the fixture given,
-// today's fleet unless another is named, in one commit, its origin the fleet's address, written by its owner alone, as
-// `sources add --clone` judges a clone.
-export function cloned(home: string, from: string = fleet): string {
-    const clone = join(home, 'Developer', 'harbour-fleet');
-    mkdirSync(clone, { mode: 0o755, recursive: true });
-    cpSync(from, clone, { recursive: true });
-    chmodSync(join(clone, '..'), 0o755);
-    for (const args of [
-        ['init', '-q', '-b', 'main'],
-        ['add', '-A'],
-        ['-c', 'user.name=a', '-c', 'user.email=a@a', 'commit', '-q', '-m', 'fleet'],
-        ['remote', 'add', 'origin', 'https://github.com/harbour--example/harbour-fleet.git'],
-    ]) {
-        const ran = inTree(
-            ['/bin/sh', '-c', 'umask 022 && exec /usr/bin/git "$@"', 'git', '-C', clone, ...args],
-            { HOME: home, PATH: '/usr/bin:/bin' },
-        );
-        if (ran.exit !== 0) {
-            throw new Error(`git ${args.join(' ')}: ${ran.stderr}`);
-        }
+// invariant: the fleet is a throwaway folder the owner keeps in his home: a plain folder holding the fixture given,
+// today's fleet unless another is named, written by its owner alone, as `sources open` judges a folder.
+export function folderAt(home: string, from: string = fleet): string {
+    const folder = join(home, 'Developer', 'harbour-fleet');
+    mkdirSync(folder, { recursive: true });
+    cpSync(from, folder, { recursive: true });
+    ownedAlone(folder);
+    return folder;
+}
+
+// value: a folder and all it holds, written by its owner alone, whatever the mask of the computer that laid it.
+export function ownedAlone(folder: string): void {
+    const ran = inTree(['/bin/chmod', '-R', 'go-w', folder], { PATH: '/usr/bin:/bin' });
+    if (ran.exit !== 0) {
+        throw new Error(ran.stderr);
     }
-    chmodSync(clone, 0o755);
-    chmodSync(join(clone, '.git'), 0o755);
-    return clone;
 }
 
 // value: an engine of the proof opened as the app opens it, in the root of the computer, in a home of its own, its

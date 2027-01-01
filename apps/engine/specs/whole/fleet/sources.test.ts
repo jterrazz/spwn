@@ -12,27 +12,30 @@ afterAll(async () => {
 const files = { 'plugins/word.yaml': "kind: plugin\nsummary: 'A word.'\n" };
 
 describe('sources', () => {
-    test('a source already followed at another address is not written over, and another name, or its removal, adds the new one', async () => {
-        // Given - a source followed, and the same files at another address
+    test('a folder open under a name is not taken by another folder, and another name, or its closing, opens the new one', async () => {
+        // Given - an open folder, and the same files in another
         const { engine, place } = await openedOver('linux');
-        const clone = followed(place, files);
+        const folder = followed(place, files);
         const other = join(homed(), 'other');
-        cpSync(clone, other, { recursive: true });
-        const add = (name: string) => asked(place, 'sources', 'add', name, '--clone', other);
+        cpSync(folder, other, { recursive: true });
+        const open = (name: string) => asked(place, 'sources', 'open', other, '--name', name);
 
-        // When - the other is added under the same name, then each way its refusal says
-        const refused = add('fleet');
-        const renamed = add('second');
+        // When - the other is opened under the same name, then each way its refusal says, and once more while it is open
+        const refused = open('fleet');
+        const renamed = open('second');
         const removed = asked(place, 'sources', 'remove', 'fleet', '--yes');
-        const again = add('fleet');
+        const twice = open('fleet');
+        asked(place, 'sources', 'remove', 'second', '--yes');
+        const again = open('fleet');
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - refused by its code, and both ways end well
-        expect([refused, renamed, removed, again].map((ran) => refusal(ran))).toStrictEqual([
+        // Then - each name and each folder is held once, and both ways end well
+        expect([refused, renamed, removed, twice, again].map((ran) => refusal(ran))).toStrictEqual([
             [2, 'library.taken', ''],
             done,
             done,
+            [2, 'library.taken', ''],
             done,
         ]);
         expect(ended).toBe(0);
