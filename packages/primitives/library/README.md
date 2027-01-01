@@ -72,9 +72,11 @@ A failure takes back what it wrote. A run cut short can leave the folder
 `spwn library change` changes
 [the lines asked](internal/application/amending.ts) of a Machinefile or a
 pack and keeps the rest of the file. Nothing is written before the changed text
-[is judged](internal/application/changing.ts), and a file saved by another
-program since is refused with `library.meanwhile`. The answer names the
-Machinefiles and machines [it touches](internal/application/touching.ts).
+[is judged](internal/application/changing.ts), and a text saved by another
+program meanwhile is kept: the change is made again over it, three times at
+most, then refused with `library.meanwhile`. `--seen` refuses at the first.
+The answer names the Machinefiles and machines
+[it touches](internal/application/touching.ts), and what could not be read.
 It commits nothing and applies nothing. See
 [ADR-052](../../../docs/decisions/052-spwn-writes-a-file-of-yours-only-when-asked.md).
 

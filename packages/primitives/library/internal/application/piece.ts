@@ -2,7 +2,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { fileOf, judged, references } from '../domain/layout.ts';
 import { named, resolved } from '../domain/name.ts';
-import type { Sources } from './gateway/gateways.ts';
+import type { Place, Sources } from './gateway/gateways.ts';
 import { titled } from './listing.ts';
 import { found } from './reading.ts';
 import { sumOf } from './touching.ts';
@@ -20,6 +20,11 @@ export type Piece = {
     readonly title: string;
     readonly writable: boolean;
 };
+
+// value: whether the owner may write a file: none of a source at an address, and every one whose door says nothing.
+async function mayWrite(context: Context, place: Place | undefined, file: string) {
+    return place !== undefined && ((await place.writable?.(context, file)) ?? true);
+}
 
 export async function pieceOf(sources: Sources, context: Context, written: string): Promise<Piece> {
     const { entry, name, pinned, raw } = await found(sources, context, written);
@@ -41,6 +46,6 @@ export async function pieceOf(sources: Sources, context: Context, written: strin
         sum: sumOf(raw),
         summary,
         title: said.title ?? base,
-        writable: pinned.place !== undefined,
+        writable: await mayWrite(context, pinned.place, fileOf(entry)),
     };
 }

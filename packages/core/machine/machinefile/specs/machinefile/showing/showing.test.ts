@@ -1,6 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { defineKey } from '../../../../../extension/key.ts';
+import { program } from '../../../../../kernel/configuration/place.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { refused } from '../../../../../kernel/failure/failure.ts';
 import { Mode } from '../../../../../kernel/failure/mode.ts';
@@ -71,13 +72,13 @@ const piece: Pieces = async (_context, name) => {
     });
 };
 
-async function fleet() {
+async function fleet(writable = true) {
     const project = await projectOf({ 'dev.yaml': 'greeting: hi\n' });
     return forFleet({
         keys,
         library,
         open: async () => await Promise.reject(new Error('a machine was asked')),
-        piece,
+        piece: async (context, name) => ({ ...(await piece(context, name)), writable }),
         project: project.files,
         root: undefined,
     });
@@ -100,6 +101,7 @@ describe('showing', () => {
         const git = { name: '@fleet/git', source: 'fleet', title: 'The @fleet/git' };
         const shipped = { name: '@spwn/git', source: 'spwn', title: 'The @spwn/git' };
         expect(read).toStrictEqual({
+            change: `${program} library change @fleet/dev`,
             extends: ['@fleet/base'],
             file: '@fleet/dev',
             image: { from: '@fleet/dev', name: '@spwn/ubuntu' },
@@ -158,6 +160,7 @@ describe('showing', () => {
             summary: 'About @fleet/torn',
         });
         expect(own).toMatchObject({ file: 'dev.yaml', refused: [], writable: false });
+        expect(own).not.toHaveProperty('change');
     });
 
     test('a Machinefile nobody gives is refused', async () => {
@@ -182,5 +185,21 @@ describe('showing', () => {
         expect([dev.refused, dev.given?.get('size')?.file]).toStrictEqual([[], '@fleet/base']);
         expect(odd.refused.join(' ')).toContain('nothing:');
         expect([loop.given, loop.refused.length]).toStrictEqual([undefined, 1]);
+    });
+
+    test('a file nobody may write is shown with no command to change it', async () => {
+        // Given - a file whose rights its owner took away
+        const { calls } = await fleet(false);
+        const show = calls.find((one) => one.meta().name === 'machinefile.show');
+
+        // When - it is shown
+        const read = await show?.invoke(
+            background(),
+            JSON.stringify({ machinefile: '@fleet/dev' }),
+        );
+
+        // Then - it says so
+        expect(read).toMatchObject({ writable: false });
+        expect(read).not.toHaveProperty('change');
     });
 });

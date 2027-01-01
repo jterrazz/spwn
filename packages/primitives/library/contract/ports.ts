@@ -22,12 +22,15 @@ export type Folder = {
     // value: the bytes of a file, at most `most`; errNoFile when it is not there.
     readonly read: (context: Context, name: string, most: number) => Promise<Uint8Array>;
     // invariant: the text of a file is replaced by one swap of names, only while it reads `was`: errMeanwhile otherwise,
-    // and then whoever wrote it meanwhile keeps his text at that name. Its rights stay, and no link is followed.
+    // and then whoever wrote it meanwhile keeps his text at that name. All it carries stays, its rights, its owner, its
+    // access list, its flags and its attributes, or it is a ForeignError and the file is as it was. No link is followed.
     readonly replace: (
         context: Context,
         name: string,
         text: { readonly data: Uint8Array; readonly was: Uint8Array },
     ) => Promise<void>;
+    // value: whether its owner may write a file and the folder it is in; none for a folder whose door does not say it.
+    readonly writable?: (context: Context, name: string) => Promise<boolean>;
     // value: when a file was last written, as an ISO date; none for a folder whose door does not say it.
     readonly written?: (context: Context, name: string) => Promise<string>;
 };
@@ -108,8 +111,18 @@ export class ForeignError extends Error {
     override readonly name = 'ForeignError';
     // value: what is refused: a `folder` itself; a folder `closed` to every source, the root of the disk, the home
     // itself or the data of Spwn; a path that `moved`, a link or no folder where a folder was opened, or one that now
-    // leads elsewhere; a `link` in a folder; or a `part`, a file.
-    readonly what: 'closed' | 'folder' | 'link' | 'moved' | 'part';
+    // leads elsewhere; a `link` in a folder; or a `part`, a file. Or why a file is not written: its `disk` cannot trade two
+    // names; the disk is `full`; something it carries cannot be `kept`; or it is `locked`.
+    readonly what:
+        | 'closed'
+        | 'disk'
+        | 'folder'
+        | 'full'
+        | 'kept'
+        | 'link'
+        | 'locked'
+        | 'moved'
+        | 'part';
 
     constructor(says: string, what: ForeignError['what'] = 'part') {
         super(says);

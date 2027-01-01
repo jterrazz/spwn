@@ -2,7 +2,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held as failure } from '@spwn/core/kernel/failure/failure';
 
 import type { ChangeInput } from '../../contract/inputs.ts';
-import type { Following, Judge } from '../../internal/application/gateway/gateways.ts';
+import type { Following, Judge, Verdict } from '../../internal/application/gateway/gateways.ts';
 import { Library } from '../../internal/application/library.ts';
 import { Mapped } from './filesystem.adapter.ts';
 import { foldersOf, followedOf, yoursOf } from './held.ts';
@@ -83,20 +83,20 @@ const follow: Following = async () =>
     ]);
 
 type Asked = {
+    // value: whether a second shared folder is followed, and is not there.
+    readonly away?: boolean;
     readonly following?: Following;
     readonly judge?: (raw: string) => readonly string[];
     readonly saves?: number;
+    // value: what the brick that plans says of a file and its text, in place of what the world says.
+    readonly verdict?: (file: string, raw: string | undefined) => undefined | Verdict;
 };
 
-// value: a Library over files of his, a shared folder and what ships; `saves` is how many times someone else saves the
-// file just before it is written.
-export function world({ following = follow, judge = () => [], saves = 0 }: Asked = {}) {
-    const yours = new Mapped({
-        'machinefiles/dev.yaml': dev,
-        'packs/tools.yaml': 'kind: pack\nsummary: Tools.\n',
-        'packs/torn.yaml': 'kind: [\n',
-    });
-    const fleet = new Mapped({
+const image = new TextEncoder().encode('kind: image\nsummary: An image.\n');
+
+// value: the files of the shared folder.
+function shared(): Mapped {
+    return new Mapped({
         'machinefiles/base.yaml': base,
         'machinefiles/web.yaml': web,
         'packs/odd.yaml': '{ kind: pack, summary: Odd. }\n',
@@ -104,12 +104,26 @@ export function world({ following = follow, judge = () => [], saves = 0 }: Asked
         'plugins/lint.yaml': plugin('Lint.'),
         'plugins/node.yaml': plugin('Node.'),
     });
+}
+
+// value: a Library over files of his, a shared folder and what ships; `saves` is how many times someone else saves the
+// file just before it is written.
+export function world({
+    away = false,
+    following = follow,
+    judge = () => [],
+    saves = 0,
+    verdict,
+}: Asked = {}) {
+    const yours = new Mapped({
+        'machinefiles/dev.yaml': dev,
+        'packs/tools.yaml': 'kind: pack\nsummary: Tools.\n',
+        'packs/torn.yaml': 'kind: [\n',
+    });
+    const fleet = shared();
     const ships = shipped();
     for (const name of ['ubuntu', 'macos']) {
-        ships.files.set(
-            `images/${name}.yaml`,
-            new TextEncoder().encode(`kind: image\nsummary: An image.\n`),
-        );
+        ships.files.set(`images/${name}.yaml`, image);
     }
     const place = yoursOf(yours, new Map(), false);
     let saved = 0;
@@ -123,13 +137,28 @@ export function world({ following = follow, judge = () => [], saves = 0 }: Asked
     };
     const held: { library?: Library } = {};
     const judging: Judge = async (context: Context, file) => {
-        const shown = await held.library?.show(context, { name: file });
-        return { given: given.get(file) ?? new Map(), refused: judge(shown?.text ?? '') };
+        const shown = file.includes('/app/')
+            ? undefined
+            : await held.library?.show(context, { name: file });
+        const refused = judge(shown?.text ?? '');
+        return (
+            verdict?.(file, shown?.text) ?? {
+                given: given.get(file) ?? new Map(),
+                reached: [file],
+                refused,
+            }
+        );
     };
     held.library = new Library({
         copies: reachable(),
         folders: foldersOf({ '/work/fleet': fleet }),
-        followed: followedOf([{ name: 'fleet', path: '/work/fleet' }], false),
+        followed: followedOf(
+            [
+                ...(away ? [{ name: 'away', path: '/work/away' }] : []),
+                { name: 'fleet', path: '/work/fleet' },
+            ],
+            false,
+        ),
         following,
         judge: judging,
         shipped: ships,

@@ -62,6 +62,7 @@ export function placeOf(files: Mapped, root: string, broken = false): Place {
             await Promise.resolve();
         },
         tree: () => files,
+        writable: async () => await Promise.resolve(true),
         where: (file) => joined(root, file),
         written: async (_context, file) => await Promise.resolve(dates.get(file)),
     };

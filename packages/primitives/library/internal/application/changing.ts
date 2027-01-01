@@ -2,19 +2,20 @@ import type { Plan } from '@spwn/core/kernel/call/call';
 import { program } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import { meanwhile, valueRefused } from '../../contract/changing.ts';
+import { meanwhile } from '../../contract/changing.ts';
 import type { Changed } from '../../contract/documents.ts';
 import type { ChangeInput } from '../../contract/inputs.ts';
-import { invalid, notYours, unreadable } from '../../contract/modes.ts';
+import { notYours, unreadable } from '../../contract/modes.ts';
 import { errMeanwhile, ForeignError } from '../../contract/ports.ts';
-import { fileOf, judged } from '../domain/layout.ts';
+import { fileOf } from '../domain/layout.ts';
 import { linesOf } from '../domain/lines.ts';
 import { amended } from './amending.ts';
-import type { Place, Sources, Verdict } from './gateway/gateways.ts';
-import { foreign, found, proposing } from './reading.ts';
+import type { Place, Sources } from './gateway/gateways.ts';
+import { foreign, found } from './reading.ts';
 import type { Found } from './reading.ts';
 import { sumOf, touchedBy } from './touching.ts';
 import type { Touched } from './touching.ts';
+import { verdictOf, weighed } from './weighing.ts';
 
 const encoder = new TextEncoder();
 
@@ -31,49 +32,30 @@ type Ready = {
     readonly says: Changed;
 };
 
-async function verdictOf(sources: Sources, context: Context, name: string): Promise<Verdict> {
-    if (sources.judge === undefined) {
-        throw valueRefused.of(`${name}: nothing here can read it as a plan does`);
-    }
-    return await sources.judge(context, name);
-}
-
-// invariant: a change that gives the file, or a Machinefile that reaches it, a fault it did not have is refused before
-// anything is written, in the words of whoever refuses it. One already there is no fault of the change.
-async function unbroken(
-    sources: Sources,
-    context: Context,
-    {
-        data,
-        file,
-        files,
-    }: Pick<Touched, 'files'> & { readonly data: Uint8Array; readonly file: Found },
-): Promise<void> {
-    const { kind } = file.entry;
-    const had = judged(kind, file.raw).faults;
-    const wrong = judged(kind, data).faults.find((says) => !had.includes(says));
-    if (wrong !== undefined) {
-        throw invalid.of(`${file.name.toString()}: ${wrong}`);
-    }
-    const proposed = proposing(context, file.name, data);
-    for (const one of files) {
-        const before = await verdictOf(sources, context, one);
-        const after = await verdictOf(sources, proposed, one);
-        const refusal = after.refused.find((says) => !before.refused.includes(says));
-        if (refusal !== undefined) {
-            throw valueRefused.of(`${one}: ${refusal}`);
-        }
-    }
-}
-
 const withdrawn = `Nothing is uninstalled: \`${program} machinefile apply --on <machine> --remove\` takes back what was dropped`;
 
-function noticesOf(input: ChangeInput, { unread }: Touched): readonly string[] {
+function named(says: string, names: readonly string[]): readonly string[] {
+    return names.length === 0 ? [] : [`${says}: ${names.join(', ')}`];
+}
+
+// invariant: what nobody could read is said, and never taken for what the change leaves alone.
+function noticesOf(
+    input: ChangeInput,
+    { unread, unsure }: Touched,
+    faulty: readonly string[],
+): readonly string[] {
     return [
         ...((input.drop ?? []).length === 0 ? [] : [withdrawn]),
-        ...(unread.length === 0
-            ? []
-            : [`These sources cannot be read, and may name it too: ${unread.join(', ')}`]),
+        ...named('These sources cannot be read, and may name it too', unread),
+        ...named('These files cannot be read, and may name it too', unsure.files),
+        ...named(
+            'These machines may follow it too, nobody can read what they follow',
+            unsure.machines,
+        ),
+        ...named(
+            'These Machinefiles already hold a fault, so the change is not proved on them',
+            faulty,
+        ),
     ];
 }
 
@@ -87,19 +69,18 @@ async function readied(sources: Sources, context: Context, input: ChangeInput): 
         throw meanwhile.of(`${name.toString()} is no longer the text you read`);
     }
     const path = pinned.place.where(fileOf(entry));
-    const { given } =
+    const verdict =
         entry.kind.word === machinefile
             ? await verdictOf(sources, context, name.toString())
-            : { given: undefined };
+            : undefined;
     const data = encoder.encode(
-        await amended(sources, context, { file, given, shown: path }, input),
+        await amended(sources, context, { file, shown: path, verdict }, input),
     );
     const lines = linesOf(new TextDecoder().decode(raw), new TextDecoder().decode(data));
     const touched = await touchedBy(sources, context, name);
-    if (lines.length > 0) {
-        await unbroken(sources, context, { data, file, files: touched.files });
-    }
-    const notices = lines.length === 0 ? [] : noticesOf(input, touched);
+    const change = { data, extending: input.extends !== '', file, files: touched.files };
+    const faulty = lines.length === 0 ? [] : await weighed(sources, context, change);
+    const notices = lines.length === 0 ? [] : noticesOf(input, touched, faulty);
     return {
         data,
         file,

@@ -1,4 +1,5 @@
 import { validating } from '../../../../extension/filed.ts';
+import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { Given } from '../../contract/documents.ts';
@@ -13,13 +14,16 @@ import type { Files } from './gateway/files.ts';
 import type { Pieces } from './gateway/pieces.ts';
 import type { Owners } from './planning.ts';
 import { Shelf } from './shelf.ts';
-import { refusals } from './validating.ts';
+import { refusals, worded } from './validating.ts';
 
-// value: a file as the brick that plans it reads it, for who would change it: what gives each key, none when the chain
-// cannot be read, and why it is refused, each in one sentence.
+// value: a file as the brick that plans it reads it, for who would change it: what gives each key, or why the chain
+// cannot be read; every file it reaches, itself, its parents and the pieces it asks; and why it is refused, each in one
+// sentence.
 export type Verdict = {
     readonly given?: ReadonlyMap<string, Given>;
+    readonly reached: readonly string[];
     readonly refused: readonly string[];
+    readonly unread?: string;
 };
 
 // value: what a composition is read with: the files, who owns each key, the pieces of the Library, and the plan of a
@@ -40,9 +44,13 @@ export class Showing {
         this.#read = read;
     }
 
-    async #chain(context: Context, file: string): Promise<ReadonlyMap<string, Given>> {
+    async #chain(
+        context: Context,
+        file: string,
+        names = new Set<string>(),
+    ): Promise<ReadonlyMap<string, Given>> {
         const { files, owners } = this.#read;
-        return await chainOf(files, context, file, { leafed: owners.leafed });
+        return await chainOf(files, context, file, { leafed: owners.leafed, names });
     }
 
     async #refused(context: Context, file: string): ReturnType<typeof refusals> {
@@ -63,10 +71,12 @@ export class Showing {
     async judged(context: Context, file: string): Promise<Verdict> {
         const read = await this.#refused(context, file);
         const refused = read.map(({ place, says }) => (place === '' ? says : `${place}: ${says}`));
+        const names = new Set<string>();
         try {
-            return { given: await this.#chain(context, file), refused };
-        } catch {
-            return { refused };
+            const given = await this.#chain(context, file, names);
+            return { given, reached: [...names, ...piecesOf(given)], refused };
+        } catch (error) {
+            return { reached: [...names], refused, unread: worded(error) };
         }
     }
 
@@ -123,12 +133,22 @@ export class Showing {
             plugins: await shelf.plugins(listed.plugins),
             others,
             refused: await this.#refused(context, file),
+            ...(mine?.writable === true
+                ? { change: `${program} library change ${mine.name}` }
+                : {}),
         };
     }
 }
 
 function pathOf(file: string): Pick<Composition, 'path'> {
     return file.startsWith('/') ? { path: file } : {};
+}
+
+// value: the pieces of the Library a file asks, by their names: its image, its packs and its plugins.
+function piecesOf(given: ReadonlyMap<string, Given>): readonly string[] {
+    const listed = [packs, plugins].flatMap((key) => listedIn(given.get(key)) ?? []);
+    const from = wordOf(given.get(image));
+    return [...listed, ...(from === undefined ? [] : [from])].map(({ name }) => name);
 }
 
 // value: the parts of a file a person asks for first, each beside the file that gives it, and every other key; one

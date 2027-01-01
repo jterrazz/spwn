@@ -6,15 +6,17 @@ import type { Folder, Folders } from '@spwn/primitives/library';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 
 import { visiting } from './shelved.ts';
+import type { Twins } from './twin.ts';
 
 // value: what the folders the owner opens are judged and read with: the files below one, through the one door; the
 // judge of what stands at a path, none refusing every folder; his home; and the folders of the data of this program and
-// of each of its channels, none of which is ever a source.
+// of each of its channels, none of which is ever a source; and how a file below one is copied with all it carries.
 export type Opening = {
     readonly channels?: readonly string[] | undefined;
     readonly data: string;
     readonly home: string;
     readonly judged?: Judge | undefined;
+    readonly twins: (root: string) => Twins;
     readonly visited: Local['visited'];
 };
 
@@ -126,6 +128,7 @@ function judgedOn(judge: Judge, root: string, files: Folder): Folder {
             await allowed(name, ['file', 'link']);
             await files.replace(context, name, text);
         },
+        writable: writableIn(judge, root),
         written: async (_context, name) => {
             const stand = await judge.stand(join(root, name));
             if (stand === undefined) {
@@ -134,6 +137,16 @@ function judgedOn(judge: Judge, root: string, files: Folder): Folder {
             return new Date(stand.mtime).toISOString();
         },
     };
+}
+
+// value: whether the owner's own rights let him write a file below a folder, and trade names in the folder it is in.
+export function writableIn(judge: Judge, root: string): NonNullable<Folder['writable']> {
+    const lets = async (path: string): Promise<boolean> => {
+        const stand = await judge.stand(path);
+        return stand !== undefined && Math.floor(stand.mode / 0o200) % 2 === 1;
+    };
+    return async (_context, name) =>
+        (await lets(join(root, dirname(name)))) && (await lets(join(root, name)));
 }
 
 async function unjudged(path: string): Promise<never> {
@@ -177,7 +190,7 @@ export function foldersFor(given: Opening): Folders {
             await real(path);
             await unmoved(judge, path);
             await judging(judge, path)(path, ['folder']);
-            return judgedOn(judge, path, await visiting(given.visited, path));
+            return judgedOn(judge, path, await visiting(given.visited, path, given.twins(path)));
         },
         real,
     };

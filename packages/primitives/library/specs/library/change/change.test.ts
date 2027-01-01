@@ -213,6 +213,7 @@ describe('change', () => {
             "Add line 5:     - '@spwn/git'",
             'Machinefiles it touches: @fleet/base, @fleet/web',
             'Machines that follow one, none changed until you apply: one, two',
+            'These files cannot be read, and may name it too: torn',
         ]);
         expect(shown.touches).toStrictEqual(['@fleet/base', '@fleet/web']);
         expect(fleet.files).toStrictEqual(before);

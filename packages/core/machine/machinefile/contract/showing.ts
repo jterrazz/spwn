@@ -38,7 +38,8 @@ export type Size = {
 
 // value: what a Machinefile is made of, each part beside the file that gives it: the files it builds on (`extends`),
 // the system it starts from (`image`), its size, its packs opened, its plugins, and every other key. `writable` says
-// whether `library.change` may change the file, and `sum` is the one it is held to. A file refused says what could be
+// whether `library.change` may change the file, `change` is the start of the command that does, none when it may not, and
+// `sum` is the one it is held to. A file refused says what could be
 // read, and why in `refused`.
 export type Composition = {
     readonly file: string;
@@ -53,6 +54,7 @@ export type Composition = {
     readonly plugins: readonly Part[];
     readonly others: readonly { readonly from: string; readonly key: string }[];
     readonly refused: readonly Refusal[];
+    readonly change?: string;
 };
 
 const text = wire.text();
@@ -83,6 +85,7 @@ export const composition = wire.document('MachinefileComposition', {
     plugins: wire.list(wire.document('MachinefilePart', part)),
     others: wire.list(other),
     refused: wire.list(refusal),
+    change: maybe,
 });
 
 export const showOf: Reads<typeof showInput, Composition> = {

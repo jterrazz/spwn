@@ -19,6 +19,9 @@ export type Place = {
     // invariant: a file is replaced only while it reads as it was read, errMeanwhile otherwise.
     readonly replace: Folder['replace'];
     readonly tree: () => Filesystem;
+    // value: whether its owner may write a file of it, as its rights and those of its folder say; he may
+    // when its door does not say it.
+    readonly writable?: (context: Context, file: string) => Promise<boolean>;
     // value: where a file of it lies, as he would open it.
     readonly where: (file: string) => string;
     // value: when a file of it was last written, as an ISO date; none when its door does not say it.
@@ -57,16 +60,22 @@ export type Followed = {
 // value: the names of the machines that follow a file of a source, by its name.
 export type Followers = (context: Context, source: string) => Promise<readonly string[]>;
 
-// value: the machines of this Mac that follow a file, each with the file as it was named to it.
+// value: the machines of this Mac that follow a file, each with the file as it was named to it, or said to be unread when
+// nobody can tell the one it follows.
 export type Following = (
     context: Context,
-) => Promise<readonly { readonly file: string; readonly machine: string }[]>;
+) => Promise<
+    readonly { readonly file: string; readonly machine: string; readonly unread?: true }[]
+>;
 
 // value: a Machinefile as the brick that plans one reads it, no machine asked: what gives each key once its parents are
-// resolved, its document as JSON, none when the file cannot be read; and why it is refused, each in one sentence.
+// resolved, its document as JSON, or why it or a parent cannot be read; every file it reaches, by its name; and why it is
+// refused, each in one sentence.
 export type Verdict = {
     readonly given?: ReadonlyMap<string, { readonly document: string; readonly file: string }>;
+    readonly reached: readonly string[];
     readonly refused: readonly string[];
+    readonly unread?: string;
 };
 export type Judge = (context: Context, file: string) => Promise<Verdict>;
 

@@ -35,12 +35,14 @@ import { deferred } from './deferred.ts';
 import type { Kept } from './deferred.ts';
 import type { Keep } from './ended.ts';
 import { recordOf } from './followed.ts';
+import { followersBy, straightened } from './followers.ts';
 import { libraryPage } from './library.ts';
 import { journalPage } from './lists.ts';
 import { lookoutOn } from './looked.ts';
-import { foldersFor } from './opened.ts';
+import { foldersFor, writableIn } from './opened.ts';
 import { fileOf, held, once, shipped, visiting } from './shelved.ts';
 import type { Carried } from './shelved.ts';
+import { twinsBy } from './twin.ts';
 
 // invariant: git is searched for in `/usr/bin` alone, a folder root owns, on a Mac as on Linux, never on a PATH of the
 // environment, so no variable chooses which git runs. The one other git is Homebrew's by its full path, on a Mac whose
@@ -174,7 +176,8 @@ export function program(grounds: Grounds): Program {
     let sources: ReturnType<typeof sourcesOf> | undefined;
     const { judged, store } = grounds;
     const opening = openingBy(grounds.files);
-    const folders = foldersFor(grounds);
+    const twins = twinsBy(grounds.programs);
+    const folders = foldersFor({ ...grounds, twins });
     const root = grounds.yours?.at ?? (grounds.project === '' ? '.' : grounds.project);
     const lookout = lookedAt(judged, root, async (context) => (await sources?.list(context)) ?? []);
     return {
@@ -187,11 +190,14 @@ export function program(grounds: Grounds): Program {
                 copies: { at: copies, open: opening },
                 folders,
                 followers: followersBy(following),
-                ...(following && { following }),
+                ...straightened(following, judged),
                 git: gitFor(grounds, copies),
                 open: async (path) => await visiting(grounds.visited, path),
                 ...(judge && { judge }),
-                project: held(once(grounds.files, root), grounds.yours?.made),
+                project: {
+                    ...held(once(grounds.files, root), grounds.yours?.made, twins(root)),
+                    ...(judged && { writable: writableIn(judged, root) }),
+                },
                 root,
                 shipped: shipped(store),
                 sources: recordOf(sources, folders),
@@ -243,16 +249,6 @@ function lookedAt(
         return roots.flatMap((one) => kinds.map(({ folder }) => join(one, folder)));
     };
     return judge && lookoutOn({ at, judge });
-}
-
-// value: the machines that follow a file of one source.
-function followersBy(following: Following | undefined) {
-    return async (context: Context, source: string): Promise<readonly string[]> => {
-        const all = (await following?.(context)) ?? [];
-        return all.flatMap(({ file, machine }) =>
-            file.startsWith(`@${source}/`) ? [machine] : [],
-        );
-    };
 }
 
 // value: git over the copies of the sources with an address, whose locks are opened with the first copy.

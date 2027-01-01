@@ -88,22 +88,29 @@ async function fileFollowed(
     return files.at(-1)?.file ?? '';
 }
 
-// value: the machines that follow a file, each with the name of that file, for whoever is about to take the file away.
-export type Following = (
-    context: Context,
-) => Promise<readonly { readonly file: string; readonly machine: string }[]>;
+// value: a machine that follows a file, with the name of that file; one whose record cannot be read names none.
+export type Follower = {
+    readonly file: string;
+    readonly machine: string;
+    readonly unread?: true;
+};
 
-// invariant: a machine that cannot be read is passed over, and hides none of the others.
+// value: the machines that follow a file, for whoever is about to change the file or take it away.
+export type Following = (context: Context) => Promise<readonly Follower[]>;
+
+// invariant: a machine that cannot be read is said to be so, and hides none of the others.
 export function following(
     machines: Listing['names'],
     open: (context: Context, machine: string) => Promise<Machine>,
 ): Following {
     return async (context) => {
-        const found: { readonly file: string; readonly machine: string }[] = [];
+        const found: Follower[] = [];
         for (const machine of await machines(context)) {
-            const file = await fileFollowed(context, open, machine).catch(() => '');
-            if (file !== '') {
-                found.push({ file, machine });
+            try {
+                const file = await fileFollowed(context, open, machine);
+                found.push(...(file === '' ? [] : [{ file, machine }]));
+            } catch {
+                found.push({ file: '', machine, unread: true });
             }
         }
         return found;

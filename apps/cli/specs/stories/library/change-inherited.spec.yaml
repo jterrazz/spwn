@@ -55,6 +55,7 @@ runs:
           none
           refused
           none
+          change	spwn-next library change child
       stderr: ''
     - command: library change parent --drop @spwn/git --plan
       exit: 0

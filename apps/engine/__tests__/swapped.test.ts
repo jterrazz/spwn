@@ -15,8 +15,9 @@ import {
 import { join } from 'node:path';
 
 import { swapped } from '../swapped.ts';
+import { twinsBy } from '../twin.ts';
 import { base, child, openedFleet, textAt, told } from './support/fleet.ts';
-import { cleared, local, short } from './support/ground.ts';
+import { cleared, local, real, short } from './support/ground.ts';
 import { gitIn } from './support/laid.ts';
 
 afterEach(cleared);
@@ -40,7 +41,7 @@ async function ground() {
     }
     mkdirSync(join(above, 'home'), { mode: 0o700 });
     const { visited } = await local(join(above, 'home'), join(above, 'home', 'state'));
-    return { root, visited };
+    return { root, twins: twinsBy(real.programs)(root), visited };
 }
 
 // value: what stands in the folder of the file, and what the file says.
@@ -87,11 +88,16 @@ function between(files: Files, steps: ReadonlyMap<number, () => void>): Files {
 describe('swapped', () => {
     test('it takes the name, keeps its rights, and leaves nothing beside', async () => {
         // Given - a file its group may read
-        const { root, visited } = await ground();
+        const { root, twins, visited } = await ground();
 
         // When - its text is replaced
         await visited(root, async (files) => {
-            await swapped(context, files, { data: bytes('is\n'), name: file, was: bytes('was\n') });
+            await swapped(
+                context,
+                files,
+                { data: bytes('is\n'), name: file, was: bytes('was\n') },
+                twins,
+            );
         });
 
         // Then - the new text is there with the same rights, and no other file
@@ -101,13 +107,18 @@ describe('swapped', () => {
 
     test('a file that is a link is not followed', async () => {
         // Given - a link where the file was
-        const { root, visited } = await ground();
+        const { root, twins, visited } = await ground();
         renameSync(join(root, file), join(root, 'real.yaml'));
         symlinkSync('../real.yaml', join(root, file));
 
         // When - its text is replaced
         const asked = visited(root, async (files) => {
-            await swapped(context, files, { data: bytes('is\n'), name: file, was: bytes('was\n') });
+            await swapped(
+                context,
+                files,
+                { data: bytes('is\n'), name: file, was: bytes('was\n') },
+                twins,
+            );
         });
 
         // Then - it is refused, and what it leads to is as it was
@@ -117,28 +128,33 @@ describe('swapped', () => {
 
     test('a disk that cannot trade two names refuses, and nothing stays', async () => {
         // Given - a door whose trade fails
-        const { root, visited } = await ground();
+        const { root, twins, visited } = await ground();
 
         // When - the text is replaced
         const asked = visited(root, async (files) => {
             const unable = new Proxy(files, {
                 get: (target, key) => {
                     if (key === 'exchange') {
-                        return async () => await Promise.reject(new Error('not supported'));
+                        return async () => await Promise.reject(new Error('ENOTSUP'));
                     }
                     const held: unknown = Reflect.get(target, key);
                     return typeof held === 'function' ? (held.bind(target) as unknown) : held;
                 },
             });
-            await swapped(context, unable, {
-                data: bytes('is\n'),
-                name: file,
-                was: bytes('was\n'),
-            });
+            await swapped(
+                context,
+                unable,
+                {
+                    data: bytes('is\n'),
+                    name: file,
+                    was: bytes('was\n'),
+                },
+                twins,
+            );
         });
 
         // Then - the file is as it was, alone
-        await expect(asked).rejects.toThrow('not supported');
+        await expect(asked).rejects.toThrow('cannot trade two names');
         expect(stands(root)).toStrictEqual({ kept: [], says: 'was\n' });
     });
 
@@ -151,7 +167,7 @@ describe('swapped', () => {
         ).flatMap(([how, save]) => [1, 2, 3, 4, 5].map((step) => [how, step, save] as const)),
     )('a save %s before step %i is never lost', async (_how, step, save) => {
         // Given - somebody who saves the file just before that step
-        const { root, visited } = await ground();
+        const { root, twins, visited } = await ground();
         const theirs = new Map([
             [
                 step,
@@ -163,11 +179,16 @@ describe('swapped', () => {
 
         // When - the text is replaced
         const asked = visited(root, async (files) => {
-            await swapped(context, between(files, theirs), {
-                data: bytes('is\n'),
-                name: file,
-                was: bytes('was\n'),
-            });
+            await swapped(
+                context,
+                between(files, theirs),
+                {
+                    data: bytes('is\n'),
+                    name: file,
+                    was: bytes('was\n'),
+                },
+                twins,
+            );
         });
 
         // Then - their text is at the name, whether ours had taken it or not, and nothing of ours is left
@@ -181,7 +202,7 @@ describe('swapped', () => {
 
     test('a second save while the first is put back leaves the last at the name, and the first beside', async () => {
         // Given - one save before the trade, and one before it is undone
-        const { root, visited } = await ground();
+        const { root, twins, visited } = await ground();
         const theirs = new Map([
             [
                 3,
@@ -199,11 +220,16 @@ describe('swapped', () => {
 
         // When - the text is replaced
         const asked = visited(root, async (files) => {
-            await swapped(context, between(files, theirs), {
-                data: bytes('is\n'),
-                name: file,
-                was: bytes('was\n'),
-            });
+            await swapped(
+                context,
+                between(files, theirs),
+                {
+                    data: bytes('is\n'),
+                    name: file,
+                    was: bytes('was\n'),
+                },
+                twins,
+            );
         });
 
         // Then - it is refused, and neither text is lost

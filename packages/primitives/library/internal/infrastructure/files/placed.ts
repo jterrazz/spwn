@@ -22,6 +22,10 @@ export class Placed implements Place {
 
     readonly where = (file: string): string => join(this.#root, file);
 
+    // invariant: a door that says nothing of the rights refuses at the write itself.
+    readonly writable = async (context: Context, file: string): Promise<boolean> =>
+        (await this.#files.writable?.(context, file)) ?? true;
+
     readonly written = async (context: Context, file: string): Promise<string | undefined> =>
         await this.#files.written?.(context, file);
 

@@ -2,6 +2,7 @@ import { value, withValue } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Mode } from '@spwn/core/kernel/failure/mode';
 
+import { diskFull, diskRigid, fileLocked, notKept } from '../../contract/changing.ts';
 import {
     folderForeign,
     folderLinked,
@@ -62,8 +63,12 @@ async function followedAt(
 // value: the refusal of a folder or of a part of it, by what is refused, whose repair is the one that sets that right.
 export const foreign: Readonly<Record<ForeignError['what'], Mode>> = {
     closed: folderRefused,
+    disk: diskRigid,
     folder: folderForeign,
+    full: diskFull,
+    kept: notKept,
     link: folderLinked,
+    locked: fileLocked,
     moved: folderMoved,
     part: folderForeign,
 };

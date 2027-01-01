@@ -1,11 +1,13 @@
 import { changed, noFile } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
-import { errMeanwhile } from '@spwn/primitives/library';
+import { errMeanwhile, ForeignError } from '@spwn/primitives/library';
 import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 
-import { absent, is } from './laying.ts';
+import { is } from './laying.ts';
+import { swept, twinned } from './twin.ts';
+import type { Twins } from './twin.ts';
 
 // value: a text that takes the place of another: what it says, and what the file must still say.
 export type Text = { readonly data: Uint8Array; readonly was: Uint8Array };
@@ -40,15 +42,34 @@ async function removed(
     }
 }
 
+// value: why two names were not traded, in words when the disk is what cannot.
+function untraded(error: unknown): unknown {
+    const says = error instanceof Error ? error.message : '';
+    return /not supported|ENOTSUP|EINVAL/u.test(says)
+        ? new ForeignError('its disk cannot trade two names in one step', 'disk')
+        : gone(error);
+}
+
+// value: what is ours at the name beside goes, when anything is there. What goes wrong here hides no refusal.
+async function cleared(context: Context, files: Files, aside: string): Promise<void> {
+    try {
+        const ours = await files.read(context, aside, most);
+        await files.remove(context, aside, ours.seen);
+    } catch {
+        // value: it stays beside, and a change made an hour later removes it.
+    }
+}
+
 // invariant: the two names trade their files in one step, so a crash leaves at the name the old text or the new one,
 // whole, and what was there is read after the trade: when somebody wrote it meanwhile, it goes back to its name and
 // nothing of ours stays. Should they have written once more by then, their last text is the one left at the name and the
 // one before it is kept beside, hidden, since nobody here may throw it away. A disk that cannot trade two names refuses,
-// and nothing is written another way.
+// and nothing is written another way. The new file carries all the old one did, or nothing is traded.
 export async function swapped(
     context: Context,
     files: Files,
     { data, name, was }: Text & { readonly name: string },
+    twins: Twins,
 ): Promise<void> {
     const aside = join(dirname(name), `.spwn-${randomUUID()}`);
     const read = await files.read(context, name, most).catch((error: unknown) => {
@@ -57,13 +78,17 @@ export async function swapped(
     if (!same(read.bytes, was)) {
         throw errMeanwhile;
     }
-    await files.write(context, aside, { data, mode: read.mode, seen: absent });
+    await swept(context, files, twins, dirname(name));
     try {
+        await twinned(context, files, twins, { aside, data, name });
+        const made = await files.read(context, aside, most);
+        if (!same(made.bytes, data)) {
+            throw new ForeignError('the new text was not written whole', 'kept');
+        }
         await files.exchange(context, name, aside);
     } catch (error) {
-        const ours = await files.read(context, aside, most);
-        await files.remove(context, aside, ours.seen);
-        throw gone(error);
+        await cleared(context, files, aside);
+        throw error instanceof ForeignError ? error : untraded(error);
     }
     const out = await files.read(context, aside, most);
     if (same(out.bytes, was) && (await removed(context, files, { name: aside, read: out }))) {

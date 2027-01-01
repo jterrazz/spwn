@@ -17,7 +17,8 @@ What changes for you in each version of Spwn, newest first. The page of each
 - An open folder can be any folder of yours, with git or without. Spwn never runs git in it, and leaves aside the files it does not know.
 - A file with a fault is listed with what is wrong, and no longer hides the others.
 - `spwn library new` and `spwn library copy` can write in an open folder, such as `@fleet/tools`.
-- `spwn library change` also drops a plugin or a pack, and sets the image, the parent and the size. Add `--plan` to see the lines, the Machinefiles and the machines it touches. It never commits and never applies.
+- `spwn library change` also drops a plugin or a pack, and sets the image, the parent and the size. Add `--plan` to see the lines, the Machinefiles and the machines it touches. It never commits and never applies. Your file keeps its rights, its Finder tags and its access list.
+- When a parent cannot be read, `spwn library change` names it and writes nothing. It also refuses a new parent that would change what the machine may ask of Spwn, or its protection.
 - A file with no plugin list of its own uses its parent's. Spwn refuses to add a plugin there, because a new list would hide the inherited ones. Change the parent, or add `--own` to copy them first.
 - `spwn library show` says which Machinefiles and machines use the file.
 - `spwn sources remove` also names the machines that still use the source.
