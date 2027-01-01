@@ -9,9 +9,6 @@ use crate::next::{ask, Heard, Word};
 // value: the call the engine opens a folder by. It is in no list of `next.rs`, so no page asks it with a path of its own.
 pub const OPEN: &str = "sources.open";
 
-// value: a panel already up, in words.
-pub const CHOOSING: &str = "a folder is already being chosen";
-
 // value: whether the panel is up: one at a time, and it is down again however its choice ends.
 pub struct Up(AtomicBool);
 
@@ -34,10 +31,10 @@ fn ends(line: &str) -> bool {
     serde_json::from_str::<Value>(line).is_ok_and(|said| said.get("answer").is_some() || said.get("failure").is_some())
 }
 
-// value: the engine asked to open one folder: the line it ends the call with, as it wrote it, or why there is none.
+// value: the engine asked to open one folder, under the next free name, for no window has a name to give: the line it ends the call with, as it wrote it, or why there is none.
 pub fn opened(engine: &Path, folder: &str) -> Result<String, String> {
     let heard = Mutex::new(Err(String::from("the engine stopped before it answered")));
-    ask(engine, OPEN, &json!({ "path": folder }), &Word::default(), &|told| {
+    ask(engine, OPEN, &json!({ "path": folder, "free": "true" }), &Word::default(), &|told| {
         let said = match told {
             Heard::Line { line } if ends(&line) => Ok(line),
             Heard::Line { .. } => return true,
@@ -53,10 +50,10 @@ pub fn opened(engine: &Path, folder: &str) -> Result<String, String> {
 }
 
 // invariant: the path the engine is asked to open is the one the owner chose in the panel and no other: nothing chosen
-// asks the engine nothing. The window hears what the engine said of it, and never hands a path.
+// asks the engine nothing, and nor does a press made while the panel is up, which is no error. The window hears what the engine said of it, and never hands a path.
 pub fn open(up: &Up, choose: &dyn Fn() -> Option<String>, engine: &Path) -> Result<Option<String>, String> {
     if up.0.swap(true, Ordering::SeqCst) {
-        return Err(String::from(CHOOSING));
+        return Ok(None);
     }
     let chosen = {
         let _held = Held(up);

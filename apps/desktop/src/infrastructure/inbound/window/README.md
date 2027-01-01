@@ -55,7 +55,8 @@ few images a second and are listed, each with the state that ends it, in
 your own. The engine reads them and says when a file changes. The window never
 reads a disk and keeps no copy. **Open folder** is there only in the app on
 your Mac, which shows the macOS panel. **Close folder** makes Spwn forget the
-folder and deletes nothing. A folder that cannot be read stays listed with
+folder and deletes nothing. A folder is titled by its name on the disk, whatever
+name the engine gave it for a command. A folder that cannot be read stays listed with
 [what to do](pages/library/troubled.ts).
 
 ## How does a Machinefile draft work?

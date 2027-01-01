@@ -55,9 +55,10 @@ export const checksOf = (heard: Heard): readonly MachineChecks[] => {
 
 // invariant: an act is said from the fleet as it was last read and the source's usual times alone.
 export function viewOf(heard: Heard, fleet: Fleet, now: number): View {
-    const images = valueOf(heard.images);
+    const [folders, images] = [valueOf(heard.folders), valueOf(heard.images)];
     return {
         devices: valueOf(heard.devices) ?? [],
+        ...(folders === undefined ? {} : { folders }),
         ...(images === undefined ? {} : { images }),
         library: valueOf(heard.library) ?? [],
         now,

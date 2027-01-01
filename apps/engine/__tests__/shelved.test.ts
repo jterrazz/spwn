@@ -1,10 +1,11 @@
 import { sources } from '@spwn/core/engine/engine';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { inProcess } from '@spwn/core/kernel/record/process';
-import { linkSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, linkSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { program } from '../program.ts';
+import { folderOf, judged } from './support/folders.ts';
 import { cleared, short } from './support/ground.ts';
 import { asked, gitIn, laidOut, lay } from './support/laid.ts';
 
@@ -21,6 +22,12 @@ function outside(): string {
     writeFileSync(at, secret);
     return at;
 }
+
+const dev = "kind: machinefile\nsummary: 'Dev.'\n";
+
+// value: the name an answer of the engine gives the folder it opened.
+const nameIn = (said: string): string | undefined =>
+    /"name":"(?<name>[^"]+)"/u.exec(said)?.groups?.name;
 
 describe('shelved', () => {
     // invariant: a link inside a source is refused, never read: a file of the owner's folder, or of a folder he names,
@@ -194,5 +201,112 @@ describe('shelved', () => {
         expect(
             files.map((one) => (one === undefined ? undefined : decoder.decode(one))),
         ).toStrictEqual(['export A=1\n', 'echo tool\n']);
+    });
+
+    // invariant: a real folder its own rights close is said unreadable, when it is opened and when it is listed, and it is
+    // said missing only once it is gone.
+    test('a folder whose rights were taken is said unreadable, and missing only once it is gone', async () => {
+        // Given - one folder open, then both closed by their rights
+        const { beside } = await judged();
+        const [path, other] = [
+            folderOf({ 'machinefiles/dev.yaml': dev }),
+            folderOf({ 'machinefiles/dev.yaml': dev }, 'other'),
+        ];
+        await asked(beside, 'sources.open', { path });
+        chmodSync(path, 0o000);
+        chmodSync(other, 0o000);
+
+        // When - both are read, then the open one is taken away
+        const opened = await asked(beside, 'sources.open', { free: 'true', path: other });
+        const listed = await asked(beside, 'library.list', {});
+        chmodSync(path, 0o700);
+        chmodSync(other, 0o700);
+        rmSync(path, { recursive: true });
+        const gone = await asked(beside, 'library.list', {});
+
+        // Then - its rights are said while it stands, and that it is missing after
+        expect(opened.said).toContain(
+            `library.unreadable: ${other}: your own rights do not let you read ${other}`,
+        );
+        expect(listed.said).toContain(
+            `library.unreadable: fleet: your own rights do not let you read ${path}`,
+        );
+        expect(gone.said).toContain(`library.unreadable: fleet: ${path} is not there`);
+        expect(gone.said).not.toContain('rights');
+    });
+
+    // invariant: a folder below an open one, a file in it and the folder above it, each closed by its rights, are named as
+    // what closes them, and never said gone.
+    test('the one thing whose rights were taken is the one named', async () => {
+        // Given - an open folder, and one whose folder above is closed
+        const { beside } = await judged();
+        const path = folderOf({ 'machinefiles/dev.yaml': dev });
+        const above = folderOf({ 'below/machinefiles/dev.yaml': dev }, 'above');
+        await asked(beside, 'sources.open', { path });
+        const [folder, file] = [
+            join(path, 'machinefiles'),
+            join(path, 'machinefiles/dev.yaml'),
+        ] as const;
+
+        // When - each is closed in its turn
+        chmodSync(file, 0o000);
+        const shutFile = await asked(beside, 'library.list', {});
+        chmodSync(file, 0o600);
+        chmodSync(folder, 0o000);
+        const shutFolder = await asked(beside, 'library.list', {});
+        chmodSync(folder, 0o700);
+        chmodSync(above, 0o000);
+        const shutAbove = await asked(beside, 'sources.open', { path: join(above, 'below') });
+        chmodSync(above, 0o700);
+
+        // Then - each is named
+        expect(shutFile.said).toContain(`your own rights do not let you read ${file}`);
+        expect(shutFolder.said).toContain(`your own rights do not let you read ${folder}`);
+        expect(shutAbove.said).toContain(`your own rights do not let you read ${above}`);
+    });
+
+    // invariant: a folder opened with no name to give is opened whatever it is called: under its own name without the
+    // accents, `folder` when nothing of it can be kept, and the next number when that one is taken or kept by Spwn.
+    test('a folder of any name opens when the next free name is asked', async () => {
+        // Given - folders no source can be named after, and two of one name
+        const { beside } = await judged();
+        const names = ['spwn', 'yours', '2024', '日本', 'Été de Jean', 'Œuvre', 'tools', 'Tools '];
+
+        // When - each is opened as a window opens one
+        const opened: unknown[] = [];
+        for (const [at, name] of names.entries()) {
+            const path = folderOf({}, `${String(at)}/${name}`);
+            const { said } = await asked(beside, 'sources.open', { free: 'true', path });
+            opened.push(nameIn(said));
+        }
+
+        // Then - each has a name of its own
+        expect(opened).toStrictEqual([
+            'spwn-2',
+            'yours-2',
+            'folder',
+            'folder-2',
+            'ete-de-jean',
+            'oeuvre',
+            'tools',
+            'tools-2',
+        ]);
+    });
+
+    // invariant: a folder that is open already is said so, by the name it is open under, and never opened twice.
+    test('a folder open already is refused as open when the next free name is asked', async () => {
+        // Given - a folder open
+        const { beside } = await judged();
+        const path = folderOf({});
+        await asked(beside, 'sources.open', { free: 'true', path });
+
+        // When - it is opened again
+        const again = await asked(beside, 'sources.open', { free: 'true', path });
+
+        // Then - it is said open
+        expect(again).toStrictEqual({
+            refused: true,
+            said: `library.taken: ${path} is open as fleet`,
+        });
     });
 });

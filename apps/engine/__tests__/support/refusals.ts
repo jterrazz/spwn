@@ -24,6 +24,7 @@ import {
 import { machineOff as automationsOff } from '@spwn/extensions/automations/contract/automations';
 import { machineOff as portsOff } from '@spwn/extensions/ports/contract/ports';
 import { notLeft, machineOff as storageOff } from '@spwn/extensions/storage/contract/storage';
+import { folderRefused, taken as folderTaken } from '@spwn/primitives/library';
 import { fileURLToPath } from 'node:url';
 
 // value: the codes behind desktop confirmations, slow reads, the legacy Journal and the refusals an act leads out of.
@@ -51,6 +52,8 @@ export function emitRefusals(): string {
         doubtful: doubtful.code,
         doubts,
         elsewhere: notHere.code,
+        folderRefused: folderRefused.code,
+        folderTaken: folderTaken.code,
         interrupted: interrupted.code,
         left: cleanupLeft.code,
         notEnded: notEnded.code,

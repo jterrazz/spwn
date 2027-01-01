@@ -6,7 +6,7 @@ use std::thread::JoinHandle;
 
 use serde_json::{json, Value};
 
-use super::{open, Up, CHOOSING, OPEN};
+use super::{open, Up, OPEN};
 use crate::next::{refusal, Word, ACTS, ASKED, FLEET_ACTS, LIFE, OPERATIONS, OWN, TOLD, WINDOW_ACTS};
 use crate::scratch;
 
@@ -34,8 +34,8 @@ fn the_folder_chosen_in_the_panel_is_the_one_the_engine_is_asked_to_open() {
     // When - the owner chooses a folder
     let told = open(&Up::new(), &|| Some(String::from("/work/fleet")), &at);
 
-    // Then - that path alone is asked, with no word, and the window hears the line that ends the call
-    assert_eq!(asked.join().unwrap(), json!({ "call": "sources.open", "input": { "path": "/work/fleet" } }));
+    // Then - that path alone is asked, under any free name, with no word, and the window hears the line that ends the call
+    assert_eq!(asked.join().unwrap(), json!({ "call": "sources.open", "input": { "path": "/work/fleet", "free": "true" } }));
     assert_eq!(told, Ok(Some(String::from(r#"{"answer":{"name":"fleet"}}"#))));
 }
 
@@ -78,9 +78,9 @@ fn one_panel_is_up_at_a_time() {
         None
     }, &nowhere);
 
-    // Then - the second was refused without a panel, and the next one opens
+    // Then - the second did nothing, with no panel and no error, and the next one opens
     assert_eq!(first, Ok(None));
-    assert_eq!(second.take(), Some(Err(String::from(CHOOSING))));
+    assert_eq!(second.take(), Some(Ok(None)));
     assert_eq!(open(&up, &|| None, &nowhere), Ok(None));
 }
 

@@ -1,6 +1,11 @@
 import { invoke } from '@tauri-apps/api/core';
 
+import { named } from '../../../application/fleet/folders.ts';
+import type { Unheard } from '../../../application/fleet/gateway.ts';
+import { named as appNamed } from '../../../application/gateway/shell.ts';
 import type { FolderOpened } from '../../../application/gateway/shell.ts';
+import { causeOf } from '../engine/fleet/folders.ts';
+import refusals from '../engine/fleet/refusals.generated.json' with { type: 'json' };
 import { refusedOf } from '../engine/refused.ts';
 import { refusalOf } from './login.ts';
 
@@ -12,28 +17,44 @@ const textIn = (value: unknown, key: string): string | undefined => {
     return typeof text === 'string' && text !== '' ? text : undefined;
 };
 
-// value: the refusals of `sources.open` a person can act on in the window, each from what the engine says it is about
-// value: (packages/primitives/library/contract/modes.ts); any other is said in the engine's own sentence.
+const SETTINGS = 'System Settings, under Privacy & Security, Files & Folders';
+const SHARING = 'In Finder, choose File, Get Info, and under Sharing & Permissions';
+
+// value: what keeps the folder chosen from opening, in the window's words, then the way out; `other` is said in the
+// value: engine's own.
+const WHY: Readonly<Record<Exclude<Unheard['kind'], 'other'>, string>> = {
+    another:
+        'This folder, or something in it, belongs to another user. Copy it to have one of your own, then open the copy.',
+    link: 'This is a link to a folder. Choose the folder itself.',
+    macos: `macOS does not let Spwn read this folder. Allow Spwn in ${SETTINGS}, then open the folder again.`,
+    missing: 'This folder is no longer there. Choose it where it is now.',
+    moved: 'This folder moved while it was being opened. Choose it again.',
+    others: `Other people can change this folder, so Spwn does not open it. ${SHARING} give everyone but you Read only, for the folder and the items in it, then open it again.`,
+    rights: `You do not have the right to read this folder. ${SHARING} give yourself Read & Write, then open it again.`,
+};
+
+// value: the refusals of `sources.open` a person can act on in the window, each from what the engine says it is about,
+// value: then from the words of its cause (packages/primitives/library/contract/modes.ts); any other is said in the
+// value: engine's own sentence.
 function whyOf(failure: unknown): string | undefined {
     const [code, when] = [textIn(failure, 'code'), textIn(failure, 'when')];
     const about = textIn(failure, 'subject') ?? '';
-    if (code === 'library.taken') {
-        const twin = / is open as (?<name>\S+)$/u.exec(about)?.groups?.name;
-        return twin === undefined
-            ? about.includes(' ')
-                ? 'Your own folder is always open.'
-                : `Another folder is open as ${about}. Close it first, or rename one of the two.`
-            : `This folder is already open, as ${twin}.`;
+    const cause = textIn(failure, 'said') ?? about;
+    if (code === refusals.folderTaken) {
+        return / is open as \S+$/u.test(about)
+            ? 'This folder is already open.'
+            : 'Your own folder is always open.';
     }
-    if (code === 'library.folder-refused') {
-        return 'Choose a folder inside your home. Your home itself, the whole disk and the data of Spwn cannot be opened.';
+    if (code === refusals.folderRefused) {
+        return 'Choose another folder. Spwn opens any folder of yours, on another disk too, but not your home itself, a whole disk or a folder that holds the data of Spwn.';
     }
-    if (code === 'library.unreadable' && about.includes('macOS does not let')) {
-        return 'macOS does not let Spwn read this folder. Allow it in System Settings, under Privacy & Security, Files & Folders, then open the folder again.';
+    const { kind } = causeOf(cause);
+    if (kind !== 'other') {
+        return WHY[kind];
     }
     return when === undefined
         ? undefined
-        : refusedOf({ when, ...(about === '' ? {} : { subject: about }) }).why;
+        : refusedOf({ when, ...(cause === '' ? {} : { subject: cause }) }).why;
 }
 
 /**
@@ -50,14 +71,16 @@ export function openedOf(said: unknown, app: string): FolderOpened {
     } catch {
         line = undefined;
     }
-    const name = textIn(held(line, 'answer'), 'name');
-    return name === undefined
+    const path = textIn(held(line, 'answer'), 'path');
+    return path === undefined
         ? {
               state: 'refused',
-              why:
-                  whyOf(held(line, 'failure')) ?? `${app} could not tell whether the folder opened`,
+              why: appNamed(
+                  whyOf(held(line, 'failure')) ?? 'Spwn could not tell whether the folder opened',
+                  app,
+              ),
           }
-        : { name, state: 'opened' };
+        : { name: named(path), state: 'opened' };
 }
 
 /**

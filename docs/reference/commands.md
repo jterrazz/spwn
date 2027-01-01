@@ -252,13 +252,13 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## sources
 
-| Command                             | Call             | Link eligibility | Takes          | Options             |
-| ----------------------------------- | ---------------- | ---------------- | -------------- | ------------------- |
-| `spwn sources add`                  | `sources.add`    | No               | `<name> <url>` | `--folder <folder>` |
-| `spwn sources list`, `spwn sources` | `sources.list`   | No               |                |                     |
-| `spwn sources open`                 | `sources.open`   | No               | `<path>`       | `--name <name>`     |
-| `spwn sources remove`               | `sources.remove` | No               | `<name>`       | `--yes`             |
-| `spwn sources update`               | `sources.update` | No               | `[<name>]`     | `--plan`            |
+| Command                             | Call             | Link eligibility | Takes          | Options                  |
+| ----------------------------------- | ---------------- | ---------------- | -------------- | ------------------------ |
+| `spwn sources add`                  | `sources.add`    | No               | `<name> <url>` | `--folder <folder>`      |
+| `spwn sources list`, `spwn sources` | `sources.list`   | No               |                |                          |
+| `spwn sources open`                 | `sources.open`   | No               | `<path>`       | `--name <name>` `--free` |
+| `spwn sources remove`               | `sources.remove` | No               | `<name>`       | `--yes`                  |
+| `spwn sources update`               | `sources.update` | No               | `[<name>]`     | `--plan`                 |
 
 ## storage
 

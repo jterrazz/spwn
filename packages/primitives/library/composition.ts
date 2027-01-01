@@ -49,7 +49,14 @@ export { shown, source, tree } from './contract/documents.ts';
 export type { Shown, Tree } from './contract/documents.ts';
 export { copy, create, list, show } from './contract/library.ts';
 export { add, open } from './contract/sources.ts';
-export { badName, folderForeign, noFile, noSource } from './contract/modes.ts';
+export {
+    badName,
+    folderForeign,
+    folderRefused,
+    noFile,
+    noSource,
+    taken,
+} from './contract/modes.ts';
 export { kinds } from './internal/domain/kind.ts';
 
 // value: what a program hands the Library: what ships with it; the folder of the project, where it lies and held by

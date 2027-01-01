@@ -165,10 +165,11 @@ Open a folder of this Mac as a source, read as it is; its files are then @<name>
 spwn-next sources open ~/fleet
 ```
 
-Usage: `spwn-next sources open <path> [--name <name>] [--json]`
+Usage: `spwn-next sources open <path> [--name <name>] [--free] [--json]`
 
 - `<path>`: the folder to read as it is, on this Mac
 - `--name`: the name its files are then given, @<name>/...; the one its files use when absent
+- `--free`: with no name given, take the next free one, never refused for its name
 
 When it fails:
 

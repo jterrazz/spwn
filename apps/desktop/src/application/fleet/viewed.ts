@@ -1,3 +1,4 @@
+import type { Folder } from './gateway.ts';
 import type {
     Call,
     Device,
@@ -79,6 +80,7 @@ export type Said = {
 export type View = {
     readonly devices: readonly Device[];
     readonly extensions?: readonly Extension[];
+    readonly folders?: readonly Folder[];
     readonly images?: readonly Image[];
     readonly leftovers?: Served<readonly Leftover[]>;
     readonly library: readonly LibraryEntry[];

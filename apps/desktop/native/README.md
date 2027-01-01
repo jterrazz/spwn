@@ -97,7 +97,7 @@ requires a digest and the machine name.
 A page cannot name a folder to open. `sources.open` is in none of these lists.
 [Open folder](src/folders.rs) takes no input. The app shows the macOS folder
 panel, sends the engine the path chosen there and tells the page only the
-outcome. `sources.remove` closes a folder and requires a yes.
+outcome. A second press while the panel is up does nothing. `sources.remove` closes a folder and requires a yes.
 
 The Native job of the [Check workflow](../../../.github/workflows/check.yaml) runs
 the tests of these lists on every pull request. Run them with `make native-test`.

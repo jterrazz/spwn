@@ -2,43 +2,36 @@ import { describe, expect, test } from 'vitest';
 
 import { openedOf } from '../folders.ts';
 
-const failed = (code: string, subject: string, when = ''): string =>
-    JSON.stringify({ failure: { code, subject, when } });
-
+// value: each refusal is read from the line of the real engine in specs/architecture/contracts/folders.test.ts.
 describe('folders', () => {
-    test('a folder chosen is open under the name the engine gave it, and none chosen says nothing', () => {
+    test('a folder chosen is open under its own name, and none chosen says nothing', () => {
         // Given - the engine's answer, and a panel closed without a choice
+        const answer = { name: 'ete-de-jean', path: '/Users/you/Été de Jean' };
 
         // When - each is read
-        const read = [openedOf('{"answer":{"name":"work"}}', 'Spwn'), openedOf(null, 'Spwn')];
+        const read = [openedOf(JSON.stringify({ answer }), 'Spwn'), openedOf(null, 'Spwn')];
 
-        // Then - opened by its name, then cancelled
-        expect(read).toStrictEqual([{ name: 'work', state: 'opened' }, { state: 'cancelled' }]);
+        // Then - opened by the name it has on the disk, then cancelled
+        expect(read).toStrictEqual([
+            { name: 'Été de Jean', state: 'opened' },
+            { state: 'cancelled' },
+        ]);
     });
 
-    test('a refused folder says why and what to do, in the words of the window', () => {
-        // Given - each refusal a choice in the panel can meet, then a line of no shape
-        const said = [
-            failed('library.taken', '/Users/you/work is open as work'),
-            failed('library.taken', 'work'),
-            failed('library.folder-refused', '/Users/you'),
-            failed('library.unreadable', 'macOS does not let Spwn read /Users/you/work'),
-            'nothing of a shape',
-        ];
+    test('a line of no shape is a refusal that says so', () => {
+        // Given - what is not a line of the engine
 
         // When - each is read
-        const why = said.map((one) => {
-            const became = openedOf(one, 'Spwn');
-            return became.state === 'refused' ? became.why : became.state;
-        });
+        const read = ['nothing of a shape', '{}', 4].map((one) => openedOf(one, 'Spwn Next'));
 
-        // Then - each with its own way out
-        expect(why).toStrictEqual([
-            'This folder is already open, as work.',
-            'Another folder is open as work. Close it first, or rename one of the two.',
-            'Choose a folder inside your home. Your home itself, the whole disk and the data of Spwn cannot be opened.',
-            'macOS does not let Spwn read this folder. Allow it in System Settings, under Privacy & Security, Files & Folders, then open the folder again.',
-            'Spwn could not tell whether the folder opened',
-        ]);
+        // Then - never an opened folder, and the app is called by its own name
+        expect(new Set(read.map((one) => JSON.stringify(one)))).toStrictEqual(
+            new Set([
+                JSON.stringify({
+                    state: 'refused',
+                    why: 'Spwn Next could not tell whether the folder opened',
+                }),
+            ]),
+        );
     });
 });

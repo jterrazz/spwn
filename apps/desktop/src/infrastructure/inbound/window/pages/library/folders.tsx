@@ -1,6 +1,8 @@
 import { Dot, RowText, Section } from '@spwn/components/graphite';
+import { useId } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
+import { shortOf, titleOf } from '../../../../../application/fleet/folders.ts';
 import type { Folder, FolderFile } from '../../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { Worded } from '../../parts/worded.tsx';
@@ -75,7 +77,25 @@ function Body({
     );
 }
 
-// invariant: a folder is listed under its name with its Machinefiles alone, or with why it lists none and what to do.
+// value: where a folder is, short, with the whole path for who points at it or hears it.
+function Path({
+    folders,
+    id,
+    path,
+}: {
+    readonly folders: readonly Folder[];
+    readonly id: string;
+    readonly path: string;
+}): ReactElement {
+    return (
+        <span className="folder-path" id={id} title={path}>
+            <span aria-hidden="true">{shortOf(path, folders)}</span>
+            <span className="whole">{path}</span>
+        </span>
+    );
+}
+
+// invariant: a folder is listed under the name it has on the disk with its Machinefiles alone, or with why it lists none and what to do.
 // invariant: one the person opened can be closed, whatever its state; their own stays, and so does a shared source.
 export function FolderSection({
     act,
@@ -83,20 +103,24 @@ export function FolderSection({
     every,
     files,
     folder,
+    folders,
 }: {
     readonly act: (call: Call) => void;
     readonly app: string;
     readonly every: Galleried;
     readonly files: readonly FolderFile[];
     readonly folder: Folder;
+    readonly folders: readonly Folder[];
 }): ReactElement {
     const { name, own, path } = folder;
+    const [id, title] = [useId(), titleOf(folder)];
     return (
         <Section
             action={
                 own || path === undefined ? undefined : (
                     <button
-                        aria-label={`Close folder ${name}`}
+                        aria-describedby={id}
+                        aria-label={`Close folder ${title}`}
                         className="btn sm ghost"
                         onClick={() => {
                             act({ inputs: { name }, name: 'sources.remove' });
@@ -109,9 +133,13 @@ export function FolderSection({
             }
             bare={files.length > 0}
             description={
-                path === undefined ? 'Shared source' : <span className="folder-path">{path}</span>
+                path === undefined ? (
+                    'Shared source'
+                ) : (
+                    <Path folders={folders} id={id} path={path} />
+                )
             }
-            title={own ? 'Your folder' : name}
+            title={title}
         >
             <Body app={app} every={every} files={files} folder={folder} />
         </Section>

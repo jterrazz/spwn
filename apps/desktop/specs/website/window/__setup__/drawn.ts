@@ -101,7 +101,7 @@ export async function shown(page: Page, selector: string, index = 0): Promise<vo
 export async function textIn(
     page: Page,
     [selector, text]: readonly [string, RegExp | string],
-    state: 'hidden' | 'visible' = 'visible',
+    state: 'attached' | 'hidden' | 'visible' = 'visible',
 ): Promise<void> {
     await page.locator(selector, { hasText: text }).first().waitFor({ state });
 }

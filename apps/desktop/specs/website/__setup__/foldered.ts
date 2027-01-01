@@ -3,7 +3,18 @@ import type { Heard, Transport } from '../../../src/infrastructure/outbound/engi
 import { openedOf } from '../../../src/infrastructure/outbound/shell/folders.ts';
 
 // value: the folders an address asks for, each a state of the page a person can meet.
-type Asked = 'busy' | 'macos' | 'missing' | 'own' | 'rights' | 'two';
+type Asked =
+    | 'accents'
+    | 'busy'
+    | 'faults'
+    | 'kept'
+    | 'macos'
+    | 'missing'
+    | 'others'
+    | 'own'
+    | 'refusing'
+    | 'rights'
+    | 'two';
 
 type Source = {
     readonly kinds: readonly unknown[];
@@ -27,13 +38,13 @@ const holding = (source: string, files: readonly (readonly [string, string, stri
     { files: [{ name: `@${source}/tools`, summary: 'The tools of the team.' }], kind: 'pack' },
 ];
 
-const RELEASES: readonly (readonly [string, string, string])[] = [
+const RELEASES = [
     ['release-runner', 'Release runner', 'Build, sign and publish a release on a clean machine.'],
     ['review', 'Review', 'Read a change, run its tests and say what could break.'],
-];
+] as const;
 const LATE = ['nightly', 'Nightly', 'Run the long tests while nobody works.'] as const;
 
-const OWN: Source = { kinds: [], path: `${HOME}/.spwn/library`, source: 'yours' };
+const OWN: Source = { kinds: [], path: `${HOME}/.local/share/spwn/library`, source: 'yours' };
 const MINE: Source = {
     ...OWN,
     kinds: holding('yours', [
@@ -46,6 +57,31 @@ const TEAM: Source = {
     path: `${HOME}/Projects/machines`,
     source: 'machines',
 };
+const SUMMER: Source = {
+    kinds: holding('ete-de-jean', [
+        ['valise', 'Valise', 'Plan a trip and keep its papers together.'],
+    ]),
+    path: `${HOME}/Documents/Été de Jean`,
+    source: 'ete-de-jean',
+};
+const TORN: Source = {
+    ...TEAM,
+    kinds: [
+        {
+            files: [
+                { name: '@machines/review', summary: RELEASES[1][2], title: 'Review' },
+                {
+                    faults: [
+                        `it cannot be read: your own rights do not let you read ${HOME}/Projects/machines/machinefiles/release-runner.yaml`,
+                    ],
+                    name: '@machines/release-runner',
+                    summary: '',
+                },
+            ],
+            kind: 'machinefile',
+        },
+    ],
+};
 const closed = (cause: string): Source => ({
     kinds: [],
     path: `${HOME}/Documents/lab`,
@@ -53,11 +89,52 @@ const closed = (cause: string): Source => ({
     unread: `library.unreadable: lab: ${cause}`,
 });
 
+// value: what the engine writes for a refusal, line for line: specs/architecture/contracts/folders.test.ts holds its shape.
+const TAKEN = JSON.stringify({
+    failure: {
+        code: 'library.taken',
+        repair: 'give another name, or remove the source you have first with `spwn-next sources remove`',
+        subject: `${HOME}/Projects/machines is open as machines`,
+        type: 'refused',
+        when: 'that name, or that folder, already belongs to a source of this Mac, and a source is never written over',
+    },
+});
+const SHUT = JSON.stringify({
+    failure: {
+        code: 'library.unreadable',
+        repair: 'check that the path exists and that you have permission to access it',
+        said: `macOS does not let Spwn read ${HOME}/Documents/lab`,
+        subject: `${HOME}/Documents/lab`,
+        type: 'failed',
+        when: 'the files of a source could not be read or written',
+    },
+});
+const UNKEPT = JSON.stringify({
+    failure: {
+        code: 'library.unkept',
+        repair: 'read the cause above: when the disk is full, free some space and run it again',
+        said: 'the disk is full',
+        subject: 'machines',
+        type: 'failed',
+        when: 'the memory could not keep or read the sources this Mac follows',
+    },
+});
 const FOLDERS: Readonly<Record<Asked, readonly Source[]>> = {
+    accents: [MINE, SUMMER],
     busy: [MINE, TEAM],
+    faults: [MINE, TORN],
+    kept: [MINE, TEAM],
     macos: [MINE, TEAM, closed(`macOS does not let Spwn read ${HOME}/Documents/lab`)],
     missing: [MINE, TEAM, closed(`${HOME}/Documents/lab is not there`)],
+    others: [
+        MINE,
+        {
+            ...closed(''),
+            unread: `library.folder-foreign: lab: others can write ${HOME}/Documents/lab: run \`chmod -R go-w ${HOME}/Documents/lab\``,
+        },
+    ],
     own: [OWN],
+    refusing: [MINE, TEAM],
     rights: [MINE, closed(`your own rights do not let you read ${HOME}/Documents/lab`)],
     two: [MINE, TEAM],
 };
@@ -126,6 +203,10 @@ function engineOf(asked: Asked) {
                 heard(line({ answer: listed() }));
                 return () => undefined;
             }
+            if (call === 'sources.remove' && asked === 'kept') {
+                heard({ kind: 'line', line: UNKEPT });
+                return () => undefined;
+            }
             if (call === 'sources.remove') {
                 changed(sources.filter(({ source }) => source !== input.name));
                 heard(line({ answer: {} }));
@@ -135,15 +216,13 @@ function engineOf(asked: Asked) {
         };
     const openFolder = (): string => {
         if (asked === 'busy') {
-            const failure = {
-                code: 'library.taken',
-                subject: `${HOME}/work/machines is open as machines`,
-                when: '',
-            };
-            return JSON.stringify({ failure });
+            return TAKEN;
+        }
+        if (asked === 'refusing') {
+            return SHUT;
         }
         changed([...sources.filter(({ source }) => source !== TEAM.source), TEAM]);
-        return JSON.stringify({ answer: { name: TEAM.source } });
+        return JSON.stringify({ answer: { name: TEAM.source, path: TEAM.path } });
     };
     return { openFolder, wrap };
 }

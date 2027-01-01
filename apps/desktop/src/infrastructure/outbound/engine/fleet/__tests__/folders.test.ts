@@ -61,13 +61,23 @@ describe('folders', () => {
             "library.unreadable: lab: EPERM: operation not permitted, scandir '/Users/you/lab'",
             'library.unreadable: lab: your own rights do not let you read /Users/you/lab',
             'library.folder-foreign: lab: /Users/you/lab now leads to /Volumes/lab',
+            'library.folder-foreign: lab: /Users/you/lab belongs to another user',
+            'library.unreadable: lab: EIO: i/o error',
         ];
 
         // When - each is read
         const kinds = said.map((one) => unheardOf(one).kind);
 
-        // Then - what is missing, what macOS keeps, what the rights keep, and the rest in its own words
-        expect(kinds).toStrictEqual(['missing', 'macos', 'macos', 'rights', 'other']);
+        // Then - what is missing, what macOS keeps, what the rights keep, what moved or is not theirs, and the rest
+        expect(kinds).toStrictEqual([
+            'missing',
+            'macos',
+            'macos',
+            'rights',
+            'moved',
+            'another',
+            'other',
+        ]);
         expect(
             foldersOf({ sources: [{ kinds: [], source: 'lab', unread: said[0] }] }),
         ).toStrictEqual([]);
@@ -87,7 +97,7 @@ describe('folders', () => {
         engine.of('sources.remove')[0]?.tell(line({ answer: {} }));
 
         // Then - one call on its name, said in words
-        await expect(ran).resolves.toStrictEqual({ kind: 'done', said: 'Closed lab' });
+        await expect(ran).resolves.toStrictEqual({ kind: 'done', said: 'Folder closed' });
         expect(engine.of('sources.remove').map(({ input }) => input)).toStrictEqual([
             { name: 'lab' },
         ]);

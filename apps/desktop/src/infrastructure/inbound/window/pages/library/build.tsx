@@ -26,15 +26,6 @@ type Given = {
     readonly unlisted: ReactNode;
 };
 
-// invariant: a press that leaves the page without the button it was made on gives the focus to the heading.
-function useKeptFocus(names: string): void {
-    useEffect(() => {
-        if (document.activeElement === document.body) {
-            focusHeading();
-        }
-    }, [names]);
-}
-
 function Listed({
     act,
     app,
@@ -46,7 +37,6 @@ function Listed({
 }): ReactElement {
     const { filter, query } = every;
     const { q } = filterOf(query);
-    useKeptFocus(folders.map(({ name }) => name).join('\n'));
     const found = folders.map((folder) => ({ files: foundIn(folder, q), folder }));
     const shown = q === '' ? found : found.filter(({ files }) => files.length > 0);
     return (
@@ -61,6 +51,7 @@ function Listed({
                     every={every}
                     files={files}
                     folder={folder}
+                    folders={folders}
                     key={folder.name}
                 />
             ))}

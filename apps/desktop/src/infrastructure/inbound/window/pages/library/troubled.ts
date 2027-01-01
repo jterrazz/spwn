@@ -2,6 +2,7 @@ import type { Folder } from '../../../../../application/fleet/gateway.ts';
 import { named } from '../../../../../application/gateway/shell.ts';
 
 const SETTINGS = 'System Settings, under Privacy & Security, Files & Folders';
+const SHARING = 'In Finder, choose File, Get Info, and under Sharing & Permissions';
 
 /** What is wrong with a folder that is not read, and what its owner can do of it. */
 export type Trouble = { readonly repair: string; readonly title: string };
@@ -29,8 +30,32 @@ export function troubleOf(folder: Folder, app: string): Trouble | undefined {
             }
             case 'rights': {
                 return {
-                    repair: 'In Finder, choose File, Get Info, and give yourself Read & Write under Sharing & Permissions.',
+                    repair: `${SHARING} give yourself Read & Write. Its files then return by themselves.`,
                     title: 'You do not have the right to read this folder.',
+                };
+            }
+            case 'others': {
+                return {
+                    repair: `${SHARING} give everyone but you Read only, for the folder and the items in it. Its files then return by themselves.`,
+                    title: 'Other people can change this folder, so Spwn does not read it.',
+                };
+            }
+            case 'another': {
+                return {
+                    repair: 'Copy the folder to have one of your own, open the copy, and close this one here.',
+                    title: 'This folder, or something in it, belongs to another user.',
+                };
+            }
+            case 'link': {
+                return {
+                    repair: 'Put the file or the folder itself where the link is. The files then return by themselves.',
+                    title: 'There is a link in this folder, and Spwn follows none.',
+                };
+            }
+            case 'moved': {
+                return {
+                    repair: 'Close it here, then open the folder it leads to.',
+                    title: 'The place of this folder now leads to another one.',
                 };
             }
             default: {

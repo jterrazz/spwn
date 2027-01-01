@@ -122,10 +122,11 @@ export const failedOf = (ran: Ran): ran is Failed =>
 // value: a shared source the Library lists no file of: its clone moved since it was read, or it could not be read.
 export type Unlisted = { readonly moved: boolean; readonly name: string };
 
-// value: why a folder is not read: nothing stands at its path, macOS keeps the app out, the rights of the person do, or
+// value: why a folder is not read: nothing stands at its path, macOS keeps the app out, the rights of the person do,
+// value: others can change it, another user owns it, a link is in its place or in it, its path leads elsewhere now, or
 // value: another cause, in the engine's words.
 export type Unheard =
-    | { readonly kind: 'macos' | 'missing' | 'rights' }
+    | { readonly kind: 'another' | 'link' | 'macos' | 'missing' | 'moved' | 'others' | 'rights' }
     | { readonly kind: 'other'; readonly said: string };
 
 // value: one Machinefile of a folder: its reference, its name there, and what is wrong in it.

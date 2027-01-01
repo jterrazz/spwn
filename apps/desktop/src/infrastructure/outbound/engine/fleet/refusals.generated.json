@@ -14,6 +14,8 @@
         "unread": true
     },
     "elsewhere": "engine.not-here",
+    "folderRefused": "library.folder-refused",
+    "folderTaken": "library.taken",
     "interrupted": "machine.interrupted",
     "left": "rules.machine-unproved",
     "notEnded": "accounts.not-ended",
