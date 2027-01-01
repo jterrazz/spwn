@@ -14,7 +14,7 @@ import { guarded, One } from '../guarded.ts';
 import { handed } from '../opening.ts';
 import { Operations } from '../operations.ts';
 import { kept } from './support/ground.ts';
-import { asker, found, reading } from './support/lasting.ts';
+import { asker, fieldOf, found, reading } from './support/lasting.ts';
 import { act, settled } from './support/specimens.ts';
 import { engine, fetching, making, open } from './support/staged.ts';
 
@@ -157,6 +157,25 @@ describe('asked', () => {
         // Then - it is the owner's to fetch
         expect(from(from(made).unwrap()).mode.code).toBe('engine.mac-only');
         expect([runs, ran]).toStrictEqual([[], ['claim lab']]);
+    });
+
+    test('an operation holds the creation that asked for it, and none when its owner did', async () => {
+        // Given - a make, behind a gate that lets dev in
+        const make = making({ claim: open, make: open }, []);
+        const registry = new Operations({ now: () => 7 });
+        const calls = engine([make], registry, background(), { gated: (handler) => handler });
+        const create = found(calls, 'machines.create');
+        const lines: unknown[] = [];
+        const dev = { creation: 'dev@20261130T000000Z', id: 'dev' };
+
+        // When - dev asks it, then the owner
+        await create.invoke(callingAs(asker(lines, reading), dev), '{"name":"lab"}');
+        const first = lines.length;
+        await create.invoke(asker(lines, reading), '{"name":"web"}');
+
+        // Then - the registry says who asked each
+        const asked = [lines[0], lines[first]].map((line) => registry.asker(fieldOf(line, 'id')));
+        expect(asked).toStrictEqual([dev.creation, undefined]);
     });
 
     test('a machine finds the operations it began, and no other', async () => {

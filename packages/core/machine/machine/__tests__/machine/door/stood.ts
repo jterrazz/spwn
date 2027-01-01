@@ -1,0 +1,151 @@
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { Doors } from '../../../internal/application/doors.ts';
+import type {
+    Caller,
+    DoorPorts,
+    Doorway,
+    Inward,
+    Running,
+} from '../../../internal/application/doors.ts';
+import { prepare } from '../../../internal/domain/door.ts';
+
+export const dev: Running = {
+    creation: 'dev@20270101T000000Z',
+    disk: 'kept',
+    id: 'dev',
+    system: 'linux',
+};
+export const at = `/home/admin/${prepare()[4]}/${prepare()[5]}`;
+const right = 'admin 700 directory\nadmin 600 socket\n';
+const encoder = new TextEncoder();
+
+type Asked = {
+    readonly back?: string;
+    readonly lacking?: string;
+    readonly proved?: boolean;
+    readonly refuses?: string;
+    readonly sshd?: string;
+};
+
+export type Opened = { readonly call: () => Inward & { ended: boolean }; readonly cut: () => void };
+
+// value: one connection of a program of the guest, which says whether it was let go.
+function connected(): Inward & { ended: boolean } {
+    const sent: Uint8Array[] = [];
+    const connection: Inward & { ended: boolean } = {
+        close: () => {
+            connection.ended = true;
+        },
+        drained: async () => {
+            await Promise.resolve();
+        },
+        ended: false,
+        read: async () => await Promise.resolve(sent.shift()),
+        write: () => {
+            connection.ended ||= false;
+        },
+    };
+    return connection;
+}
+
+// value: a guest dialed: what its steps answer, and its socket, noted as they are asked.
+export function dialed(asked: Asked, did: string[], openings: Opened[]): Doorway {
+    const { promise, resolve } = Promise.withResolvers<Error | undefined>();
+    const cut = (): void => {
+        resolve(undefined);
+    };
+    return {
+        close: async () => {
+            did.push('close');
+            cut();
+            await Promise.resolve();
+        },
+        gone: promise,
+        inward: async (_context, path, take) => {
+            did.push(`socket ${path}`);
+            const call = () => {
+                const connection = connected();
+                take(connection);
+                return connection;
+            };
+            openings.push({ call, cut });
+            await (asked.refuses === undefined
+                ? Promise.resolve()
+                : Promise.reject(new Error(asked.refuses)));
+        },
+        run: async (_context, words) => {
+            did.push(words.includes('stat') ? 'stat' : (words[0] ?? ''));
+            const answers = { sh: at, stat: asked.back ?? right, sudo: asked.sshd ?? '' };
+            const said = Object.entries(answers).find(([one]) => one === did.at(-1))?.[1];
+            return await Promise.resolve({ errors: '', exit: 0, output: encoder.encode(said) });
+        },
+    };
+}
+
+// value: a wait the proof ends, each noted.
+function resting(waits: number[]): { next: () => void; wait: DoorPorts['wait'] } {
+    const rest = {
+        next: (): void => {
+            waits.length = 0;
+        },
+        wait: async (signal: AbortSignal, milliseconds: number): Promise<void> => {
+            waits.push(milliseconds);
+            const { promise, resolve } = Promise.withResolvers<true>();
+            rest.next = () => {
+                resolve(true);
+            };
+            signal.addEventListener('abort', rest.next);
+            await promise;
+        },
+    };
+    return rest;
+}
+
+// value: the doors of a fleet the proof plays: what each opening did in order, the connections it holds, the waits
+// asked between two, and who called with what.
+export function stood(asked: Asked = {}) {
+    const did: string[] = [];
+    const waits: number[] = [];
+    const calls: { readonly caller: Caller; readonly context: Context }[] = [];
+    const openings: Opened[] = [];
+    const fleet = { running: [dev] as readonly Running[] };
+    const clock = { now: 0 };
+    const rest = resting(waits);
+    const doors = new Doors({
+        dial: async () => {
+            did.push('dial');
+            return await Promise.resolve(dialed(asked, did, openings));
+        },
+        keep: async () => {
+            did.push('keep');
+            return await Promise.resolve(asked.lacking);
+        },
+        now: () => clock.now,
+        proved: async () => {
+            did.push('proved');
+            return await Promise.resolve(asked.proved ?? true);
+        },
+        running: async () => await Promise.resolve(fleet.running),
+        wait: rest.wait,
+    });
+    const [context, end] = withCancel(background());
+    const begin = async (): Promise<void> => {
+        await doors.begin(context, (each, _connection, caller) => {
+            calls.push({ caller, context: each });
+        });
+        await settled();
+    };
+    const next = async (): Promise<void> => {
+        rest.next();
+        await settled();
+    };
+    return { begin, calls, clock, did, doors, end, fleet, next, openings, waits };
+}
+
+// value: every step already asked has ended.
+export async function settled(): Promise<void> {
+    await new Promise<void>((resolve) => {
+        setTimeout(resolve, 5);
+    });
+}

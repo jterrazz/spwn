@@ -2,6 +2,7 @@ import type { Runner } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { list } from '../../../contract/machines.ts';
+import type { Doors } from '../../application/doors.ts';
 import { Upholding } from '../../application/upholding.ts';
 import type { Asked, Upholds } from '../../application/upholds.ts';
 import type { Word } from '../../domain/upheld.ts';
@@ -71,9 +72,11 @@ export function upholdingOn(host: Host, given: Pick<Upholds, 'start' | 'warn'> &
 
 // value: what the engine asks of the machines as a whole: one look at them shared by a reading, what a call finds its machine
 // in, the owner's ssh files written again or taken back, the host keys pinned, the machines kept running, every watch of
-// them woken, whether Spwn starts or stops one now, and what tells the list of them that a guest changed outside Spwn.
-export function enginesOf(host: Host, upholding: Upholding) {
+// them woken, whether Spwn starts or stops one now, what tells the list of them that a guest changed outside Spwn, and what
+// begins to answer at the door of each.
+export function enginesOf(host: Host, upholding: Upholding, doors: Doors) {
     return {
+        doors: doors.begin,
         folders: new Map([[list.name, host.changes.outside]]),
         looking,
         moving: (machine: string) => host.moves.has(machine),

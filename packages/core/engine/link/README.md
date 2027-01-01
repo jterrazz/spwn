@@ -42,6 +42,14 @@ that the calling Mac runs the same build. [Device answers](../device/internal/ap
 omit SSH diagnostics. The probe installs no listener and edits neither SSH
 nor Tailscale settings.
 
+## How does a guest reach this Mac?
+
+The engine asks the sshd of a guest for [one socket](internal/infrastructure/door/inward.ts), over a
+connection it opened itself. Each connection a program makes there comes back as a channel. The
+channel is read only as fast as it is asked for, and ends when 4 MiB wait for its reader. The
+[door of a machine](../../machine/machine/README.md#how-does-a-machine-ask-spwn) decides when
+it opens and who calls.
+
 ## What do the protocol tests establish?
 
 1. A peer proves its key in the hello. [Device trust](../device/README.md)

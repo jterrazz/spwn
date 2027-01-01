@@ -2,7 +2,8 @@ import type { Key } from '../../extension/key.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Mode } from '../../kernel/failure/mode.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
-import { identityOf, provedBy } from '../hypervisor/contract/hypervisor.ts';
+import { identityOf } from '../hypervisor/contract/hypervisor.ts';
+import { sameDisk } from '../hypervisor/contract/same.ts';
 import type { scopes } from './contract/scope.ts';
 import type { Fleet } from './internal/application/gateway.ts';
 import { keysOf } from './internal/application/keys.ts';
@@ -20,11 +21,6 @@ type Given = Pick<Fleet, 'find' | 'now'> & {
     readonly builds: { open?: (context: Context) => Promise<Parameters<typeof identityOf>[0]> };
     readonly shelf: Shelf;
 };
-
-// invariant: a file system gives numbers again, so the live identity must hold its sixth part, the instant of the disk.
-function same(kept: string, live: string): boolean {
-    return live.split('/').length === 6 && provedBy(kept, live) === 'same';
-}
 
 // value: the two keys of a Machinefile, and what stands for a machine now, which the gate of the engine judges the calls
 // of a machine by: its creation, its id, its scope, whether that scope is in doubt, and its protection, none when no record names it. `changed` says
@@ -58,7 +54,7 @@ export function compose({ absent, builds, find, now, shelf }: Given): Scoping {
         },
         find,
         now,
-        same,
+        same: sameDisk,
     };
     const standing = new Standing(new Granting(shelf), fleet);
     return {

@@ -38,6 +38,10 @@ export const socket = 'engine.sock';
 export const lock = 'engine.lock';
 export const machines = 'vms';
 
+// value: the folder a guest's own state holds the socket of its door in, which leads to the engine of its Mac. A
+// computer that has it is a guest.
+export const door = 'door';
+
 // value: the app tag without its leading v, shared with the engine and its guest programs.
 declare const SPWN_VERSION: string | undefined;
 export const version = typeof SPWN_VERSION === 'string' ? SPWN_VERSION : 'dev';

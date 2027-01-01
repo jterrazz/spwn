@@ -69,6 +69,11 @@ declare module 'ssh2' {
         error: (error: Error & { level?: string }) => void;
         handshake: (negotiated: Negotiated) => void;
         ready: () => void;
+        'unix connection': (
+            asked: { socketPath: string },
+            accept: () => Channel,
+            reject: () => void,
+        ) => void;
     }
 
     export interface Dialer {
@@ -101,6 +106,10 @@ declare module 'ssh2' {
         on: <Event extends keyof ClientEvents>(
             event: Event,
             listener: ClientEvents[Event],
+        ) => Dialer;
+        openssh_forwardInStreamLocal: (
+            path: string,
+            callback: (error: Error | undefined) => void,
         ) => Dialer;
     }
     export const Client: new () => Dialer;

@@ -128,6 +128,8 @@ export type Standing = (typeof standings)[number];
 export type Detail = {
     readonly leftover?: Leftover;
     readonly cpus?: number;
+    // value: why the door of a running machine to this Spwn is shut; left out when it is open.
+    readonly door?: string;
     readonly id: string;
     readonly memory?: number;
     readonly name: string;
@@ -150,6 +152,7 @@ export const detail = wire.document('Detail', {
     state: wire.text(),
     cpus: wire.sometimes(wire.integer()),
     memory: wire.sometimes(wire.integer()),
+    door: wire.sometimes(wire.text()),
     seen: wire.sometimes(wire.text()),
     proof: wire.sometimes(wire.words(...standings)),
     doubt: wire.sometimes(wire.text()),

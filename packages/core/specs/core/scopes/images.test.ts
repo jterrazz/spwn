@@ -79,6 +79,44 @@ describe('images', () => {
         expect(made).toContain('machine.no-image');
     });
 
+    test('a guest the owner made by hand under the name of an image Spwn fetches is none either', async () => {
+        // Given - dev may manage, and a guest no record of Spwn names has the name macos
+        const byHand = { name: 'macos', recorded: false, running: false, whole: true };
+        const on = await scoped(manages, [...laid.slice(0, -1), byHand], options);
+        await applied(on);
+        const { calls } = asking(on);
+        const ran = on.asked.length;
+
+        // When - dev names it, asks for the plan of it, and the owner names it
+        const made = { image: 'macos', name: 'new' };
+        const answer = await calls('machines.create', made);
+        const planned = await calls('machines.create', made, planning(background()));
+        const cloned = on.asked.slice(ran).filter(([verb]) => verb === 'clone');
+        const owner = await on.run('machines', 'create', 'copy', '--image', 'macos');
+
+        // Then - the machine is refused with nothing cloned, and the owner has the copy
+        expect(answer).toContain('machine.no-image');
+        expect(planned).toContain('machine.no-image');
+        expect(cloned).toStrictEqual([]);
+        expect(owner[0]).toBe(0);
+    });
+
+    test('an image whose build did not end is none a machine may name', async () => {
+        // Given - dev may manage, and the record of base says nothing ended
+        const unfinished = encoder.encode(JSON.stringify({ ...JSON.parse(record), fetched: '' }));
+        const on = await scoped(manages, laid, {
+            ...options,
+            planted: [{ document: unfinished, key: 'base', store: 'machine.images' }],
+        });
+        await applied(on);
+
+        // When - dev names it
+        const made = await asking(on).calls('machines.create', { image: 'base', name: 'new' });
+
+        // Then - it is refused
+        expect(made).toContain('machine.no-image');
+    });
+
     test('a machine makes one from an image Spwn has, and the owner still copies a machine', async () => {
         // Given - dev may manage
         const on = await scoped(manages, laid, options);

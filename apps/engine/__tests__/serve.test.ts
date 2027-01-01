@@ -85,11 +85,12 @@ describe('serve', () => {
         }
         const forged = 'lab\r\n2026-11-30 09:00:00\tengine\topened\u001B[2J\u007F\u009B31m';
         const named = `${forged}\u2028\u2029\u202E\u2066\u0000${'x'.repeat(lineLength * 2)}`;
+        const caller = { creation: 'dev@20261130T000000Z', id: 'dev' };
         const [call] = guarded(new One(), background(), {
             calls: [act('show', async () => await Promise.resolve({}))],
             gated: (handler, tell) => ({
                 invoke: async () => {
-                    tell(handler.meta(), `specimen show ${named}: no machine`);
+                    tell(handler.meta(), `specimen show ${named}: no machine`, caller);
                     return await Promise.resolve({});
                 },
                 meta: () => handler.meta(),
@@ -99,7 +100,7 @@ describe('serve', () => {
         });
 
         // When - a machine asks it
-        const dev = callingAs(background(), { creation: 'dev@20261130T000000Z', id: 'dev' });
+        const dev = callingAs(background(), caller);
         await call?.invoke(dev, '{}');
         await file.written();
         await file.closed();

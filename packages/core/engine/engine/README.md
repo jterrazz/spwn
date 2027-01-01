@@ -57,7 +57,7 @@ begun runs to its end.
 | To change or delete itself, or a protected machine        | `engine.on-itself` or `engine.protected`                       |
 | To enter or read a machine that holds a secret            | `engine.holds-secret`                                          |
 | To enter, copy or read one with a higher scope, or doubt  | `engine.higher-scope`                                          |
-| To copy a machine, or a guest Spwn did not make, by image | `machine.no-image`                                             |
+| To make one from what Spwn neither fetched nor built      | `machine.no-image`, even under the name of an image            |
 | To start or restart a Mac that root locks down first      | `engine.mac-only`, before anything stops                       |
 | Something that fails on the Mac                           | The declared words of the failure. The log of the Mac has all. |
 

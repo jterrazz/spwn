@@ -1,10 +1,15 @@
 import type { Handler, Meta } from '../../../kernel/call/call.ts';
+import type { Caller } from '../../../kernel/call/caller.ts';
+import { spelledOf } from '../../../kernel/call/spelled.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 
 // value: what puts the gate before a call a face asks, the outermost of what wraps it, and where the full words of a
 // failure go: the log of the Mac.
-export type Gated = (handler: Handler, tell: (meta: Meta, says: string) => void) => Handler;
+export type Gated = (
+    handler: Handler,
+    tell: (meta: Meta, says: string, asker: Caller) => void,
+) => Handler;
 
 export const scopeMissing = new Mode({
     code: 'engine.scope-missing',
@@ -12,6 +17,11 @@ export const scopeMissing = new Mode({
     type: refused,
     when: 'the machine that asks was not given the scope this needs',
 });
+
+// value: the refusal of a call that needs more than the machine that asks was given, by the scope it lacks.
+export function missing(call: string, machine: string, needs: string): Error {
+    return scopeMissing.of(`${spelledOf(call)}: ${machine} needs ${needs}`);
+}
 
 export const macOnly = new Mode({
     code: 'engine.mac-only',

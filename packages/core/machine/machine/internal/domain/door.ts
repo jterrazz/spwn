@@ -1,0 +1,88 @@
+import { door, leaf, roots, socket } from '../../../../kernel/configuration/place.ts';
+import { macOS } from './machine.ts';
+
+// value: the folder of the door from the home of the user the engine logs in as, and the user every part of it is of.
+const folder = `${roots[0]}/${leaf}/${door}`;
+const owner = 'admin';
+
+// invariant: what one opening runs in the guest before it asks for the socket: the folder is the user's alone, the
+// process of sshd that held the opening before is ended, and the file it left is removed, since sshd refuses a path
+// that exists and a program that dials a left file reaches nobody. A process is ended only when it is still one of
+// sshd, begun at the very instant noted beside its number: a guest gives a number again. Its own is noted for the next
+// opening, and the path of the socket is answered.
+const preparing = [
+    'export LC_ALL=C; umask 077',
+    'cd "$HOME" && mkdir -p "$1" && [ ! -L "$1" ] && chmod 700 "$1" && cd "$1" || exit 1',
+    'begun() { echo $(ps -o lstart= -p "$1" 2>/dev/null); }',
+    'ssh() { case "$(ps -o comm= -p "$1" 2>/dev/null)" in *sshd*) return 0;; *) return 1;; esac; }',
+    'p=; s=; if [ -f held ]; then { read -r p; read -r s; } < held; fi',
+    `case "$p" in ''|*[!0-9]*) ;; *) if ssh "$p" && [ "$(begun "$p")" = "$s" ]; then kill "$p"; fi;; esac`,
+    'rm -f held "$2" || exit 1',
+    `p=$PPID; while [ "\${p:-1}" -gt 1 ] && ! ssh "$p"; do p=$(echo $(ps -o ppid= -p "$p")); done`,
+    `if [ "\${p:-1}" -gt 1 ]; then printf '%s\\n%s\\n' "$p" "$(begun "$p")" > held; fi`,
+    `printf '%s/%s\\n' "$PWD" "$2"`,
+].join('\n');
+
+export function prepare(): readonly string[] {
+    return ['sh', '-c', preparing, 'sh', folder, socket];
+}
+
+// value: where the guest said the socket goes, none when it said anything but one absolute path to it.
+export function placed(output: string): string | undefined {
+    const path = output.trim();
+    return path.startsWith('/') && path.endsWith(`/${folder}/${socket}`) && !path.includes('\n')
+        ? path
+        : undefined;
+}
+
+// value: the words that read who owns the folder and the socket, their modes and what each is.
+export function readBack(system: string, path: string): readonly string[] {
+    const format = system === macOS ? ['-f', '%Su %Lp %HT'] : ['-c', '%U %a %F'];
+    return ['stat', ...format, path.slice(0, -socket.length - 1), path];
+}
+
+// value: what differs in what was read back, none when the folder and the socket are the user's alone.
+export function differs(output: string): string | undefined {
+    const [folderRead = '', socketRead = ''] = output.trim().toLowerCase().split('\n');
+    if (folderRead !== `${owner} 700 directory`) {
+        return `its folder in the machine reads \`${folderRead}\``;
+    }
+    return socketRead === `${owner} 600 socket`
+        ? undefined
+        : `its socket in the machine reads \`${socketRead}\``;
+}
+
+// value: the words that read what the guest's sshd allows, which needs its host keys, so its superuser.
+export function allowed(): readonly string[] {
+    return [
+        'sudo',
+        '-n',
+        '/usr/sbin/sshd',
+        '-T',
+        '-C',
+        `user=${owner},host=localhost,addr=127.0.0.1`,
+    ];
+}
+
+const refusing: readonly (readonly [setting: string, open: readonly string[]])[] = [
+    ['disableforwarding', ['no']],
+    ['allowstreamlocalforwarding', ['yes', 'all', 'remote']],
+    ['allowtcpforwarding', ['yes', 'all', 'remote']],
+];
+
+// value: the setting of the guest's sshd that refuses the socket, none when none it said does.
+export function forbidden(output: string): string | undefined {
+    const said = output.toLowerCase().split('\n');
+    for (const [setting, open] of refusing) {
+        const line = said.find((one) => one.startsWith(`${setting} `));
+        if (line !== undefined && !open.includes(line.slice(setting.length + 1).trim())) {
+            return `the SSH server of the machine forbids it: \`${line.trim()}\``;
+        }
+    }
+    return undefined;
+}
+
+// value: the next opening waits twice as long after each that failed in a row, from a second to five minutes.
+export function waitAfter(failed: number): number {
+    return Math.min(1000 * 2 ** Math.max(failed - 1, 0), 300_000);
+}

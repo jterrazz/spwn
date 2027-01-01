@@ -226,7 +226,7 @@ function told(shelf: Shelf): Images {
     });
 }
 
-type Knows = (context: Context, name: string) => Promise<boolean>;
+type Knows = (context: Context, name: string, there?: boolean) => Promise<boolean>;
 
 // value: whether a machine made from that image is locked down before it reaches the network, as this build declares
 // it or its record on shelf says the system it runs. An image Spwn neither fetched nor built declares none.
@@ -238,7 +238,7 @@ export function locks(shelf: Shelf): Knows {
 // value: whether Spwn fetched or built the image of that name, so knows how its login was set.
 export function knows(shelf: Shelf): Knows {
     const images = told(shelf);
-    return async (context, name) => await images.knows(context, name);
+    return async (...asked) => await images.knows(...asked);
 }
 
 // value: what is known of an image by its name: the two above, and the system it runs.

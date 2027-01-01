@@ -126,7 +126,13 @@ function gated(gate: Gate): Gated {
                 const answer = await handler.invoke(heard, raw);
                 return isPlanning(context) ? planned(answer, meta) : scope.tells(answer);
             } catch (error) {
-                throw toldTo(error, { meta, raw, tell });
+                throw toldTo(error, {
+                    meta,
+                    raw,
+                    tell: (one, says) => {
+                        tell(one, says, caller);
+                    },
+                });
             }
         },
         meta: () => handler.meta(),

@@ -1,0 +1,72 @@
+import { once, wired } from '../../../__tests__/machine/door/wired.ts';
+import { shippedOf } from '../../../__tests__/machine/guest.ts';
+
+const ships = new Map([['linux', shippedOf('0.2.0')]]);
+
+describe('wired', () => {
+    test('a machine started gets its door, a restart opens another, and a delete shuts it at once', async () => {
+        // Given - dev, started
+        const { calls, creation, end, openings, typed } = await wired(ships);
+        await typed('machines', 'start', 'dev');
+        await once(() => openings.length === 1);
+        await Bun.sleep(5);
+        openings[0]?.call();
+        const shown = await typed('machines', 'show', 'dev');
+
+        // When - it is restarted, a program of it calls again, then it is deleted
+        await typed('machines', 'restart', 'dev');
+        await once(() => openings.length === 2);
+        await Bun.sleep(5);
+        openings[1]?.call();
+        const before = calls.map(({ context }) => context.signal.aborted);
+        await typed('machines', 'stop', 'dev');
+        await typed('machines', 'delete', 'dev', '--confirm', 'dev');
+        const after = calls.map(({ context }) => context.signal.aborted);
+
+        // Then - each call is that very machine's, and each door ends with the machine it was of
+        expect(calls.map(({ caller }) => caller)).toStrictEqual([
+            { creation, id: 'dev' },
+            { creation, id: 'dev' },
+        ]);
+        expect(shown).not.toContain('"door"');
+        expect([before, after]).toStrictEqual([
+            [true, false],
+            [true, true],
+        ]);
+        end();
+    });
+
+    test('a machine this build ships no program for has no door, and is shown with why', async () => {
+        // Given - a build with no program
+        const { end, openings, typed } = await wired(new Map());
+
+        // When - dev is started, then shown
+        await typed('machines', 'start', 'dev');
+        await Bun.sleep(20);
+        const shown = await typed('machines', 'show', 'dev');
+        await typed('machines', 'stop', 'dev');
+        const stopped = await typed('machines', 'show', 'dev');
+
+        // Then - why is said while it runs, and nothing was opened
+        expect(shown).toContain('"door":"this build of Spwn has no program for it"');
+        expect(stopped).not.toContain('"door"');
+        expect(openings).toStrictEqual([]);
+        end();
+    });
+
+    test('another disk under the name of a machine gets no door', async () => {
+        // Given - dev, whose disk was made at another instant than its record keeps
+        const { disk, end, openings, typed } = await wired(ships);
+        disk.born = '6';
+
+        // When - it is started
+        await typed('machines', 'start', 'dev');
+        await Bun.sleep(20);
+        const shown = await typed('machines', 'show', 'dev');
+
+        // Then - nothing is opened in it
+        expect(shown).toContain('"door":"its disk is not proved to be the one Spwn made"');
+        expect(openings).toStrictEqual([]);
+        end();
+    });
+});

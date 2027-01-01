@@ -26,6 +26,15 @@ async function beside(running: boolean) {
     return { ...asking(on), on, rooted };
 }
 
+// value: whether the record of the Mac says it is wanted running.
+async function wanted(on: Awaited<ReturnType<typeof scoped>>): Promise<boolean> {
+    const rows = await on.rows();
+    const words = rows
+        .map(({ document }) => new TextDecoder().decode(document))
+        .filter((one) => one.includes('"mac"'));
+    return words.some((one) => one.includes('"running"'));
+}
+
 // value: the repair that sends a machine to what it may never call.
 const unreachable = /\bdoctor\b/u;
 
@@ -49,9 +58,9 @@ describe('locked', () => {
         );
         expect([refused, planned].filter((one) => unreachable.test(one))).toStrictEqual([]);
         expect(on.asked.slice(ran).filter(([verb]) => verb === 'stop')).toStrictEqual([]);
-        expect(rooted).toStrictEqual([]);
         const [, listed] = await on.run('machines', 'list');
         expect(listed).toContain('"id":"mac","name":"mac","state":"running"');
+        expect([rooted, await wanted(on)]).toStrictEqual([[], false]);
     });
 
     test('what is the owner alone to do is said so when a call meets it on its way', async () => {
@@ -84,5 +93,6 @@ describe('locked', () => {
         expect(rooted).toStrictEqual([]);
         const [, listed] = await on.run('machines', 'list');
         expect(listed).toContain('"id":"mac","name":"mac","state":"stopped"');
+        await expect(wanted(on)).resolves.toBe(false);
     });
 });

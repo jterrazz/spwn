@@ -25,6 +25,7 @@ import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
 import { operated } from './operations.ts';
 import type { Operations } from './operations.ts';
+import { writeFor } from './quiet.ts';
 import { beside, reads } from './reading.ts';
 import type { ReadBound } from './reading.ts';
 import { started } from './running.ts';
@@ -291,8 +292,8 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
                   },
               })
             : answering;
-        return gated(whole, (failing, says) => {
-            write(asked.log, asked.now(), { about: brick(failing), says });
+        return gated(whole, (failing, says, asker) => {
+            writeFor(asker, asked, { about: brick(failing), says });
         });
     });
     return answered.all;

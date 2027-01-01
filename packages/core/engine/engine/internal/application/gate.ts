@@ -9,9 +9,9 @@ import type { Mode } from '../../../../kernel/failure/mode.ts';
 import {
     holdsSecret,
     macOnly,
+    missing,
     onItself,
     reachesHigher,
-    scopeMissing,
     shielded,
     unknownAsker,
 } from '../../contract/scoped.ts';
@@ -73,7 +73,7 @@ export class Gate {
             throw unknownAsker.of(said);
         }
         if (order.indexOf(asker.scope) < order.indexOf(scope.needs)) {
-            throw scopeMissing.of(`${said}: ${asker.id} needs ${scope.needs}`);
+            throw missing(meta.name, asker.id, scope.needs);
         }
         if (personal(context, meta, scope, raw)) {
             throw macOnly.of(`${said}, asked this way`);
