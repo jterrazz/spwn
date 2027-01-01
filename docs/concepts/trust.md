@@ -109,8 +109,9 @@ If you change a build, four more facts matter:
   changing its address.
 - **Your machines.** Any program of `admin` in a machine can
   [ask Spwn](../../packages/core/machine/machine/README.md#how-does-a-machine-ask-spwn) for the list of
-  your machines and their state. It can change nothing, and it is told no secret. Another account of the
-  machine cannot ask.
+  your machines and their state. With `machines:use`, it can also run commands, copy files and read logs in
+  every machine whose scope is not higher than its own and that holds no secret. What it leaves there stays
+  when you withdraw the scope. It is told no secret, and another account of the machine cannot ask.
 - **The folder an engine starts in.** It reads [`configuration.yaml`](../reference/configuration.md) there.
   The app starts its engine at the root of the disk, so a project cannot supply one by accident.
 

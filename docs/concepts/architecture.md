@@ -49,7 +49,8 @@ is written, but the app you install does not open it. What works is an
 [SSH probe](../../packages/core/engine/device/README.md#how-do-i-check-an-ssh-route): it checks that two
 builds are compatible, trusts no key and forwards no call.
 
-**A machine can ask too, to look only.** In a machine, `spwn machines list` prints the same fleet. The
+**A machine can ask too, as far as its scope goes.** In a machine, `spwn machines list` prints the same fleet,
+and `spwn machines exec`, `ssh`, `cp` and `logs` reach the others with `machines:use`. The
 engine opens a [private socket](../../packages/core/machine/machine/README.md#how-does-a-machine-ask-spwn) in
 each machine that runs, and no port. What is asked there passes the same gate as any call.
 

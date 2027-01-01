@@ -153,6 +153,9 @@ folder alone is no sign: an engine keeps its own library there. In a machine, `s
 engine is started. A Mac that stays [silent for twenty seconds](infrastructure/outbound/engine/patient.ts)
 ends the command with exit code 3.
 
+`spwn machines exec` and `ssh` run the `ssh` of the machine, which starts `spwn internal pipe` to go
+[through that door](infrastructure/outbound/engine/through.ts). `spwn machines cp` is a call like any other.
+
 A Spwn installed in that machine keeps working: its app asks the engine beside it, on `engine.sock`.
 The command `spwn` asks the Mac as long as the door is there, and that engine when there is none.
 See the [two engines of one machine](../engine/specs/whole/facts/guest.test.ts).
