@@ -52,7 +52,7 @@ async function pulled(channel: Duplex, standing: Standing): Promise<Uint8Array |
 // invariant: a guest is never waited for without bound: nothing more of it is read than is asked for, the write that
 // leaves more than `most` bytes unread ends its connection, and one closed is let go whatever the guest does, its
 // unread bytes dropped, since a channel left unread is never freed.
-export function inwardOver(channel: Duplex): Inward {
+export function inwardOver(channel: Duplex, lingers = linger): Inward {
     const standing = new Standing();
     const gone = (): void => {
         standing.ended();
@@ -73,7 +73,7 @@ export function inwardOver(channel: Duplex): Inward {
             standing.ended();
             channel.removeListener('readable', standing.happened);
             channel.resume();
-            const cut = setTimeout(gone, linger);
+            const cut = setTimeout(gone, lingers);
             channel.once('close', () => {
                 clearTimeout(cut);
             });

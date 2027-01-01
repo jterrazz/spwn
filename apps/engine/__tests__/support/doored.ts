@@ -71,6 +71,9 @@ export function door(calls: readonly Handler[], limits: Partial<typeof most> = {
         clock,
         lines,
         opens,
+        takes: (connection: Parameters<typeof answer>[1]) => {
+            answer(background(), connection, dev);
+        },
         writes,
     };
 }

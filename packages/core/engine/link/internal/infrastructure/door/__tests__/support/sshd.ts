@@ -2,7 +2,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { createServer } from 'node:net';
 import type { Socket } from 'node:net';
 import { Server } from 'ssh2';
-import type { Ran } from 'ssh2';
+import type { Protocol, Ran } from 'ssh2';
 
 import { algorithms, parsedOf } from '../../key.ts';
 import type { Pulse } from '../../life.ts';
@@ -42,9 +42,12 @@ export async function line(): Promise<Line> {
     return { cut, far, mend, near };
 }
 
-// value: a guest's sshd, its host key's print, what it does with each command it is asked, and what stands it on an end
-// of a line.
-function sshd(ran: (channel: Ran, command: string) => void): {
+// value: a guest's sshd, its host key's print, what it does with each command it is asked and with each socket, which
+// it refuses when nothing is said, and what stands it on an end of a line.
+export function sshd(
+    ran: (channel: Ran, command: string, protocol: Protocol) => void,
+    bound?: (protocol: Protocol) => void,
+): {
     readonly fingerprint: string;
     readonly on: (far: Socket) => void;
 } {
@@ -63,17 +66,25 @@ function sshd(ran: (channel: Ran, command: string) => void): {
                 }),
             },
         ],
-        ident: 'guest',
+        ident: 'OpenSSH_9.6',
     });
     listener.on('connection', (connection) => {
         connection.on('error', () => undefined);
         connection.on('authentication', (asked) => {
             asked.accept();
         });
-        connection.on('request', (_accept, reject) => reject?.());
+        const { _protocol: protocol } = connection;
+        connection.on('request', (accept, reject) => {
+            if (bound === undefined) {
+                reject?.();
+                return;
+            }
+            accept?.();
+            bound(protocol);
+        });
         connection.on('session', (accept) => {
             accept().on('exec', (begin, _reject, { command }) => {
-                ran(begin(), command);
+                ran(begin(), command, protocol);
             });
         });
     });

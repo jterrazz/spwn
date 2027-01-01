@@ -171,14 +171,19 @@ describe('door', () => {
     });
 
     test('a connection that asks nothing, or no whole line, is closed in time', async () => {
-        // Given - a connection with no word, and one whose line does not end, its blank lines counted for nothing
+        // Given - a connection with no word, one whose line does not end, and lines of marks that say nothing
         const through = door([look], { silent: 20 });
 
-        // When - both wait
-        const said = [await through.opens().said, await through.writes('\n\n{"call":').said];
+        // When - each waits
+        const said = [
+            await through.opens().said,
+            await through.writes('\n\n{"call":').said,
+            await through.writes('\uFEFF\n').said,
+            await through.writes('\u00A0\n').said,
+        ];
 
-        // Then - both ended with no answer
-        expect(said).toStrictEqual(['', '']);
+        // Then - each ended with no answer
+        expect(said).toStrictEqual(['', '', '', '']);
     });
 
     test('a request longer than a machine may send is refused before it is read whole', async () => {
@@ -218,5 +223,151 @@ describe('door', () => {
         await expect(idle.said).resolves.toBe('');
         await expect(following.said).resolves.toMatch(/^(?:\{\}\n){2,}/u);
         expect(asked.map((one) => one.signal.aborted)).toStrictEqual([true]);
+    });
+
+    test('a machine sends so many bytes a second over all its connections, and another its own', async () => {
+        // Given - a hundred bytes a second, two hundred saved, and a request of thirty-seven
+        const through = door([look], { bytesEach: 100, saved: 2 });
+        const answered = async (caller: typeof dev): Promise<number> => {
+            const said: string[] = [];
+            for (let time = 0; time < 8; time += 1) {
+                said.push(await through.asks('specimen.look', caller));
+            }
+            return said.filter((one) => one.includes('"seen":true')).length;
+        };
+
+        // When - dev asks eight times at once, lab eight, and dev eight more once its hundred came back
+        const counts = [await answered(dev), await answered(lab)];
+        through.clock.now += 1000;
+        counts.push(await answered(dev));
+
+        // Then - each has what two hundred bytes hold, then dev what is left and a hundred more do
+        expect(counts).toStrictEqual([5, 5, 3]);
+        expect(through.lines[0]).toContain('dev sends more than it may');
+    });
+
+    test('what a machine saved has a ceiling, however long it asked nothing', async () => {
+        // Given - one call a second, two saved, held by a connection so the machine is never forgotten
+        const through = door([look], { callsEach: 1, saved: 2 });
+        const held = through.opens();
+
+        // When - an hour passes, then it asks four times
+        through.clock.now += 3_600_000;
+        const said: string[] = [];
+        for (let time = 0; time < 4; time += 1) {
+            said.push(await through.asks('specimen.look'));
+        }
+
+        // Then - two are answered
+        expect(said.filter((one) => one.includes('"seen":true'))).toHaveLength(2);
+        held.close();
+    });
+
+    test('a connection and a watch give their place back', async () => {
+        // Given - one of each at once
+        const { handler } = lasting();
+        const through = door([handler, look], { connections: 1, watches: 1 });
+        const first = through.writes(ask);
+        await Bun.sleep(5);
+        first.close();
+        await first.said;
+        await Bun.sleep(5);
+
+        // When - dev follows again, and leaves, then looks
+        const second = through.writes(ask);
+        await Bun.sleep(5);
+        second.close();
+        const followed = await second.said;
+        await Bun.sleep(5);
+        const looked = await through.asks('specimen.look');
+
+        // Then - neither was refused
+        expect(followed).not.toContain('engine.busy');
+        expect(looked).toContain('"seen":true');
+        expect(through.lines).toStrictEqual([]);
+    });
+
+    test('what a machine may is counted by its creation, never by its name', async () => {
+        // Given - dev took all its calls of a second, and was remade under its name
+        const through = door([look], { callsEach: 1, saved: 1 });
+        await through.asks('specimen.look');
+        const past = await through.asks('specimen.look');
+
+        // When - the new dev asks
+        const anew = await through.asks('specimen.look', {
+            ...dev,
+            creation: 'dev@20261201T000000Z',
+        });
+
+        // Then - it has its own
+        expect(past).toContain('engine.busy');
+        expect(anew).toContain('"seen":true');
+    });
+
+    test('a flood writes one line until the machine lets go, then one again', async () => {
+        // Given - dev holds the one connection it may
+        const through = door([look], { connections: 1 });
+        const flood = async (): Promise<number> => {
+            const held = through.opens();
+            for (let time = 0; time < 5; time += 1) {
+                await through.asks('specimen.look');
+            }
+            held.close();
+            await held.said;
+            await Bun.sleep(5);
+            return through.lines.length;
+        };
+
+        // When - it opens five more, twice
+        const lines = [await flood(), await flood()];
+
+        // Then - each flood wrote one line
+        expect(lines).toStrictEqual([1, 2]);
+        expect(through.lines[0]).toContain('dev opens more connections than it may');
+    });
+
+    test('a machine that holds nothing is forgotten, once its rates are whole again', async () => {
+        // Given - dev took all its calls, which come back far slower than its connections say
+        const through = door([look], { callsEach: 0.001, saved: 1000 });
+        const answered = async (): Promise<boolean> => {
+            const said = await through.asks('specimen.look');
+            return said.includes('"seen":true');
+        };
+        const seen = [await answered(), await answered()];
+
+        // When - a thousand seconds and one pass
+        through.clock.now += 1_000_001;
+        seen.push(await answered());
+
+        // Then - it is another machine to the door
+        expect(seen).toStrictEqual([true, false, true]);
+    });
+
+    test('a connection whose line breaks ends alone, and is told nothing once it ended', async () => {
+        // Given - a connection that fails as it is read, and one answered
+        const broken: string[] = [];
+        const through = door([look], { alive: 5 });
+        const closed = Promise.withResolvers<undefined>();
+        through.takes({
+            close: () => {
+                closed.resolve(undefined);
+            },
+            drained: async () => {
+                await Promise.resolve();
+            },
+            read: async () => await Promise.reject(new Error('the line broke')),
+            write: (chunk) => {
+                broken.push(new TextDecoder().decode(chunk));
+            },
+        });
+
+        // When - it broke, and time passes
+        await closed.promise;
+        await Bun.sleep(30);
+        const after = await through.asks('specimen.look');
+
+        // Then - nothing was written to it, and the door answers
+        expect(broken).toStrictEqual([]);
+        expect(after).toContain('"seen":true');
     });
 });

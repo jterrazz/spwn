@@ -5,6 +5,7 @@ import type { Channel, Dialer } from 'ssh2';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { Crossed } from './crossed.ts';
 import { connected } from './dial.ts';
+import type { Guard } from './guarded.ts';
 import { handed } from './handed.ts';
 import type { Input } from './handed.ts';
 import { listening } from './inward.ts';
@@ -129,10 +130,12 @@ export class Shell {
     readonly gone: Promise<Error | undefined>;
     readonly #client: Dialer;
     readonly #crossed = new Crossed();
+    readonly #guard: Guard | undefined;
     readonly #life: Life | undefined;
 
-    constructor(client: Dialer, life?: Life) {
+    constructor(client: Dialer, life?: Life, guard?: Guard) {
         this.#client = client;
+        this.#guard = guard;
         this.#life = life;
         const { promise, resolve } = Promise.withResolvers<Error | undefined>();
         client.on('close', () => {
@@ -146,6 +149,7 @@ export class Shell {
         path: string,
         take: (connection: Inward) => void,
     ): Promise<void> {
+        this.#guard?.door();
         await listening(context.signal, this.#client, path, take);
     }
 
@@ -210,6 +214,7 @@ export class Shell {
 
     close(): void {
         this.#client.end();
+        this.#life?.leave();
     }
 }
 
@@ -235,8 +240,9 @@ export async function guest(
     const client = new Client();
     const agent = new Enclave(own);
     let other = false;
+    let guard: Guard;
     try {
-        await connected(
+        guard = await connected(
             context,
             client,
             {
@@ -266,7 +272,7 @@ export async function guest(
     } finally {
         await agent.settled();
     }
-    return new Shell(client, new Life(stream, 'the machine', pulse));
+    return new Shell(client, new Life(stream, 'the machine', pulse), guard);
 }
 
 // invariant: a guest at an address of the network is dialed as `guest` dials one, and a print that pins nothing
