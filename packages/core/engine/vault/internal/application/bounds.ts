@@ -1,12 +1,12 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { namesSecret, recordSecret } from '../../../../kernel/confirmation/context.ts';
-import { presentedBy } from '../../../device/contract/presented.ts';
+import { askedElsewhere, presentedBy } from '../../../device/contract/presented.ts';
 import { far } from '../../contract/modes.ts';
 
 // invariant: the vault answers this Mac alone. Each call refuses a caller of the link by itself, before the book, the
 // keychain or the owner is reached, whatever list of calls the link holds.
 export function local(context: Context, subject: string): void {
-    if (presentedBy(context) !== undefined) {
+    if (presentedBy(context) !== undefined || askedElsewhere(context)) {
         throw far.of(subject);
     }
 }

@@ -12,6 +12,7 @@ export const keep: Acts<typeof machineInput, Machine> = {
     inputs: machineInput,
     mark: 'acts',
     name: 'machines.keep',
+    scope: 'never',
     summary: 'Keep a throwaway machine through cleanups.',
 };
 
@@ -26,6 +27,7 @@ export const rebuild: Confirms<typeof machineInput, Machine> = {
     mark: 'confirm',
     name: 'machines.rebuild',
     names: 'machine',
+    scope: 'never',
     summary:
         'Not available yet, even with --confirm: make a new machine from the same Machinefile instead.',
 };

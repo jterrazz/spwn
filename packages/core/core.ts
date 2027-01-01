@@ -81,7 +81,6 @@ export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.t
 export { imageFiles, imagePath, libraryName } from './machine/machinefile/contract/machinefile.ts';
 export { unproved as cleanupLeft, strange as notOurs } from './engine/rules/contract/rules.ts';
 export { listDownloading, noSuchPackage, stepFailed } from './machine/plugin/contract/modes.ts';
-
 export type { Following } from './machine/checks/composition.ts';
 
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
@@ -136,6 +135,7 @@ type Builds = {
     by?: ReturnType<typeof forFleet>;
     open?: ReturnType<typeof opener>;
     recipes?: Parameters<typeof ownImages>[0]['recipes'];
+    scope?: ReturnType<typeof scoping>;
 };
 
 function besideOf({ beside, mac, settings: data }: Grounds, part: Extension) {
@@ -149,7 +149,8 @@ function besideOf({ beside, mac, settings: data }: Grounds, part: Extension) {
 
 // value: the keys the program hands, and the two that say what a machine may do.
 function handedKeys(given: Given, builds: Builds) {
-    return [...scoping({ ...given, builds, find: madeBy(given.shelf) }), ...given.keys];
+    builds.scope = scoping({ ...given, absent: noMachine, builds, find: madeBy(given.shelf) });
+    return [...builds.scope.keys, ...given.keys];
 }
 
 function setupOf({ data, folder: open, home }: Grounds, { shelf }: Given) {
@@ -157,18 +158,18 @@ function setupOf({ data, folder: open, home }: Grounds, { shelf }: Given) {
 }
 
 // invariant: one root serves all parts. Only the fleet receives its raw guest port.
-function handed(grounds: Grounds, clock: World['clock']): Machinery {
+function handed(grounds: Grounds, upkeep: Upkeep): Machinery {
     const rights = createRoot(grounds.kernel);
     const port = rooted(rights, grounds.askpass ?? '');
     const project = placed(grounds.project, grounds.folder, grounds.kernel.boot.realpath);
     const historyPart = machinefile({ keys: [], project, root: undefined });
     const besides = besideOf(grounds, historyPart);
-    const upkeep = new Upkeep(inventory, list, clock);
     const builds: Builds = { upkeep };
     const declaredBy = (given: Given) => followed(project, given.open, besides(given).library);
     const observing = (given: Given) => sources(given, given.open(historyPart), declaredBy(given));
     return {
         denied: upkeep.denied,
+        scopes: () => builds.scope,
         calls: (given) => [
             ...[upkeep.rules, builds.by].flatMap((one) => one?.calls ?? []),
             listing(observing(given)),
@@ -294,5 +295,6 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
 }
 
 export function compose(world: World, grounds: Grounds, ...extensions: readonly Extension[]): Core {
-    return over(world, heard(handed(grounds, world.clock), readers, grounds.unread), ...extensions);
+    const made = handed(grounds, new Upkeep(inventory, list, world.clock));
+    return over(world, heard(made, readers, grounds.unread), ...extensions);
 }

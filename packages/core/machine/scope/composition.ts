@@ -1,10 +1,13 @@
 import type { Key } from '../../extension/key.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Mode } from '../../kernel/failure/mode.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import { identityOf, provedBy } from '../hypervisor/contract/hypervisor.ts';
+import type { scopes } from './contract/scope.ts';
 import type { Fleet } from './internal/application/gateway.ts';
 import { keysOf } from './internal/application/keys.ts';
 import { Standing } from './internal/application/standing.ts';
+import { wordOf } from './internal/domain/level.ts';
 import { Granting } from './internal/infrastructure/rows/rows.ts';
 
 // value: the store of what each machine was given, which the engine declares to the memory.
@@ -13,6 +16,7 @@ export { store } from './internal/infrastructure/rows/rows.ts';
 // value: what the brick is handed: the shelf of the memory, the machine of a name, the clock, and what opens the
 // machines of this Mac, which the fleet sets once it is made.
 type Given = Pick<Fleet, 'find' | 'now'> & {
+    readonly absent: Mode;
     readonly builds: { open?: (context: Context) => Promise<Parameters<typeof identityOf>[0]> };
     readonly shelf: Shelf;
 };
@@ -22,9 +26,30 @@ function same(kept: string, live: string): boolean {
     return live.split('/').length === 6 && provedBy(kept, live) === 'same';
 }
 
-// invariant: the brick reads its two keys of a Machinefile, plans, keeps and withdraws them, and decides nothing by
-// them: no part of this version asks what a machine may do. With no fleet to read a disk by, no disk is told.
-export function compose({ builds, find, now, shelf }: Given): readonly Key[] {
+// value: the two keys of a Machinefile, and what stands for a machine now, which the gate of the engine judges the calls
+// of a machine by: its creation, its id, its scope and its protection, none when no record names it. `changed` says
+// when a row was written or withdrawn, until what it answers is called.
+type Scoping = {
+    readonly absent: Mode;
+    readonly changed: (told: () => void) => () => void;
+    readonly keys: readonly Key[];
+    readonly now: (
+        context: Context,
+        machine: string,
+    ) => Promise<
+        | undefined
+        | {
+              readonly creation: string;
+              readonly guarded: boolean;
+              readonly id: string;
+              readonly scope: (typeof scopes)[number];
+          }
+    >;
+};
+
+// invariant: the brick reads its two keys of a Machinefile, plans, keeps and withdraws them, and says what stands; what
+// a call needs is the engine's to judge. With no fleet to read a disk by, no disk is told, and no scope stands.
+export function compose({ absent, builds, find, now, shelf }: Given): Scoping {
     const fleet: Fleet = {
         disk: async (context, id) => {
             const guests = await builds.open?.(context);
@@ -34,5 +59,17 @@ export function compose({ builds, find, now, shelf }: Given): readonly Key[] {
         now,
         same,
     };
-    return keysOf(new Standing(new Granting(shelf), fleet));
+    const standing = new Standing(new Granting(shelf), fleet);
+    return {
+        absent,
+        changed: (told) => standing.changed(told),
+        keys: keysOf(standing),
+        now: async (context, machine) => {
+            const { guarded, level, made } = await standing.now(context, machine, false);
+            const { creation, id } = made ?? {};
+            return creation === undefined || id === undefined
+                ? undefined
+                : { creation, guarded, id, scope: wordOf(level) };
+        },
+    };
 }

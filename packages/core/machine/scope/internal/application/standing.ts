@@ -1,4 +1,4 @@
-import { admittedFor } from '../../../../engine/device/contract/presented.ts';
+import { askedElsewhere } from '../../../../engine/device/contract/presented.ts';
 import { planOf } from '../../../../extension/filed.ts';
 import { isGiven, isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -36,9 +36,9 @@ const unmade: Now = {
     row: undefined,
 };
 
-// invariant: the owner is whoever speaks on this computer: never a paired device, never a run nobody watches.
+// invariant: the owner is whoever speaks on this computer: never a paired device nor a machine, never a run nobody watches.
 export function owns(context: Context): boolean {
-    return admittedFor(context) === undefined && !isWithheld(context);
+    return !askedElsewhere(context) && !isWithheld(context);
 }
 
 // invariant: a row holds a scope only with the disk it was given to, and keeps the last file that said it.
@@ -56,10 +56,19 @@ function rowOf({ disk, row }: Now, next: Next, plan: string): Omit<Granted, 'at'
 export class Standing {
     readonly #fleet: Fleet;
     readonly #rows: Rows;
+    readonly #told = new Set<() => void>();
 
     constructor(rows: Rows, fleet: Fleet) {
         this.#rows = rows;
         this.#fleet = fleet;
+    }
+
+    // value: says when a row was written or dropped, until what it answers is called.
+    changed(told: () => void): () => void {
+        this.#told.add(told);
+        return () => {
+            this.#told.delete(told);
+        };
     }
 
     // invariant: a doubt gives nothing and still protects: a row that cannot be read has no scope and counts as
@@ -92,6 +101,9 @@ export class Standing {
             const said = rowOf(now, next, planOf(context));
             const at = this.#fleet.now().toISOString();
             await this.#rows.write(context, { ...said, at, creation: made.creation });
+        }
+        for (const told of this.#told) {
+            told();
         }
         return true;
     }

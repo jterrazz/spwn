@@ -103,6 +103,7 @@ export const levels: Reads<typeof inputs, Levels> = {
     mark: 'reads',
     far: true,
     example: 'settings levels timezone',
+    scope: 'never',
     summary: 'Show each public choice, the level it comes from and pending changes.',
 };
 const one = {
@@ -131,6 +132,7 @@ export const refresh: Plans<typeof one, Carried<typeof refreshed>> = {
     mark: 'plans',
     far: true,
     example: 'settings refresh timezone --on dev',
+    scope: 'never',
     summary: 'Read a machine’s setting and apply its pending level while you watch.',
     undone: undoneIn(refreshed, refreshAgain, undoneBy),
 };

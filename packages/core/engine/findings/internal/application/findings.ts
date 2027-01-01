@@ -5,7 +5,7 @@ import { steppingOf } from '../../../../kernel/call/stepping.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import type { Row } from '../../../device/contract/device.ts';
-import { admittedFor } from '../../../device/contract/presented.ts';
+import { askedElsewhere } from '../../../device/contract/presented.ts';
 import { ambiguous, noNeed, unread as unreadMode } from '../../contract/findings.ts';
 import type {
     Cleared as ClearedNeed,
@@ -261,7 +261,7 @@ export class Findings {
     // Every other Mac this one knows, dialed or only paired in its book, is outside a reporter's scope; a book that
     // cannot be read is a need of this Mac, never a silence.
     async #reported(context: Context): Promise<readonly Need[]> {
-        if (admittedFor(context) !== undefined || this.#reporters === undefined) {
+        if (askedElsewhere(context) || this.#reporters === undefined) {
             return [];
         }
         const reporters = this.#reporters();

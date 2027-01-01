@@ -94,6 +94,7 @@ export const list = {
     inputs: { all: { help: 'unfold every group', how: 'switch' } },
     mark: 'reads',
     name: 'automations.list',
+    scope: 'never',
     summary:
         "List the jobs that run by themselves on a machine: failing first, then orphans, then Spwn's own, known apps', unknown.",
 } as const;
@@ -120,5 +121,6 @@ export const remove = {
     mark: 'plans',
     name: 'automations.remove',
     names: 'label',
+    scope: 'never',
     summary: "Remove a job of a guest Mac's user: stop it, then delete its file.",
 } as const;

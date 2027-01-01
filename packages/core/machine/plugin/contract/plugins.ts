@@ -117,6 +117,7 @@ export const list: Reads<typeof listInput, Carries> = {
     inputs: listInput,
     mark: 'reads',
     name: 'plugins.list',
+    scope: 'never',
     summary:
         'List what a machine carries, by attention: updates, failed, not managed, then what is fine, folded.',
 };
@@ -128,6 +129,7 @@ export const show: Reads<typeof showInput, Shown> = {
     inputs: showInput,
     mark: 'reads',
     name: 'plugins.show',
+    scope: 'never',
     summary:
         'Show one plugin on a machine: installed or not, by which method, its version and the newest, what it brings, which files it writes.',
 };
@@ -164,6 +166,7 @@ export const plan: Reads<typeof pluginsInput, Planned> = {
     inputs: pluginsInput,
     mark: 'reads',
     name: 'plugins.plan',
+    scope: 'never',
     summary:
         "Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as apt's archive stands now, a fetched script by its address and the plugin sum, and the digest that names them; it reads apt's archive as the user into a folder of its own, removed after, fetches a script to name what it reads and never runs it, runs no step, touches none of the machine's lists and asks no root.",
 };
@@ -180,6 +183,7 @@ export const installOf: Plans<typeof installInput, Changed> = {
     mark: 'plans',
     name: 'plugins.install',
     names: 'plugin',
+    scope: 'never',
     summary:
         'Install plugins on a machine, with what each requires, saying each step and each file written before it happens.',
 };
@@ -202,6 +206,7 @@ export const update: Plans<typeof updateInput, Changed> = {
     mark: 'plans',
     name: 'plugins.update',
     names: 'plugin',
+    scope: 'never',
     summary:
         'Update the plugins that have a newer version; bare, all of them, on the machine named again.',
 };
@@ -217,6 +222,7 @@ export const remove: Plans<typeof removeInput, Changed> = {
     mark: 'plans',
     name: 'plugins.remove',
     names: 'plugin',
+    scope: 'never',
     summary:
         'Uninstall plugins from a machine. What you changed by hand in their files stays, and so does what a script did when nothing takes it back: the answer names it.',
 };
@@ -228,6 +234,7 @@ export const move: Plans<typeof moveInput, Changed> = {
     inputs: moveInput,
     mark: 'plans',
     name: 'plugins.move',
+    scope: 'never',
     summary:
         'Switch install methods. Spwn installs and checks the new copy, then removes the old one. If it stops, the answer names the copy left.',
 };
@@ -252,6 +259,7 @@ export const importOf: Acts<typeof importInput, Imported> = {
     inputs: importInput,
     mark: 'acts',
     name: 'plugins.import',
+    scope: 'never',
     summary:
         'Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.',
 };

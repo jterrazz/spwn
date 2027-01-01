@@ -39,6 +39,29 @@ interval. A job that acts supplies its own bound. A tick at or past the deadline
 signals cancellation and the engine stops waiting. A handler that ignores
 its signal can still be running.
 
+## What can a machine ask?
+
+Each call declares the scope a machine needs, or `never`. A call that says nothing
+is refused to every machine. The owner and a paired Mac never meet this check.
+
+The [gate](internal/application/gate.ts) reads the machine's scope from the memory at
+each call. It judges before the call waits, again when its turn comes, and for each
+call that runs inside another one. A [watch](internal/infrastructure/process/scoped.ts) is judged
+before each document, and ends at once when its scope is withdrawn. A call that has
+begun runs to its end.
+
+| The machine asks                                          | It is told                                                     |
+| --------------------------------------------------------- | -------------------------------------------------------------- |
+| A call above its scope                                    | `engine.scope-missing`, the scope, and to ask the owner        |
+| A call of the Mac alone, or a word only a person can give | `engine.mac-only`                                              |
+| To change or delete itself, or a protected machine        | `engine.on-itself` or `engine.protected`                       |
+| To enter or read a machine that holds a secret            | `engine.holds-secret`                                          |
+| Something that fails on the Mac                           | The declared words of the failure. The log of the Mac has all. |
+
+Each declaration [writes the fields](../../machine/machine/contract/opened.ts) a machine
+reads, so a field added later reaches none. The [table of every call](../../../../apps/engine/__tests__/asked.test.ts)
+must change with a declaration.
+
 ## Which parts can answer?
 
 The engine accepts a build with no machinery. It [validates](internal/application/parts.ts)

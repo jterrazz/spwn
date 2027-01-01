@@ -18,8 +18,8 @@ export function keptFor(level: Level): readonly string[] {
 }
 
 // value: the scope of a level, the first of them included.
-export function wordOf(level: Level): string {
-    return keptFor(level)[0] ?? scopes[0];
+export function wordOf(level: Level): (typeof scopes)[number] {
+    return scopes[level] ?? scopes[0];
 }
 
 // invariant: the window cuts a long sentence at a comma, a colon or a semicolon, so these words hold none, and open

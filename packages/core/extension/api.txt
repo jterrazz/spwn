@@ -1449,6 +1449,7 @@ type Stated<I extends Inputs, Out> = Here<I> & {
     readonly far?: boolean;
     readonly inputs: I;
     readonly name: string;
+    readonly scope?: Scope<I, Out>;
     readonly secret?: true;
     readonly summary: string;
     readonly undone?: Undone;
@@ -1508,7 +1509,7 @@ export type Handler = {
     invoke: (context: Context, raw: string, each?: (document: unknown) => void) => Promise<unknown>;
     meta: () => Meta;
 };
-export type Meta = {
+export type Meta = Openness & {
     readonly acts: boolean;
     readonly answers: Wired<unknown>;
     readonly confirmationHelp?: string;
@@ -1540,6 +1541,28 @@ export type Meta = {
     readonly word: string;
     readonly yesFor?: readonly string[];
 };
+
+file core/kernel/call/opened.ts
+export type Needed = 'machines:manage' | 'machines:use' | 'machines:view';
+export type Opened<I extends Inputs, Out> = {
+    readonly needs: Needed;
+    readonly on?: (input: InputOf<I>) => readonly string[];
+    readonly owner?: (input: InputOf<I>) => boolean;
+    readonly spares?: readonly Spared[];
+    readonly tells: (answer: Out) => Out;
+};
+export type Openness = {
+    readonly scope?: 'never' | Scoped;
+};
+export type Scope<I extends Inputs, Out> = 'never' | Opened<I, Out>;
+export type Scoped = {
+    readonly needs: Needed;
+    readonly on: (raw: string) => readonly string[];
+    readonly owner: (raw: string) => boolean;
+    readonly spares: readonly Spared[];
+    readonly tells: (answer: unknown) => unknown;
+};
+export type Spared = 'itself' | 'protected' | 'secret';
 
 file core/kernel/call/plan.ts
 export type Marked = {

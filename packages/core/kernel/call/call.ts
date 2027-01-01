@@ -135,11 +135,11 @@ type How = {
 };
 
 // value: what a declaration says of an input as it is sent, and `unread` for one that does not read as its document.
-function saysOf<I extends Inputs>(
-    d: Declaration<I, unknown>,
-    says: (input: InputOf<I>) => boolean,
-    unread: boolean,
-): (raw: string) => boolean {
+function saysOf<I extends Inputs, Out, Said>(
+    d: Declaration<I, Out>,
+    says: (input: InputOf<I>) => Said,
+    unread: Said,
+): (raw: string) => Said {
     const [inputs] = inputsOf(d.inputs);
     return (raw) => {
         try {
@@ -150,15 +150,32 @@ function saysOf<I extends Inputs>(
     };
 }
 
-function haltsOf<I extends Inputs>(d: Declaration<I, unknown>): Pick<Meta, 'halts'> {
+function haltsOf<I extends Inputs, Out>(d: Declaration<I, Out>): Pick<Meta, 'halts'> {
     if (!('halts' in d) || d.halts === undefined) {
         return {};
     }
     return { halts: d.halts === true ? true : saysOf(d, d.halts, false) };
 }
 
-function composed<I extends Inputs>(
-    d: Declaration<I, unknown>,
+function scopeOf<I extends Inputs, Out>(d: Declaration<I, Out>): Pick<Meta, 'scope'> {
+    const { scope } = d;
+    if (scope === undefined || scope === 'never') {
+        return scope === undefined ? {} : { scope };
+    }
+    const { needs, on = () => [], owner = () => false, spares = [] } = scope;
+    return {
+        scope: {
+            needs,
+            on: saysOf(d, on, []),
+            owner: saysOf(d, owner, true),
+            spares,
+            tells: (answer) => answered(answer, d) && scope.tells(answer),
+        },
+    };
+}
+
+function composed<I extends Inputs, Out>(
+    d: Declaration<I, Out>,
     how: How,
     run: Bound['run'],
     plan?: Bound['plan'],
@@ -176,6 +193,7 @@ function composed<I extends Inputs>(
             ...('confirmationHelp' in d ? { confirmationHelp: d.confirmationHelp } : {}),
             ...('former' in d ? { former: d.former } : {}),
             ...haltsOf(d),
+            ...scopeOf(d),
             ...(confirm === undefined
                 ? {}
                 : { shows: () => confirm(input(d, decoded(meta, '{}'))).shows === true }),
@@ -186,8 +204,8 @@ function composed<I extends Inputs>(
     });
 }
 
-function seeing<I extends Inputs>(
-    d: Declaration<I, unknown>,
+function seeing<I extends Inputs, Out>(
+    d: Declaration<I, Out>,
     sees: ((context: Context, input: InputOf<I>) => Promise<Seen>) | undefined,
 ): Bound['sees'] {
     return sees === undefined

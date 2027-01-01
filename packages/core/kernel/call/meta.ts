@@ -6,11 +6,12 @@ import type { Fresh } from './declaration.ts';
 import { callNameRefusal, documentOf, inputsOf, once } from './inputs.ts';
 import type { Input, Inputs } from './inputs.ts';
 import { fold, keys } from './json.ts';
+import type { Openness } from './opened.ts';
 import type { Undone } from './undone.ts';
 
 export type { Marked, Plan } from './plan.ts';
 
-export type Meta = {
+export type Meta = Openness & {
     readonly acts: boolean;
     // value: the documents the call reads and answers, as the wire carries them, for the generators and two builds.
     readonly answers: Wired<unknown>;
@@ -122,8 +123,7 @@ export function worded(meta: Meta, raw: string): boolean {
     return meta.word !== '' && (meta.when === '' || field(raw, meta.when) === meta.word);
 }
 
-// value: a declaration as composition reads it, whatever its mark: whether it says what it destroys, and whether it
-// judges a path of the Mac that answers.
+// value: a declaration as composition reads it, whatever its mark.
 export type Shape = Pick<Meta, 'fresh' | 'judges' | 'secret' | 'undone' | 'yesFor'> & {
     readonly answers: Wired<unknown>;
     readonly confirms: boolean;

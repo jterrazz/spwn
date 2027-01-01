@@ -24,7 +24,7 @@ What changes for you in each version of Spwn, newest first. The page of each
 - **A machine changes only when you apply its file.** The nightly update is gone, and an hour you had set no longer runs. When a file changes, `spwn machinefile list` shows the machine as behind until you apply it.
 - `spwn machinefile follow` no longer takes `--nightly` or `--no-nightly`. Remove them from your scripts.
 - The key `update-at` does nothing now. A file that has it still works, and `spwn machinefile validate` tells you that you can delete it.
-- A Machinefile can say `spwn: { scopes: [machines:manage] }` and `protected: true`. Spwn shows them in the plan and keeps them when you apply the file yourself. They have no effect in this version: no machine can ask Spwn for anything yet. Spwn 0.2.0 refuses a whole file that has one of these keys, so update each computer before you add them to a file you share.
+- A Machinefile can say `spwn: { scopes: [machines:manage] }` and `protected: true`. Spwn shows them in the plan and keeps them when you apply the file yourself. Spwn now checks them before it answers a machine, but no machine can ask it for anything in this version. Spwn 0.2.0 refuses a whole file that has one of these keys, so update each computer before you add them to a file you share.
 - `spwn machinefile unfollow` also withdraws the scopes and the protection of the machine.
 - An extension of your own that passes `left` to `defineKey` is now refused, so remove that option.
 - The rules you turned on, such as security updates, run at one hour for every machine: 03:00, or the one you give to `spwn upkeep set --at`. If a file said `update-at: never` to keep them off a machine, run `spwn rules choose security --machine <machine> --choice off` instead.

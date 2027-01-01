@@ -54,6 +54,7 @@ export const allow: Acts<typeof allowInput, Allowed> = {
     inputs: allowInput,
     mark: 'acts',
     name: 'plugins.allow',
+    scope: 'never',
     summary:
         "Say what to turn on in System Settings for a plugin's app, and open the place for a person at this Mac.",
 };

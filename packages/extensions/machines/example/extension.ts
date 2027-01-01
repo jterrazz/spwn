@@ -89,6 +89,7 @@ const read = {
     inputs: {},
     mark: 'reads',
     name: 'example.read',
+    scope: 'never',
     summary: 'Read the word of welcome of a machine, beside the greeting the specimen ships.',
 } as const;
 

@@ -21,6 +21,7 @@ export const judgeOf: Reads<typeof built, Verdict> = {
     inputs: built,
     mark: 'reads',
     name: 'engine.judge',
+    scope: 'never',
     summary:
         'Judge whether a face is of the build of this engine, by the mark of the extension surface each is built against.',
 };

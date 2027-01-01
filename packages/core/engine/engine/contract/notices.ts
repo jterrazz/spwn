@@ -39,6 +39,7 @@ export const noticesOf: Reads<Readonly<Record<never, never>>, Notice> = {
     inputs: {},
     mark: 'reads',
     name: 'engine.notices',
+    scope: 'never',
     summary:
         'Watch what Spwn tells you: each long act as it ends, each need as it appears and when one leaves, in the words a notification shows.',
 };

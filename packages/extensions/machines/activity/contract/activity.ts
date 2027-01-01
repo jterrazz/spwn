@@ -201,6 +201,7 @@ export const read = {
     },
     mark: 'reads',
     name: 'activity.show',
+    scope: 'never',
     summary:
         'Read how hard a machine works over a span of its samples: how busy it is, its memory, its disk and how fast it writes and receives, with the samples.',
 } as const;
@@ -215,6 +216,7 @@ export const cause = {
     inputs: {},
     mark: 'reads',
     name: 'activity.cause',
+    scope: 'never',
     summary:
         'Say which programs overload a machine, at most three by name, or why none is named. The machine is read only when it is overloaded, once per sample.',
 } as const;

@@ -178,6 +178,7 @@ export const list = {
     inputs: listInput,
     mark: 'reads',
     name: 'accounts.list',
+    scope: 'never',
     summary: 'List the sign-ins a machine is offered, and who is signed in to each.',
 } as const;
 
@@ -205,6 +206,7 @@ export const signIn = {
     lasts: 'operation',
     mark: 'acts',
     name: 'accounts.sign-in',
+    scope: 'never',
     summary:
         'Sign a machine in to a service: show the page to open, and its code if it has one, then wait until it is done, or open its questions at this terminal.',
 } as const;
@@ -219,5 +221,6 @@ export const signOut = {
     inputs: serviceInput,
     mark: 'plans',
     name: 'accounts.sign-out',
+    scope: 'never',
     summary: 'Sign a machine out of a provider.',
 } as const;

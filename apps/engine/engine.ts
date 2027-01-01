@@ -39,6 +39,7 @@ export type Fields = Acts & {
     readonly data?: string | undefined;
     readonly end?: Parameters<typeof letGo>[0];
     // value: the ms the engine waits at its end for what it took, and an act for its journal line; none is `endGrace`.
+    readonly gated?: Parameters<typeof guarded>[2]['gated'];
     readonly grace?: number | undefined;
     readonly held?: (() => Hold) | undefined;
     readonly home: string;
@@ -196,7 +197,7 @@ export class Process {
         if ('refused' in bound) {
             return bound.refused;
         }
-        const { calls, clock, ended, keep, peer, typed, unwritten } = this.fields;
+        const { calls, clock, ended, gated, keep, peer, typed, unwritten } = this.fields;
         const log = this.fields.log ?? { write: () => undefined };
         const { now, uid: user } = local;
         const grace = { grace: this.fields.grace ?? endGrace, wait: local.wait };
@@ -217,6 +218,7 @@ export class Process {
                     calls,
                     clock,
                     ended,
+                    gated,
                     keep,
                     ...tableOf(this.fields.named),
                     log,

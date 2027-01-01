@@ -16,6 +16,7 @@ import type { Need } from '../../../findings/contract/findings.ts';
 import type { Here } from '../../../host/host.ts';
 import type { Admin } from '../../../system/contract/root.ts';
 import type { Broken, Left, Preparing } from './doctor.ts';
+import type { Scopes } from './gate.ts';
 import type { Port, Fleet as Reached } from './handle.ts';
 import type { List } from './lists.ts';
 import type { Looking } from './looked.ts';
@@ -202,6 +203,9 @@ export type Machinery = {
     readonly lists?: readonly List[];
     readonly parts?: (given: Given) => readonly Extension[];
     readonly root?: (made: Made) => Port | undefined;
+    // value: what stands for each machine, which the gate judges a call of a machine by, asked once the parts are made; none
+    // refuses every call of a machine.
+    readonly scopes?: () => Scopes | undefined;
     // value: the sections of the configuration the machine bricks read, each declared by its brick.
     readonly sections?: readonly Section[];
     // value: the stores the machine bricks keep in the memory, each declared by its brick.

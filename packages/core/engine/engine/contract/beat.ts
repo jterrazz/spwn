@@ -24,5 +24,6 @@ export const beatOf: Acts<typeof onMachine, Beat> = {
     inputs: onMachine,
     mark: 'acts',
     name: 'engine.beat',
+    scope: 'never',
     summary: 'Run once, on a machine, every job the parts of the program do on the clock.',
 };

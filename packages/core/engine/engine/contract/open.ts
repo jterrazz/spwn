@@ -14,5 +14,6 @@ export const openOf: Acts<typeof openInput, Readonly<Record<never, never>>> = {
     inputs: openInput,
     mark: 'acts',
     name: 'engine.open',
+    scope: 'never',
     summary: 'Open Spwn: the app starts, and with it everything the command line needs.',
 };
