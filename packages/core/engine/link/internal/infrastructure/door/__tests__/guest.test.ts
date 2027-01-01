@@ -1,7 +1,7 @@
-import { EventEmitter } from 'node:events';
+import { EventEmitter, getEventListeners } from 'node:events';
 import { Client } from 'ssh2';
 
-import { background } from '../../../../../../kernel/confirmation/context.ts';
+import { background, withCancel } from '../../../../../../kernel/confirmation/context.ts';
 import { guest, Shell } from '../guest.ts';
 import { Held, refusal } from './support/held.ts';
 import { line, sshd } from './support/sshd.ts';
@@ -76,6 +76,30 @@ describe('guest', () => {
             cause: why,
             message: 'it did not start the command: its connection closed, or its sshd refused it',
         });
+    });
+
+    test('a guest that hung up before a command refuses it, and holds nothing of what asked', async () => {
+        // Given - a connection whose library throws as a command is asked, and one who may still give up
+        const client = new Client();
+        const why = new Error('Not connected');
+        Reflect.set(client, 'exec', () => {
+            throw why;
+        });
+        const [context, cut] = withCancel(background());
+
+        // When - the command is asked, then given up
+        const said = await new Shell(client)
+            .run(context, ['true'], new Uint8Array(), 1024)
+            .catch((error: unknown) => error);
+        const held = getEventListeners(context.signal, 'abort').length;
+        cut();
+
+        // Then - it is said as any command that never started, and nothing waited for the end of its context
+        expect(said).toMatchObject({
+            cause: why,
+            message: 'it did not start the command: its connection closed, or its sshd refused it',
+        });
+        expect(held).toBe(0);
     });
 
     test('every value of a byte a command prints is answered as it is, never read as text', async () => {

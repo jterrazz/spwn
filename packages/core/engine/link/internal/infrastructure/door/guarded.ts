@@ -63,7 +63,7 @@ export function time(now: () => number, later: Later): Time {
 }
 
 // value: what is known of a connection before its first byte: what it is for, a command when nothing is said, the time it
-// is paid in, this program's own when none is given, and the print of the key its far end is dialed by, if it is.
+// is paid in, this program's own when none is given, and the name the time of its far end is kept by, if it has one.
 export type Known = {
     readonly brings?: Brings | undefined;
     readonly time?: Time | undefined;

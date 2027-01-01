@@ -110,7 +110,7 @@ export async function answering(
     }
     let shell: Shell;
     try {
-        shell = await host.reach(context, at.address, pinned);
+        shell = await host.reach(context, at.address, pinned, { machine: at.guest });
     } catch (error) {
         throw joined(late, error);
     }

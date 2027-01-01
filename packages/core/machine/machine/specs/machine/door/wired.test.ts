@@ -75,12 +75,12 @@ describe('wired', () => {
         await typed('machines', 'start', 'dev');
         await once(() => openings.length === 1);
 
-        // Then - what was dialed once it ran is a door's, its program's included, and a command is a command's
-        const first = brought.indexOf('door');
+        // Then - what was dialed once it ran is a door's, its program's included, kept by its name, and a command is a command's
+        const first = brought.indexOf('dev door');
         expect(first).toBeGreaterThan(0);
         expect([new Set(brought.slice(0, first)), new Set(brought.slice(first))]).toStrictEqual([
-            new Set([undefined]),
-            new Set(['door']),
+            new Set(['dev command']),
+            new Set(['dev door']),
         ]);
         end();
     });

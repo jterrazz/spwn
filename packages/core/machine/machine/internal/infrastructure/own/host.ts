@@ -123,7 +123,8 @@ export class Host {
         }
         const [kept] = await this.book.get(context, name);
         verified(kept);
-        const shell = await this.reach(context, await this.address(context, name), print, brings);
+        const at = await this.address(context, name);
+        const shell = await this.reach(context, at, print, { brings, machine: name });
         return attended(this, { context, name }, shell);
     }
 

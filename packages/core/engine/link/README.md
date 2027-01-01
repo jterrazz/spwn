@@ -62,7 +62,8 @@ stands on every connection to a guest, for the door and for commands:
   quarter on all, from the first byte of the dial. Commands have a half and three quarters. What
   comes faster waits in the guest, a second at most between two readings.
 - A guest that takes under a hundredth of the time does not wait for what the others spent, so an honest one opens
-  beside hostile ones. The hundredth is kept by the pinned key: hanging up and being dialed again renews nothing.
+  beside hostile ones. The hundredth is kept by the machine: hanging up and being dialed again renews nothing, and two machines
+  that share a host key share no time.
 - While a [session the engine allowed](../../../../apps/engine/session.ts) crosses a door, that door has
   the share of a command, so a copy through it is not slowed. What is
   [written to a guest](internal/infrastructure/door/paid.ts) is paid out of the same share.

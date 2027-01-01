@@ -76,8 +76,8 @@ function busy() {
 }
 
 // value: the waits the login of a guest asks for, to the millisecond, each read of it taking that long of a time all
-// doors already spent a minute of.
-async function logged(brings: 'command' | 'door', each: number): Promise<number[]> {
+// doors already spent a minute of, its own host key when the guest is named beside it.
+async function logged(brings: 'command' | 'door', each: number, who?: string): Promise<number[]> {
     let at = 0;
     const asked: number[] = [];
     const now = (): number => {
@@ -88,11 +88,11 @@ async function logged(brings: 'command' | 'door', each: number): Promise<number[
         asked.push(ms);
         queueMicrotask(then);
     });
-    given.all.door.spent(at, 60_000, undefined);
     const { fingerprint, on } = sshd(() => undefined);
+    given.all.door.spent(at, 60_000, who === undefined ? who : fingerprint);
     const { far, near } = await line();
     on(far);
-    const login = { brings, fingerprint, time: given, user: 'admin' };
+    const login = { brings, fingerprint, time: given, user: 'admin', who };
     const shell = await guest(background(), near, new Held().key, login);
     shell.close();
     return asked.map(Math.round);
@@ -224,6 +224,19 @@ describe('pace', () => {
         await expect(waited).resolves.toBeGreaterThan(490);
     });
 
+    test('with no time given, a connection waits for what another one spent', () => {
+        // Given - a door whose library was busy for a tenth of a second, and another that costs nothing
+        busy().protocol.parse(Buffer.alloc(1), 0, 1);
+        const { client, protocol, stream } = library();
+        guarded(client, stream, { brings: 'door' });
+
+        // When - something comes on the other
+        protocol.parse(Buffer.alloc(1), 0, 1);
+
+        // Then - it is left unread, both being paid in the one time of this program
+        expect(stream.isPaused()).toBe(true);
+    });
+
     test('however little reading costs, sixty-four kilobytes are read at once at most', () => {
         // Given - a connection that costs nothing to read
         const { comes, read } = costly(byHand(), () => 0, {});
@@ -287,6 +300,16 @@ describe('pace', () => {
 
         // When - it is dialed as a door
         const waits = await logged('door', 0.1);
+
+        // Then - its login was never left unread
+        expect(waits).toStrictEqual([]);
+    });
+
+    test('two machines that share a host key share no time', async () => {
+        // Given - a machine whose host key is that of another, which spent all the time there is
+
+        // When - it is dialed as a door, by its own name
+        const waits = await logged('door', 0.1, 'made from the same image');
 
         // Then - its login was never left unread
         expect(waits).toStrictEqual([]);

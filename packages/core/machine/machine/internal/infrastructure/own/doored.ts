@@ -125,7 +125,7 @@ async function dialed(
         context,
         await host.address(context, id),
         print,
-        'door',
+        { brings: 'door', machine: id },
     );
     if (gone === undefined || inward === undefined) {
         await shell.close();
