@@ -71,6 +71,8 @@ const aboutNone: Readonly<Record<string, string>> = {
     'engine.operations': 'the acts the engine runs, by their token',
     'findings.tried': 'the repairs tried, by the id of the need',
     'journal.lines': 'the lines of the journal, by their time',
+    'journal.machines':
+        'what machines asked, by its time or its day: history, which a delete keeps and no later machine reads as its own',
     'machine.images': 'the images, by their name',
     'machine.machines': 'the record of each machine itself, which its delete takes',
     'rules.switches': 'the switches by rule id',

@@ -36,22 +36,41 @@ export type Detail = {
     readonly actor: (typeof actors)[number];
     readonly rule?: (typeof ids)[number];
     readonly took?: number;
+    // value: the scope a machine lacked, kept on a line of that machine alone.
+    readonly needs?: string;
 };
 
-export type Line = Partial<Detail> & {
-    readonly at: string;
-    readonly call: string;
-    readonly failure?: string;
-    readonly sentence?: string;
-    readonly target?: string;
-    readonly part?: string;
-    readonly output?: string;
-    readonly outcome: Outcome;
+// value: a line asked by a machine: its exact creation and the name it had then. One counted for a refusal says how many
+// times it was refused that day, and when first; `at` is the last time. `says` is the line in plain words.
+type Asked = {
+    readonly creation: string;
+    readonly first?: string;
+    readonly machine: string;
+    readonly needs?: string;
+    readonly says?: string;
+    readonly times?: number;
 };
+
+export type Line = Omit<Partial<Detail>, 'actor'> &
+    Partial<Asked> & {
+        readonly actor?: 'machine' | Detail['actor'];
+        readonly at: string;
+        readonly call: string;
+        readonly failure?: string;
+        readonly sentence?: string;
+        readonly target?: string;
+        readonly part?: string;
+        readonly output?: string;
+        readonly outcome: Outcome;
+    };
 
 // value: how long the journal keeps a line: the newest lines alone past `keeps`, and none older than `days`.
 export const keeps = 10_000;
 export const days = 30;
+
+// value: what the lines asked by machines keep, apart from the others: acts, and refusals counted by day.
+export const machineActs = 2000;
+export const machineRefusals = 1000;
 
 export const showInput = {
     since: {
@@ -63,7 +82,7 @@ export const showInput = {
 export type ShowInput = InputOf<typeof showInput>;
 
 const line = wire.document('Line', {
-    actor: wire.sometimes(wire.words(...actors)),
+    actor: wire.sometimes(wire.words(...actors, 'machine')),
     rule: wire.sometimes(wire.words(...ids)),
     took: wire.sometimes(wire.integer()),
     at: wire.text(),
@@ -74,6 +93,12 @@ const line = wire.document('Line', {
     target: wire.sometimes(wire.text()),
     part: wire.sometimes(wire.text()),
     output: wire.sometimes(wire.text()),
+    machine: wire.sometimes(wire.text()),
+    creation: wire.sometimes(wire.text()),
+    needs: wire.sometimes(wire.text()),
+    says: wire.sometimes(wire.text()),
+    times: wire.sometimes(wire.integer()),
+    first: wire.sometimes(wire.text()),
 });
 
 // value: journal.show is remotely readable, including external output. A 6 MiB reply reserves space for all
@@ -147,7 +172,10 @@ const coded = string(
 
 // value: a line as the memory keeps it, judged by this description before it is written and when it is read.
 const transcript = string();
-export type Stored = Omit<Line, 'took'> & { readonly took?: string };
+export type Stored = Omit<Line, 'actor' | 'times' | 'took' | keyof Asked> & {
+    readonly actor?: Detail['actor'];
+    readonly took?: string;
+};
 
 const actorType = enumOf(...actors.map((value) => ({ value, says: value })));
 const ruleType = enumOf(...ids.map((value) => ({ value, says: value })));
@@ -172,3 +200,30 @@ export const document = new Document<Stored>({
 
 // value: the store of the journal in the memory of the program: what only happened once, so a reset never reaches it.
 export const lines = declare('journal.lines', holds, document);
+
+// value: a line asked by a machine, as the memory keeps it: no manager output and no part, which its words could be in.
+export type StoredAsked = Omit<Asked, 'says' | 'times'> &
+    Omit<Stored, 'actor' | 'output' | 'part' | 'rule'> & { readonly times?: string };
+
+const born = string(pattern('^[a-z0-9][a-z0-9-]{0,62}@[0-9TZ]+$', 'the creation of a machine'));
+export const askedDocument = new Document<StoredAsked>({
+    address: 'packages/primitives/journal/README.md',
+    kind: 'machine-line',
+    root: object('a line of a machine', 'One act a machine asked, and how it ended.', {
+        at: required(instant, 'when the act ended', label),
+        call: required(named, 'the call it was', label),
+        creation: required(born, 'the machine that asked, as it was made', label),
+        failure: optional(coded, 'the code of the failure it ended on', label),
+        first: optional(instant, 'when it was first refused that day', label),
+        machine: required(transcript, 'the name the machine had then', label),
+        needs: optional(transcript, 'the scope it lacked', label),
+        outcome: required(outcomes, 'how it ended', label),
+        sentence: optional(transcript, 'the declared failure reason', label),
+        target: optional(transcript, 'the target machine name', label),
+        times: optional(elapsed, 'how many times it was refused that day', label),
+        took: optional(elapsed, 'elapsed milliseconds', label),
+    }),
+});
+
+// invariant: what machines asked is kept apart, so no machine pushes out a line of the owner.
+export const askedLines = declare('journal.machines', holds, askedDocument);

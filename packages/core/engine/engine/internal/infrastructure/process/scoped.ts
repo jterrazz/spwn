@@ -1,6 +1,6 @@
 import type { Handler, Meta } from '../../../../../kernel/call/call.ts';
 import { isPlanning } from '../../../../../kernel/call/call.ts';
-import { calledBy } from '../../../../../kernel/call/caller.ts';
+import { calledBy, callingAs } from '../../../../../kernel/call/caller.ts';
 import type { Caller } from '../../../../../kernel/call/caller.ts';
 import { isPlan } from '../../../../../kernel/call/foreseen.ts';
 import type { Scoped } from '../../../../../kernel/call/opened.ts';
@@ -23,7 +23,7 @@ function judging(handler: Handler, gate: Gate): Handler {
         invoke: async (context, raw, each) => {
             const caller = calledBy(context);
             if (caller !== undefined) {
-                await gate.judge(context, caller, handler.meta(), raw);
+                await gate.judge(context, { caller, meta: handler.meta(), raw });
             }
             return await handler.invoke(context, raw, each);
         },
@@ -74,7 +74,8 @@ async function streamed(context: Context, asked: Asked): Promise<unknown> {
     const judged = async (before: Promise<void>, then: (scope: Scoped) => void): Promise<void> => {
         await before;
         try {
-            const scope = open && (await gate.judge(context, caller, handler.meta(), raw));
+            const scope =
+                open && (await gate.judge(context, { caller, meta: handler.meta(), raw }));
             if (scope !== false) {
                 then(scope);
             }
@@ -108,18 +109,36 @@ async function streamed(context: Context, asked: Asked): Promise<unknown> {
 }
 
 // invariant: a machine reads of an answer, of the lines told while it waits and of a failure only what the declaration
-// writes for it. The gate judges before anything waits or is registered.
+// writes for it. The gate judges before anything waits or is registered. What follows is asked as the machine the gate
+// read, by its name at that moment, and a call it refuses is told before the machine is answered.
 function gated(gate: Gate): Gated {
-    return (handler, tell) => ({
+    return (handler, tell, refused) => ({
         invoke: async (context, raw, each) => {
             const caller = calledBy(context);
             if (caller === undefined) {
                 return await handler.invoke(context, raw, each);
             }
             const meta = handler.meta();
+            let asker: Caller | undefined;
+            let scope: Scoped;
             try {
-                const scope = await gate.judge(context, caller, meta, raw);
-                const heard = hearing(context);
+                scope = await gate.judge(context, {
+                    caller,
+                    met: (one) => {
+                        asker = one;
+                    },
+                    meta,
+                    raw,
+                });
+            } catch (error) {
+                if (refused !== undefined) {
+                    asker ??= await gate.named(context, caller);
+                    await refused(callingAs(context, asker), meta, raw, error);
+                }
+                throw toldTo(error, { meta, raw, tell });
+            }
+            const heard = hearing(callingAs(context, asker ?? caller));
+            try {
                 if (meta.watch || meta.follows) {
                     return await streamed(heard, { caller, each, gate, handler, raw });
                 }
