@@ -334,7 +334,7 @@ When it fails:
 - `machine.not-running` (refused, exit 2): the machine is stopped, and only a running machine runs a command. Repair: start it with `spwn machines start <machine>`, then run it again.
 - `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.unpinned` (refused, exit 2): Spwn could not verify the identity of this machine, so it refused the connection. Repair: if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `spwn machines start <machine>` so Spwn can read the key through Tart.
-- `machine.shared-host-key` (refused, exit 2): another machine of this Mac has the same host key, as two made from one image may, and a login signed for one would open the other, whatever its scopes. Repair: copy files with `spwn machines cp`, which still works, or ask the owner to make this machine again with a host key of its own.
+- `machine.shared-host-key` (refused, exit 2): another machine of this Mac has the same host key, as two made from one image before each was given its own may, and a login signed for one would open the other, whatever its scopes. Repair: copy files with `spwn machines cp`, which still works, or ask the owner to make this machine again, which gives it a host key of its own.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
 
 ## machines exec
@@ -359,7 +359,7 @@ When it fails:
 - `machine.not-running` (refused, exit 2): the machine is stopped, and only a running machine runs a command. Repair: start it with `spwn machines start <machine>`, then run it again.
 - `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.unpinned` (refused, exit 2): Spwn could not verify the identity of this machine, so it refused the connection. Repair: if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `spwn machines start <machine>` so Spwn can read the key through Tart.
-- `machine.shared-host-key` (refused, exit 2): another machine of this Mac has the same host key, as two made from one image may, and a login signed for one would open the other, whatever its scopes. Repair: copy files with `spwn machines cp`, which still works, or ask the owner to make this machine again with a host key of its own.
+- `machine.shared-host-key` (refused, exit 2): another machine of this Mac has the same host key, as two made from one image before each was given its own may, and a login signed for one would open the other, whatever its scopes. Repair: copy files with `spwn machines cp`, which still works, or ask the owner to make this machine again, which gives it a host key of its own.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
 
 Before launch, `--json` can format a Spwn refusal. Once started, SSH passes through its streams and exit status even in a script. Spwn does not wrap the output in JSON.
@@ -394,4 +394,5 @@ When it fails:
 - `machine.too-big` (refused, exit 2): the folder is bigger than a copy carries, so nothing was copied. Repair: pack it into one file, which is copied whatever its size, or put it in a folder shared with the machine.
 - `machine.source-changed` (refused, exit 2): the file changed while it was copied, so nothing was copied and what was there is untouched. Repair: copy it again once nothing writes to it.
 - `machine.no-room` (refused, exit 2): the disk it lands on has no room for it, so nothing was copied and what was there is untouched. Repair: free room on that disk, then copy it again.
+- `machine.closed-path` (refused, exit 2): the user admin of the machine may not open that path, so nothing was copied and what was there is untouched. Repair: copy to or from a place admin may open, like ~/Documents, or change in that machine who may open this one.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.

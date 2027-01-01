@@ -59,8 +59,10 @@ machine opens leaves a line only when it is refused.
 - A machine that starts for the first time has no host key on record until Spwn reads it. In those
   moments, a twin of its image is not yet seen as one.
 - The public half of the device key can be read in a machine. It opens nothing.
-- Machines made from one image that holds its host key share it, so `exec` and `ssh` between them are
-  refused until each has a key of its own. `cp` still works: the engine dials it and the agent signs
-  nothing.
+- Machines made from one image before Spwn gave each its own host key may share one, so `exec` and
+  `ssh` between them are refused until one is made again, which gives it a key of its own. `cp` still
+  works: the engine dials it and the agent signs nothing.
+- A cut closes the connection, and `ssh` says only that it broke. The command line then asks the same
+  call again and prints the refusal it meets, so that refusal is one more line of the Journal.
 - A session ends when the engine ends or restarts, as it goes through it.
 - Reopen this if a machine must reach another with no engine between them.

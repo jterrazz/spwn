@@ -1,5 +1,5 @@
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
-import { noRoom, tooBig } from '../../contract/big.ts';
+import { closedPath, noRoom, tooBig } from '../../contract/big.ts';
 import { badPath } from '../../contract/modes.ts';
 import { unshared } from './machine.ts';
 import { called, folded } from './name.ts';
@@ -47,6 +47,14 @@ export function filled(at: string, said: string): FailureError | undefined {
         return noRoom.of(`${at}: the quota on the disk there filled during the copy`);
     }
     return full.test(said) ? noRoom.of(`${at}: the disk there filled during the copy`) : undefined;
+}
+
+// value: what a system says of a path its rights, or a Mac's privacy, keep from who asks.
+const denied = /\bE(?:ACCES|PERM)\b|permission denied|operation not permitted/iu;
+
+// value: what a copy says of a path of a machine that its user may not open; nothing when that is not what was said.
+export function shut(at: string, said: string): FailureError | undefined {
+    return denied.test(said) ? closedPath.of(at) : undefined;
 }
 
 // value: what a copy refuses of a folder past the bytes it carries: its name, its size when it is known, rounded up so

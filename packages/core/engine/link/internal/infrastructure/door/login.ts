@@ -42,8 +42,7 @@ function hostOf(read: Reader, method: string): Buffer | false | undefined {
     if (method === 'publickey') {
         return undefined;
     }
-    const host = method === hostbound ? read.text() : undefined;
-    return host !== undefined && host.length > 0 ? host : false;
+    return (method === hostbound ? read.text() : undefined) ?? false;
 }
 
 // invariant: whoever holds both ends of a session writes any session id under the signature of a host of theirs, so

@@ -101,6 +101,22 @@ describe('lined', () => {
         },
     );
 
+    test.each(['machine-dev:/tmp/a', 'work:/tmp/a'])(
+        'a copy a machine asks from itself as %s is about the other alone, by its id or its name',
+        async (source) => {
+            // Given - a copy out of the machine dev, whose owner named it work
+            const input = JSON.stringify({ destination: 'lab:/tmp/b', source });
+            const copy = naming('machines.cp', ['source', 'destination'], answers);
+
+            // When - it asks it
+            const asker = callingAs(background(), { ...dev, id: 'machine-dev', name: 'work' });
+            const seen = await lines([[copy, input]], asker);
+
+            // Then - the line says where it went
+            expect(seen).toStrictEqual(['machines.cp lab']);
+        },
+    );
+
     test('a copy cut midway is one line, kept once what it wrote is taken away, though dev is answered at once', async () => {
         // Given - a copy from box to lab, which takes a moment to end, behind a gate that cuts what it let past
         const began = Promise.withResolvers<true>();

@@ -1,7 +1,7 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { badPath, hostFailed } from '../../contract/modes.ts';
-import { aFile, mostCopied, noFile, nothingThere, pastBound } from '../domain/copy.ts';
+import { aFile, mostCopied, noFile, nothingThere, pastBound, shut } from '../domain/copy.ts';
 import { remover } from '../domain/leftovers.ts';
 import { rights } from '../domain/rights.ts';
 import { packer } from '../domain/scripts.ts';
@@ -109,7 +109,8 @@ async function asked(
         throw notes === '' ? missing : missing.adding(notes);
     }
     if (said.exit !== 0 && said.exit !== aFile) {
-        const refused = hostFailed.because(`${machine}:${path}`, words(said));
+        const at = `${machine}:${path}`;
+        const refused = shut(at, said.errors) ?? hostFailed.because(at, words(said));
         throw killed(said) ? await tidied(context, reached, { machine }, refused) : refused;
     }
     return said;

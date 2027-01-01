@@ -505,6 +505,9 @@ follow links at the path itself. Use trusted paths.
   read is refused too (`machine.source-changed`): copy it again once nothing
   writes to it. A guest with no SHA-256 program is
   checked by size alone, and the answer says so.
+- A copy enters a guest as its user `admin`. A path `admin` may not open, one
+  below a folder it may not enter included, is refused as such
+  (`machine.closed-path`), never as a failure of the host nor as an empty place.
 
 An existing directory takes the source under its own name. An occupied
 target requires `--overwrite`. **Overwrite replaces the destination

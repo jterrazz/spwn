@@ -23,3 +23,10 @@ export const noRoom = new Mode({
     type: refused,
     when: 'the disk it lands on has no room for it, so nothing was copied and what was there is untouched',
 });
+
+export const closedPath = new Mode({
+    code: 'machine.closed-path',
+    repair: 'copy to or from a place admin may open, like ~/Documents, or change in that machine who may open this one',
+    type: refused,
+    when: 'the user admin of the machine may not open that path, so nothing was copied and what was there is untouched',
+});

@@ -4,7 +4,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { cancelledCopy, unknownCopy } from '../../contract/cancelled.ts';
 import { exists, hostFailed } from '../../contract/modes.ts';
-import { crowded, filled, landed, pastRoom, taken } from '../domain/copy.ts';
+import { crowded, filled, landed, pastRoom, shut, taken } from '../domain/copy.ts';
 import { writer } from '../domain/scripts.ts';
 import { forgotten, killed, noted, words } from './carried.ts';
 import type { Load, Reached } from './carried.ts';
@@ -19,16 +19,17 @@ const decoder = new TextDecoder();
 const moved = /^what was at .+ is now /mu;
 
 // value: why a write that ended refused, by what the machine said of it: no room before the first byte, a disk that
-// filled on the way, or its own words.
+// filled on the way, a path its user may not open, or its own words.
 function why(machine: string, path: string, said: Said): FailureError {
     const [wanted = '', free = '', ...at] = decoder.decode(said.output).split(' ');
     if (said.exit === crowded) {
         return pastRoom(landed(machine, at.join(' ')), Number(wanted), Number(free));
     }
-    const crowdedOut = moved.test(said.errors)
+    const named = `${machine}:${path}`;
+    const known = moved.test(said.errors)
         ? undefined
-        : filled(`${machine}:${path}`, said.errors);
-    return crowdedOut ?? hostFailed.because(machine, words(said));
+        : (filled(named, said.errors) ?? shut(named, said.errors));
+    return known ?? hostFailed.because(machine, words(said));
 }
 
 // value: what the writer is handed of what it writes: its kind, its size and its bits of permission.

@@ -7,6 +7,7 @@ import { toldLine } from '@spwn/core/kernel/command/wire';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
+import { badName } from '@spwn/core/machine/machine/contract/modes';
 import type { Duplex } from 'node:stream';
 
 import { guest } from './address.ts';
@@ -57,6 +58,11 @@ const most = { agent: 64 * 1024, line: 256, login: 60_000, seen: 16 * 1024, sile
 
 const opening = encoder.encode(`${toldLine({ kind: 'none' })}\n`);
 const newline = 0x0a;
+
+// value: the line that says why a session did not open, or ended.
+function failing(error: unknown): Uint8Array {
+    return encoder.encode(`${toldLine({ failure: from(error), kind: 'failure' })}\n`);
+}
 
 // value: the one call a session is judged and kept under, a command or a shell, which the engine cannot tell apart.
 const session = 'machines.ssh';
@@ -115,8 +121,8 @@ export class Sessions {
         this.#given = asked;
     }
 
-    // invariant: a machine says the name of the other and nothing more, and reads one line before the first byte of the session: an empty one, or why it was
-    // refused.
+    // invariant: a machine says the id or the name of the other and nothing more, in one word, and reads one line before
+    // the first byte of the session: an empty one, or why it was refused.
     async pipe(
         context: Context,
         connection: Inward,
@@ -125,7 +131,12 @@ export class Sessions {
         const first = await firstLine(connection, this.#given.wait);
         const machine = first?.line ?? '';
         const call = this.#given.calls.find((one) => one.meta().name === session);
-        if (first === undefined || call === undefined || machine === '' || machine.includes(' ')) {
+        if (first === undefined || call === undefined) {
+            return;
+        }
+        if (machine === '' || machine.includes(' ')) {
+            const named = badName.of(JSON.stringify(machine));
+            connection.write(failing(named));
             return;
         }
         const raw = JSON.stringify({ machine });
@@ -141,8 +152,7 @@ export class Sessions {
         try {
             await counted(faced(lasting, this.#given)).invoke(context, raw);
         } catch (error) {
-            const refused = toldLine({ failure: from(error), kind: 'failure' });
-            connection.write(encoder.encode(`${refused}\n`));
+            connection.write(failing(error));
         }
     }
 

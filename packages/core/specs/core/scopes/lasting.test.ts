@@ -32,12 +32,14 @@ function owner(): NonNullable<Options['world']> {
     };
 }
 
-// value: a copy of dev into lab that begins and ends only when it is cut, and whether it was.
-async function copying(on: Fleet) {
+// value: a copy of dev into lab, or a session in the machine named, that begins and ends only when it is cut, and
+// whether it was. A session follows: its answer is told before it ends.
+async function under(on: Fleet, kind: 'copy' | 'session', machine = 'lab') {
     const { named, through } = asking(on);
     const began = Promise.withResolvers<true>();
     const did = { cut: false };
-    const copy: Handler = {
+    const copies = kind === 'copy';
+    const lasts: Handler = {
         invoke: async (context) => {
             began.resolve(true);
             await new Promise<true>((resolve) => {
@@ -46,11 +48,14 @@ async function copying(on: Fleet) {
                     resolve(true);
                 });
             });
-            return { bytes: 1, destination: 'lab:/tmp/b', source: 'dev:/tmp/a' };
+            return copies ? { ...between, bytes: 1 } : {};
         },
-        meta: () => named('machines.cp').meta(),
+        meta: () =>
+            copies
+                ? named('machines.cp').meta()
+                : { ...named('machines.ssh').meta(), follows: true },
     };
-    const ended = through(copy, between);
+    const ended = through(lasts, copies ? between : { machine });
     await began.promise;
     return { did, ended };
 }
@@ -78,23 +83,43 @@ afterEach(settled);
 describe('lasting', () => {
     afterEach(released);
 
-    test.each([
-        ['its scope is withdrawn', withdrawn, 'engine.scope-missing'],
-        ['its file is no longer followed', followed, 'engine.scope-missing'],
-        ['the other is given a higher scope', raised, 'engine.higher-scope'],
-        ['the other is given a secret', secret, 'engine.holds-secret'],
-        ['the other is deleted', deleted, 'machine.no-machine'],
-    ])('a copy under way ends at once when %s', async (_what, happens, code) => {
-        // Given - dev, which may use, copies into lab
+    test.each(
+        (['copy', 'session'] as const).flatMap((kind) => [
+            [kind, 'its scope is withdrawn', withdrawn, 'engine.scope-missing'] as const,
+            [kind, 'its file is no longer followed', followed, 'engine.scope-missing'] as const,
+            [kind, 'the other is given a higher scope', raised, 'engine.higher-scope'] as const,
+            [kind, 'the other is given a secret', secret, 'engine.holds-secret'] as const,
+            [kind, 'the other is deleted', deleted, 'machine.no-machine'] as const,
+        ]),
+    )('a %s under way ends at once when %s', async (kind, _what, happens, code) => {
+        // Given - dev, which may use, is at work in lab
         const on = await scoped(uses, pair, { ...makes, world: owner() });
         await applied(on);
-        const { did, ended } = await copying(on);
+        const { did, ended } = await under(on, kind);
 
         // When - what let it is over
         await happens(on);
 
         // Then - it is cut, and dev reads why
         await expect(ended).resolves.toContain(code);
+        expect(did.cut).toBe(true);
+    });
+
+    test('a session ends once the name it was asked by is the name of another machine', async () => {
+        // Given - dev, which may use, is in the machine named work, whose name then goes to box
+        const box = { name: 'box', running: false, whole: true };
+        const on = await scoped(uses, [...pair, box], makes);
+        await applied(on);
+        await on.run('machines', 'edit', 'lab', '--name', 'work', '--yes');
+        const { did, ended } = await under(on, 'session', 'work');
+        await on.run('machines', 'edit', 'lab', '--name', 'other', '--yes');
+        await on.run('machines', 'edit', 'box', '--name', 'work', '--yes');
+
+        // When - a scope changes, so each call under way is judged again
+        await gives(on, 'box', uses);
+
+        // Then - it is cut, as the machine it was in no longer has that name
+        await expect(ended).resolves.toContain('machine.no-machine');
         expect(did.cut).toBe(true);
     });
 

@@ -1,6 +1,6 @@
 import { crowded, mostCopied } from './copy.ts';
 import { archives, aside, left, returning, sweeping } from './leftovers.ts';
-import { placed } from './placed.ts';
+import { placed, unseen } from './placed.ts';
 
 // value: what a script says of a file: its size, its sum by the program the machine has, a Linux's or a Mac's, its bits
 // of permission, and `seen`, its size, its bits and what changes when anything writes it: its number, and when its bytes
@@ -34,13 +34,13 @@ export const unsummed =
 // invariant: the archive goes with the script that made it unless its path was told whole, so a copy cut leaves none
 // but one a kill left, which the next copy of a folder of the machine takes away.
 export const packer = `id=$2; ended=$3; others=$4
-${placed}${told}${sweeping}${aside}facts() {
+${placed}${unseen}${told}${sweeping}${aside}facts() {
   n=$(size "$1") && [ -n "$n" ] && m=$(mode "$1") || return 1
   s=; [ "$n" -gt ${String(mostCopied)} ] || s=$(sum "$1")
   printf '%s %s %s' "$n" "\${s:--}" "$m"
 }
 if [ -f "$p" ]; then seen "$p" || exit 1; exit 23; fi
-[ -d "$p" ] || { aside "$p"; exit 20; }
+[ -d "$p" ] || { unseen "$p"; aside "$p"; exit 20; }
 trap '' PIPE; trap 'exit 1' HUP TERM INT
 ${archives}swept "$a" 0
 t=$a.$id; mkdir -m 700 -- "$t" || exit 1
@@ -53,8 +53,8 @@ trap - EXIT`;
 // number of what it holds, and how many of them are neither a file nor a folder. A folder past the number a copy may
 // carry is not measured, its bytes said 0, and no file is read whole for its size. Nothing there ends 20, as for
 // `packer`.
-export const looker = `${placed}${left}${aside}if [ -f "$p" ]; then n=$(wc -c <"$p") || exit 1; printf 'file %s 1 0' $n; exit 0; fi
-[ -d "$p" ] || { aside "$p"; exit 20; }
+export const looker = `${placed}${unseen}${left}${aside}if [ -f "$p" ]; then n=$(wc -c <"$p") || exit 1; printf 'file %s 1 0' $n; exit 0; fi
+[ -d "$p" ] || { unseen "$p"; aside "$p"; exit 20; }
 cd "$p" || exit 1
 n=$(find . ! -name . -print | wc -l | tr -d ' ')
 o=$(find . ! -type f ! -type d -print | wc -l | tr -d ' ')
@@ -66,11 +66,11 @@ printf 'folder %s %s %s' "$(printf '%s\\n' "$s" | awk '{ t += $1 } END { printf 
 // `folder`, the bytes free on the disk there, `-` when none are told, then the path. What a cut copy keeps aside and
 // the write will first put back is told as there. A file whose folder is not there ends 1, as its write would.
 export const placer = `ended=$4
-${placed}${left}${returning}${roomy}now "$p"
+${placed}${unseen}${left}${returning}${roomy}now "$p"
 if [ -d "$q" ]; then p=\${p%/}/$2; now "\${q%/}/$2"; fi
 k=free
 if [ -L "$q" ] || [ -f "$q" ]; then k=file; elif [ -d "$q" ]; then k=folder; elif [ -e "$q" ]; then k=file; fi
-if [ "$3" = file ] && [ ! -d "$(dirname -- "$q")" ]; then echo "no folder $(dirname -- "$p")" >&2; exit 1; fi
+if [ "$3" = file ] && [ ! -d "$(dirname -- "$q")" ]; then unseen "$q"; echo "no folder $(dirname -- "$p")" >&2; exit 1; fi
 case $p in "$HOME"/*) p=\${p#"$HOME"/} ;; esac
 r=$(dirname -- "$q"); while [ ! -d "$r" ]; do r=$(dirname -- "$r"); done
 r=$(room "$r")
@@ -131,7 +131,7 @@ const summing = `summed() {
 // it ends; a reader gone (PIPE) never ends it on its way. It stops when it is asked to until what came is on the disk; from
 // there, where names move, it goes to its end. What it took away is off the disk before it answers.
 export const writer = `id=$7; ended=$8; others=$9
-${placed}${told}${sweeping}${trading}${roomy}${summing}
+${placed}${unseen}${told}${sweeping}${trading}${roomy}${summing}
 trap '' PIPE; trap 'exit 1' HUP TERM INT
 f=$(dirname -- "$p")
 while [ ! -d "$f" ]; do f=$(dirname -- "$f"); done
@@ -146,7 +146,7 @@ w=$5; [ "$4" = file ] || w=$(($5 * 2))
 r=$f; [ ! -d "$d" ] || r=$d; r=$(room "$r")
 [ -z "$r" ] || [ "$w" -lt "$r" ] || { printf '%s %s ' "$w" "$r"; said; exit ${String(crowded)}; }
 if [ "$4" = folder ]; then mkdir -p -- "$d" || exit 1; fi
-[ -d "$d" ] || { echo "no folder $d" >&2; exit 1; }
+[ -d "$d" ] || { unseen "$p"; echo "no folder $d" >&2; exit 1; }
 t=\${d%/}/.spwn-copy.$id; mkdir -m 700 -- "$t" || exit 1
 k=; trap '[ -z "$k" ] || kill "$k" 2>/dev/null; away "$t" || noted "this copy left $t, which could not be removed: remove it"; flushed "$d"' EXIT
 echo "$$" >"$t/by" || exit 1

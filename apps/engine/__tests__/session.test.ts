@@ -140,9 +140,6 @@ describe('session', () => {
     );
 
     test.each([
-        ['what it does there', 'machines.exec box\n'],
-        ['more words than a machine', 'box -v\n'],
-        ['no machine', '\n'],
         ['a line longer than any', 'b'.repeat(300)],
         ['nothing in time', ''],
     ])('a connection that says %s is closed unanswered', async (_what, words) => {
@@ -156,6 +153,25 @@ describe('session', () => {
 
         // Then - it reads the end alone
         expect(said).toHaveLength(0);
+        expect([on.ran, on.dialled]).toStrictEqual([[], []]);
+    });
+
+    test.each([
+        ['what it does there', 'machines.exec box'],
+        ['more words than a machine', 'box -v'],
+        ['no machine', ''],
+    ])('a connection that says %s reads that it is no name of a machine', async (_what, words) => {
+        // Given - a door
+        const on = sessioned();
+
+        // When - dev says it
+        const machine = on.pipe();
+        const said = await asked(machine, words);
+        const after = await rest(machine);
+
+        // Then - it reads why, then the end, and nothing ran
+        expect(said).toContain('"code":"machine.bad-name"');
+        expect(after).toHaveLength(0);
         expect([on.ran, on.dialled]).toStrictEqual([[], []]);
     });
 
@@ -251,17 +267,41 @@ describe('session', () => {
         expect(on.kept).toStrictEqual(['dev machines.ssh box done']);
     });
 
-    test('a connection to the agent ends after the time a login takes, and past the bytes one holds', async () => {
+    test('the agent signs nothing for a session that ended while the gate judged its login', async () => {
+        // Given - a session of dev in which box signed, whose login the gate is judging
+        const on = sessioned(new Far([signature]));
+        const machine = on.pipe();
+        await asked(machine);
+        await machine.read();
+        on.agent();
+        await ticks();
+        const judging = Promise.withResolvers<undefined>();
+        on.gate.judging = judging.promise;
+        const signs = on.signed[0]?.(hostKey, signature, true);
+
+        // When - the session ends, then the gate lets it go on
+        machine.close();
+        await ticks();
+        judging.resolve(undefined);
+
+        // Then - it is not signed
+        await expect(signs).resolves.toBe(false);
+    });
+
+    test('a connection to the agent ends at once past the bytes one holds, and after the time a login takes', async () => {
         // Given - two connections to the agent
         const on = sessioned();
         const [idle, loud] = [on.agent(), on.agent()];
 
         // When - one says nothing, the other too much
         loud.write(new Uint8Array(70_000));
-        const ends = [await rest(loud), await rest(idle)];
+        const first = await Promise.race([rest(loud), rest(idle), quiet()]);
+        const late = await Promise.race([rest(idle), quiet()]);
 
-        // Then - both are closed
-        expect(ends.map((one) => one.length)).toStrictEqual([0, 0]);
+        // Then - the loud one is closed long before the time the idle one is closed after
+        expect(first).toHaveLength(0);
+        expect(late).toBe('stands');
+        await expect(rest(idle)).resolves.toHaveLength(0);
     });
 
     test('what a machine sends to the agent is counted with the rest, whatever connections it opens', async () => {

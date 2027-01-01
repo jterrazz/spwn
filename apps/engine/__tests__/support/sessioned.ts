@@ -65,12 +65,13 @@ function entering(address: string, ran: string[]): readonly Handler[] {
     return [bind(exec, answer('machines.exec')), bind(ssh, answer('machines.ssh'))];
 }
 
-// value: a gate a proof shuts, and cuts what it let past.
+// value: a gate a proof shuts, or holds while it judges, and cuts what it let past.
 function gating() {
     const cuts = new Set<() => void>();
-    const gate = { open: true };
+    const gate: { judging?: Promise<unknown>; open: boolean } = { open: true };
     const gated: Faced['gated'] = (handler, _tell, refused) => ({
         invoke: async (context, raw, each) => {
+            await gate.judging;
             if (!gate.open) {
                 const why = inner.of('the gate');
                 await refused?.(context, handler.meta(), raw, why);

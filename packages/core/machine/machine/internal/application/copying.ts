@@ -11,6 +11,7 @@ import {
     pastBound,
     pastRoom,
     readName,
+    shut,
 } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
@@ -57,6 +58,11 @@ async function here(copier: Copier, context: Context, path: string): Promise<Sou
     }
 }
 
+// value: why a machine did not say what is at a path: its user may not open it, or its own words.
+function unlooked({ machine, path }: End, said: Said): Error {
+    return shut(`${machine}:${path}`, said.errors) ?? hostFailed.because(machine, words(said));
+}
+
 // invariant: a source is judged as the copy judges it: one not there, one past the bounds of a copy, and a folder that
 // holds a link or a device are refused. A machine is asked for its size alone, and no archive of it is made there.
 async function sourceOf(copier: Copier, context: Context, from: End): Promise<Source> {
@@ -72,7 +78,7 @@ async function sourceOf(copier: Copier, context: Context, from: End): Promise<So
         throw notes === '' ? missing : missing.adding(notes);
     }
     if (said.exit !== 0) {
-        throw hostFailed.because(machine, words(said));
+        throw unlooked(from, said);
     }
     const [kind, ...numbers] = decoder.decode(said.output).trim().split(' ');
     const [size = 0, entries = 0, others = 0] = numbers.map(Number);
@@ -123,7 +129,7 @@ async function onMachine(
     const asking = [placer, path, source.name, kind, ended.join(' ')];
     const said = await asked(copier, context, machine, asking);
     if (said.exit !== 0) {
-        throw hostFailed.because(machine, words(said));
+        throw unlooked(to, said);
     }
     const [there = '', room = '', ...names] = decoder.decode(said.output).split(' ');
     const at = landed(machine, names.join(' '));
