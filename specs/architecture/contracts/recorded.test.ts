@@ -20,7 +20,7 @@ function calls(): readonly Meta[] {
 }
 
 // value: the acts the window calls « an action » until it changes a file and opens a folder itself.
-const owed = ['library.change', 'sources.open'];
+const owed = ['sources.open'];
 
 describe('recorded', () => {
     test('every call that changes something leaves a line, or is excused with its reason', () => {

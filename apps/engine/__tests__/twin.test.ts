@@ -1,5 +1,6 @@
 import type { Files } from '@spwn/core/engine/system';
 import { background } from '@spwn/core/kernel/confirmation/context';
+import { errMeanwhile } from '@spwn/primitives/library';
 import {
     chmodSync,
     mkdirSync,
@@ -53,42 +54,43 @@ async function ground() {
 const names = (root: string): readonly string[] =>
     readdirSync(join(root, 'machinefiles')).toSorted();
 
-const filling = (files: Files): Files =>
-    new Proxy(files, {
-        get: (target, key) => {
-            const held: unknown = Reflect.get(target, key);
-            if (typeof held !== 'function') {
-                return held;
-            }
-            return key === 'twin'
-                ? async (...given: readonly unknown[]) => {
-                      await Reflect.apply(held, target, given);
-                      throw new Error('failed: dev.yaml: ENOSPC');
-                  }
-                : (held.bind(target) as unknown);
-        },
-    });
-
-// value: the files of a computer whose kernel says some of them changed two hours ago.
-const ageing =
-    (isOld: (name: string) => boolean) =>
-    (files: Files): Files =>
-        new Proxy(files, {
+// value: the files of a computer where some acts are done another way.
+const acting =
+    (otherwise: (files: Files) => Partial<Files>) =>
+    (files: Files): Files => {
+        const own = otherwise(files);
+        return new Proxy(files, {
             get: (target, key) => {
-                const held: unknown = Reflect.get(target, key);
-                if (typeof held !== 'function') {
-                    return held;
-                }
-                return key === 'fileAltered'
-                    ? async (_context: unknown, name: string) => {
-                          const said = await target.fileAltered?.(context, name);
-                          return said !== undefined && isOld(name)
-                              ? said - 2n * 3_600_000_000_000n
-                              : said;
-                      }
-                    : (held.bind(target) as unknown);
+                const held: unknown = Reflect.get(own, key) ?? Reflect.get(target, key);
+                return typeof held === 'function' ? (held.bind(target) as unknown) : held;
             },
         });
+    };
+
+const filling = acting((files) => ({
+    twin: async (...given) => {
+        await files.twin?.(...given);
+        throw new Error('failed: dev.yaml: ENOSPC');
+    },
+}));
+
+// value: the files of a computer whose kernel says some of them changed two hours ago.
+const ageing = (isOld: (name: string) => boolean) =>
+    acting((files) => ({
+        fileAltered: async (given, name) => {
+            const said = (await files.fileAltered?.(given, name)) ?? 0n;
+            return isOld(name) ? said - 2n * 3_600_000_000_000n : said;
+        },
+    }));
+
+// value: the files of a computer that says one thing more of the file, and never of its copy.
+const marking = (mark: string, isCopy: (name: string) => boolean) =>
+    acting((files) => ({
+        marks: async (given, name) => {
+            const said = (await files.marks?.(given, name)) ?? [];
+            return isCopy(name) ? said : [mark, ...said];
+        },
+    }));
 
 type Marks = {
     readonly carried: readonly (readonly string[])[];
@@ -120,6 +122,10 @@ const onMac: Marks = {
         ],
         ['an attribute of a program', ['/usr/bin/xattr', '-w', 'proof.note', 'kept']],
         ['the hidden flag', ['/usr/bin/chflags', 'hidden']],
+        [
+            'the mark of a download',
+            ['/usr/bin/xattr', '-w', 'com.apple.quarantine', '0083;5f5e1000;Safari;proof'],
+        ],
     ],
     later: [
         ['that lets others write', ['/bin/chmod', '+a', 'group:staff allow write,file_inherit']],
@@ -230,6 +236,80 @@ describe('twin', () => {
 
         // Then - it says the disk is full, and the file is as it was, alone
         await expect(asked).rejects.toThrow('the disk is full');
+        expect(readFileSync(at, 'utf8')).toBe('was\n');
+        expect(names(root)).toStrictEqual(['dev.yaml']);
+    });
+
+    test.each([
+        ['flags 32768', 'its flags, 32768'],
+        ['list group:proof:staff:20:allow:write', 'its access list'],
+        ['attribute proof.note 00', 'its attribute proof.note'],
+    ])('a copy without `%s` is refused and goes', async (mark, says) => {
+        // Given - a file that carries one thing its copy does not take
+        const { at, replace, root } = await ground();
+
+        // When - its text is replaced
+        const asked = replace(marking(mark, (name) => name.includes('.spwn-')));
+
+        // Then - what it would lose is named, and the file stays as it was
+        await expect(asked).rejects.toThrow(`dev.yaml would lose ${says}`);
+        expect(readFileSync(at, 'utf8')).toBe('was\n');
+        expect(names(root)).toStrictEqual(['dev.yaml']);
+    });
+
+    test('a file whose versions the system keeps is changed as any other', async () => {
+        // Given - the flag that system alone writes, which no copy takes
+        const { at, replace } = await ground();
+
+        // When - its text is replaced
+        const isCopy = (name: string): boolean =>
+            name.includes('.spwn-') && readFileSync(at, 'utf8') === 'was\n';
+        const asked = replace(marking('flags 64', isCopy));
+
+        // Then - it goes through
+        await asked;
+        expect(readFileSync(at, 'utf8')).toBe('is\n');
+    });
+
+    test('rights somebody changes just before the swap are kept, and the change is to be made again', async () => {
+        // Given - a file its owner closes to others once it is copied
+        const { at, replace, root } = await ground();
+        const closing = acting((files) => ({
+            exchange: async (...given) => {
+                if (readFileSync(at, 'utf8') === 'was\n') {
+                    chmodSync(at, 0o600);
+                }
+                await files.exchange(...given);
+            },
+        }));
+
+        // When - its text is replaced
+        const asked = replace(closing);
+
+        // Then - the old text is back with the new rights, and nothing stands beside
+        await expect(asked).rejects.toBe(errMeanwhile);
+        expect(readFileSync(at, 'utf8')).toBe('was\n');
+        expect(statSync(at).mode % 0o1000).toBe(0o600);
+        expect(names(root)).toStrictEqual(['dev.yaml']);
+    });
+
+    test('a file whose marks cannot be read after the swap gets its old text back', async () => {
+        // Given - a computer that says no more what the file carried once the new text is in place
+        const { at, replace, root } = await ground();
+        const silent = acting((files) => ({
+            marks: async (...given) => {
+                if (readFileSync(at, 'utf8') !== 'was\n') {
+                    throw new Error('failed: dev.yaml: EIO');
+                }
+                return (await files.marks?.(...given)) ?? [];
+            },
+        }));
+
+        // When - its text is replaced
+        const asked = replace(silent);
+
+        // Then - nothing is changed, and nothing stands beside
+        await expect(asked).rejects.toBe(errMeanwhile);
         expect(readFileSync(at, 'utf8')).toBe('was\n');
         expect(names(root)).toStrictEqual(['dev.yaml']);
     });

@@ -14,6 +14,9 @@ const locks = [
     [0x4_00_00, 'sappnd'],
 ] as const;
 
+// value: the flag a Mac puts by itself on a file whose versions it keeps, which no program can give back.
+const tracked = 0x40;
+
 // value: the bit of a mode that lets the owner write.
 const writes = 0o200;
 
@@ -61,18 +64,26 @@ function open(name: string, marks: readonly string[]): void {
     }
 }
 
+// value: the flags of a file, without the one the system alone writes.
+function flagsOf(marks: readonly string[]): string {
+    const flags = Number(saidOf(marks, 'flags')[0] ?? 0);
+    return String(holds(flags, tracked) ? flags - tracked : flags);
+}
+
 // value: the first thing a file carries that its copy does not, in words.
 function lostBy(was: readonly string[], is: readonly string[]): string | undefined {
     for (const [kind, word] of [
         ['mode', 'rights'],
         ['owner', 'owner'],
         ['group', 'group'],
-        ['flags', 'flags'],
     ] as const) {
         const [had = ''] = saidOf(was, kind);
         if (had !== (saidOf(is, kind)[0] ?? '')) {
             return `its ${word}, ${had}`;
         }
+    }
+    if (flagsOf(was) !== flagsOf(is)) {
+        return `its flags, ${flagsOf(was)}`;
     }
     if (saidOf(was, 'list').join('\n') !== saidOf(is, 'list').join('\n')) {
         return 'its access list';
@@ -85,8 +96,32 @@ function lostBy(was: readonly string[], is: readonly string[]): string | undefin
     return lost === undefined ? undefined : `its attribute ${lost}`;
 }
 
+async function marked(context: Context, files: Files, at: string): Promise<readonly string[]> {
+    try {
+        const marks = await files.marks?.(context, at);
+        return marks ?? (await Promise.reject(new Error('this system does not say it')));
+    } catch (error) {
+        throw failing(error, `what ${basename(at)} carries cannot be read`);
+    }
+}
+
+// value: whether a file still carries what it did, no less and no more. One that cannot be read is not known to.
+export async function unmarked(
+    context: Context,
+    files: Files,
+    { at, was }: { readonly at: string; readonly was: readonly string[] },
+): Promise<boolean> {
+    try {
+        const is = await marked(context, files, at);
+        return lostBy(was, is) === undefined && lostBy(is, was) === undefined;
+    } catch {
+        return false;
+    }
+}
+
 // invariant: the copy carries all the file carries before it takes its name, and holds the new text whole on the disk.
 // One thing it cannot carry, and the file is refused and left as it is. Whoever asks removes a copy left by a refusal.
+// value: what the file carried when it was copied.
 export async function twinned(
     context: Context,
     files: Files,
@@ -95,27 +130,20 @@ export async function twinned(
         data,
         name,
     }: { readonly aside: string; readonly data: Uint8Array; readonly name: string },
-): Promise<void> {
+): Promise<readonly string[]> {
     const from = basename(name);
-    const marked = async (at: string): Promise<readonly string[]> => {
-        try {
-            const marks = await files.marks?.(context, at);
-            return marks ?? (await Promise.reject(new Error('this system does not say it')));
-        } catch (error) {
-            throw failing(error, `what ${basename(at)} carries cannot be read`);
-        }
-    };
-    const was = await marked(name);
+    const was = await marked(context, files, name);
     open(from, was);
     try {
         await files.twin?.(context, name, { aside, data });
     } catch (error) {
         throw failing(error, `${from} cannot be copied with all it carries`);
     }
-    const lost = lostBy(was, await marked(aside));
+    const lost = lostBy(was, await marked(context, files, aside));
     if (lost !== undefined) {
         throw new ForeignError(`${from} would lose ${lost}`, 'kept');
     }
+    return was;
 }
 
 // value: a file of ours left beside by a change that was cut, by its exact name.
