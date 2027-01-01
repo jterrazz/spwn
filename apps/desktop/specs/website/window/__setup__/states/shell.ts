@@ -4,14 +4,14 @@ import type { Part, State } from '../state.ts';
 // value: since the shell emits the demo's class structure.
 const FRAME_PARTS: readonly Part[] = [
     ['lights', '.nav .lights', '.nav .lights'],
-    ['page-row', '.nl > div:first-child .ni', '.nl > div:first-child .ni'],
-    ['badge', '.nl .nb', '.nl .nb'],
-    ['device', '.nl .nh .ni', '.nl .nh .ni'],
-    ['fold', '.nl .nh .fold', '.nl .nh .fold'],
-    ['machine', '.nl .ni.child', '.nl .ni.child'],
-    ['machine-dot', '.nl .ni.child .dot', '.nl .ni.child .dot'],
-    ['engine', '.nfoot .eng', '.nfoot .eng'],
-    ['ghost', '.nfoot .gw', '.nfoot .gw'],
+    ['page-row', '.sp-nav [data-nav]', '.sp-nav [data-nav]'],
+    ['badge', '.sp-nav .nb', '.sp-nav .nb'],
+    ['device', '.sp-nav .nh .ni', '.sp-nav .nh .ni'],
+    ['fold', '.sp-nav .nh .fold', '.sp-nav .nh .fold'],
+    ['machine', '.sp-nav .ni.child', '.sp-nav .ni.child'],
+    ['machine-dot', '.sp-nav .ni.child .dot', '.sp-nav .ni.child .dot'],
+    ['engine', '.nfoot .sp-engine', '.nfoot .sp-engine'],
+    ['manage', '.sp-nav-head button', '.sp-nav-head button'],
     ['setup', '.nfoot .ib', '.nfoot .ib'],
     ['top', '.top', '.top'],
     ['menu', '.top .navt', '.top .navt'],
@@ -24,10 +24,10 @@ const FRAME_PARTS: readonly Part[] = [
 // value: the drawer of a phone, opened by the menu: the sidebar over the page, its rows and its engine line.
 const DRAWER_PARTS: readonly Part[] = [
     ['drawer', '.nav', '.nav'],
-    ['page-row', '.nl > div:first-child .ni', '.nl > div:first-child .ni'],
-    ['device', '.nl .nh .ni', '.nl .nh .ni'],
-    ['machine', '.nl .ni.child', '.nl .ni.child'],
-    ['engine', '.nfoot .eng', '.nfoot .eng'],
+    ['page-row', '.sp-nav [data-nav]', '.sp-nav [data-nav]'],
+    ['device', '.sp-nav .nh .ni', '.sp-nav .nh .ni'],
+    ['machine', '.sp-nav .ni.child', '.sp-nav .ni.child'],
+    ['engine', '.nfoot .sp-engine', '.nfoot .sp-engine'],
     ['scrim', '.scrim', '.scrim'],
 ];
 

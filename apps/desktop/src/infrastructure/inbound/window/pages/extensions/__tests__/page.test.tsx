@@ -23,11 +23,9 @@ async function listedCards() {
     );
 
     // Then - all six cards appear and Ports can be opened on the Mac mini
-    expect(result.content.text).toContain('6 installed');
-    expect(result.html.text.match(/class="ecard/gu)?.length).toBe(6);
-    expect(result.html.text).toMatch(
-        /<button aria-pressed="true" class="ecard on"[^>]*>[\s\S]*?<b>Ports<\/b>/u,
-    );
+    expect(result.content.text).toContain('6 extensions installed');
+    expect(result.html.text.match(/class="sp-tab"/gu)?.length).toBe(6);
+    expect(result.html.text).toMatch(/aria-label="Ports"[^>]*aria-selected="true"/u);
     expect(result.html.text).toContain('aria-label="Open Ports on Mac mini"');
     expect(result.errors.text).toBe('');
 }
@@ -40,7 +38,10 @@ async function openCard() {
     await component.render(
         drawn(<Page route={{ page: 'extensions' }} />, fixture(), got),
         async (visitor) => {
-            await visitor.click(button('Servers', { exact: false }));
+            await visitor.see(heading('Extensions'));
+            document
+                .querySelector<HTMLButtonElement>('[role="tab"][aria-label="Servers"]')
+                ?.click();
         },
     );
 
@@ -113,8 +114,8 @@ describe('page', () => {
 
         // Then - the head counts a dash and draws no card
         expect([
-            result.content.text.includes('0 installed'),
-            result.content.text.includes('— installed'),
+            result.content.text.includes('0 extensions installed'),
+            result.content.text.includes('— extensions installed'),
             result.html.text.includes('class="ecard'),
         ]).toStrictEqual([false, true, false]);
     });
@@ -155,7 +156,7 @@ describe('page', () => {
         );
 
         // Then - a dash installed, the sentence beside a red dot, no card and no bones
-        expect(result.content.text).toContain('— installed');
+        expect(result.content.text).toContain('— extensions installed');
         expect(result.html.text).toMatch(
             /data-tone="bad"[^>]*><\/i><span class="tx"><b>The engine does not answer\.<\/b>/u,
         );

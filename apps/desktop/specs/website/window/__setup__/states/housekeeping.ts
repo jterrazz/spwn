@@ -38,7 +38,7 @@ const SETTINGS: readonly Part[] = [
     ...HEAD,
     ['section', '.sx', '.sx'],
     ['row', '.setrow', '.setrow'],
-    ['switch', '.setrow .swt', '.setrow .swt'],
+    ['switch', '.setrow [role=switch]', '.setrow [role=switch]'],
     ['permission', '.setrow .st', '.setrow .st'],
     ['version', '.setrow .mono', '.setrow .mono'],
 ];

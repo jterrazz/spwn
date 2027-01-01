@@ -59,7 +59,7 @@ describe('page', () => {
         expect(text.match(/another version of Spwn/gu)).toHaveLength(1);
     });
 
-    test('draws its header, its tabs, the needs here, its widgets and its history', async () => {
+    test('draws its header, its tabs, the needs here, its widgets without the separate journal', async () => {
         // Given - domekitchen-linux, no other lot's tab registered: a served extension with a page has the generic tab
         at('#/machine/domekitchen-linux/overview');
         const result = await component.render(machine(), async (visitor) => {
@@ -84,9 +84,7 @@ describe('page', () => {
             'aria-label="Disk"',
             'aria-label="Accounts"',
         ]);
-        expect(result.content.text).toMatch(
-            /Its history[\s\S]*Since last night[\s\S]*Opened a terminal/u,
-        );
+        expect(result.content.text).not.toMatch(/Its history|Opened a terminal/u);
         expect(result.errors.text).toBe('');
     });
 
@@ -147,7 +145,7 @@ describe('page', () => {
 
         // Then - the address is the tab's, the Machinefile counts one problem
         expect(globalThis.location.hash).toBe('#/machine/domekitchen-linux/storage');
-        expect(result.html.text).toContain('aria-label="1 problem"');
+        expect(result.html.text).toContain('aria-label="Machinefile, 1 problem"');
     });
 
     test('draws an unreachable device with no terminal and its figures unmeasured', async () => {
@@ -189,9 +187,8 @@ describe('page', () => {
         });
 
         // Then - the sentence first, its lines under it
-        expect(result.content.text).toMatch(
-            /Not readable while Mac mini \(old\) is away\.[\s\S]*Since last night[\s\S]*Opened a terminal/u,
-        );
+        expect(result.content.text).toContain('Not readable while Mac mini (old) is away.');
+        expect(result.content.text).not.toContain('Opened a terminal');
     });
 
     test('asks every act and opens its menu through the openers, which say they are not built yet', async () => {

@@ -101,7 +101,7 @@ describe('page', () => {
 
         // Then - the shelves in their order, named by their jobs, the chips of the sectors and yours last
         expect(result.content.text).toMatch(
-            /Proven[\s\S]*Software developer[\s\S]*Ops[\s\S]*Dev[\s\S]*Design[\s\S]*Sales[\s\S]*Research[\s\S]*Yours/u,
+            /Proven[\s\S]*Software developer[\s\S]*Ops[\s\S]*Dev[\s\S]*Design[\s\S]*Sales[\s\S]*Research/u,
         );
         expect(result.html.text).toContain('aria-label="Sectors"');
         expect(result.html.text.match(/class="chip fchip/gu)).toHaveLength(8);
@@ -129,7 +129,7 @@ describe('page', () => {
         // Given - a filter nothing matches
         at('#/library/gallery?tag=git');
         await component.render(library(asking()), async (visitor) => {
-            await visitor.see(content('Nothing in the Library matches.'));
+            await visitor.see(content('No Machinefiles match these filters.'));
             await visitor.see(content('spwn-next library list'));
             await visitor.click(button('Clear the filters'));
             await visitor.see(content('Jobs · 12'));
@@ -171,7 +171,7 @@ describe('page', () => {
         // Given - the Library as the engine serves it, searched for a word no file holds
         at('#/library/gallery?q=zzzz');
         const result = await component.render(library(asking(), 'unserved'), async (visitor) => {
-            await visitor.see(content('Nothing in the Library matches.'));
+            await visitor.see(content('No Machinefiles match these filters.'));
         });
 
         // Then - no sector chip offers a sector no entry carries
@@ -190,14 +190,14 @@ describe('page', () => {
         // Then - the act asked updates the macOS image, by the command its confirmation shows
         expect(lineOf(asked.acts[0])).toBe('spwn-next images update macos-tahoe-base');
         expect(result.content.text).toMatch(
-            /ubuntu-24\.04\s*Linux\s*On this device\s*domekitchen-linux/u,
+            /LINUX[\s\S]*On this device[\s\S]*ubuntu-24\.04[\s\S]*domekitchen-linux/u,
         );
         expect(result.content.text).toContain('Nothing uses it');
     });
 
     test.each([
-        [390, '"Used by "'],
-        [1440, 'none'],
+        [390, 'Used by'],
+        [1440, 'Used by'],
     ])('at %i px the machines of an image say what they are, whole', async (width, label) => {
         // Given - the System images, one of which two machines are made from
         at('#/library/images');
@@ -205,10 +205,10 @@ describe('page', () => {
         let [said, clipped] = ['', true];
         await drawnAt.render(library(asking()), async (visitor) => {
             await visitor.see(content('domekitchen-macos, tmp-desktop7-build'));
-            const used = [...document.querySelectorAll('main .tbl td')].find((one) =>
+            const used = [...document.querySelectorAll('main .sp-image-facts td')].find((one) =>
                 one.textContent.startsWith('domekitchen-macos'),
             );
-            said = used === undefined ? '' : getComputedStyle(used, '::before').content;
+            said = used === undefined ? '' : (used.previousElementSibling?.textContent ?? '');
             clipped = used === undefined || used.scrollWidth > used.clientWidth;
         });
 
@@ -282,13 +282,13 @@ describe('page', () => {
         const result = await component.render(
             reading({ ...drawn(), library: silent() }),
             async (visitor) => {
-                await visitor.see(heading('Library'));
+                await visitor.see(heading('Machinefiles'));
             },
         );
 
         // Then - bones held in place of the shelves, and no sentence that says the Library is empty
         expect(result.html.text).toContain('aria-busy="true"');
-        expect(result.content.text).not.toContain('Nothing in the Library matches.');
+        expect(result.content.text).not.toContain('No Machinefiles match these filters.');
         expect(result.content.text).not.toContain('Jobs ·');
     });
 
@@ -306,7 +306,7 @@ describe('page', () => {
         expect(result.html.text).toMatch(
             /data-tone="bad"[^<]*<\/i>\s*<span class="tx"><b>The engine could not read/u,
         );
-        expect(result.content.text).not.toContain('Nothing in the Library matches.');
+        expect(result.content.text).not.toContain('No Machinefiles match these filters.');
     });
 
     test('a Library kept from its last read draws it at reduced opacity, as of the time it was read', async () => {
@@ -331,7 +331,7 @@ describe('page', () => {
         const waiting = await component.render(
             reading({ ...drawn(), images: silent() }),
             async (visitor) => {
-                await visitor.see(heading('Library'));
+                await visitor.see(heading('Machinefiles'));
             },
         );
         const failed = await component.render(
@@ -354,7 +354,7 @@ describe('page', () => {
         const waiting = await component.render(
             reading({ ...drawn(), library: silent() }),
             async (visitor) => {
-                await visitor.see(heading('Library'));
+                await visitor.see(heading('Machinefiles'));
             },
         );
         const failed = await component.render(

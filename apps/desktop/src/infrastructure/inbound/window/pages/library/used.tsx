@@ -5,7 +5,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 
 // invariant: machines that could not be read are said so, never as none.
-export function UsedBy({ image }: { readonly image: Image }): ReactElement {
+function UsedBy({ image }: { readonly image: Image }): ReactElement {
     const used = servedOf(image.usedBy);
     return used === undefined ? (
         <td data-unread>
@@ -23,7 +23,32 @@ export const isSized = (images: readonly Image[]): boolean =>
     images.some((one) => servedOf(one.size) !== undefined);
 
 // invariant: a size nobody measured is left out, never said 0.
-export function Sized({ image }: { readonly image: Image }): ReactElement {
+function Sized({ image }: { readonly image: Image }): ReactElement {
     const size = servedOf(image.size);
     return size === undefined ? <td data-none /> : <td className="mono size">{gb(size)}</td>;
+}
+
+export function Facts({
+    image,
+    sized,
+}: {
+    readonly image: Image;
+    readonly sized: boolean;
+}): ReactElement {
+    return (
+        <table className="sp-image-facts">
+            <tbody>
+                <tr>
+                    <th>Used by</th>
+                    <UsedBy image={image} />
+                </tr>
+                {sized ? (
+                    <tr>
+                        <th>Size</th>
+                        <Sized image={image} />
+                    </tr>
+                ) : null}
+            </tbody>
+        </table>
+    );
 }

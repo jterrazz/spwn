@@ -7,7 +7,7 @@ import { invented } from '../__setup__/rules/private.ts';
 import { commandsKept, referencedKept } from './__fixtures__/commands.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
 import { pagedKept } from './__fixtures__/described.ts';
-import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
+import { offlineEditor, outlinedExtension, thinFace } from './__fixtures__/faced.ts';
 import { ownersKept } from './__fixtures__/failures.ts';
 import { heldKept } from './__fixtures__/held.ts';
 import { iconedKept } from './__fixtures__/iconed.ts';
@@ -145,6 +145,26 @@ describe('kept', () => {
 
         // Then - the rule of emptiness says nothing of it
         expect(said(rules, files, { ...none, rule: 'D-02' })).toStrictEqual([]);
+    });
+
+    test('the shared components package binds the Graphite library', () => {
+        // Given - the UI component adapter imports the shared design package
+        const files = {
+            ...sound(),
+            'packages/ui/components/package/src/tone.ts':
+                "import { Button } from '@jterrazz/design';\n",
+        };
+
+        // Then - this adapter is allowed to draw with it
+        expect(said(rules, files, { ...none, rule: 'I-10' })).toStrictEqual([]);
+    });
+
+    test('desktop composition injects the shared document reader into offline windows', () => {
+        // Given - the editor needs to read a document before any engine is available
+        const files = { ...sound(), ...offlineEditor };
+
+        // Then - only the composition of this port reaches the draft API
+        expect(said(rules, files, { ...none, rule: 'D-05' })).toStrictEqual([]);
     });
 
     test('a face imports a display and asks the runtime by node:, and its composition imports the shell', () => {

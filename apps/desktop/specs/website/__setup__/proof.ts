@@ -13,8 +13,10 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { working } from '../../../src/application/gateway/work.ts';
+import { documents } from '../../../src/composition/documents.ts';
 import { Overlaid } from '../../../src/infrastructure/inbound/window/overlays/overlaid.tsx';
 import { Guide } from '../../../src/infrastructure/inbound/window/pages/guide/guide.tsx';
+import { DraftWindow } from '../../../src/infrastructure/inbound/window/shell/draft-window.tsx';
 import { registered } from '../../../src/infrastructure/inbound/window/shell/modules.ts';
 import type {
     PageModule,
@@ -267,18 +269,17 @@ async function shell(page: Document): Promise<void> {
     const guide = ASKED.has('guide') ? await guided(ASKED, fleet) : undefined;
     const work = working(globalThis.reportError);
     const over = guide === undefined ? null : createElement(Guide, { begin: work.begin, ...guide });
-    createRoot(root).render(
-        createElement(
-            Overlaid,
-            {
-                clock: () => Date.now(),
-                fleet,
-                pages: registered(PAGES),
-                tabs: registered(TABS),
-            },
-            over,
-        ),
+    const windowed = createElement(
+        Overlaid,
+        {
+            clock: () => Date.now(),
+            fleet,
+            pages: registered(PAGES),
+            tabs: registered(TABS),
+        },
+        over,
     );
+    createRoot(root).render(createElement(DraftWindow, { documents, children: windowed }));
 }
 
 const ASKED = new URLSearchParams(globalThis.location.search);

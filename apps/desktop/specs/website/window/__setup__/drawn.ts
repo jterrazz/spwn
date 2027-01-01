@@ -122,7 +122,12 @@ export async function turned(page: Page): Promise<void> {
 }
 
 export async function textOn(page: Page, text: RegExp | string): Promise<void> {
-    await page.locator('main').getByText(text).first().waitFor({ timeout: 3000 });
+    await page
+        .locator('main')
+        .getByText(text)
+        .filter({ visible: true })
+        .first()
+        .waitFor({ timeout: 3000 });
 }
 
 /** The read a page was asked to stall was made: only from there does its wait run. */
@@ -183,7 +188,7 @@ export async function leavable(site: URL, address: string): Promise<Page> {
 /** The contrast of one colour of an element with what lies under it, each opacity above it counted. */
 export async function contrastOf(
     item: Locator,
-    colour: '--bar' | 'background-color' | 'border-bottom-color' | 'color',
+    colour: '--bar' | 'background-color' | 'border-bottom-color' | 'color' | 'stroke',
 ): Promise<number> {
     return await item.evaluate((el, drawn) => {
         const pixel = document.createElement('canvas').getContext('2d');
@@ -208,7 +213,12 @@ export async function contrastOf(
             let seen = own;
             for (let node: Element | null = el; node; node = node.parentElement) {
                 const style = getComputedStyle(node);
-                if (node !== el || drawn === 'border-bottom-color' || drawn === 'color') {
+                if (
+                    node !== el ||
+                    drawn === 'border-bottom-color' ||
+                    drawn === 'color' ||
+                    drawn === 'stroke'
+                ) {
                     seen = over(seen, read(style.backgroundColor));
                 }
                 seen = [seen[0], seen[1], seen[2], seen[3] * Number(style.opacity)];

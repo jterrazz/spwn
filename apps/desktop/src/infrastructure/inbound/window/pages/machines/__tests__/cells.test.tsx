@@ -39,7 +39,13 @@ function Page(): ReactElement {
         <>
             <h1>Gauges</h1>
             <LoadCell alone={false} load={load} />
-            <PhoneCell load={load} shown />
+            <table>
+                <tbody>
+                    <tr>
+                        <PhoneCell load={load} shown />
+                    </tr>
+                </tbody>
+            </table>
         </>
     );
 }
@@ -85,10 +91,10 @@ describe('cells', () => {
             marks.push(...textsOf('.grps .blk:last-child td:is(.ldc, .pm)'));
         });
 
-        // Then - the date on the Mac's row alone, and one mark on each row for its three unknown figures, on a phone too
+        // Then - the date on the Mac's row alone, and one mark per row, except the first phone row which names every gauge
         expect(said).toStrictEqual(['Away since Dec 10', 'Away']);
-        expect(marks).toStrictEqual(['—', '—', '—', '—']);
-        expect(result.html.text.match(/title="Load, memory and disk: unknown"/gu)).toHaveLength(4);
+        expect(marks).toStrictEqual(['—', 'Load —Mem —Disk —', '—', '—']);
+        expect(result.html.text.match(/title="Load, memory and disk: unknown"/gu)).toHaveLength(3);
     });
 
     test('on a phone the first row names its three figures even with nothing measured', async () => {

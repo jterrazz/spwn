@@ -4,7 +4,7 @@ import type { Choice, Chosen, Shell } from '../../../../application/gateway/shel
 import type { Begin } from '../../../../application/gateway/work.ts';
 
 // value: a switch of the page: the login item, which macOS holds, or a choice the process keeps.
-export type Switched = 'login' | Choice;
+type Switched = 'login' | Choice;
 
 export type Row = {
     readonly detail?: string;

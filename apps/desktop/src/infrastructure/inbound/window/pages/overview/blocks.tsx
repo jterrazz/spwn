@@ -100,7 +100,7 @@ export function Spawn({
                 }}
                 type="button"
             >
-                Open the Library
+                Browse templates
             </button>
         );
     }
@@ -113,7 +113,7 @@ export function Spawn({
                     }}
                     small
                 >
-                    Library
+                    Templates
                 </Button>
             }
             bare

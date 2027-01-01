@@ -1,5 +1,6 @@
 import { listed } from './__setup__/notices.ts';
-import { fieldOf, inside, locked, read, shipped, within } from './__setup__/parts.ts';
+import { bare, optional, taken } from './__setup__/packages.ts';
+import { fieldOf, inside, locked, read, within } from './__setup__/parts.ts';
 
 const page = read('docs/concepts/licenses.md');
 
@@ -23,36 +24,6 @@ const loose = [
     'Rust standard library',
 ];
 
-// invariant: pnpm puts its own tools in the first YAML document. The workspace graph is in the last one.
-const documents: unknown = Bun.YAML.parse(read('pnpm-lock.yaml'));
-const lock: unknown = Array.isArray(documents) ? documents.at(-1) : documents;
-const under = (from: unknown, ...keys: readonly string[]): unknown => {
-    const [key, ...left] = keys;
-    return key === undefined ? from : under(fieldOf(from, key), ...left);
-};
-const needs = (held: unknown, kind: string) =>
-    Object.entries(fieldOf(held, kind) ?? {}).map(([name, one]) => {
-        const version = typeof one === 'string' ? one : under(one, 'version');
-        return `${name}@${String(version)}`;
-    });
-function closure(from: readonly string[]): readonly string[] {
-    const held = new Set<string>();
-    const left = from.filter((key) => !key.includes('@link:'));
-    for (let key = left.pop(); key !== undefined; key = left.pop()) {
-        if (!held.has(key)) {
-            held.add(key);
-            left.push(...needs(under(lock, 'snapshots', key), 'dependencies'));
-        }
-    }
-    return [...held];
-}
-const bare = (key: string) => key.replace(/\(.*$/u, '').replace(/@(?=\d)/u, ' ');
-const direct = shipped.flatMap((folder) => needs(under(lock, 'importers', folder), 'dependencies'));
-const taken = closure(direct);
-const optional = closure(
-    taken.flatMap((key) => needs(under(lock, 'snapshots', key), 'optionalDependencies')),
-);
-
 // value: the crates of each lockfile, and those of them the page leaves out, as `make licenses` wrote them.
 const folders = ['apps/desktop/native', 'packages/native/door'];
 const unshipped: unknown = JSON.parse(read('specs/shipped/licenses/__fixtures__/unshipped.json'));
@@ -73,7 +44,16 @@ describe('licenses', () => {
         expect(taken.map(bare)).toContain('tweetnacl 0.14.5');
         expect(taken.map(bare).filter((part) => !named.includes(part))).toStrictEqual([]);
         const names = optional.map((key) => bare(key).replace(/ .*$/u, ''));
+        expect(names).toContain('cpu-features');
+        expect(names).toContain('vite');
         expect(names.filter((name) => !page.includes(`\`${name}\``))).toStrictEqual([]);
+    });
+
+    test('the desktop carries notices bundled in the shared design package', () => {
+        // Given - the package ships two fonts with their own notices
+        // Then - their copyright holders are named in the desktop credits
+        expect(credits).toContain('The Hanken Grotesk Project Authors');
+        expect(credits).toContain('The Geist Project Authors');
     });
 
     test('each crate of the lockfiles is on the page, or among those no release takes', () => {

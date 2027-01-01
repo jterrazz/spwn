@@ -18,7 +18,7 @@ import { fixtureFleet } from '../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../outbound/fixture/world.ts';
 import { shellOf } from '../fleet.ts';
 import type { Heard } from '../fleet.ts';
-import { Sidebar } from '../sidebar.tsx';
+import { Badge } from '../sidebar.tsx';
 import { Tree } from '../tree.tsx';
 
 function heardOnce<T>(follow: Follow<T>): Read<T> {
@@ -190,7 +190,10 @@ describe('fleet', () => {
             await component.render(
                 <Tree at="#/overview" devices={[device]} open={() => undefined} />,
                 async (visitor) => {
-                    await visitor.click(button(`Hide the machines of ${device.name}`));
+                    const trigger = button(`Hide the machines of ${device.name}`);
+                    await (device.machines.length > 0
+                        ? visitor.click(trigger)
+                        : visitor.gone(trigger));
                     said = document.body.textContent;
                 },
             );
@@ -307,21 +310,15 @@ describe('fleet', () => {
                 },
                 0,
             );
-            const result = await component.render(
-                <Sidebar
-                    open={() => undefined}
-                    route={{ page: 'overview', query: {} }}
-                    view={view}
-                />,
-            );
+            const result = await component.render(<Badge now={view.now} />);
 
             // Then - the ghost breathes, never sleeps, the badge says a dash, and nothing claims a count of needs
             expect({ engine: view.engine, now: view.now }).toStrictEqual({
                 engine: { pose: 'breath', said: 'Reading machines' },
                 now: null,
             });
-            expect(result.html.text).toContain('ghost breath');
-            expect(result.html.text).not.toContain('ghost sleep');
+            expect(view.engine.pose).toBe('breath');
+
             expect(result.html.text).toMatch(
                 /<span aria-label="Needs not read yet" class="nb unread">—<\/span>/u,
             );

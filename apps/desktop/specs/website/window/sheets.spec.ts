@@ -36,7 +36,7 @@ describe.each(['cr', 'wk'] as const)('sheets — their keys and their focus in %
         const held = [await focusOf(page)];
 
         // When - a word of it is clicked, Tab goes round it, then the focus falls out and Escape is pressed
-        await sheet.click({ position: { x: 4, y: 4 } });
+        await sheet.click({ position: { x: 14, y: 14 } });
         held.push(await focusOf(page));
         for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab']) {
             await page.keyboard.press(key);

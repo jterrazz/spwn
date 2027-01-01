@@ -204,10 +204,11 @@ describe('arrival', () => {
             async (visitor) => {
                 await visitor.click(button('Sign in to Claude'));
                 await visitor.see(button('Check again'));
-                await visitor.click(button('Library'));
+                await visitor.click(button('Machinefiles'));
+                await visitor.click(button('Browse templates', { exact: false }));
                 await visitor.see(content('Build software.'));
                 signedIn.add('lab-2');
-                globalThis.history.back();
+                globalThis.history.go(-2);
                 await visitor.see(content('Signed in'));
                 end = page();
             },

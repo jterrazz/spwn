@@ -13,7 +13,7 @@ import {
 } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
-import { Overlaid } from '../../overlays/overlaid.tsx';
+import { WithEditor } from '../../overlays/__tests__/given.tsx';
 import { module as library } from '../../pages/library/page.tsx';
 import { module as overview } from '../../pages/overview/page.tsx';
 import { redrawnBy } from '../../shell/__tests__/redrawn.ts';
@@ -23,7 +23,7 @@ import { module as ports } from '../../tabs/network/tab.tsx';
 
 const at = (hash: string, fleet: Fleet): ReactElement => {
     globalThis.history.replaceState(null, '', hash);
-    return <Overlaid clock={() => 7} fleet={fleet} pages={[library, overview]} tabs={[]} />;
+    return <WithEditor clock={() => 7} fleet={fleet} pages={[library, overview]} tabs={[]} />;
 };
 
 const PORTS = [{ name: 'network', pages: [], summary: 'What listens.' }];
@@ -72,7 +72,7 @@ const PAGES: readonly Page[] = [
         answers: [images('here'), images('older')],
         call: 'images.list',
         drawn: (fleet) => at('#/library/images', fleet),
-        place: { name: '.name', rows: '.imgs tbody tr' },
+        place: { name: 'h3', rows: '.sp-system-card' },
         row: 'image4',
     },
     {

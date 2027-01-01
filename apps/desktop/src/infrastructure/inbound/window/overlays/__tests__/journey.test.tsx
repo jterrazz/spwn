@@ -5,8 +5,8 @@ import { line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { module as libraryPage } from '../../pages/library/page.tsx';
 import { module as machinePage } from '../../pages/machine/page.tsx';
 import { module as machinesPage } from '../../pages/machines/page.tsx';
-import { Overlaid } from '../overlaid.tsx';
 import { libraryEngine } from './creating.ts';
+import { WithEditor } from './given.tsx';
 import { stood } from './world.ts';
 
 const claim = {
@@ -26,9 +26,9 @@ describe('journey', () => {
         let described: null | string | undefined;
         let early: number | undefined;
         const { engine, fleet } = libraryEngine('web');
-        globalThis.history.replaceState(null, '', '#/library/gallery');
+        globalThis.history.replaceState(null, '', '#/build');
         await component.render(
-            <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage]} tabs={[]} />,
+            <WithEditor clock={() => 0} fleet={fleet} pages={[libraryPage]} tabs={[]} />,
             async (visitor) => {
                 await visitor.hover(content('Web', { exact: true }));
                 await visitor.click(button('Spawn'));
@@ -75,9 +75,14 @@ describe('journey', () => {
         // Given - an accepted request whose engine then refuses it
         const { engine, fleet } = libraryEngine('web');
         let toast = '';
-        globalThis.history.replaceState(null, '', '#/library/gallery');
+        globalThis.history.replaceState(null, '', '#/build');
         await component.render(
-            <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinePage]} tabs={[]} />,
+            <WithEditor
+                clock={() => 0}
+                fleet={fleet}
+                pages={[libraryPage, machinePage]}
+                tabs={[]}
+            />,
             async (visitor) => {
                 await visitor.hover(content('Web', { exact: true }));
                 await visitor.click(button('Spawn'));
@@ -89,7 +94,7 @@ describe('journey', () => {
                     line({ failure: { code: 'machine.no-image', when: 'Image unavailable' } }),
                 );
                 await visitor.click(button('Review retry'));
-                await visitor.see(dialog('Web'));
+                await visitor.see(dialog('New machine'));
                 toast = document.querySelector('#toasts')?.textContent ?? '';
             },
         );
@@ -103,9 +108,9 @@ describe('journey', () => {
         let hash = '';
         let hung: boolean | undefined;
         const { engine, fleet } = libraryEngine('web');
-        globalThis.history.replaceState(null, '', '#/library/gallery');
+        globalThis.history.replaceState(null, '', '#/build');
         await component.render(
-            <Overlaid
+            <WithEditor
                 clock={() => 0}
                 fleet={fleet}
                 pages={[libraryPage, machinesPage, machinePage]}
@@ -120,7 +125,7 @@ describe('journey', () => {
                 create?.tell(line({ operation: claim }));
 
                 // Then - the response is still open while navigation works
-                await visitor.gone(dialog('Web'));
+                await visitor.gone(dialog('New machine'));
                 await visitor.see(button('Cancel creation'));
                 ({ hash } = globalThis.location);
                 hung = create?.hung();

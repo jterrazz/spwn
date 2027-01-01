@@ -1,4 +1,4 @@
-import { ShareBar } from '@spwn/components/graphite';
+import { Segments, ShareBar } from '@spwn/components/graphite';
 import type { KeyboardEvent as Pressed, ReactElement, ReactNode } from 'react';
 
 import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
@@ -186,20 +186,17 @@ export function CountField({ change, spawn }: Omit<Fill, 'view'>): ReactElement 
     return (
         <div className="fld">
             <span>How many</span>
-            <div aria-label="How many" className="seg" role="group">
-                {Array.from({ length: MOST }, (_, at) => at + 1).map((count) => (
-                    <button
-                        aria-pressed={spawn.count === count}
-                        key={count}
-                        onClick={() => {
-                            change({ ...spawn, count });
-                        }}
-                        type="button"
-                    >
-                        {count}
-                    </button>
-                ))}
-            </div>
+            <Segments
+                items={Array.from({ length: MOST }, (_, at) => ({
+                    id: String(at + 1),
+                    label: String(at + 1),
+                }))}
+                label="How many"
+                onSelect={(id) => {
+                    change({ ...spawn, count: Number(id) });
+                }}
+                selected={String(spawn.count)}
+            />
         </div>
     );
 }

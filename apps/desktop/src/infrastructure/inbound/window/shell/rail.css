@@ -1,0 +1,247 @@
+html:root .win .nav {
+    --rail-pad: 10px;
+    --rail-row: 36px;
+    --rail-radius: 18px;
+    --rail-ink: var(--jd-text-primary, var(--t1));
+    --rail-muted: var(--jd-text-tertiary, var(--t3));
+    --rail-line: var(--jd-line-hair, var(--hair));
+    --rail-hover: var(--jd-surface-hover, var(--subtle));
+    --rail-selected: var(--jd-surface-current, var(--paper));
+    --rail-selected-ink: var(--jd-text-current, var(--t1));
+    font-variant-numeric: tabular-nums;
+}
+html:root .win .nav .lights {
+    min-height: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    padding: 0 12px;
+}
+@media (min-width: 721px) {
+    html:root .win {
+        --rail-toggle-size: 32px;
+        --rail-toggle-edge: 13px;
+    }
+    html:root .win .rail-switch {
+        top: 17px;
+    }
+}
+html:root .nav .sp-nav {
+    padding: 12px var(--rail-pad) 12px;
+}
+html:root .nav .sp-nav section:first-child {
+    margin: 0 0 22px;
+}
+html:root .nav .sp-nav section + section {
+    margin: 0;
+    padding: 0;
+    border-top: 0;
+}
+html:root .nav .sp-nav section > h2,
+html:root .nav .sp-nav-head h2 {
+    color: var(--rail-muted);
+    font-size: 12.5px;
+    font-weight: var(--jd-weight-label);
+    letter-spacing: 0.01em;
+    opacity: 1;
+    line-height: 20px;
+}
+html:root .nav .sp-nav section > h2 {
+    margin-bottom: 6px;
+}
+html:root .nav .sp-nav-head {
+    height: 30px;
+    flex-shrink: 0;
+    margin-bottom: 4px;
+    padding: 0;
+    margin: 0;
+}
+html:root .nav .sp-nav .sp-nav-head .st-btn {
+    height: 28px;
+    min-height: 28px;
+    font-size: 12px;
+    font-weight: var(--jd-weight-nav);
+    padding-inline: 10px;
+}
+html:root .nav .sp-nav section > .st-btn {
+    height: var(--rail-row);
+    border-radius: var(--rail-radius);
+    font-size: 14px;
+    font-weight: var(--jd-weight-nav);
+    letter-spacing: var(--jd-tracking-text);
+    gap: 10px;
+    padding: 0 10px;
+}
+html:root .nav .sp-nav :is(.ni, .st-btn):hover {
+    background: var(--rail-hover);
+}
+html:root .nav .sp-nav :is(.ni, .st-btn)[aria-current] {
+    background: var(--rail-selected);
+    color: var(--rail-selected-ink);
+    box-shadow:
+        inset 0 0 0 1px var(--rail-line),
+        0 1px 5px #0001;
+    font-weight: var(--jd-weight-current);
+}
+html:root .nav .sp-nav [aria-current] :is(.lb, .st-i, .sp-mark) {
+    color: inherit;
+}
+@media (min-width: 721px) {
+    html:root .win .nav:not([inert]) {
+        background: linear-gradient(
+            150deg,
+            color-mix(in srgb, var(--rail-ink) 4%, var(--jd-surface-raised)),
+            var(--jd-surface-raised)
+        );
+        border-color: var(--rail-line);
+        box-shadow:
+            0 2px 6px #0000000a,
+            0 12px 28px #00000006;
+    }
+}
+html:root .nav .sp-nav .guest-row .ni.child::before {
+    content: none;
+}
+html:root .nav .nfoot {
+    border: 0;
+    padding: 10px 12px;
+}
+html:root .nav .nfoot .eng {
+    justify-content: space-between;
+    height: 32px;
+}
+html:root .nav .nfoot .eng .st-btn {
+    padding: 0 8px;
+    border-radius: 16px;
+    height: 32px;
+}
+html:root .nav .nfoot .eng .sp-appearance {
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    justify-content: center;
+    flex: none;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--rail-line);
+    background: var(--jd-surface-raised);
+}
+html:root .nav .sp-nav .host-group {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--rail-ink) 3%, transparent);
+    padding: 3px;
+    margin-bottom: 8px;
+}
+html:root .nav .sp-nav .host-group .guest-row .child {
+    padding-left: 38px;
+    height: 34px;
+}
+html:root .nav .sp-nav .host-group .nh .fold {
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+html:root .nav .sp-nav .host-group .nh .ni.host {
+    padding-left: 27px;
+}
+html:root .nav .sp-nav .host-group .nh .ni.host .lb {
+    font-weight: 550;
+}
+html:root .nav .sp-nav .host-group .nh .ni.host .sub {
+    font-weight: 400;
+}
+html:root .win .nav :is(button, a) {
+    transition:
+        background-color 130ms ease-out,
+        color 110ms ease-out,
+        box-shadow 130ms ease-out,
+        opacity 110ms ease-out;
+}
+html:root
+    .nav
+    .sp-nav
+    .host-group
+    :is(.nh, .guest-row):has(.scope-trigger:is(:hover, :focus-visible))
+    .ni:not([aria-current]),
+html:root .nav .nfoot .eng .st-btn:not([aria-current]):hover {
+    background: var(--rail-hover);
+    color: var(--rail-ink);
+}
+html:root .nav .sp-nav .scope-trigger {
+    background: var(--jd-surface-raised);
+    color: var(--rail-muted);
+}
+html:root .nav .sp-nav .scope-trigger:is(:hover, :focus-visible) {
+    color: var(--rail-ink);
+}
+html:root .win .nav :is(button, a):focus-visible {
+    outline: 2px solid var(--jd-line-focus, var(--rail-ink));
+    outline-offset: -2px;
+}
+html:root .win .nav :is(button, a):active:not([aria-current]) {
+    background: color-mix(in srgb, var(--rail-ink) 12%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+    html:root .win .nav :is(button, a, svg) {
+        transition: none;
+    }
+}
+html:root .nav .sp-nav .host-group[data-inside] {
+    border-color: transparent;
+}
+html:root .nav .sp-nav .host-group .ni {
+    transition:
+        padding-right 130ms ease-out,
+        background-color 130ms ease-out;
+}
+html:root .nav .sp-nav .host-group :is(.guest-row, .nh):is(:hover, :focus-within) .ni {
+    padding-right: 34px;
+}
+@media (prefers-reduced-motion: reduce) {
+    html:root .nav .sp-nav .host-group .ni {
+        transition: none;
+    }
+}
+html:root .win .nav .lights {
+    padding-left: 17px;
+    border-bottom: 0;
+}
+@media (min-width: 721px) {
+    html:root .win .rail-switch[aria-expanded='true'] {
+        left: calc(var(--rail) - var(--rail-toggle-edge) - var(--rail-toggle-size));
+    }
+    html.window-native .lights .spwn-brand {
+        /* invariant: the title ends one gap before the independent sidebar button. */
+        margin-inline-start: auto;
+        margin-inline-end: calc(var(--rail-toggle-size) + 12px);
+    }
+}
+html:root .win:has(.nav:not([inert])) .top .find {
+    display: none;
+}
+html:root .win .nav .side-find {
+    width: calc(100% - 2 * var(--rail-pad));
+    margin: 6px var(--rail-pad) 4px;
+    background: color-mix(in srgb, var(--jd-surface-canvas) 52%, transparent);
+}
+html:root .win .nav .side-find:hover {
+    background: var(--jd-surface-card);
+}
+html:root .win .nav[inert] .side-find {
+    display: none;
+}
+
+html:root[data-appearance='day'] .win .nav {
+    background: var(--jd-surface-panel);
+    border-color: var(--jd-line-frame);
+    box-shadow: var(--jd-shadow-card);
+}
+html:root[data-appearance='day'] .nav .sp-nav [aria-current] {
+    box-shadow: none;
+}
+html:root[data-appearance='day'] .win .nav .side-find {
+    background: var(--jd-surface-field);
+    border-color: var(--jd-line-search);
+}
+html:root[data-appearance='day'] .win .nav .side-find:hover {
+    background: var(--jd-surface-group);
+    border-color: var(--jd-line-strong);
+}

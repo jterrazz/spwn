@@ -1,12 +1,21 @@
 export type Query = Readonly<Record<string, string>>;
 
-type Filtered = 'journal' | 'library' | 'machines' | 'overview';
+type Filtered = 'build' | 'journal' | 'library' | 'machines' | 'overview';
 
 export type Route =
     | { readonly id: string; readonly page: 'extension' | 'machinefile' }
     | { readonly machine: string; readonly page: 'machine'; readonly tab: string }
-    | { readonly page: 'devices' | 'extensions' | 'health' | 'images' | 'rules' | 'settings' }
-    | { readonly page: Filtered; readonly query: Query };
+    | { readonly page: Filtered; readonly query: Query }
+    | {
+          readonly page:
+              | 'compose'
+              | 'devices'
+              | 'extensions'
+              | 'health'
+              | 'images'
+              | 'rules'
+              | 'settings';
+      };
 
 export type Page = Route['page'];
 
@@ -14,6 +23,7 @@ export type Parsed = { readonly moved: boolean; readonly route: Route };
 
 // value: the filters each list reads, in the order its address writes them.
 const FILTERS: Readonly<Record<Filtered, readonly string[]>> = {
+    build: ['q', 'sector', 'tag'],
     journal: ['machine', 'rule', 'result', 'night'],
     library: ['q', 'sector', 'tag'],
     machines: ['q', 'state', 'checks', 'host', 'check'],
@@ -24,11 +34,13 @@ export const HOME: Route = { page: 'overview', query: {} };
 
 type Reader = (segments: readonly string[], raw: URLSearchParams) => Route | undefined;
 
-const PLAIN: ReadonlySet<string> = new Set(['devices', 'extensions', 'settings']);
+const PLAIN: ReadonlySet<string> = new Set(['devices', 'extensions', 'settings', 'compose']);
 
 const SUBPAGES: ReadonlySet<string> = new Set(['health', 'rules']);
 
-function isPlain(word: string | undefined): word is 'devices' | 'extensions' | 'settings' {
+function isPlain(
+    word: string | undefined,
+): word is 'compose' | 'devices' | 'extensions' | 'settings' {
     return word !== undefined && PLAIN.has(word);
 }
 
@@ -56,7 +68,8 @@ function decoded(segment: string): string {
 }
 
 const lists: Reader = ([head, ...rest], raw) =>
-    rest.length === 0 && (head === 'overview' || head === 'machines' || head === 'journal')
+    rest.length === 0 &&
+    (head === 'build' || head === 'overview' || head === 'machines' || head === 'journal')
         ? { page: head, query: kept(head, raw) }
         : undefined;
 

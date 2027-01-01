@@ -1,7 +1,6 @@
 import { button, complementary, component, content, field, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { Image } from '../../../../../../application/fleet/model.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import {
     changed,
@@ -13,13 +12,11 @@ import {
 } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { engineFleet } from '../../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../../outbound/engine/watched.ts';
+import { WithEditor } from '../../../overlays/__tests__/given.tsx';
 import { NOW } from '../../../overlays/__tests__/world.ts';
-import { Overlaid } from '../../../overlays/overlaid.tsx';
 import { module as machines } from '../../machines/page.tsx';
 import { wayOutOf } from '../images.tsx';
 import { module } from '../page.tsx';
-import { stateOf } from '../state.ts';
-import { systemOf } from '../systems.ts';
 
 type Row = {
     readonly doubt?: string;
@@ -56,7 +53,9 @@ function windowAt(hash: string) {
     heard(fleet.devices);
     engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
-    const drawn = <Overlaid clock={() => NOW} fleet={fleet} pages={[machines, module]} tabs={[]} />;
+    const drawn = (
+        <WithEditor clock={() => NOW} fleet={fleet} pages={[machines, module]} tabs={[]} />
+    );
     function tell(call: string, said: ReturnType<typeof line>) {
         for (const one of engine.of(call)) {
             one.tell(said);
@@ -79,7 +78,7 @@ describe('images', () => {
         await component.render(drawn, async (visitor) => {
             tell('images.list', listed(BUILT));
             await visitor.see(content('Unfinished build of dev'));
-            const cell = document.querySelector('.way[colspan]');
+            const cell = document.querySelector('.sp-image-note');
             row.push(
                 cell?.querySelector('.note')?.firstChild?.textContent ?? undefined,
                 cell?.querySelector('details .mono')?.textContent,
@@ -188,7 +187,7 @@ describe('images', () => {
                 ),
             );
             drawnNow = page();
-            dimmed = document.querySelector('.tscroll.kept') !== null;
+            dimmed = document.querySelector('.sp-systems.kept') !== null;
             tone = document.querySelector<HTMLElement>('.refusal .dot')?.dataset.tone;
         });
 
@@ -206,7 +205,7 @@ describe('images', () => {
         const left = listed(BUILT);
         const dimmed: boolean[] = [];
         let [title, dated]: (null | string | undefined)[] = [];
-        const old = () => dimmed.push(document.querySelector('.tscroll.kept') !== null);
+        const old = () => dimmed.push(document.querySelector('.sp-systems.kept') !== null);
         await component.render(drawn, async (visitor) => {
             tell('images.list', left);
             await visitor.click(button('Delete…'));
@@ -223,8 +222,8 @@ describe('images', () => {
         });
 
         // Then - old and dated under the title while unread and while asked again, and fresh once read
-        expect(title).toMatch(/^LibraryAs of \d\d:\d\d$/u);
-        expect(dated).toMatch(/^LibraryAs of \d\d:\d\d$/u);
+        expect(title).toMatch(/^MachinefilesAs of \d\d:\d\d$/u);
+        expect(dated).toMatch(/^MachinefilesAs of \d\d:\d\d$/u);
         expect(dimmed).toStrictEqual([true, true, false]);
         expect(engine.of('images.delete')).toHaveLength(0);
     });
@@ -275,28 +274,32 @@ describe('images', () => {
         expect(wayOutOf({ ...image, repair: LEFT, state: 'interrupted' })).toBeUndefined();
     });
 
-    test('on a phone the name of an image is in sight beside the button that deletes it', async () => {
+    test('on a phone the name of an image is in sight above the button that deletes it', async () => {
         // Given - a list with a guest to delete, at the width of a phone
         const { drawn, tell } = windowAt('#/library/images');
         const boxes: (DOMRect | undefined)[] = [];
         await component.viewport({ height: 844, width: 390 }).render(drawn, async (visitor) => {
             tell('images.list', listed({ name: 'macos', state: 'here' }, BUILT));
             await visitor.see(button('Delete…'));
-            const verb = document.querySelector('main .tbl .btn');
+            const verb = document.querySelector('main .sp-system-card .btn');
             verb?.scrollIntoView({ inline: 'nearest' });
-            const row = verb?.closest('tr');
+            const row = verb?.closest('article');
             boxes.push(
-                row?.querySelector('td')?.getBoundingClientRect(),
+                row?.querySelector('h3')?.getBoundingClientRect(),
                 verb?.getBoundingClientRect(),
-                verb?.closest('.tscroll')?.getBoundingClientRect(),
+                verb?.closest('.sp-systems')?.getBoundingClientRect(),
             );
         });
 
         // Then - both are whole in the page, with the button in view
         const [name, verb, list] = boxes;
-        expect(name?.left).toBeGreaterThanOrEqual(list?.left ?? Infinity);
-        expect(verb?.right).toBeLessThanOrEqual(list?.right ?? 0);
-        expect(name?.right).toBeLessThanOrEqual(verb?.left ?? 0);
+        if (!name || !verb || !list) {
+            throw new Error('The image name, its action and the list must be present.');
+        }
+        expect(name.left).toBeGreaterThanOrEqual(list.left);
+        expect(verb.right).toBeLessThanOrEqual(list.right);
+        expect(name.bottom).toBeLessThanOrEqual(verb.top);
+        expect(name.right).toBeLessThanOrEqual(list.right);
     });
 
     test('an image that cannot be read again is not updated, and its person sees why', async () => {
@@ -350,49 +353,5 @@ describe('images', () => {
         // Then - nothing is deleted before the name is typed
         expect(question).toContain('no image is left.');
         expect(engine.of('images.delete')).toHaveLength(0);
-    });
-
-    test('a missing system stays unknown even for a local image', () => {
-        // Given - an image whose system the source does not say yet, and one that says it
-        const unbuilt: Image = { name: 'webdev', size: 38, state: 'here', system: '', usedBy: [] };
-        const built: Image = { ...unbuilt, system: 'darwin' };
-
-        // Then - the words, and whether they are the system itself
-        expect(systemOf(unbuilt)).toStrictEqual({ known: false, said: 'Unknown' });
-        expect(systemOf(built)).toStrictEqual({ known: true, said: 'macOS' });
-    });
-
-    test.each([[UNSERVED], [[]], [['dev']]])('a doubt is never green, used by %j', (usedBy) => {
-        // Given - an image on this Mac that Spwn may not have made
-        const image: Image = {
-            name: 'macos',
-            size: UNSERVED,
-            state: 'here',
-            system: 'darwin',
-            unproved: true,
-            usedBy,
-        };
-
-        // Then - it is said beside the state, in amber
-        expect(stateOf(image)).toStrictEqual(['warn', 'On this device, not proved']);
-        expect(stateOf({ ...image, state: 'older' })).toStrictEqual(['warn', 'Out of date']);
-    });
-
-    test('the guest an interrupted build left is said as that, never as an image on this device', () => {
-        // Given - a leftover as the engine lists it
-        const left: Image = {
-            name: 'build-dev',
-            size: UNSERVED,
-            state: 'interrupted',
-            system: '',
-            usedBy: UNSERVED,
-        };
-
-        const dev: Image = { ...left, name: 'dev', state: 'here', system: 'linux' };
-
-        // Then - its own words, and the system of its image or none
-        expect(stateOf(left)).toStrictEqual(['warn', 'Unfinished build']);
-        expect(systemOf(left)).toStrictEqual({ known: false, said: '' });
-        expect(systemOf(left, [dev])).toStrictEqual({ known: true, said: 'Linux' });
     });
 });

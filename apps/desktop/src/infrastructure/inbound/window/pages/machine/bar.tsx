@@ -1,17 +1,12 @@
-import { Tabs } from '@spwn/components/graphite';
 import type { Tab } from '@spwn/components/graphite';
 import { useRef } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
 
 import { plural } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { AdaptiveTabs } from '../../shell/adaptive.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { TabItem } from './tabs.ts';
-
-const ARROWS = {
-    left: { icon: <Icon name="back" />, label: 'Show the tabs on the left' },
-    right: { icon: <Icon name="fwd" />, label: 'Show the tabs on the right' },
-} as const;
 
 function tabOf(item: TabItem): Tab {
     return {
@@ -53,8 +48,7 @@ export function Bar({
     };
     return (
         <div onKeyDownCapture={arrowed} style={{ display: 'contents' }}>
-            <Tabs
-                arrows={ARROWS}
+            <AdaptiveTabs
                 items={items.map(tabOf)}
                 key={machine}
                 label="Sections"

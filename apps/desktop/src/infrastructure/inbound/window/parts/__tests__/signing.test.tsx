@@ -187,9 +187,10 @@ describe('signing', () => {
             here.back();
             document.querySelector<HTMLButtonElement>('details.quiet button')?.click();
             await visitor.gone(content('Programs and details'));
-            await visitor.click(button('Library'));
+            await visitor.click(button('Machinefiles'));
+            await visitor.click(button('Browse templates', { exact: false }));
             await visitor.see(content('Build software.'));
-            globalThis.history.back();
+            globalThis.history.go(-2);
             await visitor.see(button('Open terminal'));
             looks.push(looked());
             end = document.querySelector('main')?.textContent ?? '';

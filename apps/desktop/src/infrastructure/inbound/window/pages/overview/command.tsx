@@ -20,6 +20,7 @@ import { Refusal } from '../../parts/refused.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
+import { FleetPulse } from '../../shell/insights.tsx';
 import { useAct, usePost } from './acting.ts';
 import { Spawn, Summary } from './blocks.tsx';
 import { GoneLine, NeedLine, useGone } from './needs.tsx';
@@ -181,7 +182,12 @@ export function CommandPost(): ReactElement {
     };
     return (
         <>
-            <PageHead sub={<Dated />} title="Command post" />
+            <PageHead sub={<Dated />} title="Home" />
+            <FleetPulse
+                devices={devices.value}
+                kept={devices.kept}
+                needs={needs.kind === 'read' && !needs.kept ? needs.value.length : undefined}
+            />
             <Refusal refused={refused} />
             {unchecked === undefined ? (
                 <Needs
@@ -229,7 +235,7 @@ function FirstLook({
 function Waiting({ devices }: Pick<ReturnType<typeof usePost>, 'devices'>): ReactElement {
     return (
         <>
-            <PageHead title="Command post" />
+            <PageHead title="Home" />
             {devices.kind === 'unread' ? <Unread said={devices.said} /> : <Bones />}
         </>
     );

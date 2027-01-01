@@ -5,6 +5,7 @@
     "description": "The generic components every display is drawn with.",
     "type": "module",
     "exports": {
+        "./float.css": "./contract/float.css",
         "./graphite": "./contract/graphite.ts",
         "./graphite/specimen": "./contract/specimen.ts",
         "./graphite.css": "./contract/graphite.css"
@@ -13,6 +14,7 @@
         "test": "node ../../../test/run/unmoved.ts vitest --run"
     },
     "dependencies": {
+        "@jterrazz/design": "0.5.1",
         "react": "^19.3.1"
     },
     "devDependencies": {

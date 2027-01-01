@@ -1,4 +1,4 @@
-import { Dot, Section } from '@spwn/components/graphite';
+import { Dot } from '@spwn/components/graphite';
 import { memo, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
@@ -13,12 +13,13 @@ import { fresh } from '../../parts/fresh.ts';
 import { Refusal } from '../../parts/refused.tsx';
 import type { Refused } from '../../parts/refused.tsx';
 import { useSteady } from '../../parts/steady.ts';
+import { ImageArt, ImageDraft } from '../../shell/studio.tsx';
 import { Head } from './head.tsx';
 import { openOf } from './named.ts';
 import { stateOf } from './state.ts';
 import { Stated } from './stated.tsx';
 import { meant, systemOf } from './systems.ts';
-import { isSized, Sized, UsedBy } from './used.tsx';
+import { Facts, isSized } from './used.tsx';
 
 // value: what a row acts through: the act it asks, the list read once more, and the page's own list asked again.
 type Acting = {
@@ -85,19 +86,17 @@ function Under({
     ];
     const command = words === undefined ? undefined : repair?.split('`')[1];
     return said.length === 0 ? null : (
-        <tr>
-            <td className="t3 way" colSpan={6}>
-                <div className="note">
-                    {said.join(' ')}
-                    {command === undefined ? null : (
-                        <details>
-                            <summary>Details</summary>
-                            <span className="mono">{command}</span>
-                        </details>
-                    )}
-                </div>
-            </td>
-        </tr>
+        <div className="sp-image-note">
+            <div className="note">
+                {said.join(' ')}
+                {command === undefined ? null : (
+                    <details>
+                        <summary>Details</summary>
+                        <span className="mono">{command}</span>
+                    </details>
+                )}
+            </div>
+        </div>
     );
 }
 
@@ -167,26 +166,27 @@ function ImageOf({
     const [tone, word] = stateOf(image);
     const way = wayOutOf(image);
     return (
-        <>
-            <tr>
-                {image.state === 'interrupted' && image.name !== leftName(image.name) ? (
-                    <td className="way name">{leftName(image.name)}</td>
-                ) : (
-                    <td className="mono name">{image.name}</td>
-                )}
-                <td data-none={system.said === '' || undefined}>
-                    {system.known ? system.said : <span className="t3">{system.said}</span>}
-                </td>
-                <td>
-                    <span className="st">
-                        <Dot tone={tone} />
-                        {word}
-                    </span>
-                </td>
-                <UsedBy image={image} />
-                {sized ? <Sized image={image} /> : null}
-                <td className="n1 act">
-                    {way === undefined ? null : (
+        <article className="sp-system-card">
+            <ImageArt name={image.name} system={system.said} />
+            <div className="sp-image-body">
+                <span className="st">
+                    <Dot tone={tone} />
+                    {word}
+                </span>
+                <h3>{image.state === 'interrupted' ? leftName(image.name) : image.name}</h3>
+                <p>
+                    {image.name === 'macos-xcode'
+                        ? 'Develop and test Apple apps with Xcode.'
+                        : image.name === 'macos'
+                          ? 'Start with macOS and the command line tools.'
+                          : image.name === 'ubuntu-24.04'
+                            ? 'A minimal Linux base for tools, services and automation.'
+                            : system.said || 'System unknown'}
+                </p>
+                <Facts image={image} sized={sized} />
+                <Under image={image} words={way?.words} />
+                <div className="sp-image-actions">
+                    {way && (
                         <button
                             aria-busy={checking}
                             className="btn sm"
@@ -199,10 +199,12 @@ function ImageOf({
                             {way.verb}
                         </button>
                     )}
-                </td>
-            </tr>
-            <Under image={image} words={way?.words} />
-        </>
+                    {!image.unproved && image.state !== 'interrupted' && (
+                        <ImageDraft name={image.name} />
+                    )}
+                </div>
+            </div>
+        </article>
     );
 }
 
@@ -219,37 +221,23 @@ function Listed({
     readonly kept: boolean;
 }): ReactElement {
     return (
-        <Section title="System images">
+        <section aria-label="OS Images">
             {images.length === 0 ? (
                 <div className="empty">No system image is here yet.</div>
             ) : (
-                <div className={kept ? 'tscroll noted kept' : 'tscroll noted'}>
-                    <table className="tbl imgs">
-                        <thead>
-                            <tr>
-                                <th>Image</th>
-                                <th>System</th>
-                                <th>State</th>
-                                <th>Used by</th>
-                                {isSized(images) ? <th>Size</th> : null}
-                                <th className="n1" />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {images.map((image) => (
-                                <ImageRow
-                                    acting={acting}
-                                    image={image}
-                                    key={image.name}
-                                    sized={isSized(images)}
-                                    system={systemOf(image, images)}
-                                />
-                            ))}
-                        </tbody>
-                    </table>
+                <div className={kept ? 'sp-systems kept' : 'sp-systems'}>
+                    {images.map((image) => (
+                        <ImageRow
+                            acting={acting}
+                            image={image}
+                            key={image.name}
+                            sized={isSized(images)}
+                            system={systemOf(image, images)}
+                        />
+                    ))}
                 </div>
             )}
-        </Section>
+        </section>
     );
 }
 
@@ -280,7 +268,7 @@ export function Images({
             {images.kind === 'read' ? (
                 <Listed acting={acting} images={images.value} kept={images.kept} />
             ) : (
-                <Stated label="Reading the System images" read={images}>
+                <Stated label="Reading the OS Images" read={images}>
                     {() => null}
                 </Stated>
             )}

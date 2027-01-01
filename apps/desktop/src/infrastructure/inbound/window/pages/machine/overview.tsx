@@ -9,6 +9,7 @@ import { heldBy } from '../../../../../application/fleet/rules.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { useActivity } from '../../parts/readings.ts';
 import { useRead } from '../../shell/context.tsx';
+import { FleetView } from '../../shell/fleet-view.tsx';
 import { Overview } from '../../tabs/overview/overview.tsx';
 import { widgetsOf } from '../../tabs/overview/widgets.ts';
 import type { Acting } from './acting.ts';
@@ -35,8 +36,21 @@ function useExposed(fleet: Fleet, seat: Seat) {
     return { accounts, awake, network };
 }
 
-const awaitedOf = (awaited: Readonly<Record<string, boolean>>): ReadonlySet<string> =>
-    new Set(Object.keys(awaited).filter((key) => awaited[key] === true));
+type Exposed = ReturnType<typeof useExposed>;
+
+function awaitedOf(
+    { accounts, awake, network }: Exposed,
+    waiting: ReturnType<typeof useActivity>['waiting'],
+): ReadonlySet<string> {
+    const awaited: Readonly<Record<string, boolean>> = {
+        accounts: accounts.kind === 'waiting',
+        awake: awake.kind === 'waiting',
+        ...waiting,
+        disk: waiting.cpu,
+        ports: network.kind === 'waiting',
+    };
+    return new Set(Object.keys(awaited).filter((key) => awaited[key] === true));
+}
 
 // value: what the page of a place reads to draw its overview, and the overview from it.
 export function OverviewOf({
@@ -56,8 +70,8 @@ export function OverviewOf({
 }): ReactElement {
     const id = idOf(seat);
     const { cpu, memory, older, waiting } = useActivity(id);
-    const { accounts, awake, network } = useExposed(fleet, seat);
-    const journal = useRead(fleet.journal);
+    const exposed = useExposed(fleet, seat);
+    const { accounts, awake, network } = exposed;
     const state = stateOf(seat, heldBy(operations, id));
     const now = useNow();
     const aged = {
@@ -78,24 +92,24 @@ export function OverviewOf({
         operations,
         seat,
         state,
-        waiting: awaitedOf({
-            accounts: accounts.kind === 'waiting',
-            awake: awake.kind === 'waiting',
-            ...waiting,
-            disk: waiting.cpu,
-            ports: network.kind === 'waiting',
-        }),
+        waiting: awaitedOf(exposed, waiting),
     });
     return (
-        <Overview
-            acting={acting}
-            journal={valueOf(journal)}
-            needs={needs}
-            now={now}
-            older={older || [accounts, awake, network].some((read) => isOlder(read))}
-            operations={operations}
-            place={seat}
-            widgets={widgets}
-        />
+        <>
+            <FleetView />
+            <Overview
+                acting={acting}
+                needs={needs}
+                now={now}
+                older={older || [accounts, awake, network].some((read) => isOlder(read))}
+                operations={operations}
+                place={seat}
+                widgets={
+                    older || seat.device.reach !== 'ok'
+                        ? widgets
+                        : widgets.filter((x) => !['cpu', 'memory', 'disk'].includes(x.key))
+                }
+            />
+        </>
     );
 }

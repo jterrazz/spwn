@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { spawn } from './pressed.tsx';
 
 // value: the sentence in the sheet itself. The window also speaks it to a screen reader.
-const asked = within(dialog('Developer'), content('Check the steps again', { exact: false }));
+const asked = within(dialog('New machine'), content('Check the steps again', { exact: false }));
 
 describe('layered', () => {
     test('the sheet parts what the press covers from what waits for a review', async () => {

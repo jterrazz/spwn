@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 
 const MINIMUM = 256;
@@ -51,7 +51,7 @@ function keyboard(
     return key;
 }
 
-function useSize(small: boolean) {
+function useFrame() {
     const frame = useRef<HTMLDivElement>(null);
     const [limit, setLimit] = useState(MAXIMUM);
     useLayoutEffect(() => {
@@ -67,9 +67,31 @@ function useSize(small: boolean) {
             observer.disconnect();
         };
     }, []);
+    return { frame, limit };
+}
+
+function useSize(small: boolean) {
+    const { frame, limit } = useFrame();
     const [saved, setWidth] = useState(MINIMUM);
     const width = Math.min(limit, saved);
-    const [folded, fold] = useState(false);
+    const [folded, fold] = useState(() => globalThis.innerWidth < 960);
+    useEffect(() => {
+        function toggle(event: globalThis.KeyboardEvent) {
+            if (
+                !small &&
+                (event.metaKey || event.ctrlKey) &&
+                event.code === 'Backslash' &&
+                !event.repeat
+            ) {
+                event.preventDefault();
+                fold((previous) => !previous);
+            }
+        }
+        document.addEventListener('keydown', toggle);
+        return () => {
+            document.removeEventListener('keydown', toggle);
+        };
+    }, [small]);
     const drag = useRef<number | undefined>(undefined);
     const collapsed = folded && !small;
     const size = collapsed ? 0 : width;
@@ -140,7 +162,7 @@ export function useRail(small: boolean) {
                 onClick={() => {
                     fold(!folded);
                 }}
-                title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+                title={collapsed ? String.raw`Show sidebar (⌘\)` : String.raw`Hide sidebar (⌘\)`}
                 type="button"
             >
                 <svg

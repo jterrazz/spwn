@@ -1,0 +1,341 @@
+body .over:has(.palb, .spw) {
+    background: rgb(0 0 0 / 28%);
+    backdrop-filter: blur(10px) saturate(0.75);
+}
+body .over :is(.palb, .sheet:has(.spw)) {
+    background: var(--paper);
+    border-radius: 22px;
+    box-shadow:
+        0 0 0 1px var(--edge),
+        0 25px 85px #0003,
+        0 6px 20px #0001,
+        inset 0 1px var(--hair);
+}
+body .palb {
+    width: 614px;
+    display: flex;
+    flex-direction: column;
+    max-height: 80dvh;
+}
+.palb .command-search {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--hair);
+    color: var(--t3);
+}
+.palb .command-search .st-i {
+    width: 20px;
+    height: 20px;
+    flex: none;
+}
+body .palb .command-search input {
+    flex: 1;
+    min-width: 0;
+    height: 63px;
+    font: 450 16px var(--font);
+    letter-spacing: -0.025em;
+    color: var(--t1);
+    padding: 0;
+    box-shadow: none;
+}
+body .palb .pl {
+    max-height: 399px;
+    padding: 8px;
+    overscroll-behavior: contain;
+}
+body .palb .pg2,
+body .spw .lst .lcap {
+    font: 550 12px var(--font);
+    color: var(--t3);
+    padding: 10px 12px 7px;
+}
+body .palb .pi {
+    height: 40px;
+    padding: 0 12px;
+    gap: 12px;
+    border-radius: 11px;
+    font: 480 14px var(--font);
+    letter-spacing: -0.015em;
+}
+body .palb .pi :is(.sp-mark, .st-i),
+body .spw .lst button svg {
+    color: var(--t3);
+    flex: none;
+}
+body .palb .pi[aria-selected='true'] :is(.sp-mark, .st-i) {
+    color: var(--t1);
+}
+body .palb .pi .k {
+    max-width: 38%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body .palb .pi:hover,
+body .spw .lst button:hover {
+    background: var(--panel);
+}
+body .palb .pi[aria-selected='true'],
+body .spw .lst button[aria-selected='true'] {
+    background: var(--subtle);
+    box-shadow: none;
+    color: var(--t1);
+}
+body .palb .pf2 {
+    background: var(--panel);
+    padding: 13px 20px;
+    align-items: center;
+    gap: 10px;
+}
+.palb .pf2 span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.palb .pf2 span:first-child {
+    margin-right: auto;
+}
+body .palb kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 21px;
+    height: 21px;
+    font: 500 12px var(--font);
+    color: var(--t2);
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    box-shadow: 0 1px 1px var(--hair);
+    padding: 0 5px;
+    border-radius: 6px;
+}
+.palb .command-search button:hover kbd {
+    background: var(--subtle);
+}
+body .sheet:has(.spw) {
+    width: min(820px, 100%);
+    .sheader {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        justify-content: space-between;
+        padding: 18px 24px;
+    }
+    .sheader h2 {
+        font: 620 20px var(--font);
+        letter-spacing: -0.045em;
+        white-space: nowrap;
+    }
+    .spawn-host {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+        font: 500 13px var(--font);
+        letter-spacing: -0.015em;
+        color: var(--t2);
+    }
+    .spawn-host span {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .spw:not([data-solo]) {
+        grid-template-columns: 226px minmax(0, 1fr);
+    }
+    .lst {
+        background: var(--panel);
+        padding: 10px;
+    }
+    .lst button {
+        min-height: 43px;
+        border-radius: 11px;
+        gap: 10px;
+        padding-inline: 12px;
+    }
+    .lst button:hover {
+        background: var(--hair);
+    }
+    .lst button[aria-selected='true'] {
+        background: var(--paper);
+        box-shadow: var(--lift);
+    }
+    .lst button[aria-selected='true'] svg {
+        color: var(--t1);
+    }
+    .lst .tx b {
+        font: 500 14px var(--font);
+        letter-spacing: -0.02em;
+    }
+    .det {
+        padding: 24px;
+        gap: 21px;
+    }
+    .ph {
+        align-items: center;
+    }
+    .ph .htile {
+        filter: grayscale(1);
+        box-shadow: none;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        flex: none;
+    }
+    .ph h2 {
+        font: 620 19px var(--font);
+        letter-spacing: -0.04em;
+    }
+    .ph p {
+        color: var(--t3);
+        margin-top: 4px;
+        line-height: 1.45;
+    }
+    .ph .chip {
+        background: var(--subtle);
+        box-shadow: none;
+        border: 0;
+        border-radius: 7px;
+        font: 500 11px var(--font);
+        padding: 3px 7px;
+    }
+    .fld > span {
+        color: var(--t2);
+        font-weight: 500;
+    }
+    .fld input,
+    .fld select,
+    .seg {
+        background: var(--panel);
+        border-radius: 10px;
+        min-height: 36px;
+    }
+    .seg {
+        padding: 3px;
+        box-shadow: none;
+        background: var(--subtle);
+        display: inline-flex;
+    }
+    .seg button {
+        height: 30px;
+        min-width: 36px;
+        border-radius: 8px;
+    }
+    .seg button[aria-pressed='true'] {
+        background: var(--paper);
+        box-shadow: var(--lift);
+    }
+    .job-plan {
+        padding: 14px 16px;
+        background: var(--panel);
+        gap: 10px;
+    }
+    .job-steps {
+        counter-reset: step;
+        border: 0;
+        box-shadow: none;
+        background: transparent;
+    }
+    .job-steps li {
+        padding: 9px 0;
+        gap: 10px;
+        display: grid;
+        grid-template-columns: 20px 1fr auto;
+        font-size: 13px;
+        box-shadow: none;
+        border: 0;
+    }
+    .job-steps li::before {
+        counter-increment: step;
+        content: counter(step);
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        height: 20px;
+        color: var(--t2);
+        background: var(--subtle);
+        font: 550 11px var(--font);
+    }
+    .job-steps li span:first-child {
+        max-width: none;
+    }
+    .job-steps li:has(span:only-child) span {
+        grid-column: 2/-1;
+    }
+    .job-plan .hint {
+        padding-top: 12px;
+        border-top: 1px solid var(--hair);
+        line-height: 1.5;
+    }
+    .job-details summary {
+        font-weight: 500;
+        color: var(--t2);
+    }
+    .ft {
+        padding: 14px 22px;
+        gap: 10px;
+    }
+    .ft .btn {
+        height: 36px;
+        border-radius: 99px;
+        padding-inline: 17px;
+    }
+}
+body .sheet:has(.spw[data-solo]) {
+    width: min(580px, 100%);
+}
+@media (max-width: 720px) {
+    body .over .sheet:has(.spw) {
+        border-radius: 20px 20px 0 0;
+        max-height: 94dvh;
+        .sheader,
+        .det,
+        .ft {
+            padding: 16px;
+        }
+        .lst {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+            gap: 4px;
+            max-height: 28dvh;
+            overflow: auto;
+        }
+        .lst button {
+            width: 100%;
+            padding: 6px;
+            min-width: 0;
+            gap: 6px;
+            overflow-wrap: anywhere;
+        }
+        .lst .tx b {
+            font-size: 13px;
+            white-space: normal;
+        }
+        .lst .lcap {
+            grid-column: 1/-1;
+            padding: 2px 6px;
+        }
+        .lst .tx span {
+            white-space: normal;
+        }
+        .job-steps li {
+            grid-template-columns: 20px 1fr;
+            gap: 4px 9px;
+        }
+        .job-steps li span + span {
+            grid-column: 2;
+            text-align: left;
+        }
+    }
+    .palb .command-search {
+        padding: 0 14px;
+        gap: 8px;
+    }
+    body .palb .command-search input {
+        height: 54px;
+        font-size: 14px;
+    }
+    body .palb .pf2 {
+        padding: 12px;
+    }
+}

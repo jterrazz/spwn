@@ -13,7 +13,7 @@ import { asking, flat, postGiven, windowAt } from './drawn.tsx';
 async function unmeasured() {
     // Given - the engine has supplied no measurements for the overview
     const result = await component.render(windowAt('#/overview', 'unserved'), async (visitor) => {
-        await visitor.see(heading('Command post'));
+        await visitor.see(heading('Home'));
     });
 
     const text = flat(result.content.text);
@@ -26,7 +26,7 @@ async function unmeasured() {
     expect(text).not.toMatch(
         /unavailable|No reading of|\/ 43 pass|\/ 6 on|Last night|Software developer/u,
     );
-    expect(text).toContain('Open the Library');
+    expect(text).toContain('Browse templates');
     expect([
         text.includes('Other…'),
         result.html.text.includes('class="hi"'),
@@ -52,7 +52,9 @@ describe('command', () => {
 
         // Then - the reason is written on that one row, and what it can do stays open
         expect(result.html.text.split(`<span>${OLDER_SAID}</span>`)).toHaveLength(2);
-        expect(result.html.text).toMatch(/<button class="btn sm" type="button">Restart…/u);
+        expect(result.html.text).toMatch(
+            /<button class="jd-button btn sm" [^>]*type="button">Restart…/u,
+        );
     });
 
     test('pauses Command post motion while the native window is covered', async () => {
@@ -67,8 +69,8 @@ describe('command', () => {
         });
         const states: string[] = [];
         const result = await component.render(windowAt('#/overview'), async (visitor) => {
-            await visitor.see(heading('Command post'));
-            const eye = document.querySelector('.ghost .gb');
+            await visitor.see(heading('Home'));
+            const eye = document.querySelector('.sp-models svg');
             for (const shown of [true, false, true]) {
                 for (const report of reports) {
                     report(shown);
@@ -130,7 +132,7 @@ describe('command', () => {
     test('says the needs of now, then the two tiles by the counting rule', async () => {
         // Given - the Command post on the demo's fleet
         const result = await component.render(windowAt('#/overview'), async (visitor) => {
-            await visitor.see(heading('Command post'));
+            await visitor.see(heading('Home'));
         });
 
         // Then - three needs of now in their order, the tiles' figures and lines
@@ -162,7 +164,7 @@ describe('command', () => {
     test('draws the room on each device, an unreachable one as one line since its last day, and the proven jobs', async () => {
         // Given - the Command post on the demo's fleet
         const result = await component.render(windowAt('#/overview'), async (visitor) => {
-            await visitor.see(heading('Command post'));
+            await visitor.see(heading('Home'));
         });
 
         // Then - each device's free memory, what its machines were given, the five jobs and Other…
@@ -181,7 +183,7 @@ describe('command', () => {
     test('a Mac that asks for nothing keeps its green dot', async () => {
         // Given - the Command post of a calm fleet
         const result = await component.render(windowAt('#/overview', 'calm'), async (visitor) => {
-            await visitor.see(heading('Command post'));
+            await visitor.see(heading('Home'));
         });
 
         // Then - no Mac is amber
@@ -192,7 +194,7 @@ describe('command', () => {
         // Given - the Command post on the demo's fleet
         const result = await component.render(windowAt('#/overview'), async (visitor) => {
             await visitor.click(button('See devices'));
-            await visitor.see(content('Go to the Command post'));
+            await visitor.see(content('Go Home'));
         });
 
         // Then - the address of Devices, which this window of one page holds no page for
@@ -297,7 +299,7 @@ describe('command', () => {
         const result = await component.render(
             windowAt('#/overview', 'real', undefined, seen),
             async (visitor) => {
-                await visitor.see(heading('Command post'));
+                await visitor.see(heading('Home'));
             },
         );
         // Then - three jobs, a readable load, the last refusal and no claim of health
@@ -311,7 +313,7 @@ describe('command', () => {
     test('a Mac without checks is told so once, with one way forward', async () => {
         // Given - the unconfigured Mac, with Machinefiles to start from
         const result = await component.render(windowAt('#/overview', 'real'), async (visitor) => {
-            await visitor.see(heading('Command post'));
+            await visitor.see(heading('Home'));
         });
 
         // Then - the starts, with no second button to the Library
@@ -324,7 +326,7 @@ describe('command', () => {
         const result = await component.render(
             windowAt('#/overview', 'pending'),
             async (visitor) => {
-                await visitor.see(heading('Command post'));
+                await visitor.see(heading('Home'));
             },
         );
         // Then - only the wait state
@@ -362,7 +364,7 @@ describe('command', () => {
             },
         });
         const result = await component.render(page, async (visitor) => {
-            await visitor.see(heading('Command post'));
+            await visitor.see(heading('Home'));
         });
 
         // Then - only the engine that does not know the call is said to be another version

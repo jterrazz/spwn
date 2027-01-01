@@ -115,6 +115,15 @@ the core and runtime environment reads in its process adapter.
 Use [window stories](specs/website/window/) for presentation and
 [the VM checks](../../docs/guides/test-on-a-real-system.md#what-needs-a-macos-vm) for the native host.
 
+Text, part names and frame widths are shared across window references. Each
+coordinate is exact. Core Text and FreeType place the same glyphs differently,
+so a reference can store the Linux positions that differ under `linux`.
+For a deliberate layout change, review both widths and both engines. Record
+with `pnpm run stories:record --states <file>` in this directory on macOS first
+and then on Ubuntu 24.04 with the pinned Playwright browsers and DejaVu Sans.
+Pass `--out <folder>` for a dry run. The Linux recorder refuses changes to
+the words, the part list or the frame width.
+
 ## What does Spawn it approve?
 
 [Creation](src/application/fleet/creation.ts) reads the selected file again

@@ -15,6 +15,7 @@ import type { Addressed } from './address.ts';
 import { announcing } from './ask.tsx';
 import { PageGiven } from './context.tsx';
 import type { Announce, PageContext } from './context.tsx';
+import { DraftDecisions } from './draft-decisions.tsx';
 import { phone, useDrawer } from './drawer.ts';
 import type { Drawer } from './drawer.ts';
 import { focusHeading } from './holding.ts';
@@ -156,7 +157,7 @@ function Column({
             <PageReads page={page} refreshing={shown.view.refreshing}>
                 {drawn === undefined ? (
                     <p className="nowhere">
-                        No such place. <a href={COMMAND_POST}>Go to the Command post</a>
+                        No such place. <a href={COMMAND_POST}>Go Home</a>
                     </p>
                 ) : (
                     <drawn.Page route={address.route} />
@@ -191,7 +192,12 @@ function Window({ address, drawer, nav, open, page, shown }: WindowProps): React
                         ref={nav}
                         role={drawer.open ? 'dialog' : undefined}
                     >
-                        <Sidebar open={open} route={address.route} view={shown.view} />
+                        <Sidebar
+                            drawer={drawer}
+                            find={shown.find}
+                            route={address.route}
+                            view={shown.view}
+                        />
                     </aside>
                     {rail.handle}
                     {rail.toggle}
@@ -246,14 +252,16 @@ export function Shell(shown: Shown): ReactElement {
                 <style href={`window-level-${level}`} key={level} precedence={level} />
             ))}
             <Skip />
-            <Window
-                address={address}
-                drawer={drawer}
-                nav={nav}
-                open={open}
-                page={page}
-                shown={shown}
-            />
+            <DraftDecisions>
+                <Window
+                    address={address}
+                    drawer={drawer}
+                    nav={nav}
+                    open={open}
+                    page={page}
+                    shown={shown}
+                />
+            </DraftDecisions>
             <div aria-live="polite" className="vh-only" id="live" role="status">
                 {spoken(said)}
             </div>

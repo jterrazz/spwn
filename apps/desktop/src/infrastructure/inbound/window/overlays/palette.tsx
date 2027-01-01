@@ -1,7 +1,10 @@
+import { Keycap } from '@spwn/components/graphite';
 import { useEffect, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, RefObject } from 'react';
 
 import { AS_TYPED } from '../parts/typed.ts';
+import { I } from '../shell/controls.tsx';
+import { CommandOption } from '../ui/dialogs.tsx';
 import type { Found } from './found.ts';
 import { Over } from './over.tsx';
 import type { Key } from './over.tsx';
@@ -19,7 +22,7 @@ function rowKey({ group, label, doing }: Found): string {
 
 // invariant: nothing is said to match nothing while what it is looked for in is not all read.
 const NONE = {
-    late: 'Still reading your machines and Library.',
+    late: 'Still reading your machines and Machinefiles.',
     unread: 'Nothing matches in what Spwn could read.',
 } as const;
 
@@ -48,22 +51,23 @@ function Rows({
                             {found.group}
                         </div>
                     )}
-                    <button
-                        aria-selected={place === on}
-                        className="pi"
-                        disabled={found.doing.kind === 'unavailable'}
+                    <CommandOption
+                        action={
+                            found.doing.kind === 'unavailable'
+                                ? { reason: found.doing.reason }
+                                : {
+                                      onChoose: () => {
+                                          run(found, false);
+                                      },
+                                  }
+                        }
+                        description={found.said}
+                        icon={<I n={iconFor(found)} />}
                         id={`pi${String(place)}`}
-                        onClick={() => {
-                            run(found, false);
-                        }}
-                        role="option"
-                        tabIndex={-1}
-                        title={found.doing.kind === 'unavailable' ? found.doing.reason : undefined}
-                        type="button"
-                    >
-                        <span className="l">{found.label}</span>
-                        {found.said === undefined ? null : <span className="k">{found.said}</span>}
-                    </button>
+                        label={found.label}
+                        selected={place === on}
+                        trailing={<I n="corner-down-left" />}
+                    />
                 </div>
             ))}
         </>
@@ -91,22 +95,95 @@ function moved(event: Key, { on, rows, run, setAt }: Moving): void {
     }
 }
 
-const KEYS: readonly (readonly [key: string, said: string])[] = [
-    ['↑↓', 'to move'],
-    ['↵', 'to open'],
-    ['⌘↵', 'its verb'],
-    ['esc', 'to close'],
-];
+const destinations: Record<string, string> = {
+    overview: 'house',
+    machines: 'stack',
+    build: 'draft',
+    'library/gallery': 'shelf',
+    'library/images': 'hard-drive',
+    journal: 'journal',
+    'overview/health': 'pulse',
+    'overview/rules': 'list-checks',
+    devices: 'device',
+    extensions: 'blocks',
+    settings: 'preferences',
+};
 
-function hints(selected: Found['doing'] | undefined) {
-    if (selected?.kind === 'unavailable') {
-        return <span role="status">{selected.reason}</span>;
+function iconFor(found: Found): string {
+    if (found.group === 'Machines') {
+        return found.machine === undefined ? 'device' : 'guest';
     }
-    return KEYS.map(([key, said]) => (
-        <span key={key}>
-            <kbd>{key}</kbd> {said}
-        </span>
-    ));
+    if (found.doing.kind === 'go') {
+        return destinations[found.doing.route] ?? 'arrow-up-right';
+    }
+    if (found.doing.kind === 'spawn' || found.doing.kind === 'pair') {
+        return 'plus';
+    }
+    return 'terminal';
+}
+
+function hints(selected?: Found) {
+    if (selected?.doing.kind === 'unavailable') {
+        return <span role="status">{selected.doing.reason}</span>;
+    }
+    if (!selected) {
+        return <span>Try a machine name, page or action.</span>;
+    }
+    return (
+        <>
+            <span>
+                <Keycap>↑</Keycap>
+                <Keycap>↓</Keycap> Navigate
+            </span>
+            {selected.machine !== undefined && (
+                <span>
+                    <Keycap>⌘</Keycap>
+                    <Keycap>↵</Keycap> Machine action
+                </span>
+            )}
+            <span>
+                <Keycap>↵</Keycap> {selected.doing.kind === 'go' ? 'Open' : 'Select'}
+            </span>
+        </>
+    );
+}
+
+function Search({
+    active,
+    close,
+    field,
+    query,
+    write,
+}: {
+    readonly active: string | undefined;
+    readonly close: () => void;
+    readonly field: RefObject<HTMLInputElement | null>;
+    readonly query: string;
+    readonly write: (text: string) => void;
+}): ReactElement {
+    return (
+        <div className="command-search">
+            <I n="search" />
+            <input
+                aria-activedescendant={active}
+                aria-controls="pl"
+                aria-expanded="true"
+                aria-label="Find or do"
+                {...AS_TYPED}
+                data-in="pal"
+                onChange={(event) => {
+                    write(event.target.value);
+                }}
+                placeholder="Find a machine, a page or an action…"
+                ref={field}
+                role="combobox"
+                value={query}
+            />
+            <button aria-label="Close" onClick={close} type="button">
+                <Keycap>esc</Keycap>
+            </button>
+        </div>
+    );
 }
 
 // invariant: the palette keeps the focus in its field: arrows move the row, Enter opens it, ⌘Enter runs the verb of a
@@ -132,7 +209,7 @@ export function Palette({
     }, []);
     useEffect(() => {
         document.querySelector(`#pi${String(on)}`)?.scrollIntoView({ block: 'nearest' });
-    }, [on]);
+    }, [on, query]);
     return (
         <Over
             close={close}
@@ -142,31 +219,26 @@ export function Palette({
             top
         >
             <div
-                aria-label="Find or do"
+                aria-label="Command palette"
                 aria-modal="true"
                 className="palb enter"
                 role="dialog"
                 tabIndex={-1}
             >
-                <input
-                    aria-activedescendant={rows.length > 0 ? `pi${String(on)}` : undefined}
-                    aria-controls="pl"
-                    aria-expanded="true"
-                    {...AS_TYPED}
-                    data-in="pal"
-                    onChange={(event) => {
-                        setQuery(event.target.value);
+                <Search
+                    active={rows.length > 0 ? `pi${String(on)}` : undefined}
+                    close={close}
+                    field={field}
+                    query={query}
+                    write={(text) => {
+                        setQuery(text);
                         setAt(0);
                     }}
-                    placeholder="Find a machine, a page or an action…"
-                    ref={field}
-                    role="combobox"
-                    value={query}
                 />
                 <div className="pl" id="pl" role="listbox">
                     <Rows lacks={lacks} on={on} rows={rows} run={run} />
                 </div>
-                <div className="pf2">{hints(rows[on]?.doing)}</div>
+                <div className="pf2">{hints(rows[on])}</div>
             </div>
         </Over>
     );

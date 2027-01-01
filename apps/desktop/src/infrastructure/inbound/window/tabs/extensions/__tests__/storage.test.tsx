@@ -92,7 +92,7 @@ describe('storage', () => {
         ];
 
         // Then - the bar is as it was, and each line says whether it is counted
-        const line = /Used\s*400\sGB[\s\S]*System images[\s\S]*58\sGB/u;
+        const line = /Used\s*400\sGB[\s\S]*OS Images[\s\S]*58\sGB/u;
         expect(other.content.text).toMatch(line);
         expect(unsaid.content.text).toMatch(line);
         expect(other.content.text).toContain('On another disk, not counted above.');

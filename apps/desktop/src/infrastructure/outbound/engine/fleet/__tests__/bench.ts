@@ -105,16 +105,27 @@ export async function changed(
     { of }: Pick<ReturnType<typeof holding>, 'of'>,
     call: string,
     said: Readonly<Record<string, unknown>>,
-    { epoch = 'e1', rev, ...told }: Tells = {},
+    options: Tells = {},
 ): Promise<void> {
     await Promise.resolve();
     const watch = of(WATCH).at(-1);
-    const asked: unknown = watch?.input;
-    const want = isWanting(asked) ? asked.want : [];
+    if (watch !== undefined) {
+        tellChange(watch, call, said, options);
+    }
+}
+
+// value: a new watch can ask for a change that was still in flight on the one it replaced.
+export function tellChange(
+    { input, tell }: Pick<Held, 'input' | 'tell'>,
+    call: string,
+    said: Readonly<Record<string, unknown>>,
+    { epoch = 'e1', rev, ...told }: Tells = {},
+): void {
+    const want = isWanting(input) ? input.want : [];
     revision += 1;
     const fact = { at: Infinity, key: call, rev: rev ?? revision, stale: false, ...told, ...said };
     const keys = want.map((one) => /"call":"(?<name>[^"]+)"/u.exec(one)?.groups?.name ?? one);
-    watch?.tell(
+    tell(
         line({
             each: {
                 epoch,

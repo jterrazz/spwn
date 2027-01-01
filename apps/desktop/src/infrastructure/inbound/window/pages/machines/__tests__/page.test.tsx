@@ -57,7 +57,7 @@ const quickly = (): Fleet =>
 const quick = quickly();
 
 describe('page', () => {
-    test('says how many machines, draws one card per device, the heads over the first card alone', async () => {
+    test('says how many machines, draws one card per device, each card has column headings', async () => {
         // Given - the Machines page on the demo's fleet
         at('#/machines');
         const result = await component.render(machines(), async (visitor) => {
@@ -71,9 +71,7 @@ describe('page', () => {
             'class="blk grp"',
             'class="blk grp"',
         ]);
-        expect(
-            result.html.text.match(/<th><span class="vh-only">Machine<\/span><\/th>/gu),
-        ).toHaveLength(2);
+        expect(result.html.text.match(/<th>Machine<\/th>/gu)).toHaveLength(3);
         expect(result.html.text).toMatch(/<th>Machine<\/th>[\s\S]*<span class="l">Load<\/span>/u);
         expect(result.errors.text).toBe('');
     });
@@ -184,7 +182,7 @@ describe('page', () => {
         const seen: string[] = [];
         await component.render(machines(ask, 'drawn', seen), async (visitor) => {
             // When - the owner presses Spawn a computer
-            await visitor.click(button('Spawn a computer'));
+            await visitor.click(button('New machine'));
         });
 
         // Then - the spawn sheet is opened and no act was asked
