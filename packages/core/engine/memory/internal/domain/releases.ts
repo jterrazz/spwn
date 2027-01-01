@@ -18,8 +18,8 @@ export type Step = (rows: Rows) => void;
 // that brings the memory of the entry before it to its own shape.
 export type Release = { readonly release: string; readonly stamp: number; readonly step?: Step };
 
-// invariant: optional journal, package, image and machine fields, and the copies a move left, need no row rewrite; a clone
-// becomes a folder.
+// invariant: optional journal, package, image and machine fields, the copies a move left, and a store of its own for what
+// machines ask, need no row rewrite; a clone becomes a folder.
 export const releases: readonly Release[] = [
     { release: '0.9', stamp: 74_867_634 },
     { release: '0.10', stamp: 1_154_421_698, step: () => undefined },
@@ -37,6 +37,7 @@ export const releases: readonly Release[] = [
     { release: '0.22', stamp: 1_360_847_454, step: () => undefined },
     { release: '0.23', stamp: 2_142_087_853, step: opened },
     { release: '0.24', stamp: 1_085_758_986, step: () => undefined },
+    { release: '0.25', stamp: 472_707_068, step: () => undefined },
 ];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and

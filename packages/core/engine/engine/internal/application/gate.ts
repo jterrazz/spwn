@@ -9,6 +9,7 @@ import type { Mode } from '../../../../kernel/failure/mode.ts';
 import {
     holdsSecret,
     macOnly,
+    missing,
     onItself,
     reachesHigher,
     scopeMissing,
@@ -16,13 +17,14 @@ import {
     unknownAsker,
 } from '../../contract/scoped.ts';
 
-// value: a machine as the gate reads it: its creation, its id, the scope it has now, whether nobody can tell now which
+// value: a machine as the gate reads it: its creation, its id, its name, the scope it has now, whether nobody can tell now which
 // scope it was given, and whether its owner protected it, which a doubt counts as.
 export type Stood = {
     readonly creation: string;
     readonly doubted: boolean;
     readonly guarded: boolean;
     readonly id: string;
+    readonly name: string;
     readonly scope: Needed;
 };
 
@@ -33,6 +35,14 @@ export type Scopes = {
     readonly absent: Mode;
     readonly changed: (told: () => void) => () => void;
     readonly now: (context: Context, machine: string) => Promise<Stood | undefined>;
+};
+
+// value: a call a machine asks, as the gate judges it; `met` is told who asks, by its name now, as soon as that is known.
+type Asked = {
+    readonly caller: Caller;
+    readonly met?: (asker: Caller) => void;
+    readonly meta: Meta;
+    readonly raw: string;
 };
 
 // value: whether a machine holds a secret of the owner; a doubt says that it does.
@@ -62,7 +72,15 @@ export class Gate {
         return this.#scopes?.changed(told) ?? (() => undefined);
     }
 
-    async judge(context: Context, caller: Caller, meta: Meta, raw: string): Promise<Scoped> {
+    // invariant: the name a machine has now, read here whatever name came with it, and none when it cannot be read or
+    // the id is another creation's.
+    async named(context: Context, { creation, id }: Caller): Promise<Caller> {
+        const asker = await this.#scopes?.now(context, id).catch(() => undefined);
+        return asker?.creation === creation ? { creation, id, name: asker.name } : { creation, id };
+    }
+
+    async judge(context: Context, asked: Asked): Promise<Scoped> {
+        const { caller, met, meta, raw } = asked;
         const { scope } = meta;
         const said = spelledOf(meta.name);
         if (scope === undefined || scope === 'never' || this.#scopes === undefined) {
@@ -72,8 +90,9 @@ export class Gate {
         if (asker === undefined || asker.creation !== caller.creation) {
             throw unknownAsker.of(said);
         }
+        met?.({ creation: asker.creation, id: caller.id, name: asker.name });
         if (order.indexOf(asker.scope) < order.indexOf(scope.needs)) {
-            throw scopeMissing.of(`${said}: ${asker.id} needs ${scope.needs}`);
+            throw scopeMissing.of(missing(said, asker.id, scope.needs));
         }
         if (personal(context, meta, scope, raw)) {
             throw macOnly.of(`${said}, asked this way`);

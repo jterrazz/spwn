@@ -19,10 +19,12 @@ import { unended } from './registry.ts';
 import type { Operation, Operations } from './registry.ts';
 
 // value: what stands before the calls of an engine handed no gate: every call of a machine is refused.
-export const closed: Gated = (handler) => ({
+export const closed: Gated = (handler, _tell, refused) => ({
     invoke: async (context, raw, each) => {
         if (calledBy(context) !== undefined) {
-            throw macOnly.of(spelledOf(handler.meta().name));
+            const why = macOnly.of(spelledOf(handler.meta().name));
+            await refused?.(context, handler.meta(), raw, why);
+            throw why;
         }
         return await handler.invoke(context, raw, each);
     },

@@ -16,6 +16,13 @@ const entry = (at: number, more: Partial<JournalEntry> = {}): JournalEntry => ({
     ...more,
 });
 
+// value: a start asked by a machine named dev, as it was made.
+const by = (creation: string) => ({
+    asker: { creation, name: 'dev' },
+    call: 'machines.start',
+    who: 'machines.start',
+});
+
 function interval() {
     // Given - the completed eight-hour UTC interval and a row from an arbitrary actor
     const within = lastNight(NOW);
@@ -57,6 +64,14 @@ describe('lines', () => {
             ['Today', ['today', 'night-c', 'night-b', 'night-a']],
             ['Yesterday', ['before']],
         ]);
+    });
+
+    test('the same act asked by two machines of one name is two rows', () => {
+        // Given - a start by dev, then by another machine made as dev
+        const lines = [entry(NOW - 2000, by('dev@1')), entry(NOW - 1000, by('dev@2'))];
+
+        // Then - neither is folded into the other
+        expect(pagedOf(lines, NOW, 9).days[0]?.rows).toHaveLength(2);
     });
 
     test('repeats stop at local midnight even on the last row of a page', () => {

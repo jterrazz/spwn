@@ -30,7 +30,7 @@ export const journalPage = {
                     none: 'Nothing was done yet.',
                     rows: lines.map((line) => [
                         text({ quiet: true, text: line.at }),
-                        text({ text: line.call }),
+                        text({ text: line.says ?? line.call }),
                         ends[line.outcome] ?? badge({ text: 'Failed', tone: 'bad' }),
                         text({
                             quiet: true,

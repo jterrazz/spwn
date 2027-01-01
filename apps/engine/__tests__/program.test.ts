@@ -86,6 +86,7 @@ describe('program', () => {
         ]);
         expect(composed.stores.map((store) => store.name)).toStrictEqual([
             'journal.lines',
+            'journal.machines',
             'engine.operations',
         ]);
     });

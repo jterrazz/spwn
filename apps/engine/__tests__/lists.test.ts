@@ -23,6 +23,24 @@ function inertPage(): void {
 describe('lists', () => {
     test('the journal page labels continuations and escapes manager controls', inertPage);
 
+    test('an act a machine asked is drawn in words that name it', () => {
+        // Given - a start dev asked
+        const answer = JSON.stringify({
+            damaged: [],
+            lines: [
+                {
+                    at: 'now',
+                    call: 'machines.start',
+                    outcome: 'done',
+                    says: 'dev started tmp-build',
+                },
+            ],
+        });
+
+        // Then - the page says it
+        expect(JSON.stringify(journalPage.blocks(answer))).toContain('dev started tmp-build');
+    });
+
     test('the Journal is a page that draws what Spwn did, the newest first', () => {
         // Given - a journal that kept a refused create, then a create done
         const answer =

@@ -9,7 +9,7 @@ import { logging, watched } from './answering.ts';
 import { closed, operationsCalls } from './asked.ts';
 import { aborted, within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
-import { journaled } from './ended.ts';
+import { journaled, keptBy, refusing } from './ended.ts';
 import type { Acts } from './ended.ts';
 import { fetchCall, Fetches, knownCall } from './fetches.ts';
 import { foreseen } from './foreseen.ts';
@@ -244,7 +244,8 @@ function acted(
 // `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act is
 // timed while it runs alone and handed with what it ended on. The journal keeps a line of each act that ended, but for
 // those `lined.ts` excuses, which are handed to nothing either; a read never is a line. A call that fails is a line of
-// the log, by its code alone. The gate is around them all: a call it refuses waits for nothing and is no line.
+// the log, by its code alone. The gate is around them all: a call it refuses waits for nothing, and is a line of
+// the machine that asked it, a read as well.
 export function guarded(one: One, watching: Context, asked: Guards): readonly Handler[] {
     const { ended, gated = closed, keep, operations } = asked;
     const clock = asked.clock ?? asked.now;
@@ -278,22 +279,14 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
                             ),
                       asked,
                   );
-        const whole = writing
-            ? journaled(answering, {
-                  bound: asked.bound,
-                  keep,
-                  lost: (name, { done, grace }) => {
-                      write(asked.log, asked.now(), {
-                          about: brick(meta),
-                          says: `${name} ended, and its line of the journal was not kept${grace === undefined ? '' : ` within ${String(grace)} ms`}`,
-                      });
-                      asked.unwritten?.(name, done);
-                  },
-              })
-            : answering;
-        return gated(whole, (failing, says) => {
-            write(asked.log, asked.now(), { about: brick(failing), says });
-        });
+        const kept = keptBy(asked, meta);
+        return gated(
+            writing && kept !== undefined ? journaled(answering, kept) : answering,
+            (failing, says) => {
+                write(asked.log, asked.now(), { about: brick(failing), says });
+            },
+            kept && refusing(kept),
+        );
     });
     return answered.all;
 }

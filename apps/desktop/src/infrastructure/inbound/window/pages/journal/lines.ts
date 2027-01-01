@@ -70,6 +70,7 @@ export type Day = { readonly rows: readonly Row[]; readonly title: string };
 const repeats = (entry: JournalEntry, before: JournalEntry): boolean =>
     entry.call !== undefined &&
     before.call !== undefined &&
+    entry.asker?.creation === before.asker?.creation &&
     description(entry) === description(before);
 
 // invariant: only as many rows as the page shows are read from the lines, however long the journal; `more` says that

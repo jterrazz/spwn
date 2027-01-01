@@ -17,7 +17,8 @@ export function shown(document: unknown): View {
         const outcome = text(line, 'outcome');
         return [
             plain(text(line, 'at')),
-            cell(text(line, 'call'), 'strong'),
+            // value: an act asked by a machine, in words that name it.
+            cell(text(line, 'says') || text(line, 'call'), 'strong'),
             cell(outcome, '', outcomes[outcome] ?? ''),
             plain(text(line, 'failure')),
             plain(inertOutput(text(line, 'output'))),

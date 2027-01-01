@@ -109,12 +109,30 @@ function subjectOf({ output, who }: JournalEntry, subject: string): string {
     return service === undefined ? subject : serviceName(service);
 }
 
+// value: a machine is kept what it was refused to read too, which no list here says: its call says it.
+const unsaid = ({ asker, who }: JournalEntry): readonly [string, string, string, string] =>
+    asker === undefined ? ['Completed', 'complete', 'an action', 'on'] : ['Ran', 'run', who, 'on'];
+
+const lowered = (words: string): string => words.charAt(0).toLowerCase() + words.slice(1);
+
+// invariant: an act a machine asked is said as that machine's, by the name it had then.
 export function description(entry: JournalEntry): string {
+    const said = saidOf(entry);
+    const { asker } = entry;
+    if (asker === undefined) {
+        return said;
+    }
+    const own = `${asker.name} ${lowered(said)}`;
+    return asker.needs === undefined ? own : `${own.replace(/\.$/u, '')}. It needs ${asker.needs}.`;
+}
+
+const timesOf = (entries: readonly JournalEntry[]): number =>
+    entries.reduce((sum, { asker }) => sum + (asker?.times ?? 1), 0);
+
+function saidOf(entry: JournalEntry): string {
     const names = renamedBy(entry);
     const [past, verb, about, preposition] =
-        names === undefined
-            ? (ACTIONS[entry.who] ?? ['Completed', 'complete', 'an action', 'on'])
-            : ['Renamed', 'rename', names];
+        names === undefined ? (ACTIONS[entry.who] ?? unsaid(entry)) : ['Renamed', 'rename', names];
     const object = names ?? endedBy(entry) ?? objectOf(entry, about, preposition);
     if (entry.result === 'done') {
         return `${past} ${object}`;
@@ -136,6 +154,9 @@ const detailOf = (entry: JournalEntry): string => {
         entry.result,
         entry.what === entry.result ? undefined : entry.what,
         entry.actor,
+        entry.asker?.creation,
+        entry.asker?.needs,
+        entry.asker?.times === undefined ? undefined : `${String(entry.asker.times)} times`,
         entry.rule,
         entry.took === undefined ? undefined : dur(entry.took),
     ];
@@ -154,6 +175,7 @@ export function Recorded({
     readonly now: number;
 }): ReactElement {
     const [open, setOpen] = useState(false);
+    const times = timesOf([entry, ...again]);
     return (
         <details
             className="recorded"
@@ -167,9 +189,7 @@ export function Recorded({
                 </time>
                 <span>
                     {description(entry)}
-                    {again.length === 0 ? null : (
-                        <span className="t3">{` · ${String(again.length + 1)} times`}</span>
-                    )}
+                    {times === 1 ? null : <span className="t3">{` · ${String(times)} times`}</span>}
                 </span>
                 <span className="t3">Details</span>
             </summary>
