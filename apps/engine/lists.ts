@@ -5,9 +5,23 @@ import { ask } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { inertOutput } from '@spwn/core/kernel/secret/screen';
 import { done, refusedThen, show, shown } from '@spwn/primitives/journal';
+import type { Shown } from '@spwn/primitives/journal';
 
-// value: the most lines the Journal's page draws, the newest.
+// value: the most lines the Journal's page draws, the newest, and the most of machines beside them.
 const most = 200;
+const mostOfMachines = 100;
+
+type Lines = Shown['lines'];
+
+// invariant: lines of machines take no room of the others, and all are drawn by time, the newest first.
+function drawn(lines: Lines): Lines {
+    const isOfMachine = ({ actor }: Lines[number]): boolean => actor === 'machine';
+    const kept = new Set([
+        ...lines.filter((line) => !isOfMachine(line)).slice(-most),
+        ...lines.filter(isOfMachine).slice(-mostOfMachines),
+    ]);
+    return lines.filter((line) => kept.has(line)).toReversed();
+}
 
 // value: what a row of the Journal says of how an act ended.
 const ends: Readonly<Record<string, Badge>> = {
@@ -22,7 +36,7 @@ export const journalPage = {
         await ask(context, peers, show, { since: '' }),
     blocks: (answer: string): Document => {
         const read = strict(answer, shown);
-        const lines = read.lines.toReversed().slice(0, most);
+        const lines = drawn(read.lines);
         return document({
             blocks: [
                 table({

@@ -395,5 +395,6 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `isDocument`        | [core/extension/display.ts](../../packages/core/extension/display.ts)                   |
 | `labelSaid`         | [core/extension/worded.ts](../../packages/core/extension/worded.ts)                     |
 | `mark`              | [core/extension/mark.generated.ts](../../packages/core/extension/mark.generated.ts)     |
+| `markedMachine`     | [core/kernel/call/marked.ts](../../packages/core/kernel/call/marked.ts)                 |
 | `program`           | [core/kernel/configuration/place.ts](../../packages/core/kernel/configuration/place.ts) |
 | `underwayOf`        | [core/extension/worded.ts](../../packages/core/extension/worded.ts)                     |

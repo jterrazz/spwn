@@ -35,9 +35,9 @@ type Lines = readonly Readonly<Record<string, unknown>>[];
 const isShown = (answer: unknown): answer is { readonly lines: Lines } =>
     typeof answer === 'object' && answer !== null && 'lines' in answer;
 
-async function shown(journal: Journal): Promise<Lines> {
+async function shown(journal: Journal, input = '{}'): Promise<Lines> {
     const show = journal.calls.find((one) => one.meta().name === 'journal.show');
-    const answer = await show?.invoke(context, '{}');
+    const answer = await show?.invoke(context, input);
     if (!isShown(answer)) {
         throw new Error('the journal shows no lines');
     }
@@ -45,6 +45,9 @@ async function shown(journal: Journal): Promise<Lines> {
 }
 
 const sayings = (read: Lines): readonly string[] => read.map(({ says }) => String(says)).toSorted();
+
+const secondsBefore = (seconds: number): string =>
+    new Date(noon.getTime() - seconds * 1000).toISOString().replace('.000Z', 'Z');
 
 const owner = { actor: 'you', took: 5 } as const;
 
@@ -68,7 +71,7 @@ describe('machines', () => {
                 creation: dev.creation,
                 machine: 'dev',
                 outcome: 'done',
-                says: 'dev started tmp-build',
+                says: 'machine dev started tmp-build',
                 target: 'tmp-build',
                 took: 5,
             },
@@ -93,9 +96,9 @@ describe('machines', () => {
         // Then - each line has the name of its moment and the one machine it was
         const read = await shown(journal);
         expect(read.map(({ creation, says }) => [creation, says])).toStrictEqual([
-            [dev.creation, 'dev started lab'],
-            [dev.creation, 'build started lab'],
-            ['dev-2@20261201T000000Z', 'dev started lab'],
+            [dev.creation, 'machine dev started lab'],
+            [dev.creation, 'machine build started lab'],
+            ['dev-2@20261201T000000Z', 'machine dev started lab'],
         ]);
     });
 
@@ -116,7 +119,7 @@ describe('machines', () => {
                 at: '2026-11-30T11:59:00Z',
                 first: '2026-11-30T11:57:00Z',
                 needs: 'machines:manage',
-                says: 'dev could not delete lab, 3 times: it needs machines:manage',
+                says: 'machine dev could not delete lab, 3 times: it needs machines:manage',
                 times: 3,
             },
         ]);
@@ -143,10 +146,10 @@ describe('machines', () => {
         // Then - each has its line
         const read = await shown(journal);
         expect(sayings(read)).toStrictEqual([
-            'dev could not delete a machine, 2 times',
-            'dev could not delete lab',
-            'dev could not delete lab',
-            'web could not delete lab',
+            'machine dev could not delete a machine, 2 times',
+            'machine dev could not delete lab',
+            'machine dev could not delete lab',
+            'machine web could not delete lab',
         ]);
     });
 
@@ -174,7 +177,7 @@ describe('machines', () => {
         // When - dev asks once more, by the first append of a process
         await journal.keep(about('lab', start, dev), start, undefined, owner);
 
-        // Then - each kind is at its bound, and the owner's line stands
+        // Then - each kind is at its bound with its newest rows, and the owner's line stands
         const rows = await shelf.list(context, askedLines.name);
         const keys = rows.map((row) => row.key);
         const refusals = keys.filter((key) => key.startsWith('refused/'));
@@ -182,7 +185,17 @@ describe('machines', () => {
             machineActs,
             machineRefusals,
         ]);
-        expect(refusals.some((key) => key.endsWith('/old'))).toBe(false);
+        const ends = [
+            '/old',
+            '/call-000000',
+            '/call-001004',
+            'T11:00:00.000000000Z/000000',
+            'Z/002004',
+        ];
+        expect(ends.filter((end) => keys.some((key) => key.endsWith(end)))).toStrictEqual([
+            '/call-001004',
+            'Z/002004',
+        ]);
         await expect(shelf.list(context, lines.name)).resolves.toHaveLength(1);
     });
 
@@ -205,8 +218,8 @@ describe('machines', () => {
         expect(text).not.toMatch(/a\\nb|xxx|ghp_|printed|\u202E/u);
         const read = await shown(journal);
         expect(sayings(read)).toStrictEqual([
-            'dev could not delete a machine, 3 times',
-            'dev started lab',
+            'machine dev could not delete a machine, 3 times',
+            'machine dev started lab',
         ]);
     });
 
@@ -214,28 +227,153 @@ describe('machines', () => {
         // Given - a line of the owner, then more rows of machines than one reply holds
         const { journal, shelf } = clocked();
         await journal.keep(about('lab', start), start, undefined, owner);
-        const at = '2026-11-30T11:00:00Z';
         const machine = 'm'.repeat(64);
         const sentence = 's'.repeat(512);
         const row = {
-            at,
             call: start,
             creation: dev.creation,
             machine,
             outcome: 'failed',
             sentence,
         };
-        const document = new TextEncoder().encode(JSON.stringify({ kind: 'machine-line', ...row }));
         for (let turn = 0; turn < 9000; turn += 1) {
+            const at = secondsBefore(9000 - turn);
+            const document = new TextEncoder().encode(
+                JSON.stringify({ kind: 'machine-line', at, ...row }),
+            );
             await shelf.put(context, askedLines.name, `2026/${String(turn)}`, document);
         }
 
         // When - it is read
         const read = await shown(journal);
 
-        // Then - it answers, with the owner's line and only the machine lines that fit
+        // Then - it answers, with the owner's line and only the newest machine lines that fit
         expect(read.at(-1)).toMatchObject({ actor: 'you', target: 'lab' });
         expect(read.length).toBeGreaterThan(1000);
         expect(read.length).toBeLessThan(9000);
+        expect(read.at(-2)).toMatchObject({ at: secondsBefore(1) });
+    });
+
+    test('a count is of one machine under one name', async () => {
+        // Given - dev refused, renamed and refused, then another machine named dev refused
+        const { journal } = clocked();
+        const askers = [
+            dev,
+            { ...dev, name: 'build' },
+            { ...dev, creation: 'dev@20261201T000000Z' },
+        ];
+
+        // When - each asks to delete lab
+        for (const asker of askers) {
+            await journal.keep(about('lab', remove, asker), remove, refusedAct.of('lab'), owner);
+        }
+
+        // Then - none is counted with another
+        const read = await shown(journal);
+        expect(read.map(({ times }) => times)).toStrictEqual([1, 1, 1]);
+        expect(sayings(read)).toStrictEqual([
+            'machine build could not delete lab',
+            'machine dev could not delete lab',
+            'machine dev could not delete lab',
+        ]);
+    });
+
+    test.each(['you', 'upkeep', 'The owner'])(
+        'a machine named %s is still said as a machine',
+        async (name) => {
+            // Given - dev under the name of another actor
+            const { journal } = clocked();
+
+            // When - it starts lab
+            await journal.keep(about('lab', start, { ...dev, name }), start, undefined, owner);
+
+            // Then - its line says a machine did
+            expect(sayings(await shown(journal))).toStrictEqual([`machine ${name} started lab`]);
+        },
+    );
+
+    test.each([
+        ['a noncharacter', '\uFFFE'],
+        ['the last noncharacter', 'lab\uFFFF'],
+        ['a letter no one assigned', 'lab\u0378'],
+        ['a blank letter', '\u3164'],
+        ['spaces alone', '\u00A0\u2003'],
+        ['a lone accent', '\u0301'],
+        ['what reads as a secret beside the rest of the line', 'token='],
+    ])(
+        'a target that is %s is left out, and the refusal and the act are kept',
+        async (_, target) => {
+            // Given - dev, which names it
+            const { journal } = clocked();
+
+            // When - it is refused on it twice, and one act of its own fails on it
+            for (const turn of [1, 2]) {
+                const why = refusedAct.of(String(turn));
+                await journal.keep(about(target, remove, dev), remove, why, owner);
+            }
+            await journal.keep(about(target, start, dev), start, brokeAct.of('x'), owner);
+
+            // Then - both are there, and name no target
+            const read = await shown(journal);
+            expect(read.map((line) => line.target)).toStrictEqual([undefined, undefined]);
+            expect(sayings(read)).toStrictEqual([
+                'machine dev could not delete a machine, 2 times',
+                'machine dev could not start a machine',
+            ]);
+        },
+    );
+
+    test('a name nobody can read, or shaped as a secret, is never kept, and the line is', async () => {
+        // Given - machines whose name is one, then whose id is one as well
+        const { journal, shelf } = clocked();
+        const secret = ['ghp', 'a1B2'.repeat(10)].join('_');
+        const ids = [
+            ['glpat', 'a1b2c3d4e5f6g7h8i9j0'].join('-'),
+            ['xoxb', '123456789012', '123456789012', 'a1b2c3d4e5f6g7h8i9j0k1l2'].join('-'),
+            ['sk', 'ant', 'api03', 'a1b2c3d4e5'.repeat(4)].join('-'),
+        ];
+
+        // When - each is refused a delete
+        for (const name of [secret, '\u3164', 'build\uFFFF']) {
+            const why = refusedAct.of('lab');
+            await journal.keep(about('lab', remove, { ...dev, name }), remove, why, owner);
+        }
+        for (const id of ids) {
+            const asker = { creation: `${id}@20261130T000000Z`, id, name: id };
+            await journal.keep(about('lab', remove, asker), remove, refusedAct.of('lab'), owner);
+        }
+
+        // Then - the first are said by their id, the others by none, and each keeps the machine it was
+        const read = await shown(journal);
+        expect(sayings(read)).toStrictEqual([
+            'machine dev could not delete lab, 3 times',
+            ...ids.map(() => 'machine with no readable name could not delete lab'),
+        ]);
+        const made = new Set(read.map((line) => line.creation));
+        expect(ids.filter((id) => !made.has(`${id}@20261130T000000Z`))).toStrictEqual([]);
+        const rows = await shelf.list(context, askedLines.name);
+        expect(rows.map((row) => new TextDecoder().decode(row.document)).join('')).not.toContain(
+            secret,
+        );
+    });
+
+    test('a period leaves out the older lines of machines, and a damaged one is told', async () => {
+        // Given - an act of dev three hours ago, one now, and a row nobody can read
+        const { at, journal, shelf } = clocked();
+        at(before(180));
+        await journal.keep(about('web', start, dev), start, undefined, owner);
+        at(noon);
+        await journal.keep(about('lab', start, dev), start, undefined, owner);
+        const spoilt = '2026-11-30T11:59:00.000000000Z/000009';
+        await shelf.put(context, askedLines.name, spoilt, new TextEncoder().encode('{}'));
+        const show = journal.calls.find((one) => one.meta().name === 'journal.show');
+
+        // When - the last hour is read, and the whole
+        const recent = await shown(journal, '{"since":"1h"}');
+        const whole = await show?.invoke(context, '{}');
+
+        // Then - the last hour holds the last act alone, and the damaged row is named
+        expect(sayings(recent)).toStrictEqual(['machine dev started lab']);
+        expect(JSON.stringify(whole)).toContain(spoilt);
     });
 });

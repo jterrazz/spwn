@@ -8,6 +8,8 @@ export type * from './values.ts';
 
 // value: the name a command displayed or copied by the running build must start with.
 export { program } from '../kernel/configuration/place.ts';
+// value: how a machine that acted is named, the same in the journal and in the window.
+export { markedMachine } from '../kernel/call/marked.ts';
 export { mark } from './mark.generated.ts';
 // value: the words an act under way goes by, the same in the window and in what the engine says of a wait.
 export { alone, DOING, labelSaid, underwayOf } from './worded.ts';

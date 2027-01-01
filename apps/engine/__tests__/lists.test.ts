@@ -32,13 +32,43 @@ describe('lists', () => {
                     at: 'now',
                     call: 'machines.start',
                     outcome: 'done',
-                    says: 'dev started tmp-build',
+                    says: 'machine dev started tmp-build',
                 },
             ],
         });
 
         // Then - the page says it
-        expect(JSON.stringify(journalPage.blocks(answer))).toContain('dev started tmp-build');
+        expect(JSON.stringify(journalPage.blocks(answer))).toContain(
+            'machine dev started tmp-build',
+        );
+    });
+
+    test('lines of machines take no room of the owner’s on the page', () => {
+        // Given - three acts of the owner, then more of machines than the page holds
+        const own = ['lab', 'web', 'dev'].map((target, turn) => ({
+            at: `2026-12-04T13:00:0${String(turn)}Z`,
+            call: `machines.stop-${target}`,
+            outcome: 'done',
+        }));
+        const asked = Array.from({ length: 300 }, (_, turn) => ({
+            actor: 'machine',
+            at: '2026-12-04T14:00:00Z',
+            call: 'machines.list',
+            outcome: 'refused',
+            says: `turn ${String(turn)} of dev`,
+        }));
+
+        // When - the page is drawn
+        const [table] = journalPage.blocks(
+            JSON.stringify({ damaged: [], lines: [...own, ...asked] }),
+        ).blocks;
+        const rows = table?.kind === 'table' ? table.rows.map((row) => JSON.stringify(row)) : [];
+
+        // Then - the owner's three are there, under the newest hundred of machines
+        expect(rows).toHaveLength(103);
+        expect(rows[0]).toContain('turn 299 of dev');
+        expect(rows[99]).toContain('turn 200 of dev');
+        expect(rows[102]).toContain('machines.stop-lab');
     });
 
     test('the Journal is a page that draws what Spwn did, the newest first', () => {

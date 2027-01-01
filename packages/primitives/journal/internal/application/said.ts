@@ -1,3 +1,5 @@
+import { markedMachine } from '@spwn/core/kernel/call/marked';
+
 import { done } from '../../contract/journal.ts';
 import type { StoredAsked } from '../../contract/journal.ts';
 
@@ -15,8 +17,8 @@ const acts: Readonly<Record<string, readonly [did: string, could: string, on: st
     'operations.cancel': ['cancelled', 'cancel', 'an action'],
 };
 
-// value: a line asked by a machine in plain words: "dev started tmp-build", "dev could not delete lab, 12 times: it needs
-// machines:manage". A call with no words of its own is said by its name.
+// value: a line asked by a machine in plain words: "machine dev started tmp-build", "machine dev could not delete lab, 12 times:
+// it needs machines:manage". A call with no words of its own is said by its name.
 export function saidOf(line: StoredAsked, times: string | undefined): string {
     const [did, could, on] = acts[line.call] ?? [`ran ${line.call} on`, `run ${line.call} on`, ''];
     const what = line.target ?? on;
@@ -24,5 +26,5 @@ export function saidOf(line: StoredAsked, times: string | undefined): string {
     const said = what === '' ? act.replace(/ on$/u, '') : `${act} ${what}`;
     const often = times === undefined || times === '1' ? '' : `, ${times} times`;
     const lacked = line.needs === undefined ? '' : `: it needs ${line.needs}`;
-    return `${line.machine} ${said}${often}${lacked}`;
+    return `${markedMachine(line.machine)} ${said}${often}${lacked}`;
 }

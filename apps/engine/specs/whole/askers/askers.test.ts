@@ -1,12 +1,15 @@
+import { channels } from '@spwn/core/engine/engine';
 import { missing, scopeMissing } from '@spwn/core/engine/engine/contract/scoped';
 import type { Gated } from '@spwn/core/engine/engine/contract/scoped';
 import { realKernel } from '@spwn/core/engine/system';
-import type { Handler } from '@spwn/core/kernel/call/call';
+import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { callingAs } from '@spwn/core/kernel/call/caller';
+import { compare, greet } from '@spwn/core/kernel/channel/channel';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { inProcess } from '@spwn/core/kernel/record/process';
+import { wire } from '@spwn/core/kernel/schema/schema';
 import { compose as journalOf } from '@spwn/primitives/journal';
 
 import { kept } from '../../../__tests__/support/ground.ts';
@@ -34,14 +37,18 @@ const isShown = (answer: unknown): answer is { readonly lines: Lines } =>
 
 // value: every call the program declares, each answering at once in place of its work, as the engine serves them, and
 // what its journal shows.
-function serving(gated?: Gated, work = async (): Promise<object> => await Promise.resolve({})) {
+function serving(
+    gated?: Gated,
+    work = async (): Promise<object> => await Promise.resolve({}),
+    metaOf = (meta: Meta): Meta => meta,
+) {
     const journal = journalOf(inProcess(), () => noon);
     const keep: Keep = async (...ended) => {
         await journal.keep(...ended);
     };
     const all = declared(kernel).map((handler): Handler => ({
         invoke: work,
-        meta: () => handler.meta(),
+        meta: () => metaOf(handler.meta()),
     }));
     const calls = guarded(new One(), background(), {
         calls: all,
@@ -69,6 +76,25 @@ async function askedBy(context: Context, calls: readonly Handler[]): Promise<voi
 }
 
 const names = (lines: Lines) => lines.map((line) => String(line.call)).toSorted();
+
+// value: what the Journal answered before machines had lines of their own.
+const { integer, list, sometimes, text, words } = wire;
+const rules = words('difference', 'security', 'old-benches', 'disk', 'accounts', 'images');
+const actors = words('you', 'upkeep', 'need-fix');
+const lineBefore = wire.document('Line', {
+    actor: sometimes(actors),
+    rule: sometimes(rules),
+    took: sometimes(integer()),
+    at: text(),
+    call: text(),
+    outcome: words('done', 'refused', 'failed'),
+    failure: sometimes(text()),
+    sentence: sometimes(text()),
+    target: sometimes(text()),
+    part: sometimes(text()),
+    output: sometimes(text()),
+});
+const shownBefore = wire.document('Shown', { lines: list(lineBefore), damaged: list(text()) });
 
 // value: a gate that refuses dev for the scope it lacks.
 const lacking: Gated = (handler, _tell, refused) => ({
@@ -146,7 +172,7 @@ describe('askers', () => {
 
         // Then - its line is dev's
         await expect(show()).resolves.toMatchObject([
-            { actor: 'machine', creation: dev.creation, says: 'dev started lab' },
+            { actor: 'machine', creation: dev.creation, says: 'machine dev started lab' },
         ]);
     });
 
@@ -161,9 +187,51 @@ describe('askers', () => {
         await expect(show()).resolves.toMatchObject([
             {
                 needs: 'machines:manage',
-                says: 'dev could not delete lab: it needs machines:manage',
+                says: 'machine dev could not delete lab: it needs machines:manage',
                 target: 'lab',
             },
+        ]);
+    });
+
+    test.each([
+        ['names a secret', true, ['lab']],
+        ['is on several machines', false, ['lab', 'web']],
+    ])('a refused call that %s is kept without a target', async (_, secret, on) => {
+        // Given - a delete declared so, behind a gate that refuses dev
+        const { calls, show } = serving(lacking, undefined, (meta) =>
+            meta.name === 'machines.delete' && typeof meta.scope === 'object'
+                ? { ...meta, ...(secret ? { secret } : {}), scope: { ...meta.scope, on: () => on } }
+                : meta,
+        );
+
+        // When - dev asks it
+        await settled(found(calls, 'machines.delete').invoke(asked, '{"name":"lab"}'));
+
+        // Then - the line is there and names none
+        const [line] = await show();
+        expect(line).toMatchObject({ creation: dev.creation, needs: 'machines:manage' });
+        expect(line).not.toHaveProperty('target');
+    });
+
+    test('a Mac on the Spwn before this one loses the Journal of this Mac alone, and never misreads it', () => {
+        // Given - every channel of this build, and the same with the Journal as it was before machines had lines
+        const calls = declared(kernel);
+        const older = calls.map((handler) => {
+            const meta = handler.meta();
+            return meta.name === 'journal.show'
+                ? { ...handler, meta: () => ({ ...meta, answers: shownBefore }) }
+                : handler;
+        });
+
+        // When - the two meet
+        const before = greet({ commit: '', version: '0.24.0' }, channels(older));
+        const verdict = compare(greet({ commit: '', version: '0.25.0' }, channels(calls)), before);
+
+        // Then - the older Journal is the one that shipped, the link is open, and the Journal alone is off
+        expect(before.channels.get('journal')).toMatch(/^sha256:2dbe407dda5135ba/u);
+        expect(verdict.open()).toBe(true);
+        expect(verdict.channels.filter((one) => one.state !== 'on')).toStrictEqual([
+            { because: '', channel: 'journal', state: 'differs' },
         ]);
     });
 });

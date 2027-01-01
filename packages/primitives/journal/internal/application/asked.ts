@@ -43,17 +43,41 @@ export function metadataOf(target: string | undefined, sentence: string | undefi
     };
 }
 
-// value: the name the gate read for the machine, its id when that one is unsafe to show.
-function nameOf({ id, name }: Caller): string {
-    return [name, id].find((one) => safe(one, targetLimit)) ?? 'a machine';
+// value: a letter no reader sees as one: no character yet or ever, or drawn as a blank without being a space.
+const unseen = /\p{Cn}|\u034F|\u115F|\u1160|\u17B4|\u17B5|\u2800|\u3164|\uFFA0/u;
+
+// invariant: a word a machine chose, its name or its target, is kept only when a person can read it.
+function readable(value: string | undefined): value is string {
+    return safe(value, targetLimit) && !unseen.test(value) && /[^\p{M}\p{Z}]/u.test(value);
 }
 
-function encoded(line: StoredAsked): Uint8Array {
-    const text = JSON.stringify({ kind: askedDocument.kind, ...line });
-    if (screen(text)[1]) {
-        throw unfit.of(`${askedLines.name}: a line holds the shape of a secret`);
+const unnamed = 'with no readable name';
+
+// value: the name the gate read for the machine, its id when that one is unsafe to show.
+function nameOf({ id, name }: Caller): string {
+    return [name, id].find(readable) ?? unnamed;
+}
+
+// invariant: the creation is the gate's word and no secret, whatever its shape, so it is never screened.
+function fitting(line: StoredAsked): Uint8Array | undefined {
+    const { creation, ...told } = line;
+    const bytes = new TextEncoder().encode(
+        JSON.stringify({ kind: askedDocument.kind, creation, ...told }),
+    );
+    const wrong = askedDocument.parse(askedLines.name, bytes)[2];
+    return screen(JSON.stringify(told))[1] || wrong.length > 0 ? undefined : bytes;
+}
+
+// invariant: a line that does not fit loses the words the machine chose, its target then its name, and is kept.
+function encoded({ target, ...line }: StoredAsked): Uint8Array {
+    const bytes =
+        fitting(target === undefined ? line : { ...line, target }) ??
+        fitting(line) ??
+        fitting({ ...line, machine: unnamed });
+    if (bytes === undefined) {
+        throw unfit.of(`${askedLines.name}: a line cannot be read back`);
     }
-    return new TextEncoder().encode(text);
+    return bytes;
 }
 
 function shown({ times, took, ...line }: StoredAsked): Line {
@@ -90,6 +114,7 @@ export class AskedLines {
     ): Promise<void> {
         const { caller, detail, now } = asked;
         const { at, call, failure, outcome, sentence } = asked.line;
+        const target = recordedTarget(context);
         const line: StoredAsked = {
             at,
             call,
@@ -98,7 +123,7 @@ export class AskedLines {
             machine: nameOf(caller),
             ...(detail?.needs === undefined ? {} : { needs: detail.needs }),
             outcome,
-            ...metadataOf(recordedTarget(context), sentence),
+            ...metadataOf(readable(target) ? target : undefined, sentence),
         };
         const pass = this.#appended;
         this.#appended += 1;

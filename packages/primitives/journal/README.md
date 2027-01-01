@@ -54,18 +54,19 @@ the machine's exact creation and the name it had then, both read by the
 the machine sent. A rename, a delete or a new machine of the same name
 changes no past line.
 
-| Field                 | Meaning                                            |
-| --------------------- | -------------------------------------------------- |
-| `actor`               | `machine`                                          |
-| `machine`, `creation` | The name it had then, and the one machine it was   |
-| `says`                | The line in plain words, as `dev started lab`      |
-| `needs`               | The scope it lacked, when that is why              |
-| `times`, `first`      | How many refusals the line counts, since which one |
+| Field                 | Meaning                                               |
+| --------------------- | ----------------------------------------------------- |
+| `actor`               | `machine`                                             |
+| `machine`, `creation` | The name it had then, and the one machine it was      |
+| `says`                | The line in plain words, as `machine dev started lab` |
+| `needs`               | The scope it lacked, when that is why                 |
+| `times`, `first`      | How many refusals the line counts, since which one    |
 
 A call it was refused is kept too, a read as well. The same call refused for
 the same reason is one line a day for each machine, which counts. Its `at` is
 the last refusal. `target` is the only part of its input a line can hold,
-short and screened. No line of a machine holds manager output or `part`.
+short and screened. One nobody can read is left out, and the line is kept.
+No line of a machine holds manager output or `part`.
 
 ## How long does it stay?
 

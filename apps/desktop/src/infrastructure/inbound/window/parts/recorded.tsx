@@ -1,3 +1,4 @@
+import { markedMachine } from '@spwn/core/extension/display';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 
@@ -122,7 +123,7 @@ export function description(entry: JournalEntry): string {
     if (asker === undefined) {
         return said;
     }
-    const own = `${asker.name} ${lowered(said)}`;
+    const own = `${markedMachine(asker.name)} ${lowered(said)}`;
     return asker.needs === undefined ? own : `${own.replace(/\.$/u, '')}. It needs ${asker.needs}.`;
 }
 

@@ -297,14 +297,19 @@ async function descriptions(): Promise<void> {
 describe('journal', () => {
     test('an act a machine asked is shown in words that name it', () => {
         // Given - a start dev asked, as the journal answers it
-        const line = { at, call: 'machines.start', outcome: 'done', says: 'dev started tmp-build' };
+        const line = {
+            at,
+            call: 'machines.start',
+            outcome: 'done',
+            says: 'machine dev started tmp-build',
+        };
 
         // When - the command draws it
         const view = present('journal.show', { damaged: [], lines: [line] });
 
         // Then - both forms say it
-        expect(view && write(person, view)).toContain('dev started tmp-build');
-        expect(view && write(pipe, view)).toContain('dev started tmp-build');
+        expect(view && write(person, view)).toContain('machine dev started tmp-build');
+        expect(view && write(pipe, view)).toContain('machine dev started tmp-build');
     });
 
     test(

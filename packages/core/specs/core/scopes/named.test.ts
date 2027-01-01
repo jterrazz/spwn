@@ -10,7 +10,11 @@ import { asking, dev } from './__setup__/asking.ts';
 import { applied, looks, scoped } from './__setup__/scoped.ts';
 
 // value: who a call is asked as behind the gate, or who it is refused as and the scope it lacked, when dev claims another name.
-async function askers(on: Fleet, name: string): Promise<readonly (Caller | string | undefined)[]> {
+async function askers(
+    on: Fleet,
+    name: string,
+    asker = dev,
+): Promise<readonly (Caller | string | undefined)[]> {
     const met: (Caller | string | undefined)[] = [];
     const declared = asking(on).named(name);
     const handler = {
@@ -31,7 +35,7 @@ async function askers(on: Fleet, name: string): Promise<readonly (Caller | strin
             await Promise.resolve();
         },
     );
-    const claimed = callingAs(background(), { ...dev, name: 'the owner' });
+    const claimed = callingAs(background(), { ...asker, name: 'the owner' });
     await gate
         .invoke(claimed, name === 'machines.list' ? '{}' : '{"name":"dev"}')
         .catch(() => undefined);
@@ -57,6 +61,23 @@ describe('named', () => {
         expect([before, after]).toStrictEqual([
             [[{ ...dev, name: 'dev' }], [{ ...dev, name: 'dev' }, 'machines:manage']],
             [[{ ...dev, name: 'build' }], [{ ...dev, name: 'build' }, 'machines:manage']],
+        ]);
+    });
+
+    test('a call refused before any scope is told as the machine too, never by the name it claimed', async () => {
+        // Given - dev, and one made before it under the same id
+        const on = await scoped(looks);
+        await applied(on);
+        const gone = { ...dev, creation: 'dev@20200101T000000Z' };
+
+        // When - dev asks what only the Mac may, and the one that is gone asks to look
+        const closed = await askers(on, 'extensions.list');
+        const stale = await askers(on, 'machines.list', gone);
+
+        // Then - dev has the name it has, and the one that is gone has none
+        expect([closed, stale]).toStrictEqual([
+            [{ ...dev, name: 'dev' }, undefined],
+            [gone, undefined],
         ]);
     });
 });

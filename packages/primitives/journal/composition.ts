@@ -22,6 +22,7 @@ import { Journal as Held } from './internal/application/journal.ts';
 // value: the two stores a program lists in its memory for the journal, the closed lists of its wire, and the call its page
 // reads with what that call answers.
 export { done, refusedThen, show, shown } from './contract/journal.ts';
+export type { Shown } from './contract/journal.ts';
 export const stores = [lines, askedLines] as const;
 export const closed = words;
 

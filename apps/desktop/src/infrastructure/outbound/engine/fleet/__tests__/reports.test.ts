@@ -67,9 +67,9 @@ describe('reports', () => {
 
         // Then - each names dev, and the second what it lacked
         const said = read.map(description);
-        expect(said[0]).toBe('dev started tmp-build');
-        expect(said[1]).toBe('dev could not delete lab. It needs machines:manage.');
-        expect(said[2]).toMatch(/^dev could not run machines\.list/u);
+        expect(said[0]).toBe('machine dev started tmp-build');
+        expect(said[1]).toBe('machine dev could not delete lab. It needs machines:manage.');
+        expect(said[2]).toMatch(/^machine dev could not run machines\.list/u);
         expect(read[1]?.asker).toStrictEqual({
             creation: by.creation,
             name: 'dev',
