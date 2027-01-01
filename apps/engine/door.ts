@@ -9,12 +9,15 @@ import { serve, toldLine } from '@spwn/core/kernel/command/wire';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from './bounded.ts';
+import type { Inward } from './carried.ts';
+import { given } from './held.ts';
 import { writeFor } from './quiet.ts';
 import { closedOn, tracked } from './serve.ts';
 import type { Logged } from './serve.ts';
+import type { Sessions } from './session.ts';
 
 type Doors = NonNullable<Core['doors']>;
-type Inward = Parameters<Parameters<Doors>[1]>[1];
+type Way = Parameters<Parameters<Doors>[1]>[3];
 
 // value: the most one machine has of the engine: the bytes of what it asks on a connection, the calls at once and how
 // many of them watch, its connections open, the connections and the calls of a second, with a few seconds of each saved,
@@ -60,6 +63,25 @@ function taken(rate: Rate, each: number, saved: number, now: number): boolean {
     }
     rate.left -= 1;
     return true;
+}
+
+// value: the calls judged by the scope its owner gave a machine; every other may only look.
+const used = ['machines.cp', 'machines.exec', 'machines.logs', 'machines.ssh'];
+
+// invariant: the disk a machine names by a path alone is its own: each end of its copy that is one is that machine's,
+// so none is ever a path of the Mac.
+function itsOwn(name: string, raw: string, { id }: Caller): string {
+    if (name !== 'machines.cp') {
+        return raw;
+    }
+    const words: Record<string, unknown> = { ...given(raw) };
+    for (const end of ['source', 'destination']) {
+        const path = words[end];
+        if (typeof path === 'string' && path.startsWith('/')) {
+            words[end] = `${id}:${path}`;
+        }
+    }
+    return JSON.stringify(words);
 }
 
 // invariant: a connection that has not asked a whole line in time is closed, and so is one that sends past what it may,
@@ -113,8 +135,9 @@ function attended(connection: Inward, { alive: every, bytes, silent }: Most, wai
 }
 
 // invariant: each connection of a machine is one call, asked as the machine the engine itself read on this Mac, through
-// the same guarded calls as the owner's, and which may only look, whatever scope its owner stored for it: the gate
-// refuses the rest. What one machine holds is counted for it alone, by its creation, across its
+// the same guarded calls as the owner's, and which may only look but for the calls `used` names, whatever scope its owner
+// stored for it: the gate refuses the rest. A session and the agent that signs its login come by their own sockets
+// (`session.ts`), and are counted as the rest is. What one machine holds is counted for it alone, by its creation, across its
 // doors: past it, it is refused, and neither the owner nor another machine waits for it.
 export class Door {
     readonly #handlers: readonly Handler[];
@@ -122,10 +145,16 @@ export class Door {
     readonly #machines = new Map<string, Machine>();
     readonly #most: Most;
     readonly #running = new Set<Promise<void>>();
+    readonly #sessions: Sessions | undefined;
 
-    constructor(calls: readonly Handler[], logged: Given, asked: Most = most) {
+    constructor(
+        calls: readonly Handler[],
+        logged: Given & { readonly sessions?: Sessions | undefined },
+        asked: Most = most,
+    ) {
         this.#logged = logged;
         this.#most = asked;
+        this.#sessions = logged.sessions;
         this.#handlers = calls.map((handler) => this.#counted(handler));
     }
 
@@ -136,7 +165,7 @@ export class Door {
         });
     };
 
-    readonly answer = (context: Context, connection: Inward, caller: Caller): void => {
+    readonly answer = (context: Context, connection: Inward, caller: Caller, way: Way): void => {
         const machine = this.#machine(caller.creation);
         const { connections, connectionsEach, saved } = this.#most;
         if (
@@ -149,27 +178,46 @@ export class Door {
         }
         machine.connections += 1;
         tracked(this.#running, async () => {
-            await this.#served(context, connection, { caller, machine });
+            await this.#served(callingAs(lookingOnly(context, used), caller), connection, {
+                machine,
+                way,
+            });
         });
     };
 
     async #served(
         context: Context,
         connection: Inward,
-        { caller, machine }: { readonly caller: Caller; readonly machine: Machine },
+        { machine, way }: { readonly machine: Machine; readonly way: Way },
     ): Promise<void> {
-        const one = attended(connection, this.#most, this.#logged.wait);
-        tracked(this.#running, one.timed);
         const unwatch = closedOn(context, connection.close);
         try {
-            await serve(callingAs(lookingOnly(context), caller), one.connection, this.#handlers);
+            await this.#answered(context, connection, way);
         } catch {
             return;
         } finally {
             unwatch();
-            one.done();
+            connection.close();
             machine.connections -= 1;
             machine.told &&= machine.connections > 0;
+        }
+    }
+
+    async #answered(context: Context, connection: Inward, way: Way): Promise<void> {
+        if (way === 'agent') {
+            await this.#sessions?.agent(context, connection);
+            return;
+        }
+        if (way === 'pipe') {
+            await this.#sessions?.pipe(context, connection, (handler) => this.#counted(handler));
+            return;
+        }
+        const one = attended(connection, this.#most, this.#logged.wait);
+        tracked(this.#running, one.timed);
+        try {
+            await serve(context, one.connection, this.#handlers);
+        } finally {
+            one.done();
         }
     }
 
@@ -179,7 +227,7 @@ export class Door {
                 const caller = calledBy(context) ?? { creation: '', id: '' };
                 const machine = this.#machine(caller.creation);
                 const { calls, callsEach, saved, watches } = this.#most;
-                const { follows, watch } = handler.meta();
+                const { follows, name, watch } = handler.meta();
                 const watching = watch || follows ? 1 : 0;
                 if (
                     machine.calls >= calls ||
@@ -192,7 +240,7 @@ export class Door {
                 machine.calls += 1;
                 machine.watches += watching;
                 try {
-                    return await handler.invoke(context, raw, each);
+                    return await handler.invoke(context, itsOwn(name, raw, caller), each);
                 } finally {
                     machine.calls -= 1;
                     machine.watches -= watching;

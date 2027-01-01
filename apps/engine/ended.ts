@@ -2,6 +2,7 @@ import { missingOf } from '@spwn/core/engine/engine/contract/scoped';
 import type { Refused } from '@spwn/core/engine/engine/contract/scoped';
 import { brick, isPanic, isPlanning } from '@spwn/core/kernel/call/call';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
+import { calledBy } from '@spwn/core/kernel/call/caller';
 import {
     recordedTarget,
     recording,
@@ -115,24 +116,35 @@ async function journal(
     }
 }
 
+// invariant: a copy a machine asks may name the machine itself beside the other: its line is about the other, and about
+// the one written to when both are.
+function others(context: Context, machines: readonly string[]): readonly string[] {
+    const caller = calledBy(context);
+    if (caller === undefined || machines.length < 2) {
+        return machines;
+    }
+    const apart = machines.filter((one) => one !== caller.id && one !== caller.name);
+    return (apart.length === 0 ? machines : apart).slice(-1);
+}
+
 // invariant: an act that ended well and named no machine itself is about the one its words name, so its line is never
 // silent about which; one refused may have named what is no machine, and one of a secret says its own.
 function about(context: Context, name: string, input: string): void {
-    const [only, ...others] = naming[name]?.(given(input)) ?? [];
-    if (only !== undefined && others.length === 0 && recordedTarget(context) === undefined) {
+    const [only, ...more] = others(context, naming[name]?.(given(input)) ?? []);
+    if (only !== undefined && more.length === 0 && recordedTarget(context) === undefined) {
         recordTarget(context, name, only);
     }
 }
 
 // value: the one machine a call refused to a machine names, none when it names several, a secret, or cannot be read.
-function aimedAt(meta: Meta, raw: string): string | undefined {
+function aimedAt(context: Context, meta: Meta, raw: string): string | undefined {
     const { scope, secret } = meta;
     if (scope === undefined || scope === 'never' || secret === true) {
         return undefined;
     }
     try {
-        const [only, ...others] = scope.on(raw);
-        return others.length === 0 ? only : undefined;
+        const [only, ...more] = others(context, scope.on(raw));
+        return more.length === 0 ? only : undefined;
     } catch {
         return undefined;
     }
@@ -142,7 +154,7 @@ function aimedAt(meta: Meta, raw: string): string | undefined {
 export function refusing(kept: Journal): Refused {
     return async (asked, meta, raw, why) => {
         const context = recording(asked, meta.name, meta.secret);
-        const target = aimedAt(meta, raw);
+        const target = aimedAt(context, meta, raw);
         if (target !== undefined) {
             recordTarget(context, meta.name, target);
         }

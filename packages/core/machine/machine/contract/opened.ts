@@ -45,9 +45,9 @@ export const turned: Opened<typeof machineInput, Machine> = {
     tells: seen,
 };
 
-// invariant: the address of the machine and the path of the ssh config of this Mac are left out.
-function reached({ machine }: Reached): Reached {
-    return { address: '', config: '', machine };
+// invariant: the address of the machine and the ssh config of this Mac are left out; the host key is public.
+function reached({ hostKey, machine }: Reached): Reached {
+    return { address: '', config: '', ...(hostKey === undefined ? {} : { hostKey }), machine };
 }
 
 // invariant: who enters a machine, writes in it or reads what it says may ask the engine with its scope, so no machine

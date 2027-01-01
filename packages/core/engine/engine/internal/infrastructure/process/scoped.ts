@@ -60,13 +60,15 @@ type Asked = {
     readonly each: Each;
     readonly gate: Gate;
     readonly handler: Handler;
+    readonly held: Map<string, string>;
     readonly raw: string;
 };
 
-// invariant: a stream is judged again before each document it hands, and at once when a scope is withdrawn, so a watch
-// that says nothing ends too. Its documents keep their order, and none leaves after the refusal.
+// invariant: what lasts is judged again before each document it hands, and at once when a scope is withdrawn or a
+// machine is gone, so a watch that says nothing, a session and a copy end too. Its documents keep their order, and none
+// leaves after the refusal.
 async function streamed(context: Context, asked: Asked): Promise<unknown> {
-    const { caller, each, gate, handler, raw } = asked;
+    const { caller, each, gate, handler, held, raw } = asked;
     const [own, stop] = withCancel(context);
     const cut = Promise.withResolvers<{ readonly refused: unknown }>();
     let open = true;
@@ -75,7 +77,7 @@ async function streamed(context: Context, asked: Asked): Promise<unknown> {
         await before;
         try {
             const scope =
-                open && (await gate.judge(context, { caller, meta: handler.meta(), raw }));
+                open && (await gate.judge(context, { caller, held, meta: handler.meta(), raw }));
             if (scope !== false) {
                 then(scope);
             }
@@ -88,24 +90,29 @@ async function streamed(context: Context, asked: Asked): Promise<unknown> {
     const unwatch = gate.changed(() => {
         last = judged(last, () => undefined);
     });
-    const ran = async (): Promise<undefined> => {
-        await handler.invoke(own, raw, (document) => {
+    const ran = async (): Promise<{ readonly answer: unknown }> => {
+        const answer = await handler.invoke(own, raw, (document) => {
             last = judged(last, (scope) => each?.(scope.tells(document)));
         });
         await last;
+        return { answer };
     };
     try {
         const ended = await Promise.race([ran(), cut.promise]);
-        if (ended !== undefined || !open) {
+        if ('refused' in ended || !open) {
             const { refused } = await cut.promise;
             throw refused;
         }
-        return undefined;
+        return ended.answer;
     } finally {
         open = false;
         unwatch();
         stop();
     }
+}
+
+function halting(context: Context, meta: Meta): boolean {
+    return meta.halts === true && !isPlanning(context);
 }
 
 // invariant: a machine reads of an answer, of the lines told while it waits and of a failure only what the declaration
@@ -119,6 +126,7 @@ function gated(gate: Gate): Gated {
                 return await handler.invoke(context, raw, each);
             }
             const meta = handler.meta();
+            const held = new Map<string, string>();
             const telling = (one: Meta, says: string): void => {
                 tell(one, says, caller);
             };
@@ -127,6 +135,7 @@ function gated(gate: Gate): Gated {
             try {
                 scope = await gate.judge(context, {
                     caller,
+                    held,
                     met: (one) => {
                         asker = one;
                     },
@@ -142,10 +151,15 @@ function gated(gate: Gate): Gated {
             }
             const heard = hearing(callingAs(context, asker ?? caller));
             try {
-                if (meta.watch || meta.follows) {
-                    return await streamed(heard, { caller, each, gate, handler, raw });
+                const asked = { caller, each, gate, handler, held, raw };
+                const follows = meta.watch || meta.follows;
+                const answer =
+                    follows || halting(context, meta)
+                        ? await streamed(heard, asked)
+                        : await handler.invoke(heard, raw);
+                if (follows) {
+                    return {};
                 }
-                const answer = await handler.invoke(heard, raw);
                 return isPlanning(context) ? planned(answer, meta) : scope.tells(answer);
             } catch (error) {
                 throw toldTo(error, { meta, raw, tell: telling });

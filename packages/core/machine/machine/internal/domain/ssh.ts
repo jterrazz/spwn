@@ -63,6 +63,59 @@ function pinned(machines: readonly Reachable[]): readonly Reachable[] {
         .toSorted((one, other) => (one.name < other.name ? -1 : one.name > other.name ? 1 : 0));
 }
 
+type Option = readonly [key: string, value: string];
+
+// value: the options every session to a machine is held to, around how it is carried, the key it offers and where the
+// pin of the machine is read.
+function options(
+    name: string,
+    { carried, keys, pin }: Readonly<Record<'carried' | 'keys' | 'pin', readonly Option[]>>,
+): readonly Option[] {
+    return [
+        ['HostName', name],
+        ['HostKeyAlias', name],
+        ['User', 'admin'],
+        ...carried,
+        ...keys,
+        ['PasswordAuthentication', 'no'],
+        ['KbdInteractiveAuthentication', 'no'],
+        ['ForwardAgent', 'no'],
+        ...pin,
+        ['GlobalKnownHostsFile', 'none'],
+        ['StrictHostKeyChecking', 'yes'],
+        ['UpdateHostKeys', 'no'],
+        ['CheckHostIP', 'no'],
+        ['ServerAliveInterval', '10'],
+        ['ServerAliveCountMax', '3'],
+        ['HostKeyAlgorithms', 'ssh-ed25519'],
+    ];
+}
+
+// value: where a machine that reaches another finds its own program and the agent's socket of its door, and the call
+// its session is asked by.
+export type Doorstep = { readonly agent: string; readonly call: string; readonly program: string };
+
+// invariant: a machine reaches another with no file written: its ssh reads no configuration, is carried by its own
+// program through its door, offers the key its door's agent holds alone, and holds the other to the pin the Mac told
+// it, printed by `/bin/echo`. A pin that is no key of ssh is refused before any word is made.
+export function throughDoor({ hostKey, name }: Reachable, at: Doorstep): readonly string[] {
+    if (!plainName.test(name) || !plainKey.test(hostKey)) {
+        throw new Error(`the host key of ${JSON.stringify(name)} is no key of ssh`);
+    }
+    const held = options(name, {
+        carried: [['ProxyCommand', `${quoted(at.program)} internal pipe ${at.call} ${name}`]],
+        keys: [
+            ['IdentityAgent', stated(at.agent)],
+            ['IdentityFile', 'none'],
+        ],
+        pin: [
+            ['KnownHostsCommand', `/bin/echo ${name} ${hostKey}`],
+            ['UserKnownHostsFile', 'none'],
+        ],
+    });
+    return ['-F', 'none', ...held.flatMap(([key, value]) => ['-o', `${key}=${value}`])];
+}
+
 // invariant: each machine pinned of those handed gets one block, by its name then the hosts given, which ssh reaches
 // by the machine's own name only through the program's `internal pipe`, offering the device key through Spwn's agent
 // alone, no password and no forwarding, and holding the host key to the pin: Spwn's own known hosts and no other, the
@@ -76,26 +129,15 @@ function blocks(machines: readonly Reachable[], at: Places, hosts: string): stri
         .map((one) =>
             [
                 `Host ${one.name}${hosts}`,
-                ...[
-                    ['HostName', one.name],
-                    ['HostKeyAlias', one.name],
-                    ['User', 'admin'],
-                    ['ProxyCommand', `${quoted(at.program)} internal pipe %h`],
-                    ['IdentityAgent', stated(at.agent)],
-                    ['IdentityFile', stated(at.device)],
-                    ['IdentitiesOnly', 'yes'],
-                    ['PasswordAuthentication', 'no'],
-                    ['KbdInteractiveAuthentication', 'no'],
-                    ['ForwardAgent', 'no'],
-                    ['UserKnownHostsFile', stated(at.known)],
-                    ['GlobalKnownHostsFile', 'none'],
-                    ['StrictHostKeyChecking', 'yes'],
-                    ['UpdateHostKeys', 'no'],
-                    ['CheckHostIP', 'no'],
-                    ['ServerAliveInterval', '10'],
-                    ['ServerAliveCountMax', '3'],
-                    ['HostKeyAlgorithms', 'ssh-ed25519'],
-                ].map(([key = '', value = '']) => `  ${key} ${value}`),
+                ...options(one.name, {
+                    carried: [['ProxyCommand', `${quoted(at.program)} internal pipe %h`]],
+                    keys: [
+                        ['IdentityAgent', stated(at.agent)],
+                        ['IdentityFile', stated(at.device)],
+                        ['IdentitiesOnly', 'yes'],
+                    ],
+                    pin: [['UserKnownHostsFile', stated(at.known)]],
+                }).map(([key, value]) => `  ${key} ${value}`),
                 '',
             ].join('\n'),
         )

@@ -4,7 +4,7 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { thisMacCreation } from '../../../../../kernel/record/forgotten.ts';
 import { declare, kept, open } from '../../../../../kernel/record/record.ts';
-import type { Shelf } from '../../../../../kernel/record/record.ts';
+import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
 import {
     bool,
     Document,
@@ -261,6 +261,17 @@ export function verified(record: Record | undefined): void {
     if (record?.operation?.startsWith('rebuild:') === true) {
         throw unpinned.of(`${record.id}: unverified replacement`);
     }
+}
+
+// value: the host key pinned for a machine, as its record holds it, empty when none is.
+export async function hostKeyOf(
+    context: Context,
+    book: Book<Record>,
+    name: string,
+): Promise<string> {
+    const [one] = await book.get(context, name);
+    verified(one);
+    return one?.host_key ?? '';
 }
 
 // invariant: a machine is locked down as its image said when it was made, whatever that name holds since. Of a record

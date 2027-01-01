@@ -52,9 +52,11 @@ export async function reachedOf(
     await ports.engine?.ask(context, asked, (answer) => {
         ({ document } = answer);
     });
+    const hostKey = field(document, 'hostKey');
     return {
         address: field(document, 'address'),
         config: field(document, 'config'),
+        ...(hostKey === '' ? {} : { hostKey }),
         machine: field(document, 'machine'),
     };
 }

@@ -282,6 +282,7 @@ function reachable(
         reaching: {
             address: async () => await Promise.resolve('192.168.64.9'),
             config: '/state/ssh/config',
+            hostKey: async () => await Promise.resolve(''),
             pinned,
             spell: async () => {
                 await Promise.resolve();

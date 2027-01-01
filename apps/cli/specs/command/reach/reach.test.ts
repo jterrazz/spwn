@@ -104,6 +104,25 @@ describe('reach', () => {
         expect([person.ran, exit]).toStrictEqual([['test-login build'], 3]);
     });
 
+    test('a machine that reaches another hands its login the host key its Mac told it', async () => {
+        // Given - an engine that answers a machine, with a pin and no file
+        const person = new Person({ exits: 0, here: true });
+        const pin = { config: '', hostKey: 'ssh-ed25519 AAAA' };
+        await reachedBy(
+            (got, words) => ['test-login', got.hostKey ?? 'none', ...(words ?? [])],
+            person,
+            reaching([], false, pin),
+            'machines',
+            'exec',
+            'build',
+            '--',
+            'true',
+        );
+
+        // Then - its login holds the pin
+        expect(person.ran).toStrictEqual(['test-login ssh-ed25519 AAAA|true']);
+    });
+
     // invariant: `machines ssh` and `machines exec` run the owner's ssh on Spwn's own configuration alone, `-t` for a
     // session and `-T` for a command, `--` before the machine, and exit with what ssh exited with; a command reaches
     // the machine as its words, each quoted whole, so none is read as two nor as a command of this Mac.

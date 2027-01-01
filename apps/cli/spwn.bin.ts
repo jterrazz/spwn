@@ -30,6 +30,7 @@ import { opening } from './infrastructure/outbound/desktop/desktop.ts';
 import { editorsOf } from './infrastructure/outbound/desktop/editors.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { askedHere } from './infrastructure/outbound/engine/composed.ts';
+import { carrying, loginThrough } from './infrastructure/outbound/engine/through.ts';
 import { attended } from './infrastructure/outbound/terminal/attended.ts';
 import { awaiting } from './infrastructure/outbound/terminal/awaiting.ts';
 import {
@@ -270,9 +271,9 @@ async function runOf() {
             program: named,
             scripts: lists.scripts,
         }),
-        login,
+        login: guest ? loginThrough(place, kernel.self.executable) : login,
     });
-    return { run, sitting };
+    return { run: guest ? carrying(run, { ...process, err, place }) : run, sitting };
 }
 
 // invariant: `--version` is answered before any engine is asked and before anything is composed (Go `main.go:36`), so

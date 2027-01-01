@@ -33,8 +33,12 @@ const hostbound = 'publickey-hostbound-v00@openssh.com';
 // value: the userauth request's byte, SSH_MSG_USERAUTH_REQUEST (RFC 4252).
 const userAuthRequest = 50;
 
-// value: a session a connection was bound to, and the host key that signed it, as the wire writes it.
-type Bound = { readonly host: Buffer; readonly session: Buffer };
+// value: a session a connection was bound to, the host key that signed it, and its signature, as the wire writes them.
+type Bound = { readonly host: Buffer; readonly session: Buffer; readonly signature: Buffer };
+
+// value: whether the agent may sign for a host key, its line `ssh-ed25519` then its key, in the session that host opened
+// with this signature.
+export type Pinned = (context: Context, hostKey: string, signature: Uint8Array) => Promise<boolean>;
 
 function ed25519Verifies(host: Buffer, data: Buffer, signature: Buffer): boolean {
     const key = new Reader(host);
@@ -128,21 +132,18 @@ const failed = Buffer.from([message.failure]);
 // key, and its login bound to the host, and only on a connection bound by `session-bind@openssh.com` to a session
 // whose host key signed the binding, is an ed25519 key `pinned` says is the host key of a machine of this Mac, and is
 // not forwarded; the login must be for a session the connection was bound to, and a login bound to the host must name
-// the host key that session was bound by. A binding refused, for any of these, leaves the connection signing nothing
+// the host key that session was bound by. `pinned` is asked again at each signature, so what stopped standing since the
+// binding signs nothing. A binding refused, for any of these, leaves the connection signing nothing
 // more. So a process of this Mac's user can have it sign a login to a guest of this Mac alone, and a guest's forwarded
 // agent signs nothing.
 class Keyring {
     readonly #bound: Bound[] = [];
     readonly #context: Context;
     readonly #key: Key;
-    readonly #pinned: (context: Context, hostKey: string) => Promise<boolean>;
+    readonly #pinned: Pinned;
     #refused = false;
 
-    constructor(
-        context: Context,
-        key: Key,
-        pinned: (context: Context, hostKey: string) => Promise<boolean>,
-    ) {
+    constructor(context: Context, key: Key, pinned: Pinned) {
         this.#context = context;
         this.#key = key;
         this.#pinned = pinned;
@@ -188,13 +189,13 @@ class Keyring {
             return failed;
         }
         const login = loginFor(own.blob, data);
-        const bound = this.#bound.some(
+        const bound = this.#bound.find(
             (one) =>
                 login !== undefined &&
                 one.session.equals(login.session) &&
                 (login.host === undefined || one.host.equals(login.host)),
         );
-        if (!bound) {
+        if (bound === undefined || !(await this.#allowed(bound))) {
             return failed;
         }
         const signature = sshSignature(await own.sign(data));
@@ -243,13 +244,18 @@ class Keyring {
         ) {
             return undefined;
         }
-        if (
-            !ed25519Verifies(host, session, signature) ||
-            !(await this.#pinned(this.#context, lineOf(host)))
-        ) {
-            return undefined;
-        }
-        return { host: Buffer.from(host), session: Buffer.from(session) };
+        const bound = {
+            host: Buffer.from(host),
+            session: Buffer.from(session),
+            signature: Buffer.from(signature),
+        };
+        return ed25519Verifies(host, session, signature) && (await this.#allowed(bound))
+            ? bound
+            : undefined;
+    }
+
+    async #allowed({ host, signature }: Bound): Promise<boolean> {
+        return await this.#pinned(this.#context, lineOf(host), signature);
     }
 }
 
@@ -260,7 +266,7 @@ export async function agent(
     context: Context,
     connection: Bytes,
     key: Key,
-    pinned: (context: Context, hostKey: string) => Promise<boolean>,
+    pinned: Pinned,
 ): Promise<void> {
     const keyring = new Keyring(context, key, pinned);
     const held = new Requests();

@@ -1,3 +1,4 @@
+import { callingAs } from '../../../../../kernel/call/caller.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
@@ -21,6 +22,10 @@ function reaching(asked: string[]): Reaching {
     return {
         address: async () => await Promise.resolve('192.168.64.9'),
         config: '/state/ssh/config',
+        hostKey: async (_context, name) => {
+            asked.push(`host key ${name}`);
+            return await Promise.resolve(`ssh-ed25519 ${name}`);
+        },
         pinned: async (_context, name) => {
             asked.push(`pinned ${name}`);
             return await Promise.resolve(`SHA256:${name}`);
@@ -152,6 +157,33 @@ describe('reach', () => {
             'spwn-next 0.2.0\n',
             'spwn-next 0.1.0\n',
             [],
+        ]);
+    });
+
+    test('a machine that reaches another is told its host key, and no ssh file of this Mac is written', async () => {
+        // Given - a running machine of a fleet the engine reaches
+        const asked: string[] = [];
+        const { calls } = over(new Host({ name: 'box', state: 'running' }), [], {
+            reaching: reaching(asked),
+        });
+        const reach = calls.find((one) => one.meta().name === 'machines.ssh');
+
+        // When - the owner enters it, then a machine does
+        const owner = await reach?.invoke(context, '{"machine":"box"}');
+        const before = asked.splice(0);
+        const machine = await reach?.invoke(
+            callingAs(context, { creation: 'dev@1', id: 'dev' }),
+            '{"machine":"box"}',
+        );
+
+        // Then - the owner's answer names his ssh configuration and no key, the machine's the key and no path
+        expect([owner, before]).toStrictEqual([
+            { address: '192.168.64.9', config: '/state/ssh/config', machine: 'box' },
+            ['pinned box', 'spell'],
+        ]);
+        expect([machine, asked]).toStrictEqual([
+            { address: '192.168.64.9', config: '', hostKey: 'ssh-ed25519 box', machine: 'box' },
+            ['pinned box', 'host key box'],
         ]);
     });
 

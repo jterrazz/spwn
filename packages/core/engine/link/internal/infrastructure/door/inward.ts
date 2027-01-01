@@ -59,7 +59,6 @@ export function inwardOver(channel: Duplex): Inward {
         channel.destroy();
     };
     channel.on('readable', standing.happened);
-    channel.on('drain', standing.happened);
     channel.on('end', standing.ended);
     channel.on('close', standing.ended);
     channel.on('error', gone);
@@ -89,7 +88,7 @@ export function inwardOver(channel: Duplex): Inward {
             if (closed || channel.destroyed) {
                 return;
             }
-            channel.write(bytes);
+            channel.write(bytes, standing.happened);
             if (channel.writableLength > most) {
                 gone();
             }
@@ -98,16 +97,18 @@ export function inwardOver(channel: Duplex): Inward {
 }
 
 // invariant: the guest's sshd is asked for one socket, at the path it is handed, and each connection made there comes
-// back over this one connection of ours: no port opens, on the guest nor on this Mac. ssh2 refuses a connection of any
-// path it did not ask for. What refuses the socket says no cause, so whoever asked reads it in the guest.
+// back over this one connection of ours, told from those of the others by its path: no port opens, on the guest nor on
+// this Mac. ssh2 refuses a connection of any path it did not ask for. What refuses the socket says no cause, so whoever asked reads it in the guest.
 export async function listening(
     signal: AbortSignal,
     client: Dialer,
     path: string,
     take: (connection: Inward) => void,
 ): Promise<void> {
-    client.on('unix connection', (_asked, accept) => {
-        take(inwardOver(accept()));
+    client.on('unix connection', (asked, accept) => {
+        if (asked.socketPath === path) {
+            take(inwardOver(accept()));
+        }
     });
     const { promise, reject, resolve } = Promise.withResolvers<true>();
     client.openssh_forwardInStreamLocal(path, (error) => {

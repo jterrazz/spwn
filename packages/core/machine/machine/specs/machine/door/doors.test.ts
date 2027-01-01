@@ -1,6 +1,15 @@
 import { at, dev, settled, stood } from '../../../__tests__/machine/door/stood.ts';
 
-const opening = ['proved', 'keep', 'dial', 'sh', `socket ${at}`, 'stat'];
+const opening = [
+    'proved',
+    'keep',
+    'dial',
+    'sh',
+    `socket ${at}`,
+    `socket ${at.replace('engine', 'pipe')}`,
+    `socket ${at.replace('engine', 'agent')}`,
+    'stat',
+];
 
 describe('doors', () => {
     test('a running machine gets its door in order, and its caller is the creation this Mac read', async () => {
@@ -17,6 +26,21 @@ describe('doors', () => {
             { creation: dev.creation, id: 'dev' },
         ]);
         expect(doors.why('dev')).toBeUndefined();
+    });
+
+    test('each connection comes with the socket it was made on', async () => {
+        // Given - a door open
+        const { begin, calls, openings } = stood();
+        await begin();
+
+        // When - a program of the machine connects to each socket
+        for (const way of ['pipe', 'engine', 'agent'] as const) {
+            openings[0]?.call(way);
+        }
+
+        // Then - each is told from the others, of the same machine
+        expect(calls.map((each) => each.way)).toStrictEqual(['pipe', 'engine', 'agent']);
+        expect(new Set(calls.map((each) => each.caller.creation)).size).toBe(1);
     });
 
     test('a start before the engine answers opens nothing', async () => {
@@ -38,19 +62,25 @@ describe('doors', () => {
             'a folder others read',
             { back: 'admin 755 directory\nadmin 600 socket' },
             'its folder in the machine reads `admin 755 directory`',
-            7,
+            9,
         ],
         [
             'a socket others dial',
             { back: 'admin 700 directory\nadmin 666 socket' },
-            'its socket in the machine reads `admin 666 socket`',
-            7,
+            'its engine.sock in the machine reads `admin 666 socket`',
+            9,
         ],
         [
             'a socket of another user',
             { back: 'admin 700 directory\nroot 600 socket' },
-            'its socket in the machine reads `root 600 socket`',
-            7,
+            'its engine.sock in the machine reads `root 600 socket`',
+            9,
+        ],
+        [
+            'an agent others dial',
+            { back: 'admin 700 directory\nadmin 600 socket\nadmin 600 socket\nadmin 666 socket' },
+            'its agent.sock in the machine reads `admin 666 socket`',
+            9,
         ],
         [
             'an sshd that forbids it',

@@ -19,6 +19,7 @@ import type {
 } from './internal/application/link.ts';
 import { described } from './internal/application/stopping.ts';
 import { agent as agentDoor } from './internal/infrastructure/door/agent.ts';
+import type { Pinned } from './internal/infrastructure/door/agent.ts';
 import type { Bytes } from './internal/infrastructure/door/bytes.ts';
 import { dial as dialDoor } from './internal/infrastructure/door/dial.ts';
 import { answer as answerDoor } from './internal/infrastructure/door/door.ts';
@@ -34,7 +35,7 @@ import { open as openDoor, reach as reachDoor } from './internal/infrastructure/
 
 // value: the way to one far Mac, as whoever dials it hands it; a far Mac this Mac dialed, and what a dial and a hello
 // end with.
-export type { Asked, Dialed, Greeted, Peer, Transport };
+export type { Asked, Dialed, Greeted, Peer, Pinned, Transport };
 
 // value: a guest's own sshd this Mac dialed under the host key pinned for it, and what one command run there gave.
 export type { Shell };
@@ -66,8 +67,8 @@ export type Given = {
 export { quoted } from './internal/infrastructure/door/guest.ts';
 
 // value: a session carried between two streams and a machine's port 22 at an address, as bytes: what `internal pipe`
-// does for the owner's ssh.
-export { carry } from './internal/infrastructure/door/carry.ts';
+// does for the owner's ssh, and the connection to that port alone.
+export { carry, sshd } from './internal/infrastructure/door/carry.ts';
 
 // value: the brick as the engine holds it: the door a far Mac knocks at, the challenge it draws, its hello then each of
 // its frames, and the dial to a far Mac, its peers and the calls asked of one. `answer` and `through` are the door and
@@ -77,11 +78,7 @@ export { carry } from './internal/infrastructure/door/carry.ts';
 // over one connection of bytes, as the engine takes it: it holds this Mac's device key alone and signs a login only to a session bound to a host key
 // `pinned` says is the one pinned for a machine of this Mac, its line `ssh-ed25519` then its key.
 export type Link = {
-    readonly agent: (
-        context: Context,
-        connection: Bytes,
-        pinned: (context: Context, hostKey: string) => Promise<boolean>,
-    ) => Promise<void>;
+    readonly agent: (context: Context, connection: Bytes, pinned: Pinned) => Promise<void>;
     readonly answer: (context: Context, stream: Duplex) => Promise<void>;
     readonly ask: <Out>(
         context: Context,

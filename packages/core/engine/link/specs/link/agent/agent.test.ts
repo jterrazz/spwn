@@ -133,25 +133,39 @@ const sessionBind = 'session-bind@openssh.com';
 const pinned = (): Buffer => binding(guestKey, session, false);
 const plain = (blob: Buffer): Buffer => login(session, blob);
 
+// value: whether a session a pinned guest opened with this signature still stands.
+type Stands = (signature: Uint8Array) => boolean;
+
 // value: the agent of a Mac served over one end of a connection, which is closed once the agent has answered.
-async function served(mac: Mac, far: Socket): Promise<void> {
+async function served(mac: Mac, far: Socket, stands: Stands): Promise<void> {
     try {
         await mac.link.agent(
             background(),
             bytesOf(far),
-            async (_context, line) => await Promise.resolve(line === guestKey.line),
+            async (_context, line, signature) =>
+                await Promise.resolve(line === guestKey.line && stands(signature)),
         );
     } finally {
         far.destroy();
     }
 }
 
+// value: the signature a binding writes, after its host key and its session.
+function signatureOf(bound: Buffer): Buffer {
+    const read = new Reader(bound);
+    read.text();
+    read.text();
+    return Buffer.from(read.text() ?? []);
+}
+
 // value: an agent of this Mac's device key, which pins `guestKey` alone, a client connected to it, and the blob of the
 // device key.
-async function opened(): Promise<{ blob: Buffer; client: AgentClient; mac: Mac; near: Socket }> {
+async function opened(
+    stands: Stands = () => true,
+): Promise<{ blob: Buffer; client: AgentClient; mac: Mac; near: Socket }> {
     const mac = await newMacOf('studio', '0.42.0');
     const [near, far] = await connection();
-    void served(mac, far);
+    void served(mac, far, stands);
     return {
         blob: Buffer.from(mac.line.split(' ')[1] ?? '', 'base64'),
         client: new AgentClient(near),
@@ -259,6 +273,28 @@ describe('agent', () => {
             expect(mac.key.signed).toBe(0);
         },
     );
+
+    test('testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: a session that stopped standing after its binding signs nothing', async () => {
+        // Given - a connection bound to a session of a pinned guest, and the signatures its host key was asked about
+        const asked: string[] = [];
+        let stands = true;
+        const { blob, client, mac } = await opened((signature) => {
+            asked.push(Buffer.from(signature).toString('hex'));
+            return stands;
+        });
+        const bound = await client.extension(sessionBind, pinned());
+
+        // When - the session stops standing, and its login is asked
+        stands = false;
+        const signature = await client.sign(blob, plain(blob));
+
+        // Then - nothing is signed, and both times the signature that opened the session was the one asked about
+        const opening = signatureOf(pinned()).toString('hex');
+        expect(bound).toBe(true);
+        expect(signature).toBeUndefined();
+        expect(mac.key.signed).toBe(0);
+        expect(asked).toStrictEqual([opening, opening]);
+    });
 
     test('testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: a request sent a byte at a time is answered once whole', async () => {
         // Given - an agent of this Mac's key, and two requests of its keys, written as one run of bytes

@@ -1,0 +1,156 @@
+import { missing, scopeMissing } from '@spwn/core/engine/engine/contract/scoped';
+import { toldLine } from '@spwn/core/kernel/command/wire';
+import { chmodSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import type { Socket } from 'node:net';
+import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, test } from 'vitest';
+
+import { carried, loginThrough } from '../../../infrastructure/outbound/engine/through.ts';
+import { answering, homeOf, left, stateOf } from '../__setup__/device.ts';
+
+const entry = fileURLToPath(new URL('../../../spwn.bin.ts', import.meta.url));
+const root = '/tmp';
+const hostKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKdHCmQ1nX6E1rIw7Bp4Ag8Fz2uJ3c5Wl3P5vXy5S8bN';
+const granted = `${toldLine({ kind: 'none' })}\n`;
+
+const answer = { address: '192.168.64.9', config: '', hostKey, machine: 'lab' };
+
+// value: a machine whose Mac lets sessions through as `each` does, and the first lines it heard.
+async function machine(each: (socket: Socket, rest: Buffer) => void) {
+    const home = homeOf(root);
+    const folder = stateOf(home, 'door');
+    const asked: string[] = [];
+    const server = createServer((socket) => {
+        socket.on('error', () => undefined);
+        socket.once('data', (first: Buffer) => {
+            const end = first.indexOf(0x0a);
+            asked.push(first.subarray(0, end).toString());
+            each(socket, first.subarray(end + 1));
+        });
+    });
+    const path = join(folder, 'pipe.sock');
+    await new Promise<void>((resolve) => {
+        server.listen(path, resolve);
+    });
+    chmodSync(path, 0o600);
+    const stop = answering(home, [], 'door');
+    return {
+        asked,
+        close: () => {
+            stop();
+            server.close();
+        },
+        home,
+        place: join(folder, '..'),
+    };
+}
+
+function typed(home: string, stdin: 'ignore' | Blob, ...words: readonly string[]) {
+    return Bun.spawn([process.execPath, entry, ...words], {
+        cwd: home,
+        env: { HOME: home, PATH: '/usr/bin:/bin' },
+        stderr: 'pipe',
+        stdin,
+        stdout: 'pipe',
+    });
+}
+
+describe('through', () => {
+    afterEach(left);
+
+    test('a session carries every byte of both streams, and ends well with the other side', async () => {
+        // Given - a machine whose Mac hands back all it is sent, then ends
+        const on = await machine((socket, rest) => {
+            socket.write(granted);
+            socket.write(rest);
+            socket.pipe(socket);
+        });
+        const bytes = new Uint8Array(24 * 1024 * 1024).map((_, at) => (at * 31) % 251);
+
+        // When - its ssh has its own program carry a session
+        const run = typed(on.home, new Blob([bytes]), 'internal', 'pipe', 'machines.ssh', 'lab');
+        const came = Buffer.from(await new Response(run.stdout).arrayBuffer());
+        const exit = await run.exited;
+        on.close();
+
+        // Then - the same bytes came back, and nothing beside them
+        expect(came.equals(bytes)).toBe(true);
+        expect([exit, on.asked]).toStrictEqual([0, ['machines.ssh lab']]);
+    });
+
+    test('a session the Mac refuses says why on the stream of errors, and carries nothing', async () => {
+        // Given - a machine whose Mac refuses
+        const on = await machine((socket) => {
+            const failure = scopeMissing.of(missing('machines ssh', 'dev', 'machines:use'));
+            socket.end(`${toldLine({ failure, kind: 'failure' })}\n`);
+        });
+
+        // When - its ssh asks for a session
+        const run = typed(on.home, 'ignore', 'internal', 'pipe', 'machines.ssh', 'lab');
+        const said = [await new Response(run.stdout).text(), await new Response(run.stderr).text()];
+        const exit = await run.exited;
+        on.close();
+
+        // Then - it says what to ask the owner
+        expect([exit, said[0]]).toStrictEqual([1, '']);
+        expect(said[1]).toContain('dev needs machines:use');
+    });
+
+    test('a session the Mac says nothing of is given up on', async () => {
+        // Given - a machine whose Mac is gone, its socket left
+        const on = await machine(() => undefined);
+        const said: string[] = [];
+        const write = (text: string): void => {
+            said.push(text);
+        };
+
+        // When - its program waits no longer than it may
+        const exit = await carried(['machines.ssh', 'lab'], {
+            err: { write },
+            most: 50,
+            place: on.place,
+            stdin: new PassThrough(),
+            stdout: new PassThrough(),
+        });
+        on.close();
+
+        // Then - it says so
+        expect([exit, said]).toStrictEqual([1, ['the Mac of this machine does not answer\n']]);
+    });
+
+    test('a command run in another machine goes through the door, by ssh, and ends as ssh does', async () => {
+        // Given - a machine whose Mac opens the session, where nobody speaks ssh
+        const on = await machine((socket) => {
+            socket.end(granted);
+        });
+
+        const spwn = join(on.home, 'spwn');
+        writeFileSync(spwn, `#!/bin/sh\nexec '${process.execPath}' '${entry}' "$@"\n`);
+        chmodSync(spwn, 0o700);
+
+        // When - a command is run in lab by the words of its program
+        const words = loginThrough(on.place, spwn)(answer, ['true']);
+        const exit = await Bun.spawn([...words], { env: { HOME: on.home }, stderr: 'ignore' })
+            .exited;
+        on.close();
+
+        // Then - the system's ssh asked that session of the door
+        expect([exit, on.asked]).toStrictEqual([255, ['machines.exec lab']]);
+    });
+
+    test('a computer that is no machine has no such command', async () => {
+        // Given - a home with no door
+        const home = homeOf(root);
+
+        // When - the words are typed
+        const run = typed(home, 'ignore', 'internal', 'pipe', 'machines.ssh', 'lab');
+        const said = await new Response(run.stderr).text();
+
+        // Then - it is no command
+        await expect(run.exited).resolves.not.toBe(0);
+        expect(said).toMatch(/internal/u);
+    });
+});

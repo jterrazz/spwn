@@ -13,10 +13,20 @@ export function handed(
     core: Composed,
 ): Pick<
     Composed,
-    'agent' | 'calls' | 'doors' | 'end' | 'ended' | 'gated' | 'open' | 'remember' | 'unwritten'
+    | 'agent'
+    | 'beats'
+    | 'calls'
+    | 'doors'
+    | 'end'
+    | 'ended'
+    | 'gated'
+    | 'open'
+    | 'remember'
+    | 'unwritten'
 > {
     return {
         agent: core.agent,
+        beats: core.beats,
         calls: core.calls,
         doors: core.doors,
         end: core.end,

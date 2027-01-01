@@ -1,16 +1,26 @@
 import type { Admin } from '../../../../engine/system/contract/root.ts';
-import { door, leaf, roots, socket } from '../../../../kernel/configuration/place.ts';
+import { agent, door, leaf, pipe, roots, socket } from '../../../../kernel/configuration/place.ts';
 import { macOS } from './machine.ts';
 
 // value: the folder of the door from the home of the user the engine logs in as, and the user every part of it is of.
 const folder = `${roots[0]}/${leaf}/${door}`;
 const owner = 'admin';
 
-// invariant: what one opening runs in the guest before it asks for the socket: the folder is the user's alone, the
-// process of sshd that held the opening before is ended, and the file it left is removed, since sshd refuses a path
+// value: what a connection of a guest asks for, by the socket it came on: the calls of the engine, a session to another
+// machine, or a signature of the login of one.
+export type Way = 'agent' | 'engine' | 'pipe';
+
+const sockets: readonly (readonly [Way, string])[] = [
+    ['engine', socket],
+    ['pipe', pipe],
+    ['agent', agent],
+];
+
+// invariant: what one opening runs in the guest before it asks for the sockets: the folder is the user's alone, the
+// process of sshd that held the opening before is ended, and the files it left are removed, since sshd refuses a path
 // that exists and a program that dials a left file reaches nobody. A process is ended only when it is still one of
 // sshd, begun at the very instant noted beside its number: a guest gives a number again. Its own is noted for the next
-// opening, and the path of the socket is answered.
+// opening, and the path of the engine's socket is answered.
 const preparing = [
     'export LC_ALL=C; umask 077',
     'cd "$HOME" && mkdir -p "$1" && [ ! -L "$1" ] && chmod 700 "$1" && cd "$1" || exit 1',
@@ -18,14 +28,14 @@ const preparing = [
     'ssh() { case "$(ps -o comm= -p "$1" 2>/dev/null)" in *sshd*) return 0;; *) return 1;; esac; }',
     'p=; s=; if [ -f held ]; then { read -r p; read -r s; } < held; fi',
     `case "$p" in ''|*[!0-9]*) ;; *) if ssh "$p" && [ "$(begun "$p")" = "$s" ]; then kill "$p"; fi;; esac`,
-    'rm -f held "$2" || exit 1',
+    'rm -f held "$2" "$3" "$4" || exit 1',
     `p=$PPID; while [ "\${p:-1}" -gt 1 ] && ! ssh "$p"; do p=$(echo $(ps -o ppid= -p "$p")); done`,
     `if [ "\${p:-1}" -gt 1 ]; then printf '%s\\n%s\\n' "$p" "$(begun "$p")" > held; fi`,
     `printf '%s/%s\\n' "$PWD" "$2"`,
 ].join('\n');
 
 export function prepare(): readonly string[] {
-    return ['sh', '-c', preparing, 'sh', folder, socket];
+    return ['sh', '-c', preparing, 'sh', folder, ...sockets.map(([, name]) => name)];
 }
 
 // value: where the guest said the socket goes, none when it said anything but one absolute path to it.
@@ -36,21 +46,33 @@ export function placed(output: string): string | undefined {
         : undefined;
 }
 
-// value: the words that read who owns the folder and the socket, their modes and what each is.
-export function readBack(system: string, path: string): readonly string[] {
-    const format = system === macOS ? ['-f', '%Su %Lp %HT'] : ['-c', '%U %a %F'];
-    return ['stat', ...format, path.slice(0, -socket.length - 1), path];
+// value: each way through the door with the path of its socket, beside the engine's own.
+export function ways(path: string): readonly (readonly [Way, string])[] {
+    const at = path.slice(0, -socket.length);
+    return sockets.map(([way, name]) => [way, `${at}${name}`]);
 }
 
-// value: what differs in what was read back, none when the folder and the socket are the user's alone.
+// value: the words that read who owns the folder and each socket, their modes and what each is.
+export function readBack(system: string, path: string): readonly string[] {
+    const format = system === macOS ? ['-f', '%Su %Lp %HT'] : ['-c', '%U %a %F'];
+    return [
+        'stat',
+        ...format,
+        path.slice(0, -socket.length - 1),
+        ...ways(path).map(([, at]) => at),
+    ];
+}
+
+// value: what differs in what was read back, none when the folder and its sockets are the user's alone.
 export function differs(output: string): string | undefined {
-    const [folderRead = '', socketRead = ''] = output.trim().toLowerCase().split('\n');
+    const [folderRead = '', ...read] = output.trim().toLowerCase().split('\n');
     if (folderRead !== `${owner} 700 directory`) {
         return `its folder in the machine reads \`${folderRead}\``;
     }
-    return socketRead === `${owner} 600 socket`
+    const wrong = sockets.findIndex((_one, at) => read[at] !== `${owner} 600 socket`);
+    return wrong === -1
         ? undefined
-        : `its socket in the machine reads \`${socketRead}\``;
+        : `its ${sockets[wrong]?.[1]} in the machine reads \`${read[wrong] ?? ''}\``;
 }
 
 // value: the step that reads what the guest's sshd allows, which needs its host keys, so its superuser.

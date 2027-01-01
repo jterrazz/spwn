@@ -1,4 +1,3 @@
-import type { Core } from '@spwn/core/engine/engine';
 import type { Held, Hold, Identity, Local, Peer, System } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { lock as lockName, socket as socketName } from '@spwn/core/kernel/configuration/place';
@@ -7,10 +6,10 @@ import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
 import { besideAgent } from './agent.ts';
-import type { Agent } from './agent.ts';
 import { beating } from './beating.ts';
 import { endGrace, readBound, turnWait, within } from './bounded.ts';
-import { Door } from './door.ts';
+import { doorway } from './doorway.ts';
+import type { Doorway } from './doorway.ts';
 import type { Acts } from './ended.ts';
 import { guarded } from './guarded.ts';
 import { tableOf } from './held.ts';
@@ -34,33 +33,32 @@ import type { Bound } from './unbound.ts';
 // value: the engine as the program runs it while it is open: the calls it answers and what it does with each act that
 // ended (`Acts`), the home, the folders of its state and of its data, each empty when the home gives none, the stream
 // whose end closes it, the system it opens, the agent it serves, the reader of a connection's peer, and its log.
-export type Fields = Acts & {
-    readonly agent?: Agent | undefined;
-    readonly beats?: Parameters<typeof beating>[1];
-    readonly calls: readonly Handler[];
-    readonly data?: string | undefined;
-    readonly doors?: Core['doors'];
-    readonly end?: Parameters<typeof letGo>[0];
-    readonly gated?: Parameters<typeof guarded>[2]['gated'];
-    // value: the ms the engine waits at its end for what it took, and an act for its journal line; none is `endGrace`.
-    readonly grace?: number | undefined;
-    readonly held?: (() => Hold) | undefined;
-    readonly home: string;
-    readonly life?: Parameters<typeof living>[0];
-    readonly log?: Log | undefined;
-    readonly named?: Parameters<typeof tableOf>[0];
-    readonly open?: Parameters<typeof setRight>[0];
-    // value: the memory's store of the operations, which an engine reopened reads back; none keeps them for the run alone.
-    readonly operations?: Parameters<typeof reopened>[0]['operations'];
-    // value: the user a connection's peer runs as, as the kernel says; none given, the start reads the opened system's.
-    readonly peer?: Peer | undefined;
-    // value: the kernel's randomness an operation's id is drawn from; none numbers the operations in order.
-    readonly random?: ((count: number) => Uint8Array) | undefined;
-    readonly remember?: Remember | undefined;
-    readonly state: string;
-    // value: the system the start opens, named by the composition root: the real one when shipped, never at run time.
-    readonly system?: System | undefined;
-};
+export type Fields = Acts &
+    Doorway & {
+        readonly beats?: Parameters<typeof beating>[1];
+        readonly calls: readonly Handler[];
+        readonly data?: string | undefined;
+        readonly end?: Parameters<typeof letGo>[0];
+        readonly gated?: Parameters<typeof guarded>[2]['gated'];
+        // value: the ms the engine waits at its end for what it took, and an act for its journal line; none is `endGrace`.
+        readonly grace?: number | undefined;
+        readonly held?: (() => Hold) | undefined;
+        readonly home: string;
+        readonly life?: Parameters<typeof living>[0];
+        readonly log?: Log | undefined;
+        readonly named?: Parameters<typeof tableOf>[0];
+        readonly open?: Parameters<typeof setRight>[0];
+        // value: the memory's store of the operations, which an engine reopened reads back; none keeps them for the run alone.
+        readonly operations?: Parameters<typeof reopened>[0]['operations'];
+        // value: the user a connection's peer runs as, as the kernel says; none given, the start reads the opened system's.
+        readonly peer?: Peer | undefined;
+        // value: the kernel's randomness an operation's id is drawn from; none numbers the operations in order.
+        readonly random?: ((count: number) => Uint8Array) | undefined;
+        readonly remember?: Remember | undefined;
+        readonly state: string;
+        // value: the system the start opens, named by the composition root: the real one when shipped, never at run time.
+        readonly system?: System | undefined;
+    };
 
 // value: the place the engine holds once its lock is taken: its folder, the system opened for it, and its lock.
 type Place = { readonly folder: Held; readonly local: Local; readonly lock: Marking };
@@ -228,7 +226,8 @@ export class Process {
                 typed,
                 unwritten,
             });
-            new Door(answers, { ...grace, log, now }).begin(lived.serving, this.fields.doors);
+            const { serving, watching: lasting } = lived;
+            doorway(answers, this.fields, { bound: grace, log, now, serving, watching: lasting });
             await besideAgent(lived.serving, folder, bound.listener, {
                 ...lived.said,
                 agent: this.fields.agent,

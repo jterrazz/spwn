@@ -46,6 +46,15 @@ export async function carried(
     }
 }
 
+// value: how long a quiet connection waits before the system asks whether the machine is still there, in milliseconds.
+const quiet = 30_000;
+
+// value: a connection to a machine's port 22 at the address handed, which ends by itself once the machine is gone.
+export async function sshd(context: Context, address: string): Promise<Socket> {
+    const socket = await reach(context, joined(address, 22));
+    return socket.setKeepAlive(true, quiet).setNoDelay(true);
+}
+
 // invariant: a session is carried between `input` and `output` and a machine's port 22 at the address handed.
 export async function carry(
     context: Context,
@@ -53,5 +62,6 @@ export async function carry(
     input: Readable,
     output: Writable,
 ): Promise<void> {
-    await carried(context, await reach(context, joined(address, 22)), input, output);
+    const socket = await reach(context, joined(address, 22));
+    await carried(context, socket, input, output);
 }

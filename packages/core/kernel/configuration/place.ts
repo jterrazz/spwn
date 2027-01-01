@@ -42,6 +42,11 @@ export const machines = 'vms';
 // engine keeps its native library in a folder of that name too: only the socket in it makes a computer a guest.
 export const door = 'door';
 
+// value: the two sockets beside that one, by what each carries: a session to port 22 of another machine, and the ssh
+// agent that signs the login of that session.
+export const pipe = 'pipe.sock';
+export const agent = 'agent.sock';
+
 // value: the app tag without its leading v, shared with the engine and its guest programs.
 declare const SPWN_VERSION: string | undefined;
 export const version = typeof SPWN_VERSION === 'string' ? SPWN_VERSION : 'dev';

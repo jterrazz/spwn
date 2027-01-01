@@ -1,3 +1,4 @@
+import { calledBy } from '../../../../kernel/call/caller.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Reached } from '../../contract/documents.ts';
 import type { ExecInput, MachineInput } from '../../contract/inputs.ts';
@@ -18,7 +19,8 @@ async function asked<T>(name: string, answer: Promise<T>): Promise<T> {
 // another Mac (`mac/machine`) is refused by that Mac's name, since its machines trust that Mac's key alone, unless a
 // machine of this Mac has that very name. A machine is called by its id or its name, found among those of this Mac
 // before any pin, and answered by its id alone, so no word ssh reads as an option is ever handed on. Spwn's own ssh
-// files are written again before the answer, so the configuration the owner's ssh reads holds the machine.
+// files are written again before the answer, so the configuration the owner's ssh reads holds the machine; a machine
+// that asks reads none of them, so it is told the host key instead and writes nothing on the Mac.
 async function reach(machines: Machines, context: Context, raw: string): Promise<Reached> {
     const slash = raw.indexOf('/');
     if (slash !== -1 && guestNamed(await machines.known(context, raw), raw) === undefined) {
@@ -30,6 +32,11 @@ async function reach(machines: Machines, context: Context, raw: string): Promise
     const fingerprint = await asked(machine.name, r.pinned(context, machine.id));
     if (fingerprint === '') {
         throw unpinned.of(machine.name);
+    }
+    if (calledBy(context) !== undefined) {
+        const hostKey = await asked(machine.name, r.hostKey(context, machine.id));
+        const address = await asked(machine.name, r.address(context, machine.id));
+        return { address, config: '', hostKey, machine: machine.id };
     }
     await asked(machine.name, r.spell(context));
     const address = await asked(machine.name, r.address(context, machine.id));

@@ -1,7 +1,8 @@
 import { withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { unlessEnded } from '../../../../kernel/confirmation/racing.ts';
-import { differs, forbidden, placed, prepare, readBack, waitAfter } from '../domain/door.ts';
+import { differs, forbidden, placed, prepare, readBack, waitAfter, ways } from '../domain/door.ts';
+import type { Way } from '../domain/door.ts';
 import type { Shell } from './gateway/guest.ts';
 import { ShutError } from './shut.ts';
 
@@ -31,8 +32,8 @@ export type Caller = { readonly creation: string; readonly id: string };
 // value: a machine made whole that runs now, with the identity of the disk its record keeps and the system it runs.
 export type Running = Caller & { readonly disk: string; readonly system: string };
 
-// value: what answers one connection of a machine until it ends or its context does.
-export type Answer = (context: Context, connection: Inward, caller: Caller) => void;
+// value: what answers one connection of a machine, by the way it came, until it ends or its context does.
+export type Answer = (context: Context, connection: Inward, caller: Caller, way: Way) => void;
 
 export type DoorPorts = {
     // value: a new connection to a machine, by the key pinned for it.
@@ -92,14 +93,18 @@ async function socketOf(
     context: Context,
     shell: Doorway,
     { system }: Running,
-    take: (connection: Inward) => void,
+    take: (connection: Inward, way: Way) => void,
 ): Promise<void> {
     const path = placed(await said(context, shell, prepare()));
     if (path === undefined) {
         throw new Error('the machine did not say where its socket goes');
     }
     try {
-        await shell.inward(within(context), path, take);
+        for (const [way, at] of ways(path)) {
+            await shell.inward(within(context), at, (connection) => {
+                take(connection, way);
+            });
+        }
     } catch (error) {
         throw await refused(context, shell, error);
     }
@@ -108,10 +113,11 @@ async function socketOf(
         throw new ShutError(wrong);
     }
 }
-// invariant: each machine made whole that runs has one door, a private socket in it that leads to this engine over a
+
+// invariant: each machine made whole that runs has one door, private sockets in it that lead to this engine over a
 // connection of its own, which the engine opens: nothing listens on a port. A door opens only on the very disk its
 // record keeps, over the key pinned for it, with the program of this build in it, and only when its folder and its
-// socket read back as the user's alone. It is opened after each start, and again after a cut, each time later, only
+// sockets read back as the user's alone. It is opened after each start, and again after a cut, each time later, only
 // while its machine runs. What stands in the way is kept, for whoever shows the machine. A caller is the creation the
 // opening read on this Mac, held beside its connection: nothing a guest writes names it.
 export class Doors {
@@ -227,12 +233,12 @@ export class Doors {
         const [lived, leave] = withCancel(context);
         const caller = { creation: one.creation, id: one.id };
         try {
-            await socketOf(lived, shell, one, (connection) => {
+            await socketOf(lived, shell, one, (connection, way) => {
                 if (held.why !== undefined || lived.signal.aborted) {
                     connection.close();
                     return;
                 }
-                answer(lived, connection, caller);
+                answer(lived, connection, caller, way);
             });
             held.why = undefined;
             await unlessEnded(lived.signal, shell.gone);

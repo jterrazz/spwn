@@ -1,16 +1,15 @@
 import { busy, interrupted } from '@spwn/core/engine/engine/contract';
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
-import type { Gated } from '@spwn/core/engine/engine/contract/scoped';
-import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { logging, watched } from './answering.ts';
-import { closed, operationsCalls } from './asked.ts';
+import { operationsCalls } from './asked.ts';
 import { aborted, within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
-import { journaled, keptBy, refusing } from './ended.ts';
-import type { Acts } from './ended.ts';
+import { journaled, keptBy } from './ended.ts';
+import { faced } from './faced.ts';
+import type { Faced } from './faced.ts';
 import { fetchCall, Fetches, knownCall } from './fetches.ts';
 import { foreseen } from './foreseen.ts';
 import { unnamed } from './held.ts';
@@ -25,11 +24,9 @@ import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
 import { operated } from './operations.ts';
 import type { Operations } from './operations.ts';
-import { writeFor } from './quiet.ts';
 import { beside, reads } from './reading.ts';
 import type { ReadBound } from './reading.ts';
 import { started } from './running.ts';
-import type { Logged } from './serve.ts';
 import type { Spelled } from './spelled.ts';
 import { alone } from './staged.ts';
 import type { Asking, Work } from './staged.ts';
@@ -38,22 +35,18 @@ import { timed } from './timed.ts';
 // value: what the guarded calls are handed: the calls, the log, what the engine does with every act that ended, the
 // grace the journal is waited for, none waiting for it whole, and the keys each act takes, the lock table's own rows
 // when none are handed.
-export type Guards = Acts &
-    Logged & {
-        readonly bound?: Bound | undefined;
-        readonly calls: readonly Handler[];
-        // value: what judges the calls a machine asks; none refuses every one.
-        readonly gated?: Gated | undefined;
-        readonly keyed?: Holds | undefined;
-        // value: the registry an act that lasts is registered in; none registers nothing.
-        readonly operations?: Operations | undefined;
-        // value: the acts that take their keys one phase at a time; none takes every act's keys whole.
-        readonly staged?: Staged | undefined;
-        readonly read?: ReadBound | undefined;
-        // value: the input of an act with its machine under its id; none reads it as it was typed.
-        readonly spelled?: Spelled | undefined;
-        readonly turn?: Bound | undefined;
-    };
+export type Guards = Faced & {
+    readonly calls: readonly Handler[];
+    readonly keyed?: Holds | undefined;
+    // value: the registry an act that lasts is registered in; none registers nothing.
+    readonly operations?: Operations | undefined;
+    // value: the acts that take their keys one phase at a time; none takes every act's keys whole.
+    readonly staged?: Staged | undefined;
+    readonly read?: ReadBound | undefined;
+    // value: the input of an act with its machine under its id; none reads it as it was typed.
+    readonly spelled?: Spelled | undefined;
+    readonly turn?: Bound | undefined;
+};
 
 // value: an act that runs beside the turn: its label, from its name and the guests its keys name, what cancels it, and
 // whether an end of the engine did.
@@ -244,10 +237,9 @@ function acted(
 // `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act is
 // timed while it runs alone and handed with what it ended on. The journal keeps a line of each act that ended, but for
 // those `lined.ts` excuses, which are handed to nothing either; a read never is a line. A call that fails is a line of
-// the log, by its code alone. The gate is around them all: a call it refuses waits for nothing, and is a line of
-// the machine that asked it, a read as well.
+// the log, by its code alone. The gate is around them all (`faced.ts`).
 export function guarded(one: One, watching: Context, asked: Guards): readonly Handler[] {
-    const { ended, gated = closed, keep, operations } = asked;
+    const { ended, keep, operations } = asked;
     const clock = asked.clock ?? asked.now;
     const calls =
         operations === undefined ? asked.calls : [...asked.calls, ...operationsCalls(operations)];
@@ -280,13 +272,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
                       asked,
                   );
         const kept = keptBy(asked, meta);
-        return gated(
-            writing && kept !== undefined ? journaled(answering, kept) : answering,
-            (failing, says, asker) => {
-                writeFor(asker, asked, { about: brick(failing), says });
-            },
-            kept && refusing(kept),
-        );
+        return faced(writing && kept !== undefined ? journaled(answering, kept) : answering, asked);
     });
     return answered.all;
 }

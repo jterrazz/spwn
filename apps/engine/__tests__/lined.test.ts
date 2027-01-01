@@ -1,20 +1,25 @@
 import type { Handler } from '@spwn/core/kernel/call/call';
+import { callingAs } from '@spwn/core/kernel/call/caller';
 import { background, recordedTarget, recordTarget } from '@spwn/core/kernel/confirmation/context';
 
 import { guarded, One } from '../guarded.ts';
 import { excused, lined } from '../lined.ts';
+import { dev } from './support/doored.ts';
 import { kept } from './support/ground.ts';
 import { change, naming, read, settled } from './support/specimens.ts';
 
 const answers = async (): Promise<unknown> => await Promise.resolve({});
 
-// value: the lines the journal kept of calls asked in turn, each by its name and the machine it is about.
+// value: the lines the journal kept of calls asked in turn, each by its name and the machine it is about; a gate that
+// lets everything past stands before those a machine asks.
 async function lines(
     asked: readonly (readonly [handler: Handler, input: string])[],
+    asker = background(),
 ): Promise<readonly string[]> {
     const seen: string[] = [];
     const calls = guarded(new One(), background(), {
         calls: asked.map(([handler]) => handler),
+        gated: (handler) => handler,
         keep: async (context, name) => {
             seen.push(`${name} ${recordedTarget(context) ?? 'none'}`);
             await Promise.resolve();
@@ -23,7 +28,7 @@ async function lines(
         now: () => 0,
     });
     for (const [i, each] of calls.entries()) {
-        await settled(each.invoke(background(), asked[i]?.[1] ?? '{}'));
+        await settled(each.invoke(asker, asked[i]?.[1] ?? '{}'));
     }
     return seen;
 }
@@ -58,6 +63,28 @@ describe('lined', () => {
         // Then - the act alone is written
         expect(seen).toStrictEqual(['garden.water none']);
     });
+
+    test.each([
+        ['dev:/tmp/a', 'lab:/tmp/b', 'machines.cp lab'],
+        ['lab:/tmp/b', 'dev:/tmp/a', 'machines.cp lab'],
+        ['box:/tmp/c', 'lab:/tmp/b', 'machines.cp lab'],
+        ['dev:/tmp/a', 'dev:/tmp/b', 'machines.cp dev'],
+    ])(
+        'a copy dev asks from %s to %s is about the other machine',
+        async (source, destination, line) => {
+            // Given - the copy
+            const copy = naming('machines.cp', ['source', 'destination'], answers);
+
+            // When - dev asks it
+            const seen = await lines(
+                [[copy, JSON.stringify({ destination, source })]],
+                callingAs(background(), dev),
+            );
+
+            // Then - its line says where it went
+            expect(seen).toStrictEqual([line]);
+        },
+    );
 
     test('a choice made for every machine is about none of them', async () => {
         // Given - a setting chosen for all the machines
