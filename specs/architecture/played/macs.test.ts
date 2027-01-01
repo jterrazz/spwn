@@ -10,6 +10,9 @@ const ours =
     "(github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository";
 const ready = '!github.event.pull_request.draft';
 
+// value: the two lines hosted Macs are asked for in: the pull requests in one, `main` and the day in the other.
+const lane = `mac-\${{ github.event_name == 'pull_request' && 'pull' || 'main' }}`;
+
 // value: whether a job is for `main` and the day alone.
 const alone = (job: string): boolean =>
     job.includes("\n        if: github.event_name != 'pull_request'\n");
@@ -47,10 +50,10 @@ function lacks(text: string): readonly string[] {
         ],
         ['no day plays it again', /^ {4}schedule:\n {8}- cron: /mu.test(started)],
         [
-            'a job asks for a Mac beside another',
+            'a job asks for a Mac beside another of its line',
             macs.every((job) =>
                 job.includes(
-                    '        concurrency:\n            group: mac\n            queue: max\n',
+                    `        concurrency:\n            group: ${lane}\n            queue: max\n`,
                 ),
             ),
         ],
@@ -94,7 +97,7 @@ describe('macs', () => {
         expect(runs(table, '.github/workflows/real.yaml')).toBe(true);
     });
 
-    test('a workflow that asks for a Mac asks for one at a time, never for Markdown, a fork nor a draft, and again each day', () => {
+    test('a workflow that asks for a Mac asks for one at a time in its line, never for Markdown, a fork nor a draft, and again each day', () => {
         // Given - the workflows, and one of a Mac that says nothing of the kind
         const files = filesOnDisk(root);
         const found = files
