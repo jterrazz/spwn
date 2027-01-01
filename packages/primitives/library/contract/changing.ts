@@ -105,6 +105,11 @@ export const notKept = new Worded(unreadable, {
     when: 'the new file could not carry all the old one does, so nothing was written and the file is as it was',
 });
 
+export const notUndone = new Worded(unreadable, {
+    repair: 'open both files the cause names, keep the text you want in the first, then delete the second',
+    when: 'the change was cut short by another save or by the disk, and two texts are left',
+});
+
 // value: every way a change to a file is refused for what that file, its parents or its disk are, by its name: several
 // share a code, and only their sentence tells one from another.
 export const unwritten = {
@@ -118,6 +123,7 @@ export const unwritten = {
     notHeld,
     notInPack,
     notKept,
+    notUndone,
     packUnread,
     parentFirst,
     parentUnread,
