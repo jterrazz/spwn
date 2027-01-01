@@ -99,6 +99,25 @@ describe('making', () => {
         });
     });
 
+    test('a part this window has no words for is still shown, however many there are', async () => {
+        // Given - a plan with more parts than this window knows, one of them twice
+        const more = [
+            'Base: @yours/base, from @acme/mid',
+            'Inherited sign-ins: claude; github, from @yours/base',
+            'It also asks for `gh` to be signed in',
+        ];
+
+        // When - it is read
+        const shown = await foretold({ ...whole, steps: [...whole.steps, ...more] });
+
+        // Then - none is lost
+        expect(shown.kind === 'foretold' && shown.says.slice(SAYS.length)).toStrictEqual([
+            { said: '@yours/base (from @acme/mid)', title: 'Builds on' },
+            { said: 'claude, github (from @yours/base)', title: 'Inherited sign-ins' },
+            { said: 'It also asks for gh to be signed in', title: 'Also' },
+        ]);
+    });
+
     test.each([
         ['another text', { ...whole, steps: ['Add line 1: kind: pack', LINES[1], ...SAYS] }],
         ['lines out of order', { ...whole, steps: [LINES[1], LINES[0], ...SAYS] }],

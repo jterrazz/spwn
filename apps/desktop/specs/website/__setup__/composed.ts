@@ -123,7 +123,7 @@ function composedBy(asked: null | string) {
 /** What the folders and the Machinefile an address names have the window drawn on. */
 export function stagedBy(asked: Pick<URLSearchParams, 'get'>) {
     const [foldered, composed] = [
-        folderedBy(asked.get('folders')),
+        folderedBy(asked.get('folders'), asked.get('saving')),
         composedBy(asked.get('composed')),
     ];
     return {

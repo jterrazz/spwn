@@ -1,15 +1,34 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 
-type Decision = { title: string; detail: string; accept: () => void };
+import { useModal } from './controls.tsx';
+
+type Decision = { title: string; detail: string; verb?: string; accept: () => void };
 const Decisions = createContext<((request: Decision) => void) | undefined>(undefined);
 
-export function useDecision() {
+function useAsking() {
     const ask = useContext(Decisions);
+    if (ask === undefined) {
+        throw new Error('A draft change requires the window confirmation host.');
+    }
+    return ask;
+}
+
+export function useDeletion() {
+    const ask = useAsking();
+    return (name: string, accept: () => void) => {
+        ask({
+            title: `Delete the draft ${name}?`,
+            detail: 'It is removed from this Mac and cannot be brought back. Files in your folders stay.',
+            verb: 'Delete',
+            accept,
+        });
+    };
+}
+
+export function useDecision() {
+    const ask = useAsking();
     return (accept: () => void, name?: string) => {
-        if (ask === undefined) {
-            throw new Error('A draft change requires the window confirmation host.');
-        }
         ask(
             name === undefined
                 ? {
@@ -27,14 +46,7 @@ export function useDecision() {
 }
 
 function Question({ request, close }: { request: Decision; close: () => void }) {
-    const dialog = useRef<HTMLDialogElement>(null);
-    useEffect(() => {
-        const element = dialog.current;
-        element?.showModal();
-        return () => {
-            element?.close();
-        };
-    }, []);
+    const dialog = useModal();
     return (
         <dialog
             aria-describedby="replace-detail"
@@ -57,7 +69,7 @@ function Question({ request, close }: { request: Decision; close: () => void }) 
                     }}
                     type="button"
                 >
-                    Replace
+                    {request.verb ?? 'Replace'}
                 </button>
             </div>
         </dialog>

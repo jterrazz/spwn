@@ -6,6 +6,8 @@ import { problem, record, restoreDrafts } from './drafts.ts';
 // value: where this app keeps drafts on this Mac: the saved ones, and the one left open.
 const SAVED = 'spwn-machinefiles-v1';
 const OPEN = 'spwn-machinefile-open-v1';
+// value: what was found there and could not be read, left as it was.
+const ASIDE = 'spwn-machinefiles-unread-v1';
 
 function written(key: string, value: string): boolean {
     try {
@@ -34,27 +36,57 @@ export function dirty(
 /** Keeps the saved drafts, and says whether they are. */
 export const keepSaved = (saved: Saved): boolean => written(SAVED, JSON.stringify(saved));
 
-/** The drafts kept on this Mac; what cannot be read is left out. */
-export function savedKept(documents: Documents): Saved {
+/** Tells the saved drafts again each time another window of this app changes them. */
+export function savedElsewhere(heard: () => void): () => void {
+    const told = ({ key }: StorageEvent) => {
+        if (key === SAVED) {
+            heard();
+        }
+    };
+    globalThis.addEventListener('storage', told);
+    return () => {
+        globalThis.removeEventListener('storage', told);
+    };
+}
+
+// invariant: drafts nobody can read are copied aside before the next saving writes over them.
+/** The drafts kept on this Mac, and whether some of them could not be read. */
+export function savedKept(documents: Documents): {
+    readonly saved: Saved;
+    readonly unread: boolean;
+} {
+    let text = '{}';
     try {
-        return restoreDrafts(localStorage.getItem(SAVED) ?? '{}', documents);
+        text = localStorage.getItem(SAVED) ?? text;
+        const saved = restoreDrafts(text, documents);
+        const held: unknown = JSON.parse(text);
+        if (record(held) && Object.keys(held).length === Object.keys(saved).length) {
+            return { saved, unread: false };
+        }
+        written(ASIDE, text);
+        return { saved, unread: true };
     } catch {
-        return {};
+        written(ASIDE, text);
+        return { saved: {}, unread: true };
     }
 }
 
-/** Keeps the draft left open while it holds unsaved work, and says whether nothing of it would be lost. */
-export function keepOpen(active: Active, saved: Saved, documents: Documents): boolean {
-    if (!active.started || !dirty(active, saved, documents)) {
-        localStorage.removeItem(OPEN);
-        return true;
-    }
-    const { buffer, doc, kept, key, name, trace } = active;
+/** Keeps the draft left open, and says whether all of it is. */
+export function keepOpen({ buffer, doc, kept, key, name, trace }: Active): boolean {
     // invariant: a draft that no reader would take back leaves the last one that was kept in its place.
     return (
         problem(doc) === '' &&
         written(OPEN, JSON.stringify({ buffer, file: { doc, origin: key, ...trace }, kept, name }))
     );
+}
+
+/** Nothing is left open any more. */
+export function closeOpen(): void {
+    try {
+        localStorage.removeItem(OPEN);
+    } catch {
+        // value: what cannot be reached was not kept either.
+    }
 }
 
 /** The draft left open when this app last quit, if it can still be read. */

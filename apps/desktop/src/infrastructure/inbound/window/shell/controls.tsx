@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 
 import type { Follow } from '../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
@@ -42,6 +42,19 @@ export const place = (machine: string, tab = 'overview'): Route => ({
 export function useValue<T>(f: Follow<T>) {
     const read = useRead(f);
     return read.kind === 'read' ? servedOf<T>(read.value) : undefined;
+}
+/** A dialog open for as long as it is drawn. */
+export function useModal() {
+    const dialog = useRef<HTMLDialogElement>(null);
+    // invariant: it closes while it is still in the page, which gives the focus back to the button it was opened from.
+    useLayoutEffect(() => {
+        const element = dialog.current;
+        element?.showModal();
+        return () => {
+            element?.close();
+        };
+    }, []);
+    return dialog;
 }
 export const value = (n: number | undefined, unit = '') =>
     n === undefined ? '—' : Number(n.toFixed(1)) + unit;

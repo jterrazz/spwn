@@ -7,9 +7,8 @@ import type { Failure, Link, Told } from '../watched.ts';
 import { plainWords, reasonOf } from '../worded.ts';
 import { everyOf, listOf, textOf } from './asked.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
+import { NOTHING, whyOf } from './rewritten.ts';
 import { wiredOf } from './wired.ts';
-
-const NOTHING = 'Nothing was written.';
 
 // value: the steps of a planned `library.new` (packages/primitives/library/internal/application/making.ts): each line of
 // value: the text in its order, then what it comes to (packages/primitives/library/internal/domain/composed.ts).
@@ -53,12 +52,13 @@ function sayOf(step: string): { readonly said: string; readonly title: string } 
         const why = plainWords(step.slice(UNKNOWN.length));
         return { said: `Unknown until this can be read: ${why}`, title: 'What it gives' };
     }
-    const at = step.indexOf(': ');
-    const [title, none] = TITLES[step.slice(0, at)] ?? [];
-    const said = step.slice(at + 2);
-    return title === undefined || none === undefined
-        ? { said: step, title: 'Also' }
-        : { said: said === 'none' ? none : pieces(said), title };
+    const { said, title } = /^(?<title>[^:`]+): (?<said>[\s\S]+)$/u.exec(step)?.groups ?? {};
+    if (title === undefined || said === undefined) {
+        return { said: plainWords(step), title: 'Also' };
+    }
+    // invariant: a part this window has no words for is still shown, in those of the engine.
+    const [worded, none] = TITLES[title] ?? [title, 'None'];
+    return { said: said === 'none' ? none : pieces(said), title: worded };
 }
 
 // value: the name a file gives that nothing here holds, and the folder it would come from when none is open by it.
@@ -104,8 +104,6 @@ function previewOf(text: string, answer: unknown): Previewed {
 
 type Why = keyof typeof refusals.unmade;
 
-const isWhy = (name: string): name is Why => Object.hasOwn(refusals.unmade, name);
-
 // value: why a file is not made, each beside the part of the question it is about, in the words of the window.
 const WORDS: Readonly<
     Record<
@@ -141,16 +139,6 @@ const WORDS: Readonly<
     ],
 };
 
-// value: which refusal of a new file a failure is: by its code and its sentence, which alone tells those that share a
-// value: code apart; by its code when it has one sentence.
-function whyOf({ code, when }: Failure): undefined | Why {
-    const rows = Object.entries(refusals.unmade).filter(([, one]) => one.code === code);
-    const found =
-        rows.find(([, one]) => one.when === when)?.[0] ??
-        (rows.length === 1 ? rows[0]?.[0] : undefined);
-    return found !== undefined && isWhy(found) ? found : undefined;
-}
-
 function textRefused(subject: string): Exclude<Previewed, { kind: 'foretold' }> {
     const { line, says = '' } =
         /^\S+: (?:line (?<line>\d+): )?(?<says>[\s\S]*)$/u.exec(subject)?.groups ?? {};
@@ -165,7 +153,7 @@ function textRefused(subject: string): Exclude<Previewed, { kind: 'foretold' }> 
 
 /** Why a file cannot be made, in the window's words; a refusal it has none for keeps the engine's reason alone. */
 export function unpreviewed(failure: Failure): Exclude<Previewed, { kind: 'foretold' }> {
-    const why = whyOf(failure);
+    const why = whyOf(refusals.unmade, failure);
     if (why === 'planMoved' || failure.code === refusals.changed) {
         return { kind: 'meanwhile' };
     }

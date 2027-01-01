@@ -100,11 +100,13 @@ export function useSaving(given: Given) {
             if (left || ran.kind !== 'refused') {
                 announce(ran.said);
             }
+            if (ran.kind !== 'refused') {
+                given.made();
+            }
             if (left) {
                 return;
             }
             if (ran.kind !== 'refused') {
-                given.made();
                 open({ id: `@${place.name}/${name}`, page: 'machinefile' });
             } else if (ran.stale === true) {
                 ask({ ...asked, moved: true, wait: 0 });

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { Device, Operation, Series } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../application/fleet/rules.ts';
 import { usePage } from './context.tsx';
-import { Btn, useValue, value } from './controls.tsx';
+import { Btn, useModal, useValue, value } from './controls.tsx';
 import { useDefinitions } from './draft-window.tsx';
 import type { Sized } from './drafts.ts';
 import { gigabytes } from './drafts.ts';
@@ -179,17 +179,7 @@ export function DraftReview({
 }) {
     const [id, choose] = useState('');
     const [count, copies] = useState(1);
-    const dialog = useRef<HTMLDialogElement>(null);
-    useEffect(() => {
-        const el = dialog.current;
-        if (!el) {
-            return;
-        }
-        el.showModal();
-        return () => {
-            el.close();
-        };
-    }, []);
+    const dialog = useModal();
     const capacity = useCapacity(doc, id, count);
     const warnings = useWarnings(doc, capacity);
     return (

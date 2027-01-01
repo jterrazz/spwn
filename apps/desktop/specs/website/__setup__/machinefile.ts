@@ -93,7 +93,7 @@ const HELD: Readonly<Record<Asked, readonly string[]>> = {
     simple: ['@spwn/git'],
 };
 
-const failure = (
+export const failure = (
     { code, when }: { readonly code: string; readonly when: string },
     subject: string,
 ) => line({ failure: { code, repair: '', subject, type: 'refused', when } });

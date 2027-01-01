@@ -138,7 +138,7 @@ describe.each(['cr', 'wk'] as const)('machinefiles — editing a copy in %s', (e
         // When - the owner clears just the disk and reopens the shelf
         await disk.fill('');
         await page.getByRole('button', { name: 'Save draft' }).click();
-        await textIn(page, ['.st-card [role="status"]', 'Saved for this window.']);
+        await textIn(page, ['.st-card [role="status"]', 'Kept on this Mac.']);
         await page.getByRole('button', { name: 'My Machinefiles' }).click();
         const card = page.getByRole('button', { name: 'Open browser', exact: true });
         // Then - the control shares the row and the saved summary reflects only two values

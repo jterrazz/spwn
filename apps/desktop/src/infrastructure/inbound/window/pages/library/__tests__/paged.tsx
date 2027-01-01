@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import { working } from '../../../../../../application/gateway/work.ts';
+import type { Route } from '../../../../../../application/routes/route.ts';
 import { NOW } from '../../../overlays/__tests__/world.ts';
 import { PageGiven } from '../../../shell/context.tsx';
 import type { PageContext } from '../../../shell/context.tsx';
@@ -10,10 +11,12 @@ import type { PageContext } from '../../../shell/context.tsx';
 export function Paged({
     children,
     fleet,
+    opened = [],
     said = [],
 }: {
     readonly children: ReactNode;
     readonly fleet: Fleet;
+    readonly opened?: Route[];
     readonly said?: string[];
 }): ReactElement {
     const given: PageContext = {
@@ -29,7 +32,9 @@ export function Paged({
         clock: () => NOW,
         filter: () => undefined,
         fleet,
-        open: () => undefined,
+        open: (route) => {
+            opened.push(route);
+        },
         route: { id: 'web', page: 'machinefile' },
         tabs: [],
     };

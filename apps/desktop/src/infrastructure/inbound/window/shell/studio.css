@@ -694,17 +694,22 @@ body .in .pcard .ah {
     flex: 1 1 200px;
     min-width: 0;
 }
-.st-saving .st-into select {
+.st-saving .st-into :is(input, select) {
+    box-sizing: border-box;
+    width: 100%;
     max-width: none;
+    height: 40px;
+    margin: 0;
 }
 .st-into .st-warn {
     flex: 1 0 100%;
 }
 .st-preview {
     flex: 0 1 auto;
-    min-height: min(260px, 30dvh);
+    min-height: min(160px, 24dvh);
     margin-top: 8px;
     overflow: auto;
+    border-bottom: 1px solid var(--hair);
 }
 .st-text {
     margin: 0;

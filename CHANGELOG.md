@@ -11,9 +11,11 @@ What changes for you in each version of Spwn, newest first. The page of each
 - **Open a folder and edit it live.** Press Open folder in Machinefiles and choose it once, or run `spwn sources open ~/fleet`. Spwn reads your Machinefiles and plugins as they are on disk. Save a file, and the next plan has it. No commit and no update are needed.
 - **Change a Machinefile with one command.** `spwn machinefile show` lists the image, the size, the packs and the plugins, each with the file it comes from. `spwn library change @fleet/dev --add @spwn/bun` adds a plugin and keeps your comments.
 - **See what a Machinefile is made of, and change it there.** Its page in the Library shows the base, the size, the packs and the plugins, each with the file it comes from. Add, remove or change one, read the plan, then write it to the file.
+- **Save a draft to a folder.** In the Machinefile editor, press Save to a folder. Read the file, where it goes and what it gives, then press Save. Its page opens. No machine changes.
 
 ### Changes
 
+- Drafts of Machinefiles stay on this Mac when you close the window or quit Spwn. The one you left open is offered again. Delete a draft from the list when you no longer need it.
 - `spwn sources open` replaces `spwn sources add --clone`. The clones you follow become open folders by themselves, under the same names, even when you gave their path through a link such as `~/code`: Spwn follows it once and keeps the real path. A plan you read before the update has to be read again.
 - Machinefiles lists your files under the folder they are in. Any folder of yours opens there, whatever its name: when that name is taken, reserved or cannot be written in a command, Spwn finds one for commands and the window keeps showing the real one. In a terminal, `--free` does the same. Close folder makes Spwn forget a folder and deletes nothing. A folder that is missing, that your rights or macOS keep closed, or that other people can change, says which with what to do.
 - An open folder can be any folder of yours, with git or without. Spwn never runs git in it, and leaves aside the files it does not know.

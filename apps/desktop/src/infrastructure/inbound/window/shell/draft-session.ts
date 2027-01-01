@@ -4,11 +4,12 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useBegin, usePage } from './context.tsx';
 import { route, useValue } from './controls.tsx';
 import { useDecision } from './draft-decisions.tsx';
-import { opening, original, unstarted, useBook } from './draft-window.tsx';
+import { useForgetting } from './draft-discarding.ts';
+import { opening, original, useBook } from './draft-window.tsx';
 import type { Trace } from './draft-window.tsx';
 import type { Machinefile } from './drafts.ts';
 import { parseDraft, problem } from './drafts.ts';
-import { dirty, keepSaved } from './kept.ts';
+import { dirty } from './kept.ts';
 import { renderSource } from './source.ts';
 
 type Say = (note: string) => void;
@@ -31,7 +32,7 @@ export function useEditor() {
     const { open } = usePage();
     const replacing = useReplacing();
     const book = useBook();
-    const { active, catalogue, change, documents, saved } = book;
+    const { active, catalogue, change, documents, saved, unread } = book;
     function editFile(key: string, name: string, doc: Machinefile, from: Trace = {}) {
         replacing(() => {
             change(opening(book, { key, name, doc }, from));
@@ -61,6 +62,7 @@ export function useEditor() {
         editFile,
         importFile,
         saved,
+        unread,
         catalogue,
         original: (key: string) => original(catalogue, key),
         resume:
@@ -90,19 +92,6 @@ function useClipboard(say: Dispatch<SetStateAction<string>>) {
         });
     }
     return { copy, copying };
-}
-
-// invariant: a draft leaves the drafts once its file is written, under the name it was saved by.
-function useForgetting() {
-    const { active, catalogue, change, documents, saved, store } = useBook();
-    return () => {
-        const left = Object.fromEntries(
-            Object.entries(saved).filter(([one]) => one !== active.kept),
-        );
-        store(left);
-        keepSaved(left);
-        change(unstarted({ catalogue, documents, saved: left }));
-    };
 }
 
 function useDraftActions(say: Dispatch<SetStateAction<string>>) {
@@ -136,10 +125,9 @@ function useDraftActions(say: Dispatch<SetStateAction<string>>) {
     function replace() {
         withText((source) => {
             const nextTrace = { ...trace, source };
-            const next = { ...saved, [name]: { origin: key, doc, ...nextTrace } };
+            const file = { origin: key, doc, ...nextTrace };
             change({ ...active, kept: name, trace: nextTrace });
-            store(next);
-            say(keepSaved(next) ? 'Kept on this Mac.' : UNKEPT);
+            say(store((now) => ({ ...now, [name]: file })) ? 'Kept on this Mac.' : UNKEPT);
         });
     }
     return {

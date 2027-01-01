@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId, useRef } from 'react';
+import type { RefObject } from 'react';
 
 import { shortOf, titleOf } from '../../../../application/fleet/folders.ts';
 import type { Folder } from '../../../../application/fleet/gateway.ts';
@@ -6,7 +7,7 @@ import { writableIn } from '../../../../application/fleet/making.ts';
 import type { Previewed } from '../../../../application/fleet/making.ts';
 import { AS_TYPED } from '../parts/typed.ts';
 import { usePage } from './context.tsx';
-import { Btn, useValue } from './controls.tsx';
+import { Btn, useModal, useValue } from './controls.tsx';
 import { useSaving } from './saving.ts';
 import type { Place, Step } from './saving.ts';
 
@@ -46,8 +47,8 @@ function Foretold({
             <Text lines={lines} />
             <h3>What it gives</h3>
             <dl className="st-says">
-                {says.map(({ said, title }) => (
-                    <div key={title}>
+                {[...says.entries()].map(([at, { said, title }]) => (
+                    <div key={at}>
                         <dt>{title}</dt>
                         <dd>{said}</dd>
                     </div>
@@ -77,7 +78,7 @@ type Saving = ReturnType<typeof useSaving>;
 // invariant: a folder is asked for only when there is more than one, and the one chosen stays drawn once it is gone.
 function Into({
     blame,
-    saving: { name, place, rename, to },
+    saving: { name, place, rename, step, to },
     writable,
 }: {
     blame: Blame | undefined;
@@ -89,6 +90,7 @@ function Into({
         ? writable
         : [...writable, place];
     const isNamed = blame?.beside !== 'name';
+    const isWriting = step.kind === 'writing';
     return (
         <div className="st-into">
             {places.length > 1 && (
@@ -96,6 +98,7 @@ function Into({
                     Folder
                     <select
                         aria-describedby={id}
+                        disabled={isWriting}
                         onChange={(event) => {
                             const next = places.find((one) => one.name === event.target.value);
                             to(next ?? place);
@@ -116,6 +119,7 @@ function Into({
                     {...AS_TYPED}
                     aria-describedby={id}
                     aria-invalid={!isNamed}
+                    disabled={isWriting}
                     maxLength={63}
                     onChange={(event) => {
                         rename(event.target.value);
@@ -133,18 +137,20 @@ function Into({
 }
 
 function Preview({
+    at,
     blame,
     folders,
     step,
     text,
 }: {
+    at: RefObject<HTMLElement | null>;
     blame: Blame | undefined;
     folders: readonly Folder[];
     step: Step;
     text: string;
 }) {
     return (
-        <section aria-label="What will be written" className="st-preview" tabIndex={0}>
+        <section aria-label="What will be written" className="st-preview" ref={at} tabIndex={0}>
             {step.kind !== 'unnamed' && step.moved && (
                 <p className="st-missing" role="status">
                     Something changed since you read this. This is what will be written now. To
@@ -180,15 +186,8 @@ export function DraftSaving({
     text: string;
 }) {
     const id = useId();
-    const dialog = useRef<HTMLDialogElement>(null);
-    // invariant: the dialog closes while it is still in the page, which gives the focus back to its button.
-    useLayoutEffect(() => {
-        const element = dialog.current;
-        element?.showModal();
-        return () => {
-            element?.close();
-        };
-    }, []);
+    const dialog = useModal();
+    const preview = useRef<HTMLElement>(null);
     const { fleet } = usePage();
     const folders = useValue(fleet.folders) ?? [];
     const writable = writableIn(folders);
@@ -205,13 +204,17 @@ export function DraftSaving({
             <h2 id={id}>Save to a folder</h2>
             <p>Spwn writes this one file. No machine changes.</p>
             <Into blame={blame} saving={saving} writable={writable} />
-            <Preview blame={blame} folders={folders} step={step} text={text} />
+            <Preview at={preview} blame={blame} folders={folders} step={step} text={text} />
             <div className="st-row st-acts">
                 <Btn onClick={dismiss}>Cancel</Btn>
                 <Btn
                     cls="st-dark"
                     disabled={step.kind !== 'shown' || step.answer.kind !== 'foretold'}
-                    onClick={saving.write}
+                    onClick={() => {
+                        // invariant: Save goes dark while the file is written, and the answer is read in the preview.
+                        preview.current?.focus();
+                        saving.write();
+                    }}
                 >
                     {step.kind === 'writing' ? 'Saving…' : 'Save'}
                 </Btn>
