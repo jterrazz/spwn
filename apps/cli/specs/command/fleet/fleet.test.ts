@@ -42,6 +42,39 @@ describe('fleet', () => {
         ]);
     });
 
+    // invariant: a machine another made says which, by the name its maker had, and that it is there no more; a fleet of
+    // the owner's own machines is drawn as before.
+    test('a machine another made says which one made it', () => {
+        // Given - lab made by dev, which is there, and old by build, which is not
+        const dev = { creation: 'dev@20261130T000000Z', id: 'dev', name: 'dev' };
+        const build = {
+            creation: 'build@20261130T000000Z',
+            gone: true,
+            id: 'build',
+            name: 'Build',
+        };
+        const machines = [
+            { name: 'dev', state: 'running' },
+            { maker: dev, name: 'lab', state: 'stopped' },
+            { maker: build, name: 'old', state: 'stopped' },
+        ];
+
+        // When - the fleet and one of them are drawn
+        const shown = present('machines.show', { ...machines[2], id: 'old' });
+
+        // Then - who made each has a column of its own, and a line of its own on the machine
+        expect(drawnFleet({ machines })).toStrictEqual({
+            columns: ['name', 'state', 'made by'],
+            rows: [
+                ['dev', 'running', ''],
+                ['lab', 'stopped', 'dev'],
+                ['old', 'stopped', 'Build, deleted'],
+            ],
+        });
+        expect(JSON.stringify(shown)).toContain('Build, deleted');
+        expect(JSON.stringify(shown)).not.toContain('20261130T000000Z');
+    });
+
     // invariant: This Mac is drawn by the name its first run gave it, its kind said beside it, as the Overview says
     // it; a fleet whose This Mac has no name yet is drawn as before.
     test('the Mac itself is drawn by the name it was given, This Mac kept as its kind (F3)', () => {

@@ -5,14 +5,16 @@ import type { Host } from './host.ts';
 import { notMade } from './listing.ts';
 import { Looks } from './looks.ts';
 import { lookupOf } from './lookup.ts';
+import { creationsOf } from './made.ts';
 import { unread } from './record.ts';
 import { watched } from './said.ts';
 
 // value: the machines the records name, none of their guests asked: one whose make is not finished is not made.
 export async function recorded(host: Host, context: Context): Promise<readonly Machine[]> {
     const [records] = await host.book.list(context);
+    const there = creationsOf(records);
     return records.map(({ document: one }) =>
-        one.system === unread ? notMade(one) : { ...notMade(one), state: 'unread' },
+        one.system === unread ? notMade(one, there) : { ...notMade(one, there), state: 'unread' },
     );
 }
 

@@ -104,6 +104,11 @@ record under a reused id alone cannot establish disk identity.
 - `spwn machines show dev --json` can omit CPU and memory if sizing fails.
   Its [pages](contract/documents.ts) carry id, title, icon, order,
   pattern, call and optional code. The engine supplies the list.
+- `list`, `watch` and `show` give `maker` for a machine another machine
+  made: the `creation` and `id` of its maker, which never change, and the
+  `name` that one had then. `gone` is true once no machine of that
+  creation is there, so a machine that has its id now is another. Your
+  own machines have no `maker`.
 - The [machine page](internal/application/place.ts) can offer Start
   when stopped, terminal and Stop when running, and Delete even when
   running. The engine still checks each request. A visible terminal

@@ -15,7 +15,7 @@ import type {
 
 // invariant: a note may hold a path, and a title the name of the Mac.
 function seen(one: Machine): Machine {
-    return only(one, ['disk', 'ephemeral', 'id', 'name', 'state', 'system']);
+    return only(one, ['disk', 'ephemeral', 'id', 'maker', 'name', 'state', 'system']);
 }
 
 export const seenFleet: Opened<typeof fleetInput, Fleet> = {
@@ -28,7 +28,10 @@ export const seenFleet: Opened<typeof fleetInput, Fleet> = {
 export const seenDetail: Opened<typeof nameInput, Detail> = {
     needs: 'machines:view',
     on: (input) => [input.name],
-    tells: (one) => ({ ...only(one, ['cpus', 'id', 'memory', 'name', 'state']), pages: [] }),
+    tells: (one) => ({
+        ...only(one, ['cpus', 'id', 'maker', 'memory', 'name', 'state']),
+        pages: [],
+    }),
 };
 
 // invariant: what starts beyond the room of this Mac, or waits for it, is the owner's to say.

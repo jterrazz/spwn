@@ -1,8 +1,6 @@
 import { askedElsewhere } from '../../../../../engine/device/contract/presented.ts';
 import { rootRefused } from '../../../../../engine/system/contract/errors.ts';
-import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { thisMacCreation } from '../../../../../kernel/record/forgotten.ts';
 import { declare, kept, open } from '../../../../../kernel/record/record.ts';
 import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
 import {
@@ -19,7 +17,7 @@ import {
     string,
     unique,
 } from '../../../../../kernel/schema/schema.ts';
-import { noMachine, unpinned } from '../../../contract/modes.ts';
+import { unpinned } from '../../../contract/modes.ts';
 import { inventoryOf, unread } from '../../domain/inventory.ts';
 import type { Claim } from '../../domain/inventory.ts';
 import { macOS } from '../../domain/machine.ts';
@@ -77,6 +75,7 @@ const root = object('a machine record', 'One machine the engine of this Mac made
         'the creation of the machine that made it, which never changes; its owner made it when left out',
         label,
     ),
+    by_name: optional(filled, 'the name the machine that made it had then', label),
     completed: optional(
         filled,
         'UTC instant when throwaway creation finished, absent on earlier records',
@@ -165,6 +164,7 @@ export function written(one: Record): Uint8Array {
             made: one.made,
             ...filledOr('guest', one.guest, one.guest === ''),
             ...filledOr('by', one.by, one.by === ''),
+            ...filledOr('by_name', one.by_name, one.by_name === ''),
             ...filledOr('completed', one.completed, one.completed === ''),
             ...filledOr('ephemeral', one.ephemeral, one.ephemeral !== true),
             ...filledOr('lockdown', one.lockdown, false),
@@ -192,54 +192,6 @@ export function takenOn(shelf: Shelf): (context: Context, name: string) => Promi
                 rows.map((row) => row.document),
                 name,
             ) !== undefined
-        );
-    };
-}
-
-// invariant: the creation of a machine the engine made, by its name or its id: its id, an `@`, then the digits of when
-// its record was written, which a machine made again under the same name never shares and a rename keeps. This Mac,
-// which no record makes, is `this-mac`, with no `@`; a word no record holds is no machine.
-export function creationOf(shelf: Shelf): (context: Context, machine: string) => Promise<string> {
-    const find = madeBy(shelf);
-    return async (context, machine) => {
-        if (machine === thisMac) {
-            return thisMacCreation;
-        }
-        const found = await find(context, machine);
-        if (found === undefined) {
-            throw noMachine.of(machine);
-        }
-        return found.creation;
-    };
-}
-
-// value: a machine as the memory knows it: its creation, the identity of the disk it was made with, empty when its
-// record kept none, its id and its name.
-type Made = {
-    readonly creation: string;
-    readonly disk: string;
-    readonly id: string;
-    readonly name: string;
-};
-
-// value: the machine of a name or an id, none when no record that can be read holds it.
-export function madeBy(
-    shelf: Shelf,
-): (context: Context, machine: string) => Promise<Made | undefined> {
-    const book = open(store, document, shelf);
-    return async (context, machine) => {
-        const [rows] = await book.list(context);
-        const found = guestNamed(
-            rows.map((row) => row.document),
-            machine,
-        );
-        return (
-            found && {
-                creation: creationIn(found),
-                disk: found.guest ?? '',
-                id: found.id,
-                name: found.name,
-            }
         );
     };
 }

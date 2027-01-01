@@ -10,7 +10,8 @@ import {
     string,
 } from '../../../../../kernel/schema/schema.ts';
 import type { Copies } from '../../application/gateway/copies.ts';
-import { creationOf, store } from './record.ts';
+import { creationOf } from './made.ts';
+import { store } from './record.ts';
 
 const moment = string(nonEmpty());
 

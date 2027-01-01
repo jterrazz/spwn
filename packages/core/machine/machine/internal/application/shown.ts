@@ -109,6 +109,7 @@ export function shown(machine: Machine): Shown {
         ...(machine.disk === undefined || machine.disk === 0 ? {} : { disk: machine.disk }),
         ...(machine.ephemeral === true ? { ephemeral: true } : {}),
         ...(systems.has(machine.system ?? '') ? { system: machine.system } : {}),
+        ...(machine.maker === undefined ? {} : { maker: machine.maker }),
     };
 }
 

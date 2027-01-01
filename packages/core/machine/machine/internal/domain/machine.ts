@@ -1,5 +1,6 @@
 import { FailureError } from '../../../../kernel/failure/failure.ts';
 import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
+import type { Maker } from '../../contract/documents.ts';
 import {
     alreadyRunning,
     badCount,
@@ -32,6 +33,7 @@ export type Machine = {
     readonly disk?: number;
     readonly ephemeral?: boolean;
     readonly id: string;
+    readonly maker?: Maker;
     readonly name: string;
     readonly state: State;
     readonly system?: string;

@@ -1,5 +1,22 @@
 import { wire } from '../../../kernel/schema/schema.ts';
 
+// value: the machine that made this one, left out for one the owner made: its creation and its id, which never change,
+// and the name it had as it made it. `gone` says no machine of that creation is there any more, so one that has its id
+// now is another: without it, the maker is the machine of that id, whatever its name is now.
+export type Maker = {
+    readonly creation: string;
+    readonly gone?: boolean;
+    readonly id: string;
+    readonly name: string;
+};
+
+const maker = wire.document('Maker', {
+    creation: wire.text(),
+    id: wire.text(),
+    name: wire.text(),
+    gone: wire.sometimes(wire.bool()),
+});
+
 // value: a machine as every reader sees it: its id, which every program knows it by and which never changes, its name,
 // as the owner typed it, its state, the size of its disk in gigabytes, left out when the host said none, whether it is
 // a throwaway, left out for a machine that is kept, its kind, left out for a machine of the fleet and `this-mac` for
@@ -11,6 +28,7 @@ export type Machine = {
     readonly ephemeral?: boolean;
     readonly id: string;
     readonly kind?: string;
+    readonly maker?: Maker;
     readonly name: string;
     readonly note?: string;
     readonly state: string;
@@ -28,6 +46,7 @@ export const machine = wire.document('Machine', {
     system: wire.sometimes(wire.text()),
     title: wire.sometimes(wire.text()),
     note: wire.sometimes(wire.text()),
+    maker: wire.sometimes(maker),
 });
 
 // value: what a cleanup did: the throwaways it deleted, and the ones it left because they run.
@@ -131,6 +150,7 @@ export type Detail = {
     // value: why the door of a running machine to this Spwn is shut; left out when it is open.
     readonly door?: string;
     readonly id: string;
+    readonly maker?: Maker;
     readonly memory?: number;
     readonly name: string;
     readonly pages: readonly Page[];
@@ -165,6 +185,7 @@ export const detail = wire.document('Detail', {
     doubt: wire.sometimes(wire.text()),
     scope: wire.sometimes(wire.words(...held)),
     protected: wire.sometimes(wire.bool()),
+    maker: wire.sometimes(maker),
     pages: wire.list(page),
 });
 
