@@ -54,7 +54,7 @@ function comesTo(text: string, moved: boolean): readonly string[] {
         `Image: ${textOf(doc, 'image') ?? 'none'}`,
         `Size: ${sized.join('; ') || 'none'}`,
         `What it may ask of Spwn: it looks at the machines${moved ? '; it also starts and stops them, and runs commands in them' : ''}`,
-        'Protected from deletion: no',
+        `Protected from deletion: ${moved ? 'yes' : 'none'}`,
         `Packs: ${listed(doc, 'packs')}`,
         `Plugins: ${listed(doc, 'plugins')}`,
     ];

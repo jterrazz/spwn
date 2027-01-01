@@ -93,7 +93,8 @@ Text that can no longer be read is put aside, and the list says that too.
 
 **Save to a folder** makes it a real Machinefile, in your own folder or one you
 opened. [The question](shell/draft-saving.tsx) shows the plan of the engine: the
-path, the whole text, what it gives and the names not found. The mark of that
+path, the names not found, what it gives, then the whole text. What its
+machines may do comes first, and a part that is empty is left out. The mark of that
 plan goes with the write. If anything changed since, the new plan is shown and
 **Save** has to be pressed again. The draft leaves the drafts only once its file
 is written. No machine changes, and nothing is committed.

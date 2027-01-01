@@ -198,13 +198,19 @@ describe.each(['cr', 'wk'] as const)('saving — a draft becomes a Machinefile i
         const page = await editor('ok');
         await named(page, 'sketch');
         await page.reload();
-        await page.getByRole('button', { name: 'My Machinefiles' }).click();
+        await page
+            .getByRole('navigation', { name: 'Breadcrumb' })
+            .getByText('Machinefiles', { exact: true })
+            .click();
         await shown(page, 'button[aria-label="Delete the draft left open"]');
         await page.getByRole('button', { name: 'Resume draft' }).click();
         const name = await page.getByLabel('Draft name').inputValue();
 
         // When - it is deleted from the shelf
-        await page.getByRole('button', { name: 'My Machinefiles' }).click();
+        await page
+            .getByRole('navigation', { name: 'Breadcrumb' })
+            .getByText('Machinefiles', { exact: true })
+            .click();
         await page.getByRole('button', { name: 'Delete the draft left open' }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
         await textIn(page, ['main', 'No drafts yet']);
@@ -216,22 +222,35 @@ describe.each(['cr', 'wk'] as const)('saving — a draft becomes a Machinefile i
         await page.context().close();
     });
 
-    test('a small window shows the whole question with its buttons', async () => {
-        // Given - a window of 900 by 600
-        const page = await editor('ok', 'two', 900);
-        await page.setViewportSize({ height: 600, width: 900 });
+    test.each(['ok', 'moved', 'unfound'])(
+        'a small window shows what the machines may do above its buttons (%s)',
+        async (saving) => {
+            // Given - a window of 900 by 600
+            const page = await editor(saving, 'two', 900);
+            await page.setViewportSize({ height: 600, width: 900 });
 
-        // When - the plan is there
-        await asked(page);
-        await shown(page, '.st-says');
+            // When - the plan is there, read a second time when something changed
+            await asked(page);
+            await shown(page, '.st-says');
+            if (saving === 'moved') {
+                await save(page).click();
+                await textIn(page, ['.st-says', 'Protected from deletion']);
+            }
 
-        // Then - the button is inside the window, and the plan scrolls under it
-        const box = await boxOf(page.locator('dialog .st-acts'));
-        const scrolls = await page
-            .locator('.st-preview')
-            .evaluate((one) => one.scrollHeight > one.clientHeight);
-        expect(box.y + box.height).toBeLessThanOrEqual(600);
-        expect(scrolls).toBe(true);
-        await page.context().close();
-    });
+            // Then - the button is inside the window, and only what comes after the powers scrolls under it
+            const box = await boxOf(page.locator('dialog .st-acts'));
+            const scrolls = await page
+                .locator('.st-preview')
+                .evaluate((one) => one.scrollHeight > one.clientHeight);
+            const judged = await boxOf(
+                page.locator('.st-says > div').nth(saving === 'moved' ? 1 : 0),
+            );
+            const preview = await boxOf(page.locator('.st-preview'));
+            expect(box.y + box.height).toBeLessThanOrEqual(600);
+            expect(judged.height).toBeGreaterThan(0);
+            expect(judged.y + judged.height).toBeLessThanOrEqual(preview.y + preview.height);
+            expect(scrolls).toBe(true);
+            await page.context().close();
+        },
+    );
 });

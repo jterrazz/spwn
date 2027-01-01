@@ -85,15 +85,13 @@ describe('making', () => {
             missing: ['@away/tools, from a folder that is not open here', 'gone'],
             path: '/Users/a/acme/web.yaml',
             says: [
-                { said: 'Nothing', title: 'Builds on' },
-                { said: '@spwn/ubuntu-24.04 (from @yours/base)', title: 'System image' },
-                { said: '4 processors, 8G of memory', title: 'Size' },
                 {
                     said: 'Look at your machines. Create, change and delete machines.',
                     title: 'What its machines may do',
                 },
                 { said: 'Yes', title: 'Protected from deletion' },
-                { said: 'None', title: 'Packs' },
+                { said: '@spwn/ubuntu-24.04 (from @yours/base)', title: 'System image' },
+                { said: '4 processors, 8G of memory', title: 'Size' },
                 { said: '@spwn/git, @spwn/node (from @yours/base)', title: 'Plugins' },
             ],
         });
@@ -111,11 +109,29 @@ describe('making', () => {
         const shown = await foretold({ ...whole, steps: [...whole.steps, ...more] });
 
         // Then - none is lost
-        expect(shown.kind === 'foretold' && shown.says.slice(SAYS.length)).toStrictEqual([
+        expect(shown.kind === 'foretold' && shown.says.slice(-more.length)).toStrictEqual([
             { said: '@yours/base (from @acme/mid)', title: 'Builds on' },
             { said: 'claude, github (from @yours/base)', title: 'Inherited sign-ins' },
             { said: 'It also asks for gh to be signed in', title: 'Also' },
         ]);
+    });
+
+    test.each([
+        ['no base and no protection', ['Base: none', 'Protected from deletion: no'], []],
+        [
+            'a protection set off over a base',
+            ['Base: @yours/base', 'Protected from deletion: no'],
+            ['Protected from deletion', 'Builds on'],
+        ],
+        ['no power asked', ['What it may ask of Spwn: none'], ['What its machines may do']],
+    ])('a part that tells its person nothing is left out (%s)', async (_name, says, titles) => {
+        // Given - a plan that says it
+        const shown = await foretold({ ...whole, steps: [...LINES, ...says] });
+
+        // Then - what the machines may do is never left out, nor a protection somebody took away
+        expect(shown.kind === 'foretold' && shown.says.map(({ title }) => title)).toStrictEqual(
+            titles,
+        );
     });
 
     test.each([

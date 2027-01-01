@@ -139,7 +139,10 @@ describe.each(['cr', 'wk'] as const)('machinefiles — editing a copy in %s', (e
         await disk.fill('');
         await page.getByRole('button', { name: 'Save draft' }).click();
         await textIn(page, ['.st-card [role="status"]', 'Kept on this Mac.']);
-        await page.getByRole('button', { name: 'My Machinefiles' }).click();
+        await page
+            .getByRole('navigation', { name: 'Breadcrumb' })
+            .getByText('Machinefiles', { exact: true })
+            .click();
         const card = page.getByRole('button', { name: 'Open browser', exact: true });
         // Then - the control shares the row and the saved summary reflects only two values
         expect(

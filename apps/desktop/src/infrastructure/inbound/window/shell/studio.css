@@ -711,6 +711,9 @@ body .in .pcard .ah {
     overflow: auto;
     border-bottom: 1px solid var(--hair);
 }
+.st-preview h3 {
+    margin-bottom: 6px;
+}
 .st-text {
     margin: 0;
     padding: 8px 0;

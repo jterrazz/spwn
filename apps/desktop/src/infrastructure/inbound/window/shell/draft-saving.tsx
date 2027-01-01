@@ -44,7 +44,6 @@ function Foretold({
                     </p>
                 </div>
             )}
-            <Text lines={lines} />
             <h3>What it gives</h3>
             <dl className="st-says">
                 {[...says.entries()].map(([at, { said, title }]) => (
@@ -54,6 +53,8 @@ function Foretold({
                     </div>
                 ))}
             </dl>
+            <h3>The file</h3>
+            <Text lines={lines} />
         </>
     );
 }

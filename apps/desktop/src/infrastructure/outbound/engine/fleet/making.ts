@@ -29,6 +29,20 @@ const TITLES: Readonly<Record<string, readonly [title: string, none: string]>> =
     ],
 };
 
+// value: the parts a person judges first, before what the file is made of.
+const FIRST = [UNKNOWN, 'What it may ask of Spwn: ', 'Protected from deletion: '];
+
+// value: a part the file gives nothing of, which tells its person nothing. A protection said to be off does tell
+// value: something when there is a base, which may have put it on.
+const isSilent = (step: string, all: readonly string[]): boolean =>
+    /^(?:Base|Packs|Plugins|Protected from deletion): none$/u.test(step) ||
+    (step === 'Protected from deletion: no' && all.includes('Base: none'));
+
+const rankOf = (step: string): number => {
+    const at = FIRST.findIndex((start) => step.startsWith(start));
+    return at === -1 ? FIRST.length : at;
+};
+
 // value: the scopes of a file as the engine words them, in those of the window.
 const SCOPES: Readonly<Record<string, string>> = {
     'it also creates, changes and deletes them': 'Create, change and delete machines.',
@@ -98,7 +112,10 @@ function previewOf(text: string, answer: unknown): Previewed {
         mark,
         missing: after.filter((one) => one.startsWith(MISSING)).map(missingOf),
         path,
-        says: after.filter((one) => !one.startsWith(MISSING)).map(sayOf),
+        says: after
+            .filter((one) => !one.startsWith(MISSING) && !isSilent(one, after))
+            .toSorted((one, other) => rankOf(one) - rankOf(other))
+            .map(sayOf),
     };
 }
 

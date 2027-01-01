@@ -64,11 +64,7 @@ function Onward({ editing, model: { base, changed } }: Pick<Props, 'editing' | '
         >
             Create from original
         </Btn>
-    ) : (
-        <Btn i="draft" to="build">
-            My Machinefiles
-        </Btn>
-    );
+    ) : undefined;
 }
 export function DraftActions({ model, disabled, editing, reason }: Props) {
     const { fleet } = usePage();
