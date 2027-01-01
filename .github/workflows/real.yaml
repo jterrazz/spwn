@@ -28,7 +28,7 @@ on:
 
 # invariant: the real tiers on throwaway runners of GitHub: each is marked as one in the words `packages/test/cell/src/linux/marker.regex` and `packages/test/double/src/bin.ts` take, which this file alone writes (rule R-07), and is gone after its job with its mark
 # invariant: every job calls the Makefile's gestures, `-k` so that one red hides no other; a pull request runs them only when it changes the real kernel, the cell, a suite of a guest or this file
-# invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac`, which the two workflows share and which cancels nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one; a draft asks for none until it is marked ready
+# invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac-pull` of the pull requests or `mac-main` of every other run, which the two workflows share and which cancel nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one; a draft asks for none until it is marked ready
 # invariant: a Mac GitHub never found leaves `main` without its proof, so the whole is played again each day
 
 # invariant: a new head of a pull request ends the run of the head before it, whatever its jobs were waiting for; the group of any other run is its own number, so a run of `main` or of the day always ends by itself
@@ -90,7 +90,7 @@ jobs:
         if: ${{ (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
         timeout-minutes: 30
         concurrency:
-            group: mac
+            group: mac-${{ github.event_name == 'pull_request' && 'pull' || 'main' }}
             queue: max
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
