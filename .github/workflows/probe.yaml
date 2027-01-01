@@ -1,0 +1,33 @@
+name: Probe
+on:
+    pull_request:
+permissions:
+    contents: read
+jobs:
+    draw:
+        name: Probe ${{ matrix.load }}
+        runs-on: ubuntu-24.04-arm
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                load: [0, 2, 3]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh javascript
+            - run: pnpm install --frozen-lockfile
+            - working-directory: apps/desktop
+              run: pnpm exec playwright install --with-deps chromium webkit
+            - working-directory: apps/desktop
+              env:
+                  LOAD: ${{ matrix.load }}
+              run: |
+                  pnpm run build:proof > /dev/null
+                  nproc; free -m | head -2
+                  ./node_modules/.bin/vite preview --mode proof --strictPort --host 127.0.0.1 --port 4977 > /dev/null 2>&1 &
+                  sleep 4
+                  i=0
+                  while [ "$i" -lt "$LOAD" ]; do node probe/loop.ts load 260 & i=$((i+1)); done
+                  timeout 420 node probe/loop.ts "load$LOAD" 240

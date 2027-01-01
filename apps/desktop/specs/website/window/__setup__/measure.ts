@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
 import type { Browser, Page } from 'playwright';
 
+import { probing } from './probe.ts';
 import { forHost } from './reference.ts';
 import { CLOCK, FRAME, HEIGHT } from './state.ts';
 import type { Part, State, Width } from './state.ts';
@@ -138,12 +139,31 @@ export async function demoed(page: Page, demo: string, state: State): Promise<vo
 /** The built page served at `origin` opened on a state, settled. */
 export async function builtAt(page: Page, origin: string, state: State): Promise<void> {
     await page.emulateMedia({ colorScheme: state.scheme ?? DRAWN.colorScheme });
-    await page.goto(`${origin}/proof.html${state.route}`, { waitUntil: 'load' });
-    if (state.awaits !== undefined) {
-        await page.locator(state.awaits).first().waitFor({ state: 'attached' });
-    }
-    await settled(page);
-    await pressed(page, state);
+    const name = `${page.context().browser()?.browserType().name() ?? ''} ${state.id} ${String(page.viewportSize()?.width)}`;
+    const ready = async (): Promise<void> => {
+        await page.waitForFunction((frame) => {
+            const drawn = document.querySelector(frame);
+            const moving = document.getAnimations().some((a) => (a.pending || a.playState === 'running') && a.effect?.getTiming().iterations !== Infinity);
+            return drawn?.querySelector('[aria-busy=true]') === null && document.fonts.status === 'loaded' && !moving;
+        }, FRAME);
+    };
+    await probing(page, name, [
+        ['commit', async () => await page.goto(`${origin}/proof.html${state.route}`, { waitUntil: 'commit' })],
+        ['dom', async () => { await page.waitForLoadState('domcontentloaded'); }],
+        ['load', async () => { await page.waitForLoadState('load'); }],
+        ['awaits', async () => { if (state.awaits !== undefined) await page.locator(state.awaits).first().waitFor({ state: 'attached' }); }],
+        ['frame', async () => { await page.locator(FRAME).first().waitFor(); }],
+        ['fonts', async () => { await page.evaluate(async () => { await document.fonts.ready; }); }],
+        ['raf1', async () => { await page.evaluate(async () => { await new Promise((r) => { requestAnimationFrame(r); }); }); }],
+        ['raf2', async () => { await page.evaluate(async () => { await new Promise((r) => { requestAnimationFrame(r); }); }); }],
+        ['settled', ready],
+        ...(state.press ?? []).map((press, at) => [`press${String(at)}`, async () => {
+            const named = { exact: true, name: press };
+            await page.getByRole('button', named).or(page.getByRole('menuitem', named)).or(page.getByRole('option', named)).first().click();
+        }] as const),
+        ['painted', async () => { await painted(page); }],
+        ['resettled', ready],
+    ]);
 }
 
 function hundredth(value: number): number {
