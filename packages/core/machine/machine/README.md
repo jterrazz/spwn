@@ -397,6 +397,7 @@ What fails keeps the door shut, and `spwn machines show` says it on the line `do
 | `its disk is full…`                         | Free some room in it, then restart it                   |
 | `the SSH server of the machine forbids it…` | Allow the setting it names, then restart the machine    |
 | `its disk is not proved to be the one…`     | Do not trust it. Somebody replaced its disk             |
+| `Spwn cannot prove it made it`              | No identity of its disk was kept. Make a new machine    |
 | `its connection ended, and Spwn opens it…`  | Wait: Spwn tries again, later each time                 |
 
 The [caller](../../kernel/call/caller.ts) is the creation the engine read before it opened

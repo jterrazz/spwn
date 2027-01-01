@@ -29,14 +29,21 @@ type Started = (context: Context, id: string) => Promise<string | undefined>;
 type Keeping = Pick<Given, 'programs'> & { readonly keep: Fleet['keep'] };
 
 // value: the machines made whole that run now, a build guest and one being changed left out.
+// invariant: the hypervisor is asked what runs only when a record could have a door, so an engine that keeps no machine
+// runs nothing as it opens.
 async function runningOn(host: Host, context: Context): Promise<readonly Running[]> {
     const [rows] = await host.book.list(context);
+    const made = rows
+        .map((row) => row.document)
+        .filter((one) => !building(one) && one.system !== unread)
+        .filter((one) => (one.operation ?? '') === '');
+    if (made.length === 0) {
+        return [];
+    }
     const machines = await host.machines(looking(context, false));
     const on = new Set(machines.filter((one) => one.state === 'running').map((one) => one.id));
-    return rows
-        .map((row) => row.document)
-        .filter((one) => on.has(one.id) && !building(one) && one.system !== unread)
-        .filter((one) => (one.operation ?? '') === '')
+    return made
+        .filter((one) => on.has(one.id))
         .map((one) => ({
             creation: creationIn(one),
             disk: one.guest ?? '',

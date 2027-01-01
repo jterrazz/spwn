@@ -1,5 +1,11 @@
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import { once, wired } from '../../../__tests__/machine/door/wired.ts';
 import { shippedOf } from '../../../__tests__/machine/guest.ts';
+import { made } from '../../../__tests__/machine/owned.ts';
+import { own } from '../../../composition.ts';
 
 const ships = new Map([['linux', shippedOf('0.2.0')]]);
 
@@ -33,6 +39,28 @@ describe('wired', () => {
             [true, false],
             [true, true],
         ]);
+        end();
+    });
+
+    test('an engine that keeps no machine asks nothing of what runs them as its doors begin', async () => {
+        // Given - a fleet with no machine, which notes each time its hypervisor is opened
+        const opened: string[] = [];
+        const fleet = own({
+            clock: () => made,
+            knows: async () => await Promise.resolve(true),
+            open: async () => {
+                opened.push('opened');
+                return await Promise.resolve(fake(new Technology()));
+            },
+            shelf: inProcess(),
+        });
+        const [context, end] = withCancel(background());
+
+        // When - its doors begin
+        await fleet.engines.doors(context, () => undefined);
+
+        // Then - the hypervisor was never opened
+        expect(opened).toStrictEqual([]);
         end();
     });
 
