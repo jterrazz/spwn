@@ -82,6 +82,11 @@ export const statusOf: Reads<Readonly<Record<never, never>>, Status> = {
     inputs: {},
     mark: 'reads',
     name: 'engine.status',
+    // invariant: a machine reads that the engine answers, and nothing of its process or its paths.
+    scope: {
+        needs: 'machines:view',
+        tells: ({ open }) => ({ open, pid: 0, since: '', socket: '' }),
+    },
     summary:
         'Say whether Spwn is open: the process of its engine, since when it runs, and the socket it answers on.',
 };

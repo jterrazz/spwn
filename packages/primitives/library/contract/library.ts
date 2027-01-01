@@ -61,6 +61,7 @@ export const list: Reads<typeof listInput, Tree> = {
     inputs: listInput,
     mark: 'reads',
     name: 'library.list',
+    scope: 'never',
     summary: 'List the Library as a tree: each source, each kind, each file, with what it is.',
 };
 
@@ -72,6 +73,7 @@ export const show: Reads<typeof showInput, Shown> = {
     inputs: showInput,
     mark: 'reads',
     name: 'library.show',
+    scope: 'never',
     summary: 'Show one file: what it names, which files name it, where it lives, and its text.',
 };
 
@@ -83,6 +85,7 @@ export const create: Acts<typeof newInput, Made> = {
     inputs: newInput,
     mark: 'acts',
     name: 'library.new',
+    scope: 'never',
     summary:
         "Create a file of yours, or in a folder you opened, from the kind's starting text, and print its path; it never replaces a file.",
 };
@@ -94,6 +97,7 @@ export const copy: Acts<typeof copyInput, Made> = {
     inputs: copyInput,
     mark: 'acts',
     name: 'library.copy',
+    scope: 'never',
     summary: 'Copy a file of any source to yours, or to a folder you opened, so you can change it.',
 };
 
@@ -104,6 +108,7 @@ export const edit: Reads<typeof editInput, Made> = {
     inputs: editInput,
     mark: 'reads',
     name: 'library.edit',
+    scope: 'never',
     summary:
         'Answer the path of a file of yours or of a folder you opened, which your editor opens; any other is refused.',
 };
@@ -129,6 +134,7 @@ export const change: Plans<typeof changeInput, Changed> = {
     inputs: changeInput,
     mark: 'plans',
     name: 'library.change',
+    scope: 'never',
     summary:
         'Change a Machinefile or a pack of yours: add or drop a plugin or a pack, set its size, image or parent; every other line stays, and no machine is touched.',
 };
@@ -141,6 +147,7 @@ export const validate: Reads<typeof validateInput, Validated> = {
     inputs: validateInput,
     mark: 'reads',
     name: 'library.validate',
+    scope: 'never',
     summary:
         "Check files or a source's folder: the layout, every key the Library reads, every name they give.",
 };

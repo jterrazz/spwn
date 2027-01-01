@@ -116,6 +116,7 @@ export const show: Reads<typeof showInput, Shown> = {
     inputs: showInput,
     mark: 'reads',
     name: 'journal.show',
+    scope: 'never',
     summary: 'Print what the program did, one line per act, the oldest first.',
 };
 
@@ -126,6 +127,7 @@ export const keptOf: Reads<typeof keptInput, Kept> = {
     inputs: keptInput,
     mark: 'reads',
     name: 'journal.kept',
+    scope: 'never',
     summary: 'Say how long the journal keeps a line: how many lines, and how many days.',
 };
 

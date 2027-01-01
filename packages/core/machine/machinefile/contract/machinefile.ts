@@ -1,24 +1,14 @@
 import type { Confirms, Plans, Reads } from '../../../kernel/call/call.ts';
-import { applied, diff, explained, following, listing, plan, validation } from './documents.ts';
-import type {
-    Applied,
-    Diff,
-    Explained,
-    Following,
-    Listing,
-    Plan,
-    Validation,
-} from './documents.ts';
+import { applied, diff, following, listing, plan } from './documents.ts';
+import type { Applied, Diff, Following, Listing, Plan } from './documents.ts';
 import {
     applyInput,
     diffInput,
-    explainInput,
     fileInput,
     followInput,
     listInput,
     unfollowInput,
     updateInput,
-    validateInput,
 } from './inputs.ts';
 import {
     applying,
@@ -27,11 +17,9 @@ import {
     badPhase,
     followsAnother,
     followsNone,
-    invalid,
     keyRefused,
     needsRow,
     noFile,
-    noKey,
     noRow,
     planChanged,
     previewTooLarge,
@@ -45,6 +33,8 @@ import {
     updateChanged,
     waitsOnItself,
 } from './modes.ts';
+
+export { explain, validate } from './explained.ts';
 
 // value: the project is one escaped component so a folder with spaces survives the list of recipes.
 // The path stays verbatim for the reader's confinement check, including every dot and empty step.
@@ -110,6 +100,7 @@ export const planOf: Reads<typeof fileInput, Plan> = {
     inputs: fileInput,
     mark: 'reads',
     name: 'machinefile.plan',
+    scope: 'never',
     summary: 'Say what would bring a machine to what its file declares, and change nothing.',
 };
 
@@ -169,6 +160,7 @@ export const apply: Plans<typeof applyInput, Applied> = {
     inputs: applyInput,
     mark: 'plans',
     name: 'machinefile.apply',
+    scope: 'never',
     summary:
         'Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.',
 };
@@ -208,6 +200,7 @@ export const update: Plans<typeof updateInput, Applied> = {
     inputs: updateInput,
     mark: 'plans',
     name: 'machinefile.update',
+    scope: 'never',
     summary:
         'Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.',
 };
@@ -230,6 +223,7 @@ export const diffOf: Reads<typeof diffInput, Diff> = {
     inputs: diffInput,
     mark: 'reads',
     name: 'machinefile.diff',
+    scope: 'never',
     summary: 'Say where a machine differs from its file, one row per key, and never act.',
 };
 
@@ -242,6 +236,7 @@ export const follow: Plans<typeof followInput, Following> = {
     inputs: followInput,
     mark: 'plans',
     name: 'machinefile.follow',
+    scope: 'never',
     summary: 'Make a machine follow a file from now on, and apply nothing.',
 };
 
@@ -257,6 +252,7 @@ export const unfollow: Confirms<typeof unfollowInput, Following> = {
     inputs: unfollowInput,
     mark: 'confirm',
     name: 'machinefile.unfollow',
+    scope: 'never',
     summary:
         'Make a machine follow no file, withdraw its scopes and protection, and remove nothing it holds.',
 };
@@ -271,29 +267,7 @@ export const list: Reads<typeof listInput, Listing> = {
     inputs: listInput,
     mark: 'reads',
     name: 'machinefile.list',
+    scope: 'never',
     summary:
         'List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.',
-};
-
-export const explain: Reads<typeof explainInput, Explained> = {
-    answers: explained,
-    errors: [noFile, badFile, unreadable, followsNone, badExtends, noKey],
-    example: 'machinefile explain greeting --on dev',
-    here: (input) => projectPath(input.file),
-    inputs: explainInput,
-    mark: 'reads',
-    name: 'machinefile.explain',
-    summary:
-        'Say each value a Machinefile ends up with, and the file it comes from, and change nothing.',
-};
-
-export const validate: Reads<typeof validateInput, Validation> = {
-    answers: validation,
-    errors: [invalid],
-    example: 'machinefile validate machines/laptop.yaml',
-    here: () => true,
-    inputs: validateInput,
-    mark: 'reads',
-    name: 'machinefile.validate',
-    summary: 'Check each file and its plan for the machine, without running any steps.',
 };

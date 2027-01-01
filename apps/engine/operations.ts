@@ -1,27 +1,20 @@
-import {
-    cancelledMidway,
-    operationsCancelOf,
-    operationsFollowOf,
-    operationsListOf,
-    operationsWatchOf,
-} from '@spwn/core/engine/engine/contract/operations';
+import { cancelledMidway } from '@spwn/core/engine/engine/contract/operations';
 import type { Target } from '@spwn/core/engine/engine/contract/operations';
-import { asksFor, bind, bindFollow, bindWatch, isPlanning } from '@spwn/core/kernel/call/call';
+import { asksFor, isPlanning } from '@spwn/core/kernel/call/call';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
+import { calledBy } from '@spwn/core/kernel/call/caller';
 import { operating } from '@spwn/core/kernel/command/operation';
 import { isGiven, isNamed } from '@spwn/core/kernel/confirmation/confirmation';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 
-import { aborted } from './bounded.ts';
-import { cancelIn } from './cancelling.ts';
 import type { Kept } from './deferred.ts';
 import { given } from './held.ts';
 import type { Given } from './held.ts';
 import { guestOf } from './holder.ts';
 import type { Key } from './keys.ts';
 import type { Random } from './numbered.ts';
-import { Operations, toldTo, unended } from './registry.ts';
+import { Operations, toldTo } from './registry.ts';
 import type { Operation } from './registry.ts';
 import { runningIn } from './running.ts';
 import { write } from './serve.ts';
@@ -189,7 +182,7 @@ export function operated(
                 values: context.values,
             });
             const target = targetOf(meta.name, asked.keys(given(input)));
-            const id = registry.reserved();
+            const id = registry.reserved(calledBy(context)?.creation);
             const acking: Acking = { unwatch: () => undefined };
             const begin = beginner(
                 registry,
@@ -228,32 +221,6 @@ export function operated(
     };
 }
 
-// value: the follow of one operation: where it stands, then each change, until it ended or its asker let go.
-async function followed(
-    registry: Operations,
-    context: Context,
-    id: string,
-    each: (operation: ReturnType<Operations['find']>) => void,
-): Promise<void> {
-    const one = registry.find(id);
-    each(one);
-    if (!unended.has(one.state)) {
-        return;
-    }
-    const { promise, resolve } = Promise.withResolvers<undefined>();
-    const unwatch = registry.watched((changed) => {
-        if (changed.id !== one.id) {
-            return;
-        }
-        each(changed);
-        if (!unended.has(changed.state)) {
-            resolve(undefined);
-        }
-    });
-    await Promise.race([promise, aborted(context.signal)]);
-    unwatch();
-}
-
 // invariant: the registry of an engine is opened from the memory's store once the memory is open, and each operation
 // a stopped engine left unended is a line of the log, read `interrupted`.
 export async function reopened(
@@ -272,24 +239,4 @@ export async function reopened(
         });
     });
     return registry;
-}
-
-// value: the four calls of the operations: the list, the watch of every change, the follow of one until it ended, and
-// the cancel, which asks a plain yes.
-export function operationsCalls(registry: Operations): readonly Handler[] {
-    return [
-        bind(operationsListOf, async () => await Promise.resolve({ operations: registry.list() })),
-        bindWatch(operationsWatchOf, async (context, _input, each) => {
-            const unwatch = registry.watched(each);
-            for (const one of registry.list()) {
-                each(one);
-            }
-            await aborted(context.signal);
-            unwatch();
-        }),
-        bindFollow(operationsFollowOf, async (context, input, each) => {
-            await followed(registry, context, input.id, each);
-        }),
-        bind(operationsCancelOf, cancelIn(registry)),
-    ];
 }

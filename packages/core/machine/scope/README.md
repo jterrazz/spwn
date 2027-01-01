@@ -1,6 +1,6 @@
 # scope
 
-What the owner of this Mac lets each machine ask of Spwn, kept and shown, and not yet used.
+What the owner of this Mac lets each machine ask of Spwn, kept, shown, and read at each call a machine asks.
 
 ## Owns
 
@@ -9,7 +9,7 @@ What the owner of this Mac lets each machine ask of Spwn, kept and shown, and no
 
 ## Never
 
-- Lets a machine do anything. No machine can call Spwn in this version, and nothing reads a scope to decide.
+- Decides what a call needs. Each call declares it, and the [gate](../../engine/engine/internal/application/gate.ts) of the engine judges it. No machine can reach the engine in this version.
 - Gives a scope by the name of a machine, or for an apply its owner did not make on this computer.
 
 ## What can a file say?
@@ -20,13 +20,13 @@ spwn:
 protected: true
 ```
 
-| Scope             | What it will let the machine ask            |
+| Scope             | What it lets the machine ask                |
 | ----------------- | ------------------------------------------- |
 | `machines:view`   | Look at machines. Every machine has it.     |
 | `machines:use`    | Also start and stop them, and run commands. |
 | `machines:manage` | Also create, change and delete them.        |
 
-`protected` will keep every machine from deleting this one. Its owner still can.
+`protected` keeps every machine from changing or deleting this one. Its owner still can.
 Another word refuses the whole file and names the three.
 
 **Update every computer first.** Spwn 0.2.0 refuses a whole file that has one of these

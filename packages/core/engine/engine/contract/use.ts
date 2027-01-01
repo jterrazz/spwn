@@ -81,6 +81,7 @@ export const useOf: Acts<typeof useInput, Used> = {
     inputs: useInput,
     mark: 'acts',
     name: 'engine.use',
+    scope: 'never',
     summary:
         'Make every later command of this terminal run on another machine, as --on would; bare, say which machine this terminal uses.',
 };

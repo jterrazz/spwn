@@ -60,6 +60,8 @@ export type Host = {
     readonly machines: (context: Context) => Promise<readonly Machine[]>;
     // value: the machines the memory holds, in the same order, when what runs them cannot be asked: each `unread`.
     readonly recorded?: (context: Context) => Promise<readonly Machine[]>;
+    // invariant: it throws when whoever asks may not have that machine started, and changes nothing.
+    readonly allowed?: (context: Context, id: string) => Promise<void>;
     // invariant: it returns once the machine is running.
     readonly start: (context: Context, id: string) => Promise<void>;
     // value: what the last start of a machine has to tell its owner, said once; none when there is nothing.

@@ -100,6 +100,8 @@ export type Given = Machines & {
 export type Vault = {
     readonly calls: readonly Handler[];
     readonly forget: (context: Context) => Promise<number>;
+    // value: whether a machine holds a secret, by its creation; a book that cannot be read says that it does.
+    readonly holds: (context: Context, creation: string) => Promise<boolean>;
     readonly started: (context: Context, machine: string) => Promise<string | undefined>;
     readonly unnamed: (context: Context, creation: string) => Promise<number>;
 };
@@ -150,6 +152,7 @@ export function compose(given: Given): Vault {
             ),
         ],
         forget: async (context) => await vault.forget(context),
+        holds: async (context, creation) => await vault.holds(context, creation),
         started: async (context, machine) => await vault.started(context, machine),
         unnamed: async (context, creation) => await vault.unnamed(context, creation),
     };

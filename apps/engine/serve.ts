@@ -47,6 +47,16 @@ export async function peerOf(
     return told.value === user ? { pid: told.pid } : { refused: unanswered };
 }
 
+// value: the most characters of its words a line of the log keeps.
+export const lineLength = 2048;
+
+// invariant: what a line says may hold words a machine wrote, so nothing of it ends the line, adds a column or speaks to
+// the terminal that shows it: every control character, line separator and bidirectional control is one space.
+function plain(words: string): string {
+    const short = words.length > lineLength ? `${words.slice(0, lineLength - 1)}…` : words;
+    return short.toWellFormed().replaceAll(/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu, ' ');
+}
+
 // value: one line of the log: the time it is written at, to the second, the part of the program it is about, and what
 // it says, tab apart; a line that cannot be written is lost, and the engine goes on.
 export function write(
@@ -55,7 +65,7 @@ export function write(
     line: { readonly about: string; readonly says: string },
 ): void {
     try {
-        log.write(`${stamped(at)}\t${line.about}\t${line.says}\n`);
+        log.write(`${stamped(at)}\t${plain(line.about)}\t${plain(line.says)}\n`);
     } catch {
         return;
     }

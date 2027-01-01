@@ -168,6 +168,7 @@ export const on: Plans<typeof turnedInput, Switched> = {
     inputs: turnedInput,
     mark: 'plans',
     name: 'extensions.on',
+    scope: 'never',
     summary:
         "Turn an extension on for one machine, or for several: its pages come back in each one's navigation.",
     undone: undoneIn(switched, askAgain, leftIn),
@@ -180,6 +181,7 @@ export const off: Plans<typeof turnedInput, Switched> = {
     inputs: turnedInput,
     mark: 'plans',
     name: 'extensions.off',
+    scope: 'never',
     summary:
         "Turn an extension off for one machine, or for several: it leaves each one's navigation, and nothing it holds is deleted.",
     undone: undoneIn(switched, askAgain, leftIn),
@@ -201,6 +203,7 @@ export const unset: Plans<typeof turnedInput, Unset> = {
     inputs: turnedInput,
     mark: 'plans',
     name: 'extensions.unset',
+    scope: 'never',
     summary:
         'Remove the choice made for one machine, or for several: the extension goes back to what is chosen more widely, or to its default.',
     undone: undoneIn(unsetAnswer, askAgain, leftIn),

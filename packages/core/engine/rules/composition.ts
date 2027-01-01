@@ -54,9 +54,12 @@ export function compose(
     };
 }
 
-type Listing = Reads<
-    Record<never, never>,
-    { readonly files: readonly { readonly matches: boolean; readonly refused?: string }[] }
+type Listing = Omit<
+    Reads<
+        Record<never, never>,
+        { readonly files: readonly { readonly matches: boolean; readonly refused?: string }[] }
+    >,
+    'scope'
 >;
 type Inventory = (
     shelf: Shelf,

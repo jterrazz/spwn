@@ -1,4 +1,5 @@
 import type { Confirms, Plans, Reads } from '../../../kernel/call/call.ts';
+import { only } from '../../../kernel/call/opened.ts';
 import { changed } from '../../../kernel/confirmation/known.ts';
 import { libraryName } from '../../machinefile/contract/machinefile.ts';
 import { cancelled, cancelledLeft } from './cancelled.ts';
@@ -51,6 +52,17 @@ export const list: Reads<typeof noInput, Images> = {
     inputs: noInput,
     mark: 'reads',
     name: 'images.list',
+    // invariant: where an image comes from, what this Mac keeps of it and the machines made from it are left out.
+    scope: {
+        needs: 'machines:manage',
+        tells: (all) => ({
+            images: all.images.map((one) => ({
+                ...only(one, ['name', 'size', 'system']),
+                source: '',
+                state: '',
+            })),
+        }),
+    },
     summary: 'List the images this build knows, each with whether this Mac holds it.',
 };
 
@@ -62,6 +74,7 @@ export const show: Reads<typeof imageInput, Image> = {
     inputs: imageInput,
     mark: 'reads',
     name: 'images.show',
+    scope: 'never',
     summary:
         'Read one image: its system, its source pinned by digest, and whether this Mac holds it.',
 };
@@ -90,6 +103,7 @@ export const update: Plans<typeof updateInput, Updated> = {
     lasts: 'operation',
     mark: 'plans',
     name: 'images.update',
+    scope: 'never',
     summary:
         'Fetch the image named, or each one this Mac holds, at the digest this build pins, or build it from its Library file. One already current is left alone. A new copy is made beside the old one, which goes only once the new one is whole.',
 };
@@ -124,6 +138,7 @@ export const build: Plans<typeof buildInput, Built> = {
     lasts: 'operation',
     mark: 'plans',
     name: 'images.build',
+    scope: 'never',
     summary:
         'Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is replaced only once the new one is whole.',
 };
@@ -151,5 +166,6 @@ export const remove: Confirms<typeof imageInput, Deleted> = {
     mark: 'confirm',
     name: 'images.delete',
     names: 'image',
+    scope: 'never',
     summary: 'Delete an image from this Mac; the machines made from it keep their own disks.',
 };

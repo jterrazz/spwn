@@ -98,6 +98,7 @@ export const showOf: Reads<typeof showInput, Composition> = {
     inputs: showInput,
     mark: 'reads',
     name: 'machinefile.show',
+    scope: 'never',
     summary:
         'Show what a Machinefile is made of: its parents, image, size, packs and plugins, each with where it comes from.',
 };

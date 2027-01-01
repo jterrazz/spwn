@@ -205,6 +205,7 @@ export const usageOf = {
     inputs: {},
     mark: 'reads',
     name: 'storage.show',
+    scope: 'never',
     summary:
         "Read what a machine's disk holds and has free, what its tools can rebuild, and what the images of this host take.",
 } as const;
@@ -241,6 +242,7 @@ export const free = {
     inputs: folderInput,
     mark: 'plans',
     name: 'storage.free',
+    scope: 'never',
     summary: 'Free what a machine can rebuild, and answer what is free after.',
 } as const;
 
@@ -255,6 +257,7 @@ export const erase = {
     mark: 'plans',
     name: 'storage.erase',
     names: 'plugin',
+    scope: 'never',
     summary:
         'Erase what one plugin keeps in the home of the machine, back to nothing, once its name is typed again.',
 } as const;
@@ -270,6 +273,7 @@ export const move = {
     mark: 'plans',
     name: 'storage.move',
     names: 'plugin',
+    scope: 'never',
     summary:
         'Move the folder a plugin left in the home of the machine to where its tool says it keeps it now, once its name is typed again.',
 } as const;

@@ -116,7 +116,6 @@ export type Grounds = Pick<Opening, 'data' | 'folder' | 'hosting'> & {
 
 // value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
-
 export const questions: readonly Question[] = [naming];
 
 const stores = [...machines, images, installs, scopes, setups, store, levelStore, ...ruleStores];
@@ -131,12 +130,12 @@ function tartOf({ data, folder, hosting, system }: Grounds): Opening {
 
 // invariant: a machine not there, unreachable or silent is said in the API's words, whichever brick was asked.
 const said = reachedBy([noMachine, badName]);
-
 type Builds = {
     readonly upkeep: Upkeep;
     by?: ReturnType<typeof forFleet>;
     open?: ReturnType<typeof opener>;
     recipes?: Parameters<typeof ownImages>[0]['recipes'];
+    scope?: ReturnType<typeof scoping>;
 };
 
 function besideOf({ beside, mac, settings: data }: Grounds, part: Extension, builds: Builds) {
@@ -150,7 +149,8 @@ function besideOf({ beside, mac, settings: data }: Grounds, part: Extension, bui
 
 // value: the keys the program hands, and the two that say what a machine may do.
 function handedKeys(given: Given, builds: Builds) {
-    return [...scoping({ ...given, builds, find: madeBy(given.shelf) }), ...given.keys];
+    builds.scope = scoping({ ...given, absent: noMachine, builds, find: madeBy(given.shelf) });
+    return [...builds.scope.keys, ...given.keys];
 }
 
 function setupOf({ data, folder: open, home }: Grounds, { shelf }: Given) {
@@ -158,18 +158,18 @@ function setupOf({ data, folder: open, home }: Grounds, { shelf }: Given) {
 }
 
 // invariant: one root serves all parts. Only the fleet receives its raw guest port.
-function handed(grounds: Grounds, clock: World['clock']): Machinery {
+function handed(grounds: Grounds, upkeep: Upkeep): Machinery {
     const rights = createRoot(grounds.kernel);
     const port = rooted(rights, grounds.askpass ?? '');
     const project = placed(grounds.project, grounds.folder, grounds.kernel.boot.realpath);
     const historyPart = machinefile({ keys: [], project, root: undefined });
-    const upkeep = new Upkeep(inventory, list, clock);
     const builds: Builds = { upkeep };
     const besides = besideOf(grounds, historyPart, builds);
     const declaredBy = (given: Given) => followed(project, given.open, besides(given).library);
     const observing = (given: Given) => sources(given, given.open(historyPart), declaredBy(given));
     return {
         denied: upkeep.denied,
+        scopes: () => builds.scope,
         calls: (given) => [
             ...[upkeep.rules, builds.by].flatMap((one) => one?.calls ?? []),
             listing(observing(given)),
@@ -207,9 +207,9 @@ function handed(grounds: Grounds, clock: World['clock']): Machinery {
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
             const seer = foreseeing({ ...blanks, known: knowing(given.shelf).system }, born, given);
-            const files = machinefile({ judges: sees, keys, library, project, root, seer });
-            const at = given.open(files);
-            builds.by = forFleet({ folder, keys, library, open: at, piece, project, root, seer });
+            const shared = { keys, library, project, root, seer };
+            const files = machinefile({ ...shared, judges: sees });
+            builds.by = forFleet({ ...shared, folder, open: given.open(files), piece });
             const judges = judging({ ...besides(given), ...held, declared, clock: given.now });
             const checks = run({ ...observing(given), judges });
             return [read, prefs, upkeep.maintain(files), plugins, checks];
@@ -295,5 +295,6 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
 }
 
 export function compose(world: World, grounds: Grounds, ...extensions: readonly Extension[]): Core {
-    return over(world, heard(handed(grounds, world.clock), readers, grounds.unread), ...extensions);
+    const made = handed(grounds, new Upkeep(inventory, list, world.clock));
+    return over(world, heard(made, readers, grounds.unread), ...extensions);
 }

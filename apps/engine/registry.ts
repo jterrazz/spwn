@@ -52,6 +52,7 @@ export class Operations {
     readonly #random: Random | undefined;
     readonly #watchers = new Set<(operation: Operation) => void>();
     #asked = 0;
+    readonly #askers = new Map<string, string>();
     #writing: Promise<void> = Promise.resolve();
 
     constructor(asked: {
@@ -106,8 +107,17 @@ export class Operations {
         return found;
     }
 
-    reserved(): string {
-        return this.#id();
+    // value: the creation of the machine that began an operation; none for one its owner or the engine began.
+    asker(id: string): string | undefined {
+        return this.#askers.get(id);
+    }
+
+    reserved(asker?: string): string {
+        const id = this.#id();
+        if (asker !== undefined) {
+            this.#askers.set(id, asker);
+        }
+        return id;
     }
 
     begun(asked: {
@@ -155,6 +165,7 @@ export class Operations {
         }
         this.#told(endedAs(one, { by: 'work', error, kind: 'threw' }, this.#now()));
         this.#held.delete(id);
+        this.#askers.delete(id);
         this.#wrote(async (kept) => {
             await kept.drop(id);
         });
@@ -258,6 +269,7 @@ export class Operations {
             const over = this.#held.size > most || (one.ended ?? one.started) < since;
             if (over && !unended.has(one.state)) {
                 this.#held.delete(one.id);
+                this.#askers.delete(one.id);
                 this.#wrote(async (kept) => {
                     await kept.drop(one.id);
                 });

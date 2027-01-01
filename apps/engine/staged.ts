@@ -1,7 +1,9 @@
 import { machineChanged } from '@spwn/core/engine/engine/contract';
 import { cancelledOperation, cancelledRunning } from '@spwn/core/engine/engine/contract/operations';
+import { macOnly } from '@spwn/core/engine/engine/contract/scoped';
 import { underwayOf } from '@spwn/core/extension/display';
 import type { Handler } from '@spwn/core/kernel/call/call';
+import { calledBy } from '@spwn/core/kernel/call/caller';
 import { phasedOn } from '@spwn/core/kernel/call/phased';
 import type { Phases } from '@spwn/core/kernel/call/phased';
 import { progressOf } from '@spwn/core/kernel/call/progress';
@@ -100,6 +102,8 @@ function phasesOf(
     asked: {
         readonly asking: Asking;
         readonly claimed: (id: string) => void;
+        // value: whether its asker may have an image fetched, which no machine may.
+        readonly fetched: boolean;
         readonly fetches: Fetches;
         readonly input: Given;
         readonly token: string;
@@ -130,14 +134,19 @@ function phasesOf(
                 throw error;
             }
         },
-        fetched: async (image) =>
-            stage.fetches(image)
-                ? await fetches.followed(image, {
-                      name: asking.name,
-                      signal: asking.signal,
-                      token: asked.token,
-                  })
-                : undefined,
+        fetched: async (image) => {
+            if (!stage.fetches(image)) {
+                return;
+            }
+            if (!asked.fetched) {
+                throw macOnly.of('images update');
+            }
+            return await fetches.followed(image, {
+                name: asking.name,
+                signal: asking.signal,
+                token: asked.token,
+            });
+        },
         made: async (guests, work) =>
             await one.under(stage.make(guests), async (lend) => await work(stepping(lend)), inner),
         token: asked.token,
@@ -234,6 +243,7 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
             const phases = phasesOf(one, stage, {
                 asking: bounded,
                 claimed: claimedOf(context),
+                fetched: calledBy(context) === undefined,
                 fetches,
                 input: words,
                 token,

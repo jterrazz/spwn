@@ -1,4 +1,5 @@
 import type { Confirms, Reads } from '../../../kernel/call/call.ts';
+import { only } from '../../../kernel/call/opened.ts';
 import type { Measure, Shown } from '../../../kernel/call/progress.ts';
 import { notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
@@ -137,6 +138,20 @@ export const storedOperation = new Document<Stored>({
 // fills it again as acts last.
 export const operationsStore = declare('engine.operations', refillable, storedOperation);
 
+export function isOperation(one: unknown): one is Operation {
+    return typeof one === 'object' && one !== null && 'id' in one && 'steps' in one;
+}
+
+// value: an operation as a machine reads it: no words of a failure, no address and no measure, and each step by its
+// number, since its name may hold a path of this Mac.
+export function seenOperation(one: Operation): Operation {
+    return {
+        ...only(one, ['by', 'call', 'cancellable', 'ended', 'failure', 'id', 'label']),
+        ...only(one, ['part', 'started', 'state', 'target']),
+        steps: one.steps.map(({ state }, at) => ({ name: `step ${at + 1}`, state })),
+    };
+}
+
 // value: an operation as the memory may keep it: its steps by their name and state alone, no measure and nothing shown.
 export function unmeasured(one: Operation): Operation {
     return { ...one, steps: one.steps.map((each) => ({ name: each.name, state: each.state })) };
@@ -223,6 +238,10 @@ export const operationsListOf: Reads<typeof inputs, Operations> = {
     inputs,
     mark: 'reads',
     name: 'operations.list',
+    scope: {
+        needs: 'machines:use',
+        tells: ({ operations }) => ({ operations: operations.map(seenOperation) }),
+    },
     summary: 'List the operations of this engine, running and ended, the most recent last.',
 };
 
@@ -233,6 +252,7 @@ export const operationsWatchOf: Reads<typeof inputs, Operation> = {
     inputs,
     mark: 'reads',
     name: 'operations.watch',
+    scope: { needs: 'machines:use', tells: seenOperation },
     summary: 'Watch the operations of this engine: each one held first, then each change of any.',
 };
 
@@ -243,6 +263,7 @@ export const operationsFollowOf: Reads<typeof byId, Operation> = {
     inputs: byId,
     mark: 'reads',
     name: 'operations.follow',
+    scope: { needs: 'machines:use', tells: seenOperation },
     summary: 'Follow one operation: each change, until it ended.',
 };
 
@@ -256,5 +277,6 @@ export const operationsCancelOf: Confirms<typeof byId, Operation> = {
     inputs: byId,
     mark: 'confirm',
     name: 'operations.cancel',
+    scope: { needs: 'machines:use', tells: seenOperation },
     summary: 'Cancel one operation that can be cancelled.',
 };

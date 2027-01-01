@@ -26,6 +26,7 @@ export const sourcesOf: Reads<typeof sourcesInput, Sources> = {
     inputs: sourcesInput,
     mark: 'reads',
     name: 'sources.list',
+    scope: 'never',
     summary:
         'List the sources of this Mac: each folder by its path, each repository by its address and the commit its copy stands at, and why one cannot be read.',
 };
@@ -50,6 +51,7 @@ export const add: Acts<typeof addInput, Followed> = {
     inputs: addInput,
     mark: 'acts',
     name: 'sources.add',
+    scope: 'never',
     summary:
         'Follow a shared repository under a name; its files are then @<name>/... The address is checked first.',
 };
@@ -63,6 +65,7 @@ export const open: Acts<typeof openInput, OpenedFolder> = {
     inputs: openInput,
     mark: 'acts',
     name: 'sources.open',
+    scope: 'never',
     summary:
         'Open a folder of this Mac as a source, read as it is; its files are then @<name>/... and nothing is written in it.',
 };
@@ -75,6 +78,7 @@ export const remove: Confirms<typeof removeInput, Removed> = {
     inputs: removeInput,
     mark: 'confirm',
     name: 'sources.remove',
+    scope: 'never',
     summary:
         'Close a folder or stop following a repository; nothing is deleted, and every file and machine that names it is said.',
 };
@@ -86,6 +90,7 @@ export const update: Plans<typeof updateInput, Updated> = {
     inputs: updateInput,
     mark: 'plans',
     name: 'sources.update',
+    scope: 'never',
     summary:
         'Take what changed at the address of a source since your copy, and say it file by file; no machine is touched.',
 };

@@ -15,6 +15,8 @@ import type { Order } from '../../domain/machine.ts';
 import { available, capacityOf, diskOf } from './available.ts';
 import { forgetOf } from './forget.ts';
 import type { Forgetting } from './forget.ts';
+import { imaged } from './imaged.ts';
+import type { Imaging } from './imaged.ts';
 import { unread, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, joined, utc, withoutCancel } from './said.ts';
@@ -23,15 +25,17 @@ import type { Housing } from './shares.ts';
 
 // value: what a make reads of the host that makes the machine: its records, its clock, the owner's home, what follows a
 // machine by its name outside the memory, and the forgetting of a creation whose record a failed make takes back.
-export type Making = Housing & {
-    readonly locks?: ((context: Context, image: string) => Promise<boolean>) | undefined;
-    readonly pressure?: ((context: Context, disk: number) => Promise<string>) | undefined;
-    readonly book: Book<Record>;
-    readonly benches?: { readonly started: (one: Record) => void };
-    readonly clock: () => Date;
-    readonly follow?: ((context: Context, from: string, to: string) => Promise<void>) | undefined;
-    readonly forget?: Forgetting | undefined;
-};
+export type Making = Housing &
+    Imaging & {
+        readonly locks?: ((context: Context, image: string) => Promise<boolean>) | undefined;
+        readonly pressure?: ((context: Context, disk: number) => Promise<string>) | undefined;
+        readonly benches?: { readonly started: (one: Record) => void };
+        readonly clock: () => Date;
+        readonly follow?:
+            | ((context: Context, from: string, to: string) => Promise<void>)
+            | undefined;
+        readonly forget?: Forgetting | undefined;
+    };
 
 function refused(name: string, image: string, error: unknown): unknown {
     if (is(error, guestTaken)) {
@@ -194,6 +198,7 @@ async function sourced(
 ): Promise<Guest> {
     const { image } = asked.order;
     try {
+        await imaged(context, host, image);
         const guests = await opened.guests(context);
         const source = guests.find((guest) => guest.name === image);
         if (source === undefined) {

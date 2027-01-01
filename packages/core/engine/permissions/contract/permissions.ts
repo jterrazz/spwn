@@ -94,6 +94,7 @@ export const list: Reads<typeof noInput, Permissions> = {
     inputs: noInput,
     mark: 'reads',
     name: 'permissions.list',
+    scope: 'never',
     summary:
         'List the permissions the program asks of this Mac: why each, whether it is required, how it stands.',
 };
@@ -108,6 +109,7 @@ export const tell: Acts<typeof tellInput, Permissions> = {
     inputs: tellInput,
     mark: 'acts',
     name: 'permissions.tell',
+    scope: 'never',
     summary:
         'Tell the engine what the window of the app read of the permissions macOS says only to it.',
 };
@@ -121,6 +123,7 @@ export const ask: Reads<typeof permissionInput, Asked> = {
     inputs: permissionInput,
     mark: 'reads',
     name: 'permissions.ask',
+    scope: 'never',
     summary:
         'Ask this Mac for a permission: open the place of System Settings where its owner gives it.',
 };

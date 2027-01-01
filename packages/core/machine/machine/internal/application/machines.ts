@@ -36,7 +36,7 @@ import { measured } from './measured.ts';
 import { Names, renamed } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { ended, restarted, shownUp, unsaid } from './running.ts';
+import { ended, restarted, running, shownUp, unsaid } from './running.ts';
 import type { Said } from './running.ts';
 import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 import type { Editing } from './shown.ts';
@@ -170,7 +170,7 @@ export class Machines {
             await ended(context, this.host, machine);
             return await this.start(context, { name: machine.id });
         }
-        await this.#said(context, machine.id, 'running');
+        await running(context, this.host, this.#said, machine.id);
         return await restarted(context, this.host, machine, async () => {
             const stopped = await this.machine(context, machine.id);
             return await shownUp(context, this, start(stopped));
@@ -201,7 +201,7 @@ export class Machines {
     async start(context: Context, input: Starting): Promise<Shown> {
         const { over, started } = await entered(context, this, input);
         try {
-            await this.#said(context, started.id, 'running');
+            await running(context, this.host, this.#said, started.id);
             return await shownUp(context, this, started);
         } finally {
             over();

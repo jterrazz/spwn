@@ -81,6 +81,7 @@ export const editOf: Acts<Readonly<Record<never, never>>, Readonly<Record<never,
     inputs: {},
     mark: 'acts',
     name: 'preferences.edit',
+    scope: 'never',
     summary:
         'Open your preferences file in your editor; Spwn never writes it for you (it only makes its folder, 0700, when it is missing, so the editor can save).',
 };
@@ -92,6 +93,7 @@ export const preferencesOf: Reads<Readonly<Record<never, never>>, Preferences> =
     inputs: {},
     mark: 'reads',
     name: 'preferences.show',
+    scope: 'never',
     summary:
         'Read the preferences file of the owner as Spwn reads it, never writing it, and each line of it Spwn does not read, with what to write instead.',
 };

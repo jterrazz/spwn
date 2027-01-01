@@ -60,6 +60,7 @@ export const state: Reads<typeof stateInput, Standings> = {
     inputs: stateInput,
     mark: 'reads',
     name: 'extensions.state',
+    scope: 'never',
     summary:
         'Say which extensions are on for one machine, what decided it, and what turning each off there would do.',
 };
