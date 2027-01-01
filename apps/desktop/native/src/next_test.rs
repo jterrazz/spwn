@@ -172,6 +172,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "journal.show",
             "library.change",
             "library.list",
+            "library.new",
             "library.show",
             "machinefile.apply",
             "machinefile.covered",
@@ -830,6 +831,7 @@ fn the_acts_of_the_window_are_explicit() {
         "upkeep.set",
         "devices.forget",
         "library.change",
+        "library.new",
         "machinefile.follow",
         "machines.edit",
         "machines.keep",
@@ -865,6 +867,7 @@ fn fitting(act: &str) -> Value {
         "upkeep.set" => json!({ "at": "03:00" }),
         "devices.link" | "machines.edit" | "sources.remove" | "sources.update" => json!({ "name": "dev" }),
         "library.change" => json!({ "name": "webdev", "add": ["git"], "seen": "6f5f" }),
+        "library.new" => json!({ "kind": "machinefile", "name": "webdev", "text": "kind: machinefile\n", "seen": "6f5f" }),
         "machines.create" => json!({ "name": "dev", "image": "ubuntu" }),
         "servers.disable" => json!({ "by-file": "true" }),
         _ => json!({}),
@@ -963,7 +966,7 @@ fn window_acts_enforce_their_word() {
         let cache = (act == "storage.free").then(|| String::from(".cache"));
         let wordless = matches!(act, "rules.enable" | "upkeep.set");
         let named = matches!(act, "automations.remove" | "devices.forget" | "machines.delete" | "plugins.update" | "servers.enable" | "storage.move");
-        let untargeted = matches!(act, "extensions.off" | "extensions.on" | "extensions.unset" | "library.change" | "machines.create");
+        let untargeted = matches!(act, "extensions.off" | "extensions.on" | "extensions.unset" | "library.change" | "library.new" | "machines.create");
         assert_eq!(refusal(act, &input, &none).is_none(), wordless, "{act}");
         assert_eq!(refusal(act, &input, &Word { typed: cache, ..shown(&yes) }).is_none(), !wordless && !named && !untargeted, "{act}");
         assert_eq!(refusal(act, &input, &shown(&typed)).is_none(), named, "{act}");
@@ -1251,6 +1254,43 @@ fn a_change_of_a_file_names_one_file_of_the_library_and_its_pieces() {
         assert!(refusal("library.change", &change, word).is_some(), "{word:?}");
     }
     assert!(unplanned("library.change", &change, &yes).is_some());
+}
+
+#[test]
+fn a_new_file_is_one_whole_machinefile_in_a_folder_a_person_writes_in() {
+    // Given - a draft named in one's own folder and in an opened one
+    let none = Word::default();
+    let yes = Word { confirmed: true, ..Word::default() };
+    let file = |name: &str| json!({ "kind": "machinefile", "name": name, "text": "kind: machinefile\n", "seen": "6f5f" });
+
+    // Then - its plan leaves with no word, and the file with a yes and the sum of that plan
+    for name in ["webdev", "@acme/webdev"] {
+        let mut asked = file(name);
+        assert_eq!(refusal("library.new", &asked, &yes), None, "{name}");
+        asked.as_object_mut().unwrap().remove("seen");
+        assert_eq!(unplanned("library.new", &asked, &none), None, "{name}");
+        assert!(refusal("library.new", &asked, &yes).is_some(), "{name}");
+    }
+
+    // Then - another kind, a path, what ships with Spwn, no text or a key nobody was shown stays here
+    for (key, value) in [
+        ("kind", json!("plugin")),
+        ("name", json!("/etc/hosts")),
+        ("name", json!("../webdev")),
+        ("name", json!("@spwn/webdev")),
+        ("text", json!("")),
+        ("text", json!(["kind: machinefile"])),
+        ("from", json!("/etc/hosts")),
+    ] {
+        let mut asked = file("webdev");
+        asked[key] = value;
+        assert!(unplanned("library.new", &asked, &none).is_some(), "{asked}");
+        assert!(refusal("library.new", &asked, &yes).is_some(), "{asked}");
+    }
+    for word in [&none, &Word { seen: mark(), ..yes.clone() }, &Word { target: Some(String::from("dev")), ..yes.clone() }] {
+        assert!(refusal("library.new", &file("webdev"), word).is_some(), "{word:?}");
+    }
+    assert!(unplanned("library.new", &file("webdev"), &yes).is_some());
 }
 
 #[test]

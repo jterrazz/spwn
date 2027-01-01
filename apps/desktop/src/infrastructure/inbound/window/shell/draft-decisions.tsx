@@ -19,7 +19,7 @@ export function useDecision() {
                   }
                 : {
                       title: `Replace ${name}?`,
-                      detail: 'This will overwrite the saved copy in this window.',
+                      detail: 'This will overwrite the draft kept under that name.',
                       accept,
                   },
         );

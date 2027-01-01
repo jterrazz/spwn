@@ -28,6 +28,7 @@ import { knownNow } from './identified.ts';
 import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
 import { machinefilesOf } from './machinefiles.ts';
+import { makesOf } from './making.ts';
 import { needsOf } from './needed.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { targetsOf } from './placed.ts';
@@ -191,6 +192,7 @@ export function engineFleet(source: Link): Fleet {
         }),
         canReview: local,
         composing: composingOf({ link, store }),
+        making: makesOf(link),
         followed: followedOn(link),
         ...plansOf(link, (id) => targetsOf(gate.acting()).local(id)),
         built: gate.built,

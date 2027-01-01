@@ -674,6 +674,95 @@ body .in .pcard .ah {
 .st-review .st-row .st-btn {
     margin-top: 0;
 }
+.st-saving {
+    width: min(620px, 96vw);
+}
+.st-saving[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.st-into {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 8px;
+}
+.st-into label {
+    display: grid;
+    gap: 4px;
+    flex: 1 1 200px;
+    min-width: 0;
+}
+.st-saving .st-into select {
+    max-width: none;
+}
+.st-into .st-warn {
+    flex: 1 0 100%;
+}
+.st-preview {
+    flex: 0 1 auto;
+    min-height: min(260px, 30dvh);
+    margin-top: 8px;
+    overflow: auto;
+}
+.st-text {
+    margin: 0;
+    padding: 8px 0;
+    border-radius: 10px;
+    background: var(--panel);
+    counter-reset: line;
+    font: 12px/20px var(--mono);
+    list-style: none;
+}
+.st-text li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    counter-increment: line;
+}
+.st-text li::before {
+    padding-right: 12px;
+    color: var(--t3);
+    content: counter(line);
+    text-align: right;
+}
+.st-text li[aria-current] {
+    background: color-mix(in srgb, var(--warn) 16%, transparent);
+    box-shadow: inset 2px 0 var(--warn);
+}
+.st-text code {
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.st-says {
+    margin: 0;
+}
+.st-says > div {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    gap: 12px;
+    padding: 4px 0;
+}
+.st-says dt {
+    color: var(--t3);
+}
+.st-says dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.st-saving .st-missing {
+    margin: 8px 0;
+    padding-left: 12px;
+    box-shadow: inset 2px 0 var(--warn);
+}
+.st-missing p {
+    margin: 0;
+}
+.st-acts {
+    justify-content: flex-end;
+    padding-top: 16px;
+}
 .study.sp-workspace {
     display: block;
 }

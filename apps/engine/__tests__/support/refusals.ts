@@ -29,6 +29,7 @@ import {
     taken as folderTaken,
     unkept as folderUnkept,
     badName as folderUnwritable,
+    unmade,
     unwritten,
 } from '@spwn/primitives/library';
 import { fileURLToPath } from 'node:url';
@@ -43,6 +44,11 @@ export const refusalsFile = fileURLToPath(
 
 // value: every word `images.list` says a doubt in, which the compiler holds to the contract's own type.
 const doubts: Readonly<Record<Doubt, true>> = { unkept: true, unread: true };
+
+const said = (modes: Readonly<Record<string, { readonly code: string; readonly when: string }>>) =>
+    Object.fromEntries(
+        Object.entries(modes).map(([name, { code, when }]) => [name, { code, when }]),
+    );
 
 export function emitRefusals(): string {
     const codes = {
@@ -81,9 +87,8 @@ export function emitRefusals(): string {
         unknownCall: unknown.code,
         unproved: unproved.code,
         unseen: unseen.code,
-        unwritten: Object.fromEntries(
-            Object.entries(unwritten).map(([name, { code, when }]) => [name, { code, when }]),
-        ),
+        unmade: said(unmade),
+        unwritten: said(unwritten),
     };
     return `${JSON.stringify(codes, null, 4)}\n`;
 }

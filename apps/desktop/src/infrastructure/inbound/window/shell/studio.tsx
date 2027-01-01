@@ -104,7 +104,7 @@ function Files() {
                 >
                     <I n="draft" />
                     <b>{draftName || 'Untitled'}</b>
-                    <span>Unsaved · Resume draft</span>
+                    <span>Left open · Resume draft</span>
                 </button>
             )}
             {Object.entries(saved).map(([name, file]) => (
@@ -152,7 +152,7 @@ export function DraftShelf() {
             </div>
             <Files />{' '}
             <p className="build-note">
-                Drafts stay in this window until you close it. Copy the YAML into a file to keep it.
+                Drafts are kept in this app on this Mac until you save them to a folder.
             </p>
         </div>
     );

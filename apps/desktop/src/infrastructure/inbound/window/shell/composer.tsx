@@ -2,6 +2,7 @@ import { AS_TYPED } from '../parts/typed.ts';
 import { Btn, Title } from './controls.tsx';
 import { DraftActions } from './draft-actions.tsx';
 import { DraftReview } from './draft-review.tsx';
+import { DraftSaving } from './draft-saving.tsx';
 import type { ComposerState } from './draft-session.ts';
 import { useComposer } from './draft-session.ts';
 import { useTitles } from './draft-window.tsx';
@@ -150,6 +151,14 @@ export function Composer() {
                     }}
                     doc={doc}
                     name={name}
+                />
+            )}
+            {model.saving !== undefined && (
+                <DraftSaving
+                    dismiss={model.close}
+                    made={model.forget}
+                    name={name}
+                    text={model.saving}
                 />
             )}
             <div className="st-compose">

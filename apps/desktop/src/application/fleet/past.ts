@@ -8,6 +8,7 @@ export const PAST: Readonly<Record<string, string>> = {
     'images.delete': 'Deleted',
     'images.update': 'Updated the system image',
     'library.change': 'Changed',
+    'library.new': 'Saved',
     'machinefile.apply': 'Applied its Machinefile to',
     'machinefile.follow': 'Now following the Machinefile on',
     'machines.create': 'Spawned',

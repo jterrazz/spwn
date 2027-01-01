@@ -30,6 +30,15 @@ const MORE: readonly Call[] = [
         },
         name: 'library.change',
     },
+    {
+        inputs: {
+            kind: 'machinefile',
+            name: '@acme/web',
+            seen: '6f5f',
+            text: 'kind: machinefile\n',
+        },
+        name: 'library.new',
+    },
     { inputs: { for: 'domekitchen-linux', name: 'timezone', value: 'off' }, name: 'settings.set' },
     {
         inputs: { for: 'domekitchen-linux', name: 'timezone', seen: '6f5f' },
@@ -66,6 +75,7 @@ describe('wired', () => {
             'awake.keep',
             'awake.off',
             'library.change',
+            'library.new',
             'machinefile.apply',
             'servers.enable',
             'settings.set',

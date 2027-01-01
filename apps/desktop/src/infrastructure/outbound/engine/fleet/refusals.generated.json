@@ -42,6 +42,52 @@
     "unknownCall": "call.unknown",
     "unproved": "image.unproved",
     "unseen": "machinefile.unseen",
+    "unmade": {
+        "badName": {
+            "code": "library.bad-name",
+            "when": "the Library needs a file name or a reference like `@spwn/agent-ready`"
+        },
+        "exists": {
+            "code": "library.exists",
+            "when": "a file already holds that name there, and the Library never writes over a file of yours"
+        },
+        "folderForeign": {
+            "code": "library.folder-foreign",
+            "when": "a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link"
+        },
+        "folderRefused": {
+            "code": "library.folder-refused",
+            "when": "the root of the disk, your home itself and the data of Spwn are never opened as a source"
+        },
+        "newDiskFull": {
+            "code": "library.unreadable",
+            "when": "the disk is full, so no file was made"
+        },
+        "newFolderGone": {
+            "code": "library.unreadable",
+            "when": "the folder is not there any more, so no file was made"
+        },
+        "newFolderLocked": {
+            "code": "library.unreadable",
+            "when": "the folder is locked or read only, so no file was made"
+        },
+        "noSource": {
+            "code": "library.no-source",
+            "when": "this Mac follows no shared source of that name"
+        },
+        "planMoved": {
+            "code": "library.meanwhile",
+            "when": "the text, the folder or what the text names is no longer what the plan said, so no file was made"
+        },
+        "textInvalid": {
+            "code": "library.invalid",
+            "when": "the text is no valid file of that kind, so no file was made"
+        },
+        "textUnplanned": {
+            "code": "library.value-refused",
+            "when": "no machine could be planned from this text, so no file was made"
+        }
+    },
     "unwritten": {
         "byHand": {
             "code": "library.by-hand",

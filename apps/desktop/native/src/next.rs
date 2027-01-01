@@ -67,8 +67,8 @@ pub const OWN: [&str; 3] = ["images.delete", "images.update", "setup.init"];
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
 // value: window acts beyond the gestures and the desktop's own. Only automatic deletion needs a yes to turn a rule on.
-pub const FLEET_ACTS: [&str; 22] =
-    ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "library.change", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.disable", "servers.enable", "settings.set", "settings.unset", "sources.remove", "sources.update"];
+pub const FLEET_ACTS: [&str; 23] =
+    ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "library.change", "library.new", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.disable", "servers.enable", "settings.set", "settings.unset", "sources.remove", "sources.update"];
 
 // value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
 // carries no word. The engine holds it in its memory alone.
@@ -136,7 +136,7 @@ pub const TERMS: [&str; 4] = ["1h", "4h", "until 0:00", "24h"];
 
 // value: what the input of each act may hold, by the keys the window sends; what the act is made on goes with the word.
 // invariant: the door is as narrow as the question it stands behind: a key named here is one the owner was asked about.
-pub const HOLDS: [(&str, &[&str]); 42] = [
+pub const HOLDS: [(&str, &[&str]); 43] = [
     ("accounts.sign-in", &["service"]),
     ("accounts.sign-out", &["service"]),
     ("automations.remove", &["label", "machine"]),
@@ -152,6 +152,7 @@ pub const HOLDS: [(&str, &[&str]); 42] = [
     ("images.delete", &["image"]),
     ("images.update", &["image"]),
     ("library.change", &["add", "cpus", "disk", "drop", "extends", "image", "memory", "name", "own", "seen"]),
+    ("library.new", &["kind", "name", "seen", "text"]),
     ("machinefile.apply", &["machine", "only", "remove", "seen"]),
     ("machinefile.follow", &["machinefile"]),
     ("machines.create", &["cpus", "disk", "from", "image", "memory", "name", "press", "preview"]),
@@ -203,6 +204,14 @@ fn changes(input: &Value) -> bool {
     }) && input["name"].as_str().is_some_and(in_library)
         && input.get("seen").is_some()
         && input.get("own").is_none_or(|own| own == "true")
+}
+
+// invariant: the window makes one kind of file, a Machinefile, whole, in a folder a person writes in, never in what ships
+// with Spwn.
+fn makes(input: &Value) -> bool {
+    holds(input, &["kind", "name", "text"], &["seen"])
+        && input["kind"] == "machinefile"
+        && input["name"].as_str().is_some_and(|name| in_library(name) && !name.starts_with("@spwn/"))
 }
 
 // value: a plain yes for this Mac itself.
@@ -386,12 +395,16 @@ fn freed(input: &Value, machine: Option<&str>) -> bool {
     }
 }
 
-// invariant: a plan is read of the acts of `PLANNED` and of a change of a file alone, whole and with no word, so it never
-// runs what it says. The change is held by the sum of the text it was read from, in its input, and its plan has no mark.
+// invariant: a plan is read of the acts of `PLANNED` and of a change or a new file of the Library alone, whole and with no
+// word, so it never runs what it says. Both files are held by a sum in their input, and their plans have no mark.
 pub fn unplanned(call: &str, input: &Value, word: &Word) -> Option<String> {
     if call == "library.change" {
         let whole = changes(input) && !word.carried();
         return (!whole).then(|| format!("the plan of {call} takes only the change it shows, and no word"));
+    }
+    if call == "library.new" {
+        let whole = makes(input) && !word.carried();
+        return (!whole).then(|| format!("the plan of {call} takes only the file it shows, and no word"));
     }
     let Some((_, must)) = PLANNED.iter().find(|(name, _)| *name == call) else {
         return Some(format!("{call} is no act this desktop reads the plan of"));
@@ -502,6 +515,9 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         "storage.free" => frees(input, word),
         "servers.disable" => holds(input, &["by-file"], &[]) && input["by-file"] == "true" && word.placed(),
         "library.change" => changes(input) && word.confirmed && word.typed.is_none() && word.target.is_none(),
+        "library.new" => {
+            makes(input) && input.get("seen").is_some() && word.confirmed && word.typed.is_none() && word.target.is_none()
+        }
         "sources.remove" => holds(input, &["name"], &[]) && word.confirmed && word.typed.is_none(),
         "servers.enable" => word.names(input, "machine"),
         "machinefile.apply" if input.get("remove").is_some() => {

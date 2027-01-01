@@ -1,5 +1,14 @@
 import { meanwhile, valueRefused } from './changing.ts';
-import { invalid, unreadable, Worded } from './modes.ts';
+import {
+    badName,
+    exists,
+    folderForeign,
+    folderRefused,
+    invalid,
+    noSource,
+    unreadable,
+    Worded,
+} from './modes.ts';
 
 const makeAgain = 'then ask for the plan again';
 
@@ -32,3 +41,18 @@ export const newFolderGone = new Worded(unreadable, {
     repair: 'put the folder back where it was, or give another one',
     when: 'the folder is not there any more, so no file was made',
 });
+
+/** Every way a new file made from a text is refused, by the name a program tells it by. */
+export const unmade = {
+    badName,
+    exists,
+    folderForeign,
+    folderRefused,
+    newDiskFull,
+    newFolderGone,
+    newFolderLocked,
+    noSource,
+    planMoved,
+    textInvalid,
+    textUnplanned,
+};

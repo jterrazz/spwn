@@ -1,9 +1,10 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 
 import type { Documents } from '../../../../application/gateway/documents.ts';
-import { parseDraft, restoreDrafts } from './drafts.ts';
+import { parseDraft } from './drafts.ts';
 import type { List, Machinefile, Saved } from './drafts.ts';
+import { keepOpen, openKept, savedKept } from './kept.ts';
 import { catalogueOf } from './templates.ts';
 import type { Catalogue } from './templates.ts';
 
@@ -15,6 +16,8 @@ export type Active = {
     trace: Trace;
     sourceFile: Machinefile;
     buffer: null | string;
+    // value: the name this draft is saved under, when it is.
+    kept: string | undefined;
     started: boolean;
 };
 
@@ -25,6 +28,8 @@ type Book = {
     change: Dispatch<SetStateAction<Active>>;
     saved: Saved;
     store: Dispatch<SetStateAction<Saved>>;
+    // value: whether quitting now would lose nothing of the open draft.
+    isKept: boolean;
 };
 
 const Given = createContext<Book | undefined>(undefined);
@@ -42,7 +47,7 @@ export function original(catalogue: Catalogue, key: string): Machinefile {
 }
 
 export function opening(
-    book: Pick<Book, 'catalogue' | 'documents'>,
+    book: Pick<Book, 'catalogue' | 'documents' | 'saved'>,
     { key, name, doc }: Pick<Active, 'doc' | 'key' | 'name'>,
     from: Trace = {},
 ): Active {
@@ -60,18 +65,38 @@ export function opening(
         from.baseline === undefined
             ? original(book.catalogue, key)
             : parseDraft(from.baseline, book.documents);
-    return { key, name, doc: structuredClone(doc), trace, sourceFile, buffer: null, started: true };
+    return {
+        key,
+        name,
+        doc: structuredClone(doc),
+        trace,
+        sourceFile,
+        buffer: null,
+        kept: Object.hasOwn(book.saved, name) && book.saved[name] === from ? name : undefined,
+        started: true,
+    };
 }
 
-function restore(documents: Documents) {
-    try {
-        return restoreDrafts(sessionStorage.getItem('spwn-machinefiles-v1') ?? '{}', documents);
-    } catch {
-        return {};
+// value: the draft the editor opens on before anybody starts one.
+export const unstarted = (book: Pick<Book, 'catalogue' | 'documents' | 'saved'>): Active => ({
+    ...opening(book, {
+        key: 'developer',
+        name: 'developer-custom',
+        doc: original(book.catalogue, 'developer'),
+    }),
+    started: false,
+});
+
+function reopened(book: Pick<Book, 'catalogue' | 'documents' | 'saved'>): Active {
+    const left = openKept(book.documents);
+    if (left === undefined) {
+        return unstarted(book);
     }
+    const { buffer, file, kept, name } = left;
+    return { ...opening(book, { key: file.origin, name, doc: file.doc }, file), buffer, kept };
 }
 
-// invariant: the draft, its open source and any unaccepted text belong to this window alone.
+// invariant: the draft, its open source and any unaccepted text are kept on this Mac as they change, never in a folder.
 export function DraftWindow({
     documents,
     children,
@@ -80,16 +105,14 @@ export function DraftWindow({
     children: ReactNode;
 }) {
     const [catalogue] = useState(() => catalogueOf(documents));
-    const [saved, store] = useState<Saved>(() => restore(documents));
-    const [active, change] = useState<Active>(() => ({
-        ...opening(
-            { documents, catalogue },
-            { key: 'developer', name: 'developer-custom', doc: original(catalogue, 'developer') },
-        ),
-        started: false,
-    }));
+    const [saved, store] = useState<Saved>(() => savedKept(documents));
+    const [active, change] = useState<Active>(() => reopened({ catalogue, documents, saved }));
+    const [isKept, tell] = useState(true);
+    useEffect(() => {
+        tell(keepOpen(active, saved, documents));
+    }, [active, documents, saved]);
     return (
-        <Given.Provider value={{ catalogue, documents, active, change, saved, store }}>
+        <Given.Provider value={{ catalogue, documents, active, change, isKept, saved, store }}>
             {children}
         </Given.Provider>
     );

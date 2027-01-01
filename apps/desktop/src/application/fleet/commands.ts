@@ -33,6 +33,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'images.delete',
     'images.update',
     'library.change',
+    'library.new',
     'machinefile.apply',
     'machinefile.follow',
     'machines.create',
@@ -182,6 +183,8 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'images.delete': (call) => `images delete ${shell(one(call, 'image'))}`,
     'images.update': (call) => `images update ${one(call, 'image')}`,
     'library.change': changing,
+    'library.new': (call) =>
+        `library new ${one(call, 'kind')} ${shell(one(call, 'name'))}${option(call, 'text')}${option(call, 'seen')}`,
     'machinefile.apply': applying,
     'machinefile.follow': (call) => followWords(one(call, 'machinefile'), one(call, 'machine')),
     'machines.create': creating,
