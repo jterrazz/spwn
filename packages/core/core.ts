@@ -79,6 +79,7 @@ import { here, compose as setup, store as setups } from './machine/setup/composi
 import { naming } from './machine/setup/contract/setup.ts';
 
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
+export { badName } from './machine/machine/contract/modes.ts';
 export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.ts';
 export { imageFiles, imagePath, libraryName } from './machine/machinefile/contract/machinefile.ts';
 export { unproved as cleanupLeft, strange as notOurs } from './engine/rules/contract/rules.ts';
@@ -122,7 +123,6 @@ export const questions: readonly Question[] = [naming];
 const stores = [...machines, images, installs, scopes, setups, store, levelStore, ...ruleStores];
 // value: the calls that read the Library, whose refusal of a read (`unread`) each says as its own.
 const readers = /^(?:checks|images|machinefile|plugins|settings)\.|^machines\.create$/u;
-
 // value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
 function tartOf({ data, folder, hosting, system }: Grounds): Opening {
     return { data, folder, hosting, installs: system.installs, runner: system.programs };

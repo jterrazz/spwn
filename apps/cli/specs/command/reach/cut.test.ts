@@ -87,11 +87,11 @@ describe('cut', () => {
         ['a machine whose command itself exits 255', { exits: 255, key: pinned }, 2],
         ['a machine whose command exits 1', { exits: 1, key: pinned, next: closed }, 1],
         ['a person whose connection broke', { exits: 255, next: closed }, 1],
-    ])('%s reads nothing more', async (_, given, times) => {
+    ])('%s runs one session and reads nothing more', async (_, given, times) => {
         // Given - a session that ends so
-        const { asked, err, exit } = await ran(['machines', 'ssh', 'lab'], given);
+        const { asked, err, exit, sessions } = await ran(['machines', 'ssh', 'lab'], given);
 
         // Then - it exits as it did, with no word of ours
-        expect([asked.length, err, exit]).toStrictEqual([times, '', given.exits]);
+        expect([asked.length, err, exit, sessions]).toStrictEqual([times, '', given.exits, 1]);
     });
 });

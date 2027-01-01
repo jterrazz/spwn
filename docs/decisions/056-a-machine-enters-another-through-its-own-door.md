@@ -25,6 +25,8 @@ A key kept in the machine, or the address of the other one, could be used outsid
   key signed among its first bytes.
 - Both ends need OpenSSH 8.9 or later, the first that writes such a login. An older one is named with
   its version, and nothing weaker is tried. `cp` needs neither.
+- The three sockets are behind the one guard of the door's connection (ADR-055). While a session the gate
+  allowed is open, that connection has the share of time of a command, then that of a door again.
 - `cp` runs in the engine as on the Mac. A path with no machine is of the machine that asks, never
   of the Mac.
 - A session, a copy, a watch and a call that waits its turn are cut when the scope they need is
@@ -64,5 +66,8 @@ machine opens leaves a line only when it is refused.
   works: the engine dials it and the agent signs nothing.
 - A cut closes the connection, and `ssh` says only that it broke. The command line then asks the same
   call again and prints the refusal it meets, so that refusal is one more line of the Journal.
+- A machine that holds a session may flood its door with it, and takes up to half of the time of the
+  engine instead of a tenth. Sessions of several machines and the commands of the Mac share three
+  quarters, so a copy beside a flood goes on, slower. Withdraw the scope to end it.
 - A session ends when the engine ends or restarts, as it goes through it.
 - Reopen this if a machine must reach another with no engine between them.

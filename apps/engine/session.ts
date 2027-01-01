@@ -1,3 +1,4 @@
+import { badName } from '@spwn/core';
 import type { Trusting } from '@spwn/core/engine/link';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { calledBy } from '@spwn/core/kernel/call/caller';
@@ -7,7 +8,6 @@ import { toldLine } from '@spwn/core/kernel/command/wire';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
-import { badName } from '@spwn/core/machine/machine/contract/modes';
 import type { Duplex } from 'node:stream';
 
 import { guest } from './address.ts';
@@ -112,7 +112,8 @@ function fieldOf(answer: unknown, name: string): string {
 // invariant: a session of a machine goes where the gate let it alone: the machine it names is judged before its address
 // is read or anything is dialled, and the session is a call that lasts, cut as soon as what let it is over. It is one
 // line of the journal as it opens, a session whatever it runs: its bytes cross encrypted from end to end, so the engine
-// never takes the word of a machine for what it does there.
+// never takes the word of a machine for what it does there. While one is open, the connection of the door of its machine
+// has the share of time of a command, and that of a door before and after.
 export class Sessions {
     readonly #given: Given;
     readonly #open = new Set<Opened>();
@@ -248,6 +249,7 @@ export class Sessions {
             signed: false,
         };
         this.#open.add(opened);
+        const over = connection.carries?.();
         try {
             if (!context.signal.aborted) {
                 connection.write(opening);
@@ -263,6 +265,7 @@ export class Sessions {
             });
         } finally {
             this.#open.delete(opened);
+            over?.();
         }
     }
 

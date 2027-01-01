@@ -61,6 +61,9 @@ stands on every connection to a guest, for the door and for commands:
 - The engine [spends a tenth](internal/infrastructure/door/pace.ts) of its time on one door and a
   quarter on all, from the first byte of the dial. Commands have a half and three quarters. What
   comes faster waits in the guest.
+- While a [session the engine allowed](../../../../apps/engine/session.ts) crosses a door, that door has
+  the share of a command, so a copy through it is not slowed. What is
+  [written to a guest](internal/infrastructure/door/paid.ts) is paid out of the same share.
 - A connection that was closed and does not end is cut [a few seconds later](internal/infrastructure/door/life.ts).
 
 The same guard stands on a Mac that is dialed by a paired one, with the share of a command.

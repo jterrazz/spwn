@@ -6,7 +6,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { UnansweredError } from '../../application/gateway/transport.ts';
 import type { Transport } from '../../application/gateway/transport.ts';
 import { guarded } from './guarded.ts';
-import type { Brings, Time } from './guarded.ts';
+import type { Brings, Given, Time } from './guarded.ts';
 import { agreed, algorithms, Enclave, signer, signing } from './key.ts';
 import type { Key } from './key.ts';
 import { asking, Life, usual } from './life.ts';
@@ -47,8 +47,8 @@ export async function connected(
         readonly time?: Time | undefined;
     },
     refused: () => Error | undefined,
-): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
+): Promise<Given> {
+    return await new Promise((resolve, reject) => {
         const cut = (): void => {
             client.end();
             reject(handshakeFailed(new Error('the context ended')));
@@ -68,10 +68,6 @@ export async function connected(
                 );
             }
         });
-        client.on('ready', () => {
-            context.signal.removeEventListener('abort', cut);
-            resolve();
-        });
         client.on('error', (error) => {
             context.signal.removeEventListener('abort', cut);
             reject(refused() ?? handshakeFailed(error));
@@ -80,7 +76,11 @@ export async function connected(
             reject(refused() ?? handshakeFailed(new Error('the connection closed')));
         });
         client.connect(config);
-        guarded(client, config.sock, config.brings, config.time);
+        const given = guarded(client, config.sock, config.brings, config.time);
+        client.on('ready', () => {
+            context.signal.removeEventListener('abort', cut);
+            resolve(given);
+        });
     });
 }
 

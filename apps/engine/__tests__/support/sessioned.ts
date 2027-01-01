@@ -24,6 +24,7 @@ export const hostKey = `ssh-ed25519 ${'A'.repeat(68)}`;
 export class Far {
     readonly came: Uint8Array[] = [];
     readonly stream: Duplex;
+    carries = 0;
     ended = false;
     taken = 0;
 
@@ -48,6 +49,14 @@ export class Far {
             },
         });
     }
+
+    // value: a session its door carries, until what it answers is called.
+    readonly carried = (): (() => void) => {
+        this.carries += 1;
+        return () => {
+            this.carries -= 1;
+        };
+    };
 
     all(): Buffer {
         return Buffer.concat(this.came);
@@ -124,9 +133,10 @@ export function sessioned(far = new Far(), address = '192.168.64.9') {
     const kept: string[] = [];
     const { cut, gate, gated } = gating();
     const { agent, signed, users } = trusted();
+    const calls = entering(address, ran);
     const sessions = new Sessions({
         agent,
-        calls: [...entering(address, ran), read('start', async () => await Promise.resolve({}))],
+        calls: [...calls, read('start', async () => await Promise.resolve({}))],
         dial: async (_context, to) => {
             dialled.push(to);
             return await Promise.resolve(far.stream);
@@ -147,18 +157,23 @@ export function sessioned(far = new Far(), address = '192.168.64.9') {
         },
         watching: background(),
     });
-    const { answer } = door([], {}, sessions);
+    const { answer } = door(
+        calls.map((one) => gated(one, () => undefined)),
+        {},
+        sessions,
+    );
     const connects =
-        (way: 'agent' | 'pipe') =>
+        (way: 'agent' | 'engine' | 'pipe') =>
         (caller = dev, drained: () => Promise<void> = nothing): Dialled => {
             const [here, there] = joined();
-            answer(background(), { ...here, drained }, caller, way);
+            answer(background(), { ...here, carries: far.carried, drained }, caller, way);
             return there;
         };
     return {
         agent: connects('agent'),
         cut,
         dialled,
+        engine: connects('engine'),
         far,
         gate,
         kept,

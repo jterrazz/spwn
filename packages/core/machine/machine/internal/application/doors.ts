@@ -16,8 +16,10 @@ import type { Shell } from './gateway/guest.ts';
 import { ShutError, wordsOf } from './shut.ts';
 import { limited, within } from './timed.ts';
 
-// value: one connection a program of a guest opened on the socket of its door.
+// value: one connection a program of a guest opened on the socket of its door. `carries` says that a session the engine
+// allowed crosses it, until what it answers is called: what it brings is then a command's.
 export type Inward = {
+    readonly carries?: () => () => void;
     readonly close: () => void;
     readonly drained: () => Promise<void>;
     readonly read: () => Promise<Uint8Array | undefined>;

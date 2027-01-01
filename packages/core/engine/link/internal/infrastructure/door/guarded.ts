@@ -34,6 +34,13 @@ const shares = { command: { all: 3 / 4, one: 1 / 2 }, door: { all: 1 / 4, one: 1
 // value: what a connection is for, known before it is dialed.
 export type Brings = keyof typeof shares;
 
+// value: what a connection under guard is given of this program's time beside its reading: `carries` counts it as a
+// command until what it answers is called, and `spends` does something for it, and answers what waits until that time is bought.
+export type Given = {
+    readonly carries: () => () => void;
+    readonly spends: (act: () => void) => () => Promise<void>;
+};
+
 // value: what is done once a wait is over, in milliseconds.
 type Later = (then: () => void, ms: number) => void;
 
@@ -169,19 +176,29 @@ function inTurns(
 // invariant: a far end is never trusted to speak ssh as it should, a machine's administrator writing what its sshd
 // says: what it may not send ends its connection at that very message, what it does not read is bounded, and what it
 // costs to read is a share of the time, its connection left unread meanwhile, that of what it is for from its first
-// byte. A library without the insides this stands on is no connection.
+// byte. What is done for it beside its reading is paid out of the same share. A library without the insides this stands on is no connection.
 export function guarded(
     client: Pick<Dialer, '_chanMgr' | '_protocol'>,
     stream: Duplex,
     brings: Brings = 'command',
     { all, later, now }: Time = real,
-): void {
+): Given {
     const { _chanMgr: channels, _protocol: protocol } = client;
     if (channels === undefined || protocol === undefined) {
         throw new Error('the ssh library is not the one its guard was written for');
     }
     checked(protocol, channels);
-    const own = new Pace(shares[brings].one, burst);
+    const own = {
+        command: new Pace(shares.command.one, burst),
+        door: new Pace(shares.door.one, burst),
+    };
+    const carried = new Set<symbol>();
+    const paid = (began: number) => {
+        const kind = carried.size > 0 ? 'command' : brings;
+        const at = now();
+        const cost = at - began + handed;
+        return { cost, wait: Math.max(own[kind].spent(at, cost), all[kind].spent(at, cost)) };
+    };
     const parse = protocol.parse.bind(protocol);
     const read = (data: Buffer, from: number, to: number) => {
         const began = now();
@@ -189,9 +206,29 @@ export function guarded(
             throw new ForbiddenError('read nothing of what it asked for');
         }
         parse(data, from, to);
-        const at = now();
-        const cost = at - began + handed;
-        return { cost, wait: Math.max(own.spent(at, cost), all[brings].spent(at, cost)) };
+        return paid(began);
     };
     protocol.parse = inTurns(stream, read, later);
+    return {
+        carries: () => {
+            const one = Symbol('carried');
+            carried.add(one);
+            return () => {
+                carried.delete(one);
+            };
+        },
+        spends: (act) => {
+            const began = now();
+            act();
+            const bought = now() + paid(began).wait;
+            return async () => {
+                const left = bought - now();
+                if (left > 0) {
+                    await new Promise<void>((resolve) => {
+                        later(resolve, left);
+                    });
+                }
+            };
+        },
+    };
 }
