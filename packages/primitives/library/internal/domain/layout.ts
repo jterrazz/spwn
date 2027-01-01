@@ -46,6 +46,17 @@ export function said(fault: Fault): string {
     return `${fault.file}: ${fault.says}`;
 }
 
+// value: the name a change that was cut gives the second of two texts it left (apps/engine/crossed.ts).
+const beside = /^(?<file>.+\.yaml)\.kept-[\da-f]{8}\.txt$/u;
+
+// value: what a text kept beside a file is, and what to do with it; none for any other name.
+export function keptBeside(name: string): string | undefined {
+    const file = beside.exec(name)?.groups?.file;
+    return file === undefined
+        ? undefined
+        : `a text Spwn kept when a change to \`${file}\` was cut short, which nothing uses: read it, keep what you want of it in \`${file}\`, then you may delete it`;
+}
+
 // value: the keys under which a file of the Library names another, each a name or a list of names.
 const naming = ['extends', 'image', 'packs', 'plugins', 'requires', 'template', 'templates'];
 
@@ -154,6 +165,33 @@ function namesOf(document: ReadonlyMap<string, Plain>): readonly string[] {
         }
     }
     return names;
+}
+
+// value: a value of a file as JSON takes it: a map by its keys, a whole number as a number.
+function jsonOf(_key: string, value: unknown): unknown {
+    if (value instanceof Map) {
+        return Object.fromEntries(value);
+    }
+    return typeof value === 'bigint' ? Number(value) : value;
+}
+
+// value: a text as it would read without the names given, which its other faults do not hang on.
+export function withoutNames(raw: Uint8Array, gone: ReadonlySet<string>): Uint8Array {
+    const isKept = (item: Plain): boolean => {
+        const name = under(item, 'name') ?? item;
+        return typeof name !== 'string' || !gone.has(name);
+    };
+    const kept = [...documentOf(raw)].flatMap(([key, value]): (readonly [string, Plain])[] => {
+        if (!naming.includes(key)) {
+            return [[key, value]];
+        }
+        if (Array.isArray(value)) {
+            const items = (value as readonly Plain[]).filter(isKept);
+            return items.length === 0 ? [] : [[key, items]];
+        }
+        return isKept(value) ? [[key, value]] : [];
+    });
+    return new TextEncoder().encode(JSON.stringify(new Map(kept), jsonOf));
 }
 
 function under(value: Plain | undefined, key: string): Plain | undefined {

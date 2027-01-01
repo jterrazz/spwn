@@ -2,8 +2,14 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held as failure } from '@spwn/core/kernel/failure/failure';
 
 import type { ChangeInput } from '../../contract/inputs.ts';
-import type { Following, Judge, Verdict } from '../../internal/application/gateway/gateways.ts';
+import type {
+    Folders,
+    Following,
+    Judge,
+    Verdict,
+} from '../../internal/application/gateway/gateways.ts';
 import { Library } from '../../internal/application/library.ts';
+import type { Parts } from '../../internal/domain/composed.ts';
 import { Mapped } from './filesystem.adapter.ts';
 import { foldersOf, followedOf, yoursOf } from './held.ts';
 import { reachable, shipped } from './sources.ts';
@@ -83,8 +89,12 @@ const follow: Following = async () =>
     ]);
 
 type Asked = {
+    // value: the name the brick that plans says nothing holds.
+    readonly absent?: string;
     // value: whether a second shared folder is followed, and is not there.
     readonly away?: boolean;
+    // value: the folders opened, in place of the one named `fleet`.
+    readonly fleets?: readonly { readonly name: string; readonly path: string }[];
     readonly following?: Following;
     readonly judge?: (raw: string) => readonly string[];
     readonly saves?: number;
@@ -93,6 +103,9 @@ type Asked = {
     // value: what the brick that plans says of a file and its text, in place of what the world says.
     readonly verdict?: (file: string, raw: string | undefined) => undefined | Verdict;
 };
+
+// value: a Machinefile that is made of nothing.
+const bare: Parts = { extends: [], others: [], packs: [], plugins: [] };
 
 const image = new TextEncoder().encode('kind: image\nsummary: An image.\n');
 
@@ -108,15 +121,57 @@ function shared(): Mapped {
     });
 }
 
+// value: what the disk answers when a file is made in a folder he opened, none when it makes it.
+type Fails = { create?: Error };
+
+const failing = (folders: Folders, fails: Fails): Folders => ({
+    ...folders,
+    place: async (path) => {
+        const opened = await folders.place(path);
+        return {
+            ...opened,
+            create: async (...made) => {
+                if (fails.create !== undefined) {
+                    throw fails.create;
+                }
+                await opened.create(...made);
+            },
+        };
+    },
+});
+
+// value: the brick that plans, as the world has it judge the text a file holds or is asked to hold.
+function judgingOf(
+    held: { library?: Library },
+    { absent, judge, verdict }: Pick<Asked, 'absent' | 'verdict'> & Required<Pick<Asked, 'judge'>>,
+): Judge {
+    return async (context: Context, file) => {
+        const shown = file.includes('/app/')
+            ? undefined
+            : await held.library?.show(context, { name: file });
+        const refused = judge(shown?.text ?? '');
+        return (
+            verdict?.(file, shown?.text) ?? {
+                ...(absent === undefined || refused.length === 0 ? {} : { absent }),
+                given: given.get(file) ?? new Map(),
+                parts: async () => await Promise.resolve(bare),
+                reached: [file],
+                refused,
+            }
+        );
+    };
+}
+
 // value: a Library over files of his, a shared folder and what ships; `saves` is how many times someone else saves the
 // file just before it is written.
 export function world({
     away = false,
+    fleets = [{ name: 'fleet', path: '/work/fleet' }],
     following = follow,
     judge = () => [],
     saves = 0,
     torn,
-    verdict,
+    ...rest
 }: Asked = {}) {
     const yours = new Mapped({
         'machinefiles/dev.yaml': dev,
@@ -139,27 +194,14 @@ export function world({
         await (torn === undefined ? place.replace(context, file, text) : Promise.reject(torn));
     };
     const held: { library?: Library } = {};
-    const judging: Judge = async (context: Context, file) => {
-        const shown = file.includes('/app/')
-            ? undefined
-            : await held.library?.show(context, { name: file });
-        const refused = judge(shown?.text ?? '');
-        return (
-            verdict?.(file, shown?.text) ?? {
-                given: given.get(file) ?? new Map(),
-                reached: [file],
-                refused,
-            }
-        );
-    };
+    const judging = judgingOf(held, { ...rest, judge });
+    const fails: Fails = {};
+    const opened = Object.fromEntries(fleets.map(({ path }) => [path, fleet] as const));
     held.library = new Library({
         copies: reachable(),
-        folders: foldersOf({ '/work/fleet': fleet }),
+        folders: failing(foldersOf(opened), fails),
         followed: followedOf(
-            [
-                ...(away ? [{ name: 'away', path: '/work/away' }] : []),
-                { name: 'fleet', path: '/work/fleet' },
-            ],
+            [...(away ? [{ name: 'away', path: '/work/away' }] : []), ...fleets],
             false,
         ),
         following,
@@ -167,5 +209,5 @@ export function world({
         shipped: ships,
         yours: { ...place, replace },
     });
-    return { fleet, library: held.library, yours };
+    return { fails, fleet, library: held.library, yours };
 }

@@ -19,6 +19,7 @@ const sources = () => ({
     copies: new Copies(),
     followed: followedOf([], false),
     index: {},
+    turn: {},
     shipped: files(),
     yours: yoursOf(files(), new Map([['./theirs', files()]]), false),
 });

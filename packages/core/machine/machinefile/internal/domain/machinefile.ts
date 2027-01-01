@@ -3,6 +3,7 @@ import type { Given } from '../../contract/documents.ts';
 import { libraryName } from '../../contract/machinefile.ts';
 import { badExtends, badFile, badPhase, unknownKey, waitsOnItself } from '../../contract/modes.ts';
 import { besideOf } from './beside.ts';
+import { asRead } from './composition.ts';
 import { alike, byLeaves, mergedByLeaves } from './leaves.ts';
 import type { Chain, Names } from './leaves.ts';
 
@@ -147,7 +148,8 @@ class Resolver {
         for (const key of sorted(given.keys())) {
             resolved.set(key, this.#merged(key, given.get(key) ?? []));
         }
-        for (const [key, document] of own) {
+        for (const [key, written] of own) {
+            const document = asRead(key, written, file);
             resolved.set(key, byLeaves(this.#leafed, resolved, key, { document, file }));
         }
         this.#done.set(file, resolved);

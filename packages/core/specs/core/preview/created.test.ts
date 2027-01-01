@@ -66,6 +66,30 @@ describe('created', () => {
         },
     );
 
+    test.each([
+        ['cpus: 900', 'more than the 128 no Mac goes past'],
+        ['memory: lots', 'lots'],
+    ])('a size no Mac could give, %s, refuses the file as it is validated', async (size, says) => {
+        // Given - a file that asks it
+        const { on } = await pressing();
+        lay(join(on.project, 'big.yaml'), `${image}size: { ${size} }\n`);
+        lay(join(on.project, 'plain.yaml'), image);
+        await on.run('machines', 'create', 'dev', '--from', 'plain.yaml');
+
+        // When - it is validated
+        const [exit, out, told] = await on.run(
+            'machinefile',
+            'validate',
+            '--on',
+            'dev',
+            'big.yaml',
+        );
+
+        // Then - it is refused in the words of the size
+        expect(exit).toBe(2);
+        expect(`${out}${told}`).toContain(says);
+    });
+
     // invariant: a macOS disk under 256G is refused with that floor before any machine is made: a validation refuses
     // the file, a preview and the plan of a machine say it, and a create refuses it, each naming the same least.
     test('a macOS disk no machine could have is told its one floor by every read of the file', async () => {

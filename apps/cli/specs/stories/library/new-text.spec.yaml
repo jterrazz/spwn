@@ -1,0 +1,39 @@
+description: a text is written as a new file once its plan is read, and never over another
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: >-
+          library new machinefile web-dev --plan --text "$(printf 'kind: machinefile\nsummary: Web.\nsize: { cpus: 2, memory: 4G }')"
+      exit: 0
+      stdout: |
+          steps
+          Add line 1: kind: machinefile
+          Add line 2: summary: Web.
+          Add line 3: size: { cpus: 2, memory: 4G }
+          Base: none
+          Image: none
+          Size: 2 processors; 4G of memory
+          What it may ask of Spwn: none
+          Protected from deletion: none
+          Packs: none
+          Plugins: none
+          Other keys: none
+          writes
+          $PROJECT/machinefiles/web-dev.yaml
+    - command: >-
+          library new machinefile web-dev --text "$(printf 'kind: machinefile\nsummary: Web.\nsize: { cpus: 2, memory: 4G }')"
+      exit: 0
+      stdout: |
+          name	web-dev
+          path	$PROJECT/machinefiles/web-dev.yaml
+    - command: >-
+          library new machinefile web-dev --json --text "$(printf 'kind: machinefile\nsummary: Other.')"
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.exists","type":"refused","subject":"web-dev","when":"a file already holds that name there, and the Library never writes over a file of yours","repair":"give another name, or change the file you have by hand"}}
+    - command: >-
+          library new machinefile torn --json --text "$(printf 'kind: machinefile\nsummary: Web.\nplugin: x')"
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.value-refused","type":"refused","subject":"torn: line 3: plugin: nothing in this build owns that key, so the whole file is refused and nothing was planned; the nearest key it owns is `plugins`","when":"no machine could be planned from this text, so no file was made","repair":"correct what the cause names, then ask for the plan again"}}

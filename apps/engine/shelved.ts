@@ -1,10 +1,8 @@
 import { noFolder, noFile as noSystemFile } from '@spwn/core/engine/system';
 import type { Files, Local } from '@spwn/core/engine/system';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
-import { held as failureHeld } from '@spwn/core/kernel/failure/failure';
 import {
     badName,
-    errExists,
     errNoFile,
     errNoFolder,
     errNotExist,
@@ -15,7 +13,7 @@ import type { Filesystem, Folder, Listed } from '@spwn/primitives/library';
 import { carried } from '@spwn/store';
 import { dirname } from 'node:path';
 
-import { absent, inTheWay, is, laid } from './laying.ts';
+import { absent, goneOr, is, laid, placing } from './laying.ts';
 import { swapped } from './swapped.ts';
 
 // value: the store the program carries, embedded when it was built: the bytes of each file by its path in the store.
@@ -79,26 +77,19 @@ export function held(files: Opened, made?: Made): Folder {
     const making = async (context: Context): Promise<Files> => await madeOf(context, files, made);
     return {
         create: async (context, name, data) => {
-            const opened = await making(context);
-            const folder = dirname(name);
-            if (folder !== '.') {
-                await opened.make(context, folder);
-            }
-            try {
-                await opened.write(context, name, {
-                    data,
-                    mode: 0o644,
-                    seen: absent,
-                });
-            } catch (error) {
-                if (inTheWay.some((mode) => is(error, mode))) {
-                    throw errExists;
+            await placing(async () => {
+                const opened = await making(context);
+                const folder = dirname(name);
+                if (folder !== '.') {
+                    await opened.make(context, folder);
                 }
-                throw error;
-            }
+                await opened.write(context, name, { data, mode: 0o644, seen: absent });
+            });
         },
         createEntry: async (context, entry) => {
-            await laid(context, await making(context), entry);
+            await placing(async () => {
+                await laid(context, await making(context), entry);
+            });
         },
         list: async (context, folder) => {
             const opened = await reached();
@@ -131,13 +122,6 @@ export function held(files: Opened, made?: Made): Folder {
         },
     };
 }
-
-// value: the words of the system for a path that leads to no folder; any other word is of one that may stand.
-const GONE: ReadonlySet<string> = new Set(['ENOENT', 'ENOTDIR']);
-
-// invariant: a folder is gone by the system's own word alone, and any other cause is kept.
-const goneOr = (error: unknown): unknown =>
-    is(error, noFolder) && GONE.has(failureHeld(error)?.said() ?? '') ? errNoFolder : error;
 
 // invariant: a folder of the owner's is opened for each read or write and let go when it ends, so the disk it is on may
 // be ejected, and one that came back is read at once. One that is not there is errNoFolder, here and at each read.

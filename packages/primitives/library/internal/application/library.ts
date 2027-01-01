@@ -42,6 +42,7 @@ import type {
     Yours,
 } from './gateway/gateways.ts';
 import { listed, namesOf, shownOf } from './listing.ts';
+import { made, making } from './making.ts';
 import { opened } from './opening.ts';
 import { pieceOf } from './piece.ts';
 import type { Piece } from './piece.ts';
@@ -51,7 +52,7 @@ import { added, kept, updated } from './sources.ts';
 import { textsOf } from './texts.ts';
 import { updating } from './updating.ts';
 import { validated } from './validate.ts';
-import { copied, edited, made } from './writing.ts';
+import { copied, edited } from './writing.ts';
 
 // value: the use cases of the Library, one method per call of the contract, over its three sources: the owner's own
 // files, what ships with the program, and the sources this Mac follows.
@@ -69,7 +70,7 @@ export class Library {
         readonly titles?: Titles | undefined;
         readonly yours: Yours;
     }) {
-        this.#sources = { ...sources, index: {} };
+        this.#sources = { ...sources, index: {}, turn: {} };
     }
 
     async list(context: Context, input: ListInput, unread?: Unread): Promise<Tree> {
@@ -114,6 +115,10 @@ export class Library {
 
     async change(context: Context, input: ChangeInput): Promise<Changed> {
         return await changed(this.#sources, context, input);
+    }
+
+    async making(context: Context, input: NewInput): Promise<Plan> {
+        return await making(this.#sources, context, input);
     }
 
     async changing(context: Context, input: ChangeInput): Promise<Plan> {

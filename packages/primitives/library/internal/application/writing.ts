@@ -1,12 +1,13 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import type { Mode } from '@spwn/core/kernel/failure/mode';
 
 import type { Made } from '../../contract/documents.ts';
-import type { CopyInput, NewInput } from '../../contract/inputs.ts';
+import type { CopyInput } from '../../contract/inputs.ts';
+import { newDiskFull, newFolderGone, newFolderLocked } from '../../contract/making.ts';
 import { badName, exists, notYours, unreadable } from '../../contract/modes.ts';
-import { ForeignError } from '../../contract/ports.ts';
+import { errNoFolder, errNotExist, ForeignError } from '../../contract/ports.ts';
 import type { Laid } from '../../contract/ports.ts';
-import { kindOf, starter } from '../domain/kind.ts';
-import { fileOf } from '../domain/layout.ts';
+import { fileOf, foldered } from '../domain/layout.ts';
 import type { Entry } from '../domain/layout.ts';
 import { named, shipped } from '../domain/name.ts';
 import type { Name } from '../domain/name.ts';
@@ -14,11 +15,11 @@ import { entryOf } from './entry.ts';
 import { errExists } from './gateway/gateways.ts';
 import type { Place, Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
-import { foreign, found, pinnedOf } from './reading.ts';
+import { foreign, found, pinnedOf, readFailure } from './reading.ts';
 
 // invariant: a file is written in yours, by a bare name, or in a folder he opened; a repository copied from an address
 // and what ships are never written.
-async function placeOf(
+export async function placeOf(
     sources: Sources,
     context: Context,
     written: string,
@@ -34,55 +35,93 @@ async function placeOf(
     return { name, place };
 }
 
+// value: what a new file says of its disk and of its folder, where a change of a file says another thing.
+const unplaced = new Map<ForeignError['what'], Mode>([
+    ['full', newDiskFull],
+    ['locked', newFolderLocked],
+]);
+
 // value: a failure of a write in a folder: another file in the way, or what refused it.
 function unwritten(name: Name, file: string, error: unknown): Error {
     if (error === errExists) {
         return exists.of(name.toString());
     }
-    return error instanceof ForeignError
-        ? foreign[error.what].because(name.toString(), error)
-        : unreadable.because(file, error);
+    if (error === errNoFolder) {
+        return newFolderGone.of(name.toString());
+    }
+    if (!(error instanceof ForeignError)) {
+        return unreadable.because(file, error);
+    }
+    return (unplaced.get(error.what) ?? foreign[error.what]).because(name.toString(), error);
 }
 
 // value: a file of his to write: its name, where it lies, and its text.
-type Writing = {
+export type Writing = {
+    readonly data: Uint8Array;
     readonly entry: Entry;
     readonly name: Name;
     readonly place: Place;
-    readonly text: Uint8Array;
 };
 
-// invariant: no other file of the place is under that name in any kind.
-async function free(
-    context: Context,
-    { entry, name, place }: Omit<Writing, 'text'>,
-): Promise<void> {
+// value: the names a folder of a kind holds, none when it is not made yet.
+async function heldIn(context: Context, { entry, name, place }: Omit<Writing, 'data'>) {
+    try {
+        return await place.tree().list(context, entry.kind.folder);
+    } catch (error) {
+        if (error === errNotExist) {
+            return [];
+        }
+        throw readFailure({ name: name.toString() }, error);
+    }
+}
+
+// invariant: no other file of the place is under that name in any kind, nor under one a disk that ignores case takes for
+// it, which no read of the place lists when its letters are no name of the Library.
+export async function free(context: Context, writing: Omit<Writing, 'data'>): Promise<void> {
+    const { entry, name, place } = writing;
     const [entries] = await read(context, place.tree());
-    if (entries.some((held) => held.base === entry.base)) {
+    const names = new Set([
+        `${entry.base}.yaml`,
+        ...(entry.kind.word === foldered ? [entry.base] : []),
+    ]);
+    const held = await heldIn(context, writing);
+    if (
+        entries.some((one) => one.base === entry.base) ||
+        held.some((one) => names.has(one.name.toLowerCase()))
+    ) {
         throw exists.of(name.toString());
     }
 }
 
-// invariant: a file of his is created where nothing stands.
-async function create(context: Context, writing: Writing): Promise<Made> {
-    const { entry, name, place, text } = writing;
-    await free(context, writing);
-    try {
-        await place.create(context, fileOf(entry), text);
-    } catch (error) {
-        throw unwritten(name, fileOf(entry), error);
-    }
+// invariant: a file is made where its name is still free in every kind, and files are made one at a time, so two kinds
+// asked at once never take one name.
+async function laid(
+    sources: Sources,
+    context: Context,
+    writing: Omit<Writing, 'data'>,
+    write: () => Promise<void>,
+): Promise<Made> {
+    const { entry, name, place } = writing;
+    const before = sources.turn.last;
+    const turn = (async () => {
+        await before?.catch(() => undefined);
+        await free(context, writing);
+        try {
+            await write();
+        } catch (error) {
+            throw unwritten(name, fileOf(entry), error);
+        }
+    })();
+    sources.turn.last = turn;
+    await turn;
     return { name: name.toString(), path: place.where(fileOf(entry)) };
 }
 
-export async function made(sources: Sources, context: Context, input: NewInput): Promise<Made> {
-    const kind = kindOf(input.kind);
-    const { name, place } = await placeOf(sources, context, input.name);
-    return await create(context, {
-        entry: { base: name.base, kind },
-        name,
-        place,
-        text: starter(kind),
+// invariant: a file of his is created where nothing stands.
+export async function create(sources: Sources, context: Context, writing: Writing): Promise<Made> {
+    const { data, entry, place } = writing;
+    return await laid(sources, context, writing, async () => {
+        await place.create(context, fileOf(entry), data);
     });
 }
 
@@ -112,14 +151,10 @@ export async function copied(sources: Sources, context: Context, input: CopyInpu
     const { name, place } = await placeOf(sources, context, newName === '' ? from.base : newName);
     const to: Entry = { ...entry, base: name.base };
     const files = await entryOf(sources, context, input.name);
-    const laid = renamed(files, entry, to);
-    await free(context, { entry: to, name, place });
-    try {
-        await place.createEntry(context, laid);
-    } catch (error) {
-        throw unwritten(name, fileOf(to), error);
-    }
-    return { name: name.toString(), path: place.where(fileOf(to)) };
+    const copy = renamed(files, entry, to);
+    return await laid(sources, context, { entry: to, name, place }, async () => {
+        await place.createEntry(context, copy);
+    });
 }
 
 export async function edited(sources: Sources, context: Context, written: string): Promise<Made> {

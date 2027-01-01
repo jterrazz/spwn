@@ -46,7 +46,7 @@ type Given = { readonly from: string; readonly own: Filesystem; readonly referen
 
 // value: what is wrong with a name a file gives, read from the file's own source; empty when it names a file that is
 // there.
-async function reaches(sources: Sources, context: Context, given: Given): Promise<string> {
+export async function reaches(sources: Sources, context: Context, given: Given): Promise<string> {
     const { from, own, reference } = given;
     let target: Name;
     try {
@@ -69,7 +69,7 @@ async function reaches(sources: Sources, context: Context, given: Given): Promis
     return '';
 }
 
-const unsigned =
+export const unsigned =
     '`removed-by` is kept for the plugins that ship inside Spwn, whose files are signed with the app: remove the line, and say in the summary what the script leaves';
 
 // invariant: a check reads files or a folder whole, judges every file the layout answers and every name it gives, and

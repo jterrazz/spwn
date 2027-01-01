@@ -202,20 +202,23 @@ export async function entriesOf(
     }
 }
 
-// value: a text a file would hold once changed, which every read of that one name in the context answers in its place.
+// value: a text a file would hold once changed, or once made with the entry it then is, which every read of that one
+// name in the context answers in its place.
 class Proposal {
+    readonly entry: Entry | undefined;
     readonly name: Name;
     readonly raw: Uint8Array;
 
-    constructor(name: Name, raw: Uint8Array) {
+    constructor(name: Name, raw: Uint8Array, entry?: Entry) {
+        this.entry = entry;
         this.name = name;
         this.raw = raw;
     }
 }
 const proposal = Symbol('library.proposal');
 
-export function proposing(context: Context, name: Name, raw: Uint8Array): Context {
-    return withValue(context, proposal, new Proposal(name, raw));
+export function proposing(context: Context, name: Name, raw: Uint8Array, entry?: Entry): Context {
+    return withValue(context, proposal, new Proposal(name, raw, entry));
 }
 
 // value: a file the name says, found in its source by its base, whatever its kind, beside the tree it was read in.
@@ -225,16 +228,14 @@ export async function found(sources: Sources, context: Context, written: string)
     const pinned = await pinnedOf(sources, context, name);
     const { tree } = pinned;
     const [entries, faults] = await entriesOf(context, tree, sources);
-    const entry = entries.find((one) => one.base === name.base);
+    const asked = value(context, proposal);
+    const proposed = asked instanceof Proposal && asked.name.equals(name) ? asked : undefined;
+    const entry = entries.find((one) => one.base === name.base) ?? proposed?.entry;
     if (entry === undefined) {
         // invariant: a name is missing only from folders that were read: one refused may hold it, and is what is said.
         const closed = faults.find((fault) => fault.refused !== undefined)?.refused;
         throw closed === undefined ? noFile.of(written) : readFailure({ name: written }, closed);
     }
-    const proposed = value(context, proposal);
-    const raw =
-        proposed instanceof Proposal && proposed.name.equals(name)
-            ? proposed.raw
-            : await textOf(context, tree, entry, written);
+    const raw = proposed?.raw ?? (await textOf(context, tree, entry, written));
     return { entry, name, pinned, raw };
 }

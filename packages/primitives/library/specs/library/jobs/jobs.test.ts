@@ -24,6 +24,7 @@ const dates: ReadonlyMap<string, string> = new Map();
 function sourcesOf(files: Mapped, titles = '') {
     return {
         index: {},
+        turn: {},
         folders: foldersOf(),
         copies: new Copies(),
         followed: {

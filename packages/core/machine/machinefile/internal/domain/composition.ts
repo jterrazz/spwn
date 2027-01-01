@@ -28,6 +28,29 @@ function itemOf(one: unknown, from: string): Listed | undefined {
     return typeof first?.[1] === 'string' ? { from, name: first[1], via: first[0] } : undefined;
 }
 
+const pieces: ReadonlySet<string> = new Set(['packs', 'plugins']);
+
+function wholeItem(one: unknown, from: string): unknown {
+    if (typeof one === 'string') {
+        return whole(one, from);
+    }
+    if (typeof one !== 'object' || one === null || !('name' in one)) {
+        return one;
+    }
+    return typeof one.name === 'string' ? { ...one, name: whole(one.name, from) } : one;
+}
+
+// invariant: a pack or a plugin a shared source names by a bare word is read as that source's own wherever the file is
+// planned, followed or shown, never as one of the owner's under the same word.
+export function asRead(key: string, document: string, file: string): string {
+    const read: unknown = pieces.has(key) ? JSON.parse(document) : undefined;
+    if (!file.startsWith('@') || !Array.isArray(read)) {
+        return document;
+    }
+    const items = JSON.stringify(read.map((one: unknown) => wholeItem(one, file)));
+    return items === JSON.stringify(read) ? document : items;
+}
+
 // value: the items of a list a file gives; none when the key holds anything else than a list of names.
 export function listedIn(given: Given | undefined): readonly Listed[] | undefined {
     if (given === undefined) {

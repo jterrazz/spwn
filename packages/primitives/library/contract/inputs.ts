@@ -21,6 +21,15 @@ export const newInput = {
         help: 'a bare name: the file is yours; @<folder>/<name> makes it in a folder you opened',
         how: 'argument',
     },
+    text: {
+        help: "the whole text it takes, in place of the kind's starting text",
+        held: 'optional',
+        how: 'flag',
+    },
+    seen: {
+        help: 'the digest of the plan you read: another text, folder or meaning by now is refused',
+        how: 'flag',
+    },
 } as const;
 
 export const copyInput = {
