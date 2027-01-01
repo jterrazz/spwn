@@ -29,6 +29,7 @@ export function stateOf(home: string, below = ''): string {
 // value: an engine of a home that answers these calls over the program's own wire, at its socket or the one of a door.
 export function answering(home: string, handlers: readonly Handler[], below = ''): () => void {
     type Held = { readonly heard: (chunk?: Uint8Array) => void };
+    const path = join(stateOf(home, below), 'engine.sock');
     const listener = Bun.listen<Held>({
         socket: {
             close: (socket) => {
@@ -66,8 +67,9 @@ export function answering(home: string, handlers: readonly Handler[], below = ''
                 socket.end();
             },
         },
-        unix: join(stateOf(home, below), 'engine.sock'),
+        unix: path,
     });
+    chmodSync(path, 0o600);
     return () => {
         listener.stop(true);
     };

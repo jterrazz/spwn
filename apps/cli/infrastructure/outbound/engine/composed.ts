@@ -21,14 +21,24 @@ type Asked = {
 
 type Kernel = Pick<ReturnType<typeof realKernel>, 'boot' | 'self'>;
 
-// value: whether this computer is a guest of a Mac: its user holds the folder of a door, which Spwn on the Mac makes.
+// invariant: this computer is a guest of a Mac only when the socket of a door stands in its folder, both its user's
+// alone. The folder is no sign by itself: an engine keeps its own native library under that name on every computer.
 async function inGuest(kernel: Kernel, place: string): Promise<boolean> {
     if (place === '') {
         return false;
     }
-    const looked = await kernel.boot.lstat(join(place, door));
+    const ours = async (path: string, kind: string, mode: number): Promise<boolean> => {
+        const looked = await kernel.boot.lstat(path);
+        return (
+            'value' in looked &&
+            looked.value.kind === kind &&
+            looked.value.uid === kernel.self.uid &&
+            looked.value.mode % 0o1000 === mode
+        );
+    };
+    const folder = join(place, door);
     return (
-        'value' in looked && looked.value.kind === 'folder' && looked.value.uid === kernel.self.uid
+        (await ours(folder, 'folder', 0o700)) && (await ours(join(folder, socket), 'socket', 0o600))
     );
 }
 

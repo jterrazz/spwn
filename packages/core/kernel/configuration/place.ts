@@ -38,8 +38,8 @@ export const socket = 'engine.sock';
 export const lock = 'engine.lock';
 export const machines = 'vms';
 
-// value: the folder a guest's own state holds the socket of its door in, which leads to the engine of its Mac. A
-// computer that has it is a guest.
+// value: the folder a guest's own state holds the socket of its door in, which leads to the engine of its Mac. An
+// engine keeps its native library in a folder of that name too: only the socket in it makes a computer a guest.
 export const door = 'door';
 
 // value: the app tag without its leading v, shared with the engine and its guest programs.

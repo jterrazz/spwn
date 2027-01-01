@@ -148,8 +148,9 @@ run the executable in several terminals at once.
 
 The same command asks the engine of the Mac, through the
 [door of the machine](../../packages/core/machine/machine/README.md#how-does-a-machine-ask-spwn).
-It is in a machine when the folder `door` is in its state folder. There, `spwn open` opens nothing,
-and no engine is started. A Mac that stays [silent for twenty seconds](infrastructure/outbound/engine/patient.ts)
+It is in a machine when the socket `door/engine.sock` is in its state folder, open to its user alone. The
+folder alone is no sign: an engine keeps its own library there. In a machine, `spwn open` opens nothing, and no
+engine is started. A Mac that stays [silent for twenty seconds](infrastructure/outbound/engine/patient.ts)
 ends the command with exit code 3.
 
 ## What does doctor check?

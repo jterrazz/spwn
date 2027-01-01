@@ -2,6 +2,8 @@ import { missing, scopeMissing } from '@spwn/core/engine/engine/contract/scoped'
 import { bind, bindPlan } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { list, start } from '@spwn/core/machine/machine/contract/machines';
+import { chmodSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
 
@@ -70,9 +72,13 @@ describe('door', () => {
     });
 
     test('in a machine whose Mac does not answer, no engine is opened and the command says where to look', async () => {
-        // Given - a home whose door nobody answers, its socket gone
+        // Given - a home whose door was cut, its socket left with nobody behind it
         const home = homeOf(root);
-        stateOf(home, 'door');
+        const state = stateOf(home, 'door');
+        const stop = answering(home, [], 'door');
+        renameSync(join(state, 'engine.sock'), join(state, 'left'));
+        stop();
+        renameSync(join(state, 'left'), join(state, 'engine.sock'));
 
         // When - a person lists the machines
         const { err, exit, out } = await typed(home, 'machines', 'list');
@@ -80,5 +86,32 @@ describe('door', () => {
         // Then - it says so, and nothing was started beside the door
         expect([exit, out]).toStrictEqual([3, '']);
         expect(err.replaceAll(/\s+/gu, ' ')).toContain(silent);
+    });
+
+    test('a computer with an engine of its own is no machine, whatever its folder `door` holds', async () => {
+        // Given - a home whose engine keeps its native library there, and one whose socket there others may dial
+        const own = homeOf(root);
+        writeFileSync(join(stateOf(own, 'door'), 'library'), '');
+        const stop = answering(own, [fleet]);
+        const wide = homeOf(root);
+        const closes = answering(wide, [fleet], 'door');
+        chmodSync(join(stateOf(wide, 'door'), 'engine.sock'), 0o666);
+
+        // When - a person lists the machines on each, and on the first once more with its engine closed
+        const listed = await typed(own, 'machines', 'list');
+        stop();
+        const closed = [
+            await typed(own, 'machines', 'list'),
+            await typed(wide, 'machines', 'list'),
+        ];
+        closes();
+
+        // Then - its own engine answers, and with none it is said not to be open
+        expect([listed.exit, listed.err]).toStrictEqual([0, '']);
+        expect(closed.map(({ exit }) => exit)).toStrictEqual([3, 3]);
+        expect(closed.map(({ err }) => err.includes('Spwn Next is not open'))).toStrictEqual([
+            true,
+            true,
+        ]);
     });
 });
