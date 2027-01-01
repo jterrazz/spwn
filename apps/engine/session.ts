@@ -1,4 +1,3 @@
-import { badName } from '@spwn/core';
 import type { Trusting } from '@spwn/core/engine/link';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { calledBy } from '@spwn/core/kernel/call/caller';
@@ -8,6 +7,7 @@ import { toldLine } from '@spwn/core/kernel/command/wire';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
+import type { Mode } from '@spwn/core/kernel/failure/mode';
 import type { Duplex } from 'node:stream';
 
 import { guest } from './address.ts';
@@ -22,12 +22,18 @@ import { given } from './held.ts';
 import { unreached } from './modes.ts';
 
 // value: what a session of a machine goes through: the ssh agent of this Mac, which asks at each signature whether the
-// host key of a session may be signed for, and the connection to the port 22 of a machine.
+// host key of a session may be signed for, and the way to the port 22 of a machine, handed with the refusal of what is
+// no name of one: the machine zone says it, and only the program that composes the core reaches that zone.
 export type Ways = {
     readonly agent?:
         | ((context: Context, connection: Connection, trusting?: Trusting) => Promise<void>)
         | undefined;
-    readonly dial?: ((context: Context, address: string) => Promise<Duplex>) | undefined;
+    readonly dial?:
+        | undefined
+        | {
+              readonly to: (context: Context, address: string) => Promise<Duplex>;
+              readonly unnamed: Mode;
+          };
 };
 
 type Given = Faced &
@@ -136,7 +142,8 @@ export class Sessions {
             return;
         }
         if (machine === '' || machine.includes(' ')) {
-            const named = badName.of(JSON.stringify(machine));
+            const unnamed = this.#given.dial?.unnamed ?? unreached;
+            const named = unnamed.of(JSON.stringify(machine));
             connection.write(failing(named));
             return;
         }
@@ -276,7 +283,7 @@ export class Sessions {
                 `${fieldOf(given(raw), 'machine')} at ${JSON.stringify(address)}: not the address of a guest`,
             );
         }
-        const socket = await dial(context, address);
+        const socket = await dial.to(context, address);
         return socket.on('error', () => undefined);
     }
 }

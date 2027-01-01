@@ -6,6 +6,7 @@ import { background, recordedTarget, withCancel } from '@spwn/core/kernel/confir
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import type { Reached } from '@spwn/core/machine/machine/contract/documents';
+import { badName } from '@spwn/core/machine/machine/contract/modes';
 import { exec, ssh } from '@spwn/core/machine/machine/contract/reaching';
 import { Duplex } from 'node:stream';
 
@@ -137,9 +138,12 @@ export function sessioned(far = new Far(), address = '192.168.64.9') {
     const sessions = new Sessions({
         agent,
         calls: [...calls, read('start', async () => await Promise.resolve({}))],
-        dial: async (_context, to) => {
-            dialled.push(to);
-            return await Promise.resolve(far.stream);
+        dial: {
+            to: async (_context, to) => {
+                dialled.push(to);
+                return await Promise.resolve(far.stream);
+            },
+            unnamed: badName,
         },
         gated,
         keep: async (context, name, error) => {

@@ -1,4 +1,4 @@
-import { buildGuestOf, idOf, imagePath, nextGuestOf, pinned } from '@spwn/core';
+import { badName, buildGuestOf, idOf, imagePath, nextGuestOf, pinned } from '@spwn/core';
 import { home } from '@spwn/core/engine/engine';
 import { carry, sshd } from '@spwn/core/engine/link';
 import { codesign, realKernel, rootAsked, rootPlan } from '@spwn/core/engine/system';
@@ -111,7 +111,7 @@ async function served(): Promise<FailureError | number> {
             : await new Process({
                   ...handed(core),
                   data: place.data,
-                  dial: sshd,
+                  dial: { to: sshd, unnamed: badName },
                   held,
                   home: shipping.home,
                   keep: made.keep,
