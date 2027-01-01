@@ -87,20 +87,27 @@ function wordsOf(refusal: string): ReadonlySet<string> {
 
 // value: the file that gives the key a refusal is about, a parent as often as the file itself: the one that gave it before
 // the change, since a list copied with its fault is repaired where it came from, or after it when the parent is another
-// or when the change brought a fault about nothing that list held.
+// or when the change brought a fault about nothing that list held. A fault inside a pack names no pack, so one that was
+// hidden in a pack of the parent is not told from one the change brought: both files are named.
 function holderOf(
     { after, before }: Weighed,
     refusal: string,
     extending: boolean,
 ): string | undefined {
     const key = refusal.split(':', 1)[0] ?? '';
-    const listed = before.given?.get(key)?.document ?? '';
-    const isListed = [...wordsOf(refusal)].some((one) =>
-        [one, one.replace(/^@[^/]+\//u, '')].some((word) => listed.includes(`"${word}"`)),
-    );
-    const isNew = extending || (!before.refused.includes(refusal) && !isListed);
+    const isListed = ({ given }: Verdict): boolean =>
+        [...wordsOf(refusal)].some((one) =>
+            [one, one.replace(/^@[^/]+\//u, '')].some(
+                (word) => given?.get(key)?.document.includes(`"${word}"`) === true,
+            ),
+        );
+    const isNew = extending || (!before.refused.includes(refusal) && !isListed(before));
     const verdicts = isNew ? [after, before] : [before, after];
-    return verdicts.map(({ given }) => given?.get(key)?.file).find((one) => one !== undefined);
+    const holders = new Set(
+        verdicts.map(({ given }) => given?.get(key)?.file).filter((one) => one !== undefined),
+    );
+    const isUnsure = key === 'packs' && isNew && !extending && !isListed(after);
+    return isUnsure ? [...holders].join(' or ') || undefined : [...holders][0];
 }
 
 // value: whether a refusal is about one of the pieces dropped.

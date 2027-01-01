@@ -38,6 +38,7 @@ loses comments and order.
 - Undo is the person's: an editor, or git.
 - Settings, managers and checks are still changed by hand.
 - A change cut short leaves the old text or the new one, whole. Spwn says that it was interrupted, not which of the two is there.
-- It can also leave a hidden file `.spwn-<id>` beside the Machinefile. Nothing reads it, and the next change in that folder removes it once it is an hour old.
+- It can also leave a hidden file `.spwn-<id>` beside the Machinefile. Nothing reads it. The next change in that folder removes it once it is an hour old, and only when it holds the text Spwn wrote. A text of the person is never removed.
+- When another save or the disk cuts a change so that two texts are left, the second one is kept beside the file as `<name>.yaml.kept-<id>.txt`. The refusal says what each of the two holds. The Library lists the second as a fault until the person deletes it.
 - A disk that cannot trade two names, such as one in the exFAT format, takes no change. The person edits the file there.
 - The date a file was made is not kept.
