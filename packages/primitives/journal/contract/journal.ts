@@ -38,6 +38,8 @@ export type Detail = {
     readonly took?: number;
     // value: the scope a machine lacked, kept on a line of that machine alone.
     readonly needs?: string;
+    // value: whether the act had begun, past the gate, when it ended.
+    readonly begun?: boolean;
 };
 
 // value: a line asked by a machine: its exact creation and the name it had then. One counted for a refusal says how many

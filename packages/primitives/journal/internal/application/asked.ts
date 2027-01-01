@@ -98,6 +98,11 @@ function shown({ times, took, ...line }: StoredAsked): Line {
 
 const isRefusal = (key: string): boolean => key.startsWith(refusals);
 
+// value: whether a line only counts with others of its kind: a refusal, but for a copy that had begun.
+function counts({ call, outcome }: StoredAsked, detail: Detail | undefined): boolean {
+    return outcome === refusedThen && !(call === 'machines.cp' && detail?.begun === true);
+}
+
 // value: the lines asked by machines, on a store of their own.
 export class AskedLines {
     readonly #book: Book<StoredAsked>;
@@ -108,7 +113,8 @@ export class AskedLines {
     }
 
     // invariant: the line is the machine's the context names, never one it sent, and holds none of its words but a target
-    // that is safe. What it was refused is one line a day for each call and reason, counted.
+    // that is safe. What it was refused is one line a day for each call and reason, counted,
+    // and a copy that had begun a line of its own, which names its ends.
     async keep(
         context: Context,
         asked: {
@@ -134,7 +140,7 @@ export class AskedLines {
         };
         const pass = this.#appended;
         this.#appended += 1;
-        if (outcome === refusedThen) {
+        if (counts(line, detail)) {
             await this.#counted(context, line);
         } else {
             const took = detail?.took === undefined ? {} : { took: String(detail.took) };

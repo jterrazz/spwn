@@ -93,7 +93,7 @@ async function sent(stdin: Readable, socket: Socket): Promise<void> {
     }
 }
 
-// invariant: `internal pipe <call> <machine>` is the ProxyCommand of the ssh a machine reaches another by: it says both
+// invariant: `internal pipe <machine>` is the ProxyCommand of the ssh a machine reaches another by: it says that name
 // on the socket of its door, and carries the bytes between it and the standard streams once the Mac let it. No more is
 // read of a side than the other takes, and nothing else is printed: a refusal goes to the stream of errors.
 export async function carried(words: readonly string[], given: Given): Promise<number> {

@@ -91,9 +91,8 @@ function options(
     ];
 }
 
-// value: where a machine that reaches another finds its own program and the agent's socket of its door, and the call
-// its session is asked by.
-export type Doorstep = { readonly agent: string; readonly call: string; readonly program: string };
+// value: where a machine that reaches another finds its own program and the agent's socket of its door.
+export type Doorstep = { readonly agent: string; readonly program: string };
 
 // invariant: a machine reaches another with no file written: its ssh reads no configuration, is carried by its own
 // program through its door, offers the key its door's agent holds alone, and holds the other to the pin the Mac told
@@ -103,7 +102,7 @@ export function throughDoor({ hostKey, name }: Reachable, at: Doorstep): readonl
         throw new Error(`the host key of ${JSON.stringify(name)} is no key of ssh`);
     }
     const held = options(name, {
-        carried: [['ProxyCommand', `${quoted(at.program)} internal pipe ${at.call} ${name}`]],
+        carried: [['ProxyCommand', `${quoted(at.program)} internal pipe ${name}`]],
         keys: [
             ['IdentityAgent', stated(at.agent)],
             ['IdentityFile', 'none'],

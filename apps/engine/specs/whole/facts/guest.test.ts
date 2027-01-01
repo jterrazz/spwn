@@ -9,7 +9,6 @@ import {
     served,
     soon,
     told,
-    toldInGuest,
     unmade,
 } from '../__setup__/homes.ts';
 import { call } from '../__setup__/life.ts';
@@ -35,7 +34,7 @@ describe('guest', () => {
         linkSync(far.socket, join(folder, 'engine.sock'));
 
         // When - the command of each is typed there, then its own engine ends, is opened again and is asked as its app does
-        const typed = toldInGuest(guest.home, ['status', '--json']);
+        const typed = told(guest.home, ['status', '--json'], {}, { channel: 'guest' });
         const beside = told(guest.home, ['status', '--json']);
         await own.stdin.end();
         const ended = await endedWithin(own);
@@ -47,7 +46,7 @@ describe('guest', () => {
         // When - the Mac goes, its socket left
         await mac.stdin.end();
         const gone = await endedWithin(mac);
-        const lost = toldInGuest(guest.home, ['machines', 'list']);
+        const lost = told(guest.home, ['machines', 'list'], {}, { channel: 'guest' });
         const still = await call(guest, status);
         await renewed.stdin.end();
         const closed = await endedWithin(renewed);

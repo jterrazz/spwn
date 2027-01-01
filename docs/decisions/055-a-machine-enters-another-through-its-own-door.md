@@ -24,9 +24,10 @@ A key kept in the machine, or the address of the other one, could be used outsid
   of the Mac.
 - A session, a copy, a watch and a call that waits its turn are cut when the scope they need is
   withdrawn, when either machine is deleted or made again, and when the other one is given a secret.
-- Each `exec`, `ssh` and `cp` a machine asks is one line of its Journal: who, what, which machine.
-  A copy between two others names both. What was refused or failed is a line too, with its reason.
-  The words of a command are never in it.
+- Each session and each `cp` a machine asks is one line of its Journal: who, what, which machine.
+  `exec` and `ssh` are one word there, a session: the engine carries both encrypted, and takes no
+  machine's word for which it was. A copy between two others names both, and one that was cut has its
+  own line. What was refused or failed is a line too, with its reason.
 - No session opens in a machine whose host key is also another's: that key is all that tells the
   agent which machine a login is for.
 

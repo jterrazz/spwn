@@ -28,6 +28,7 @@ export type Keep = (
     error: unknown,
     detail?: {
         readonly actor: 'need-fix' | 'you';
+        readonly begun: boolean;
         readonly needs?: string;
         readonly took: number;
     },
@@ -104,6 +105,8 @@ async function journal(
             const needs = done ? undefined : missingOf(error);
             await kept.keep(unended(context), name, error, {
                 actor: name === 'needs.fix' ? 'need-fix' : 'you',
+                // value: an act is timed from where it begins, and one the gate refused never is.
+                begun: held instanceof Timing,
                 ...(needs === undefined ? {} : { needs }),
                 took: held instanceof Timing ? held.took : 0,
             });

@@ -3,15 +3,18 @@ import { markedMachine } from '@spwn/core/kernel/call/marked';
 import { done } from '../../contract/journal.ts';
 import type { StoredAsked } from '../../contract/journal.ts';
 
+// value: a command and a shell in another machine, one word for both: only the machine that asked could tell them apart.
+const session = ['opened a session in', 'open a session in', 'a machine'] as const;
+
 // value: each act a scope opens, as a machine did it, then as it could not, and what it is on when no machine is named.
 const acts: Readonly<Record<string, readonly [did: string, could: string, on: string]>> = {
     'machines.cp': ['copied files with', 'copy files with', 'a machine'],
     'machines.create': ['created', 'create', 'a machine'],
     'machines.delete': ['deleted', 'delete', 'a machine'],
     'machines.edit': ['changed', 'change', 'a machine'],
-    'machines.exec': ['ran a command in', 'run a command in', 'a machine'],
+    'machines.exec': session,
     'machines.restart': ['restarted', 'restart', 'a machine'],
-    'machines.ssh': ['opened a session in', 'open a session in', 'a machine'],
+    'machines.ssh': session,
     'machines.start': ['started', 'start', 'a machine'],
     'machines.stop': ['stopped', 'stop', 'a machine'],
     'operations.cancel': ['cancelled', 'cancel', 'an action'],

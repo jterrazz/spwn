@@ -1,12 +1,19 @@
+import type { Gated } from '@spwn/core/engine/engine/contract/scoped';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { callingAs } from '@spwn/core/kernel/call/caller';
-import { background, recordedTarget, recordTarget } from '@spwn/core/kernel/confirmation/context';
+import {
+    background,
+    recordedTarget,
+    recordTarget,
+    withCancel,
+} from '@spwn/core/kernel/confirmation/context';
+import { from } from '@spwn/core/kernel/failure/mode';
 
 import { guarded, One } from '../guarded.ts';
 import { excused, lined } from '../lined.ts';
 import { dev } from './support/doored.ts';
 import { kept } from './support/ground.ts';
-import { change, naming, read, settled } from './support/specimens.ts';
+import { change, leaked, naming, read, settled } from './support/specimens.ts';
 
 const answers = async (): Promise<unknown> => await Promise.resolve({});
 const fails = async (): Promise<unknown> => await Promise.reject(new Error('it broke'));
@@ -93,6 +100,56 @@ describe('lined', () => {
             expect(seen).toStrictEqual([line, line]);
         },
     );
+
+    test('a copy cut midway is one line, kept once what it wrote is taken away, though dev is answered at once', async () => {
+        // Given - a copy from box to lab, which takes a moment to end, behind a gate that cuts what it let past
+        const began = Promise.withResolvers<true>();
+        const gone = Promise.withResolvers<true>();
+        const written = Promise.withResolvers<readonly unknown[]>();
+        const copy = naming('machines.cp', ['source', 'destination'], async () => {
+            began.resolve(true);
+            await gone.promise;
+            throw leaked.of('lab:/tmp/b');
+        });
+        const cut = Promise.withResolvers<never>();
+        const gated: Gated = (handler) => ({
+            invoke: async (context, raw) => {
+                const [own, stop] = withCancel(context);
+                const ran = handler.invoke(own, raw);
+                return await Promise.race([ran, cut.promise]).finally(stop);
+            },
+            meta: () => handler.meta(),
+        });
+        const [asked] = guarded(new One(), background(), {
+            calls: [copy],
+            gated,
+            keep: async (context, name, error, detail) => {
+                const why = from(error).mode.code;
+                written.resolve([name, recordedTarget(context), why, detail?.begun]);
+                await Promise.resolve();
+            },
+            log: kept(),
+            now: () => 0,
+        });
+
+        // When - what let it is over, then the copy has cleaned up
+        const input = '{"source":"box:/tmp/a","destination":"lab:/tmp/b"}';
+        const asker = callingAs(background(), dev);
+        const answered = settled(asked?.invoke(asker, input));
+        await began.promise;
+        cut.reject(new Error('the scope is withdrawn'));
+        const said = await answered;
+        gone.resolve(true);
+
+        // Then - dev read why, and the line names both ends and its reason
+        expect(String(said)).toContain('the scope is withdrawn');
+        await expect(written.promise).resolves.toStrictEqual([
+            'machines.cp',
+            'box to lab',
+            leaked.code,
+            true,
+        ]);
+    });
 
     test('a choice made for every machine is about none of them', async () => {
         // Given - a setting chosen for all the machines

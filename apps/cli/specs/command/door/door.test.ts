@@ -87,8 +87,11 @@ describe('door', () => {
     });
 
     test('in a machine whose Mac does not answer, no engine is opened and the command says where to look', async () => {
-        // Given - a home whose door was cut, its socket left with nobody behind it
+        // Given - a home whose door was cut, its socket left with nobody behind it, and the refusal of a Spwn installed there
         const home = homeOf(root);
+        const refusal = { repair: 'start fresh', when: 'the memory holds a shape' };
+        const lock = join(stateOf(home), 'engine.lock');
+        writeFileSync(lock, `${JSON.stringify({ refused: refusal })}\n`, { mode: 0o600 });
         const state = stateOf(home, 'door');
         const stop = answering(home, [], 'door');
         renameSync(join(state, 'engine.sock'), join(state, 'left'));

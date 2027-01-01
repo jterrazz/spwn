@@ -91,19 +91,37 @@ describe('again', () => {
         expect(doors.why('dev')).toBeUndefined();
     });
 
-    test('a step the machine never answers is cut, and its door tried again', async () => {
-        // Given - a machine that never says what it reads back, each step given ten milliseconds
-        const { begin, did, doors, waits } = stood({ hangs: true }, 10);
+    test.each<readonly [step: string, asked: Asked, why: string, last: string]>([
+        ['its dial', { hangs: 'dial' }, 'the step was cut', 'dial'],
+        ['what reads its socket back', { hangs: 'run' }, 'the step was cut', 'close'],
+        [
+            'the opening of its socket',
+            { hangs: 'inward' },
+            'the machine refused its socket: the step was cut',
+            'close',
+        ],
+        [
+            'what its sshd allows',
+            { hangs: 'allows', refuses: 'Unable to bind' },
+            'the machine refused its socket: Unable to bind',
+            'close',
+        ],
+    ])(
+        'a machine that never answers %s is cut, and its door tried again',
+        async (_what, asked, why, last) => {
+            // Given - a machine that never answers that step, each given ten milliseconds
+            const { begin, did, doors, waits } = stood(asked, 10);
 
-        // When - its door is opened, and that time passes
-        await begin();
-        await Bun.sleep(30);
+            // When - its door is opened, and that time passes
+            await begin();
+            await Bun.sleep(30);
 
-        // Then - why is said, its connection is closed, and another try waits
-        expect(doors.why('dev')).toBe('the step was cut');
-        expect(did.at(-1)).toBe('close');
-        expect(waits).toStrictEqual([1000]);
-    });
+            // Then - why is said, its connection is closed, and another try waits
+            expect(doors.why('dev')).toBe(why);
+            expect(did.at(-1)).toBe(last);
+            expect(waits).toStrictEqual([1000]);
+        },
+    );
 
     test('a door that stood for a minute before each cut waits no longer the next time', async () => {
         // Given - a door open for two minutes, cut, then open again

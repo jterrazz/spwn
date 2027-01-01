@@ -80,14 +80,14 @@ describe('through', () => {
         const bytes = new Uint8Array(24 * 1024 * 1024).map((_, at) => (at * 31) % 251);
 
         // When - its ssh has its own program carry a session
-        const run = typed(on.home, new Blob([bytes]), ['internal', 'pipe', 'machines.ssh', 'lab']);
+        const run = typed(on.home, new Blob([bytes]), ['internal', 'pipe', 'lab']);
         const came = Buffer.from(await new Response(run.stdout).arrayBuffer());
         const exit = await run.exited;
         on.close();
 
         // Then - the same bytes came back, and nothing beside them
         expect(came.equals(bytes)).toBe(true);
-        expect([exit, on.asked]).toStrictEqual([0, ['machines.ssh lab']]);
+        expect([exit, on.asked]).toStrictEqual([0, ['lab']]);
     });
 
     test('a session the Mac refuses says why on the stream of errors, and carries nothing', async () => {
@@ -98,7 +98,7 @@ describe('through', () => {
         });
 
         // When - its ssh asks for a session
-        const run = typed(on.home, 'ignore', ['internal', 'pipe', 'machines.ssh', 'lab']);
+        const run = typed(on.home, 'ignore', ['internal', 'pipe', 'lab']);
         const said = [await new Response(run.stdout).text(), await new Response(run.stderr).text()];
         const exit = await run.exited;
         on.close();
@@ -117,7 +117,7 @@ describe('through', () => {
         };
 
         // When - its program waits no longer than it may
-        const exit = await carried(['machines.ssh', 'lab'], {
+        const exit = await carried(['lab'], {
             err: { write },
             most: 50,
             place: on.place,
@@ -150,7 +150,7 @@ describe('through', () => {
         on.close();
 
         // Then - the system's ssh asked that session of the door
-        expect([exit, on.asked]).toStrictEqual([255, ['machines.exec lab']]);
+        expect([exit, on.asked]).toStrictEqual([255, ['lab']]);
     });
 
     test('a program that was not laid in a machine has no such command, whatever its folders hold', async () => {
@@ -160,7 +160,7 @@ describe('through', () => {
         });
 
         // When - the words are typed to any other build
-        const words = ['internal', 'pipe', 'machines.ssh', 'lab'];
+        const words = ['internal', 'pipe', 'lab'];
         const run = typed(on.home, 'ignore', words, []);
         const said = await new Response(run.stderr).text();
         const exit = await run.exited;

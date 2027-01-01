@@ -9,7 +9,6 @@ describe('login', () => {
         // Given - the door of a machine, in a folder whose name a shell would read as more
         const at = {
             agent: '/a b/agent.sock',
-            call: 'machines.exec',
             program: '/opt/s"$(id)/spwn',
         };
 
@@ -23,7 +22,7 @@ describe('login', () => {
         const held = [
             'user admin',
             'hostkeyalias lab',
-            String.raw`proxycommand "/opt/s\"\$(id)/spwn" internal pipe machines.exec lab`,
+            String.raw`proxycommand "/opt/s\"\$(id)/spwn" internal pipe lab`,
             'identityagent /a b/agent.sock',
             'identityfile none',
             `knownhostscommand /bin/echo lab ${key}`,
@@ -43,7 +42,7 @@ describe('login', () => {
         ['-oProxyCommand=x', key],
     ])('a machine reaches nothing by the name %j and the pin %j', (name, hostKey) => {
         // Given - what a Mac would never tell
-        const at = { agent: '/agent.sock', call: 'machines.ssh', program: '/spwn' };
+        const at = { agent: '/agent.sock', program: '/spwn' };
 
         // Then - no word is made
         expect(() => throughDoor({ hostKey, name }, at)).toThrow('no key of ssh');

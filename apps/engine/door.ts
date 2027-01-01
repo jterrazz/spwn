@@ -187,8 +187,6 @@ export class Door {
         const unwatch = closedOn(context, connection.close);
         try {
             await this.#answered(context, connection, { machine, way });
-        } catch {
-            return;
         } finally {
             unwatch();
             connection.close();

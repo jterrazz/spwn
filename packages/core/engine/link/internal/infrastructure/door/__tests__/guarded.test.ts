@@ -8,6 +8,7 @@ import { guarded } from '../guarded.ts';
 import { guest } from '../guest.ts';
 import type { Shell } from '../guest.ts';
 import { Held, refusal } from './support/held.ts';
+import { library } from './support/library.ts';
 import { line, sshd } from './support/sshd.ts';
 
 const socket = { socketPath: '/home/admin/door/engine.sock' };
@@ -42,37 +43,23 @@ function forging(
     };
 }
 
-// value: a client whose library reads what it is handed as the proof says, each message it acted on noted.
-function library(parse: (data: Buffer, from: number, to: number) => void = () => undefined) {
-    const acted: string[] = [];
-    const note =
-        (name: string) =>
-        (...[, ...said]: readonly unknown[]): void => {
-            acted.push([name, ...said].join(' '));
-        };
-    const handlers: Protocol['_handlers'] = {
-        CHANNEL_DATA: note('data'),
-        CHANNEL_EXTENDED_DATA: note('errors'),
-        CHANNEL_OPEN: note('open'),
-        CHANNEL_OPEN_CONFIRMATION: note('opened'),
-        CHANNEL_OPEN_FAILURE: note('unopened'),
-        GLOBAL_REQUEST: note('request'),
+// value: a connection whose every read takes that long, and when each was done.
+function costly(ms: number) {
+    const read: { readonly at: number; readonly from: number; readonly to: number }[] = [];
+    const { client, protocol, stream } = library((_data, from, to) => {
+        Bun.sleepSync(ms);
+        read.push({ at: performance.now(), from, to });
+    });
+    const guard = guarded(client, stream);
+    stream.resume();
+    return {
+        comes: (size: number) => {
+            protocol.parse(Buffer.alloc(size), 0, size);
+        },
+        guard,
+        read,
+        stream,
     };
-    const protocol: Protocol = {
-        _handlers: handlers,
-        channelData: note('data sent'),
-        channelEOF: note('end sent'),
-        channelExtData: note('errors sent'),
-        channelOpenConfirm: note('open answered'),
-        channelOpenFail: note('open refused'),
-        openssh_forwardedStreamLocal: note('opens'),
-        parse,
-        requestFailure: note('refused'),
-    };
-    const client = new Client();
-    Object.assign(client, { _chanMgr: { _count: 0, get: () => undefined }, _protocol: protocol });
-    const stream = new Duplex({ read: () => undefined, write: () => undefined });
-    return { acted, client, handlers, protocol, stream };
 }
 
 describe('guarded', () => {
@@ -236,30 +223,46 @@ describe('guarded', () => {
         shell.close();
     });
 
-    test('what costs long to read is read piece by piece, in its order, the connection unread meanwhile', async () => {
-        // Given - a library that takes sixty milliseconds to read anything, as a door
-        const read: number[][] = [];
-        const { client, protocol, stream } = library((_data, from, to) => {
-            read.push([from, to]);
-            Bun.sleepSync(60);
-        });
-        const guard = guarded(client, stream);
+    test('what costs a door long to read is read piece by piece, in its order, each once a tenth of the time paid for it', async () => {
+        // Given - a door whose library takes sixty milliseconds to read anything
+        const { comes, guard, read, stream } = costly(60);
         guard.door();
-        stream.resume();
         await once(stream, 'resume');
 
         // When - eight kilobytes come at once
-        protocol.parse(Buffer.alloc(8192), 0, 8192);
+        comes(8192);
         const first = [read.length, stream.isPaused()];
         await once(stream, 'resume');
 
-        // Then - one piece was read, the next once it was paid for, then the connection is read again
+        // Then - one piece was read, the next a hundred milliseconds later, then the connection is read again
         expect(first).toStrictEqual([1, true]);
-        expect(read).toStrictEqual([
+        expect(read.map(({ from, to }) => [from, to])).toStrictEqual([
             [0, 4096],
             [4096, 8192],
         ]);
+        expect((read[1]?.at ?? 0) - (read[0]?.at ?? 0)).toBeGreaterThan(150);
         expect(stream.isPaused()).toBe(false);
+    });
+
+    test('doors that each cost little wait once together they cost much, and a command does not', async () => {
+        // Given - four doors that take forty milliseconds to read anything, and a command that takes five
+        const doors = [costly(40), costly(40), costly(40), costly(40)];
+        const command = costly(5);
+        for (const { guard } of doors) {
+            guard.door();
+        }
+        await once(command.stream, 'resume');
+
+        // When - something comes on each, one after the other
+        for (const { comes } of [...doors, command]) {
+            comes(1);
+        }
+
+        // Then - the last door is left unread for now, the command is not
+        expect([doors.at(-1)?.stream.isPaused(), command.stream.isPaused()]).toStrictEqual([
+            true,
+            false,
+        ]);
     });
 
     test('the keys a guest announces again and again are refused, and any other request goes on', () => {

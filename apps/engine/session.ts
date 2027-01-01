@@ -37,7 +37,7 @@ type Given = Faced &
         readonly watching: Context;
     };
 
-// value: a session that runs: who opened it, how it was asked, the host key pinned for the machine it goes to, and the
+// value: a session that runs: who opened it, what it is judged by, the host key pinned for the machine it goes to, and the
 // first bytes that machine sent.
 type Opened = {
     readonly creation: string;
@@ -54,12 +54,8 @@ const most = { agent: 64 * 1024, line: 256, login: 60_000, seen: 16 * 1024, sile
 const opening = encoder.encode(`${toldLine({ kind: 'none' })}\n`);
 const newline = 0x0a;
 
-// value: the calls a first line opens a session under, each with the input it is judged by; the words of a command are
-// the machine's own, and never reach the engine here.
-const asks: Readonly<Record<string, (machine: string) => unknown>> = {
-    'machines.exec': (machine) => ({ command: ['true'], machine }),
-    'machines.ssh': (machine) => ({ machine }),
-};
+// value: the one call a session is judged and kept under, a command or a shell, which the engine cannot tell apart.
+const session = 'machines.ssh';
 
 // value: the first line of a connection and the bytes that came after it, none when it ends, is too long or too late.
 async function firstLine(
@@ -105,7 +101,8 @@ function fieldOf(answer: unknown, name: string): string {
 
 // invariant: a session of a machine goes where the gate let it alone: the machine it names is judged before its address
 // is read or anything is dialled, and the session is a call that lasts, cut as soon as what let it is over. It is one
-// line of the journal as it opens, under the call it was asked by, and never holds the words of its command.
+// line of the journal as it opens, a session whatever it runs: its bytes cross encrypted from end to end, so the engine
+// never takes the word of a machine for what it does there.
 export class Sessions {
     readonly #given: Given;
     readonly #open = new Set<Opened>();
@@ -114,7 +111,7 @@ export class Sessions {
         this.#given = asked;
     }
 
-    // invariant: the machine that asks reads one line before the first byte of the session: an empty one, or why it was
+    // invariant: a machine says the name of the other and nothing more, and reads one line before the first byte of the session: an empty one, or why it was
     // refused.
     async pipe(
         context: Context,
@@ -122,13 +119,12 @@ export class Sessions {
         counted: (handler: Handler) => Handler,
     ): Promise<void> {
         const first = await firstLine(connection, this.#given.wait);
-        const [name = '', machine = '', ...more] = first?.line.split(' ') ?? [];
-        const input = Object.hasOwn(asks, name) ? asks[name] : undefined;
-        const call = this.#given.calls.find((one) => one.meta().name === name);
-        if (first === undefined || input === undefined || call === undefined || more.length > 0) {
+        const machine = first?.line ?? '';
+        const call = this.#given.calls.find((one) => one.meta().name === session);
+        if (first === undefined || call === undefined || machine === '' || machine.includes(' ')) {
             return;
         }
-        const raw = JSON.stringify(input(machine));
+        const raw = JSON.stringify({ machine });
         const meta = { ...call.meta(), follows: true };
         const passing = {
             invoke: async (own: Context) => {

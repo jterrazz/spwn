@@ -78,21 +78,25 @@ describe('machines', () => {
         ]);
     });
 
-    test('a copy between two others names both, done or failed, however long their names are', async () => {
+    test('a copy between two others names both, done, failed or cut, each on its own line', async () => {
         // Given - two machines of the longest names there are
-        const { at, journal } = clocked();
+        const { journal } = clocked();
         const copy = 'machines.cp';
         const ends = `${'a'.repeat(63)} to ${'b'.repeat(63)}`;
 
-        // When - dev copies from one to the other, then a copy breaks midway
+        // When - dev copies from one to the other, one breaks midway, then two are cut
         await journal.keep(about(ends, copy, dev), copy, undefined, owner);
-        at(before(-1));
         await journal.keep(about('box to lab', copy, dev), copy, brokeAct.of('x'), owner);
+        const cut = { ...owner, begun: true };
+        await journal.keep(about('box to lab', copy, dev), copy, refusedAct.of('x'), cut);
+        await journal.keep(about('web to lab', copy, dev), copy, refusedAct.of('x'), cut);
 
-        // Then - each says where from and where to, the second its reason
+        // Then - each says where from and where to, and its reason
         await expect(shown(journal)).resolves.toMatchObject([
             { says: `machine dev copied files from ${ends}`, target: ends },
-            { failure: brokeAct.code, says: 'machine dev could not copy files from box to lab' },
+            { failure: brokeAct.code, target: 'box to lab' },
+            { failure: refusedAct.code, target: 'box to lab' },
+            { failure: refusedAct.code, says: 'machine dev could not copy files from web to lab' },
         ]);
     });
 
@@ -370,9 +374,8 @@ describe('machines', () => {
         const made = new Set(read.map((line) => line.creation));
         expect(ids.filter((id) => !made.has(`${id}@20261130T000000Z`))).toStrictEqual([]);
         const rows = await shelf.list(context, askedLines.name);
-        expect(rows.map((row) => new TextDecoder().decode(row.document)).join('')).not.toContain(
-            secret,
-        );
+        const text = rows.map((row) => new TextDecoder().decode(row.document)).join('');
+        expect(text).not.toContain(secret);
     });
 
     test('a period leaves out the older lines of machines, and a damaged one is told', async () => {

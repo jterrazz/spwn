@@ -329,7 +329,7 @@ describe('door', () => {
         expect(through.lines[0]).toContain('dev opens more connections than it may');
     });
 
-    test('a machine that holds nothing is forgotten, once its rates are whole again', async () => {
+    test('a machine that took all it may keeps its account until its rates are whole again', async () => {
         // Given - dev took all its calls, which come back far slower than its connections say
         const through = door([look], { callsEach: 0.001, saved: 1000 });
         const answered = async (): Promise<boolean> => {
@@ -342,7 +342,7 @@ describe('door', () => {
         through.clock.now += 1_000_001;
         seen.push(await answered());
 
-        // Then - it is another machine to the door
+        // Then - it may ask again only then
         expect(seen).toStrictEqual([true, false, true]);
     });
 

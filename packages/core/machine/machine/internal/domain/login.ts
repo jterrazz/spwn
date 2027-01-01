@@ -21,20 +21,13 @@ export function login(
     reached: Reached,
     words: readonly string[] | undefined,
     seated = false,
-    door?: Omit<Doorstep, 'call'>,
+    door?: Doorstep,
 ): readonly string[] {
     const machine = identified(reached.machine);
-    const call = words === undefined ? 'machines.ssh' : 'machines.exec';
     const head =
         door === undefined
             ? [ssh, '-F', reached.config]
-            : [
-                  ssh,
-                  ...throughDoor(
-                      { hostKey: reached.hostKey ?? '', name: machine },
-                      { ...door, call },
-                  ),
-              ];
+            : [ssh, ...throughDoor({ hostKey: reached.hostKey ?? '', name: machine }, door)];
     if (words === undefined) {
         return [...head, '-t', '--', machine];
     }

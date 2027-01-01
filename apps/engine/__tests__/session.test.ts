@@ -16,7 +16,7 @@ async function rest(machine: Dialled): Promise<Buffer> {
 }
 
 // value: a connection that wrote its first line, and the answer to it.
-async function asked(machine: Dialled, line = 'machines.ssh box'): Promise<string> {
+async function asked(machine: Dialled, line = 'box'): Promise<string> {
     machine.write(encoder.encode(`${line}\n`));
     return Buffer.from((await machine.read()) ?? []).toString();
 }
@@ -56,7 +56,7 @@ describe('session', () => {
 
         // When - dev opens a session and sends as much, its first bytes with its first line
         const machine = on.pipe();
-        machine.write(Buffer.concat([encoder.encode('machines.exec box\n'), bytes]));
+        machine.write(Buffer.concat([encoder.encode('box\n'), bytes]));
         for (let at = 1; at < 16; at += 1) {
             machine.write(bytes);
         }
@@ -75,23 +75,20 @@ describe('session', () => {
         expect(on.dialled).toStrictEqual(['192.168.64.9']);
     });
 
-    test.each(['machines.exec', 'machines.ssh'])(
-        'a session opened by %s is one line of the journal, which names the machine that asked and the other',
-        async (call) => {
-            // Given - a door that lets it
-            const on = sessioned();
+    test('a session is one line of the journal, which names the machine that asked and the other', async () => {
+        // Given - a door that lets it
+        const on = sessioned();
 
-            // When - dev opens one, and leaves
-            const machine = on.pipe();
-            await asked(machine, `${call} box`);
-            machine.close();
-            await ticks();
+        // When - dev opens one, and leaves
+        const machine = on.pipe();
+        await asked(machine);
+        machine.close();
+        await ticks();
 
-            // Then - one line says it
-            expect(on.kept).toStrictEqual([`dev ${call} box done`]);
-            expect(on.far.ended).toBe(true);
-        },
-    );
+        // Then - one line says it
+        expect(on.kept).toStrictEqual(['dev machines.ssh box done']);
+        expect(on.far.ended).toBe(true);
+    });
 
     test('a session is cut at once when what let it is over', async () => {
         // Given - a session under way
@@ -143,10 +140,10 @@ describe('session', () => {
     );
 
     test.each([
-        ['a call that opens no session', 'specimen.start box\n'],
-        ['a name every object holds', 'constructor box\n'],
-        ['more words than a call and a machine', 'machines.ssh box -v\n'],
-        ['a line longer than any', `machines.ssh ${'b'.repeat(300)}`],
+        ['what it does there', 'machines.exec box\n'],
+        ['more words than a machine', 'box -v\n'],
+        ['no machine', '\n'],
+        ['a line longer than any', 'b'.repeat(300)],
         ['nothing in time', ''],
     ])('a connection that says %s is closed unanswered', async (_what, words) => {
         // Given - a door

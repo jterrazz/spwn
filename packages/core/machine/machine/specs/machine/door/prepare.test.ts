@@ -181,15 +181,17 @@ describe('prepare', () => {
         // Given - an answer that clears a screen, hides its order and never ends
         const wrote = `\u001B[2J all\n good \u202E${'x'.repeat(5000)}`;
 
-        // When - it is said alone, as its folder, and as a setting of its sshd
+        // When - it is said alone, all control letters, as its folder, and as a setting of its sshd
         const said = [
             told(wrote),
+            told('\u001B'.repeat(300)),
             differs(wrote) ?? '',
             forbidden(`disableforwarding ${wrote.replace('\n', '')}`) ?? '',
         ];
 
         // Then - each is short, and holds no letter that moves anything
         expect(said[0]).toStartWith(String.raw`\u{1b}[2J all good \u{202e}xxx`);
+        expect(said.slice(0, 2).map((one) => one.length)).toStrictEqual([300, 300]);
         expect(said.every((one) => one.length < 400 && !/[\p{Cc}\p{Cf}]/u.test(one))).toBe(true);
     });
 

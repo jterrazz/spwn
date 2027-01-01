@@ -77,7 +77,7 @@ type World = {
 };
 
 // value: a Mac holding the Linux machine dev that runs the engine's own fleet, its doors begun, with the programs a
-// build ships: its openings, who called, the instant its disk was made, which a proof changes, its guest, its record,
+// build ships: its openings, who called, the instant its disk was made, which a proof changes or takes away, and how often it was asked for, its guest, its record,
 // its command line, and another engine opened over it once that one has ended.
 export async function wired(programs: ReadonlyMap<string, Program>, sshd: Asked = {}) {
     const inside = new KeyedGuest();
@@ -86,9 +86,12 @@ export async function wired(programs: ReadonlyMap<string, Program>, sshd: Asked 
         'behind',
         '192.168.64.7',
     );
-    const disk = { born: '5' };
+    const disk = { asked: 0, born: '5' };
     const mark = technology.identity.bind(technology);
-    technology.identity = async (...asked) => `${await mark(...asked)}/1/2/3/4/${disk.born}`;
+    technology.identity = async (...asked) => {
+        disk.asked += 1;
+        return disk.born === '' ? '' : `${await mark(...asked)}/1/2/3/4/${disk.born}`;
+    };
     technology.inside = async (name, command) => await inside.inside(name, command);
     const guest = new Guest(fingerprint(hostKey)).lay(programPath, built('0.1.0'));
     const shelf = inProcess();
