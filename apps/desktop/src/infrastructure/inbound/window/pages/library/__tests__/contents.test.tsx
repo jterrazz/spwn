@@ -220,10 +220,10 @@ describe('contents', () => {
         );
         // Then - the promise first, what it needs, then its name and proof on demand
         expect(result.content.text).toMatch(
-            /Reverse engineer\s+Compare builds\.\s+Spawn this computer\s*Linux[\s\S]*For your own work\s+It can use Mail\./u,
+            /Reverse engineer\s+Compare builds\.\s+Spawn this computer[\s\S]*For your own work\s+It can use Mail\./u,
         );
         expect(result.html.text).toMatch(
-            /File and details[\s\S]*@spwn\/reverse-engineer<\/dd>[\s\S]*Preview, no verified run yet/u,
+            /Details[\s\S]*@spwn\/reverse-engineer<\/dd>[\s\S]*Preview, no verified run yet/u,
         );
         expect(result.html.text.match(/>Reverse engineer</gu)).toHaveLength(1);
         expect(result.content.text).not.toContain('vault:');

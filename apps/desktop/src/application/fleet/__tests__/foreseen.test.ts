@@ -6,6 +6,7 @@ import type { Foreseen } from '../foreseen.ts';
 const seen: Foreseen = {
     coverable: true,
     digest: 'sha256:1',
+    gives: { protection: false, scopes: [] },
     notices: [],
     plugins: [],
     steps: [],

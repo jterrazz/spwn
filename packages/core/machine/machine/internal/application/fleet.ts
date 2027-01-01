@@ -20,6 +20,7 @@ import { changedOnly } from './changed.ts';
 import { Copier } from './copy.ts';
 import type { Home } from './copy.ts';
 import { copying } from './copying.ts';
+import type { Scoped } from './detailed.ts';
 import type { Guests } from './gateway/guest.ts';
 import type { Host, Running } from './gateway/host.ts';
 import { knowing, knownBy } from './known.ts';
@@ -58,6 +59,8 @@ export type Given = Making & {
     readonly reaching?: Reaching;
     // value: what keeps the last word a machine's owner said of it; none keeps none.
     readonly said?: Said;
+    // value: what each machine was given, said with its details; none says none.
+    readonly scoped?: Scoped | undefined;
     // value: the machines kept running that should run, which hold their room; none keeps none.
     readonly owed?: Owed;
     // value: what follows a machine that runs whole after a start, answering what whoever asked it should know; it never
@@ -216,6 +219,7 @@ function fleetOf(
         unshared,
         ...(given.reaching === undefined ? {} : { reaching: given.reaching }),
         ...(given.said === undefined ? {} : { said: given.said }),
+        ...(given.scoped === undefined ? {} : { scoped: given.scoped }),
         ...withKeep(keep),
     });
     const watching = watchOver(machines);

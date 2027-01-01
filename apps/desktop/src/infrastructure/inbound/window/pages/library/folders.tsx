@@ -45,9 +45,14 @@ function secondOf({ expects }: Folder, folders: readonly Folder[]): readonly str
         return [];
     }
     const first = folders.find(({ name }) => name === expects);
+    if (first === undefined) {
+        return [
+            `Some files here use @${expects}/…, and no open folder has that name. Close this folder, then open it again to give it that name.`,
+        ];
+    }
     return [
-        first?.path === undefined
-            ? `Some files here use @${expects}/…, and no open folder has that name. Close this folder, then open it again to give it that name.`
+        first.path === undefined
+            ? `Some files here use @${expects}/…, which is the shared source of that name, not this folder.`
             : `Some files here use @${expects}/…, which is the copy in ${shortOf(first.path, folders)}, not this one.`,
     ];
 }

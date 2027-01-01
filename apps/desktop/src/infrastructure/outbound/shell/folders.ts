@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import { named } from '../../../application/fleet/folders.ts';
-import type { Unheard } from '../../../application/fleet/gateway.ts';
+import type { Unheard } from '../../../application/fleet/unheard.ts';
 import { named as appNamed } from '../../../application/gateway/shell.ts';
 import type { FolderOpened } from '../../../application/gateway/shell.ts';
 import { causeOf } from '../engine/fleet/folders.ts';
@@ -25,6 +25,8 @@ const SHARING = 'In Finder, choose File, Get Info, and under Sharing & Permissio
 const WHY: Readonly<Record<Exclude<Unheard['kind'], 'other'>, string>> = {
     another:
         'This folder, or something in it, belongs to another user. Copy it to have one of your own, then open the copy.',
+    closed: 'Spwn never opens a whole disk, your home itself or a folder that holds its own data. Choose another folder.',
+    file: 'This is a file. Choose the folder it is in.',
     link: 'This is a link to a folder. Choose the folder itself.',
     macos: `macOS does not let Spwn read this folder. Allow Spwn in ${SETTINGS}, then open the folder again.`,
     missing: 'This folder is no longer there. Choose it where it is now.',

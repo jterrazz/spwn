@@ -29,6 +29,7 @@ import {
     taken as folderTaken,
     unkept as folderUnkept,
     badName as folderUnwritable,
+    unwritten,
 } from '@spwn/primitives/library';
 import { fileURLToPath } from 'node:url';
 
@@ -80,6 +81,9 @@ export function emitRefusals(): string {
         unknownCall: unknown.code,
         unproved: unproved.code,
         unseen: unseen.code,
+        unwritten: Object.fromEntries(
+            Object.entries(unwritten).map(([name, { code, when }]) => [name, { code, when }]),
+        ),
     };
     return `${JSON.stringify(codes, null, 4)}\n`;
 }

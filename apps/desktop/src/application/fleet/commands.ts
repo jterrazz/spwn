@@ -32,6 +32,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'extensions.unset',
     'images.delete',
     'images.update',
+    'library.change',
     'machinefile.apply',
     'machinefile.follow',
     'machines.create',
@@ -126,6 +127,15 @@ function applying(call: Call): string {
           );
 }
 
+function changing(call: Call): string {
+    const pieces = (['add', 'drop'] as const).flatMap((key) =>
+        many(call.inputs[key]).map((name) => ` --${key} ${shell(name)}`),
+    );
+    const values = ['image', 'extends', 'cpus', 'memory', 'disk'].map((key) => option(call, key));
+    const own = one(call, 'own') === 'true' ? ' --own' : '';
+    return `library change ${shell(one(call, 'name'))}${[...pieces, ...values].join('')}${own}${option(call, 'seen')} --yes`;
+}
+
 function creating(call: Call): string {
     const from =
         call.inputs.image !== undefined || call.inputs.from !== undefined
@@ -171,6 +181,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'extensions.unset': (call) => turning(call, 'unset'),
     'images.delete': (call) => `images delete ${shell(one(call, 'image'))}`,
     'images.update': (call) => `images update ${one(call, 'image')}`,
+    'library.change': changing,
     'machinefile.apply': applying,
     'machinefile.follow': (call) => followWords(one(call, 'machinefile'), one(call, 'machine')),
     'machines.create': creating,

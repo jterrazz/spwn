@@ -145,7 +145,7 @@ function Drawn(drawn: Acting): ReactElement {
     return <Gallery {...every} library={heard.library} now={now} />;
 }
 
-// invariant: the Library reads the fleet gateway alone, and asks every act through the Ask port, begun in the page's
+// invariant: the Library reads the fleet gateway alone, and asks every act through the Ask port but a change of a file, begun in the page's
 // work so that a failure is said in the live region; a Machinefile the Library does not hold says so in its place.
 // invariant: Docs opens a page only through the app's shell, and no `Shell` field opens one yet: until it does, a
 // press says nothing it did not do.

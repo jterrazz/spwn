@@ -132,7 +132,7 @@ export function over(host: Host, pages: readonly Page[], given: Given = {}): Fle
 
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
 export type Owned = Reads &
-    Pick<FleetPorts, 'clock' | 'programs' | 'started' | 'unplaced'> & {
+    Pick<FleetPorts, 'clock' | 'programs' | 'scoped' | 'started' | 'unplaced'> & {
         readonly monotonic?: () => number;
         readonly random?: Random;
         readonly pressure?: (context: Context, disk: number) => Promise<string>;
@@ -263,6 +263,7 @@ export function own(given: Owned): OwnFleet {
         },
         made: async (context, name) => await host.made(context, name),
         marks: new Marks(copiesOn(given.shelf, given.clock), given.random ?? randomBytes),
+        scoped: given.scoped,
         started: given.started,
         unplaced: given.unplaced,
         warn: given.warn,

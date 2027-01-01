@@ -303,7 +303,7 @@ pub fn reach_terminal(app: AppHandle, machine: String) -> Result<(), String> {
     opened(&words, "Terminal")
 }
 
-fn opened(words: &[String], what: &str) -> Result<(), String> {
+pub fn opened(words: &[String], what: &str) -> Result<(), String> {
     let status = Command::new(OPEN)
         .args(words)
         .env_clear()

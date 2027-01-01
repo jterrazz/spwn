@@ -1,10 +1,14 @@
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Visibility } from '../../visible.ts';
+import type { Acts } from '../../watched.ts';
 import { engineFleet } from '../fleet.ts';
 import { clock, FLEET, heard, holding, line } from './bench.ts';
 
 // value: an engine whose fleet was told, so the adapter knows this device and its machines.
-export function told(visibility?: Visibility): {
+export function told(
+    visibility?: Visibility,
+    acts?: Acts,
+): {
     readonly engine: ReturnType<typeof holding>;
     readonly fleet: Fleet;
     readonly timer: ReturnType<typeof clock>;
@@ -13,6 +17,7 @@ export function told(visibility?: Visibility): {
     const timer = clock();
     const fleet = engineFleet({
         timer,
+        ...(acts === undefined ? {} : { acts }),
         transport: engine.transport,
         ...(visibility === undefined ? {} : { visibility }),
     });

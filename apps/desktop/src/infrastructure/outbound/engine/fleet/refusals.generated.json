@@ -41,5 +41,79 @@
     "strange": "machine.not-ours",
     "unknownCall": "call.unknown",
     "unproved": "image.unproved",
-    "unseen": "machinefile.unseen"
+    "unseen": "machinefile.unseen",
+    "unwritten": {
+        "byHand": {
+            "code": "library.by-hand",
+            "when": "the file is written in a way Spwn cannot change without touching something else, so it was left as it is"
+        },
+        "diskFull": {
+            "code": "library.unreadable",
+            "when": "the disk is full, so the new text was not written and the file is as it was"
+        },
+        "diskRigid": {
+            "code": "library.unreadable",
+            "when": "the disk cannot put a new text in place in one step, so nothing was written and the file is as it was"
+        },
+        "faultFirst": {
+            "code": "library.value-refused",
+            "when": "the file already holds a fault, which hides what the change would break, so nothing was written"
+        },
+        "fileLocked": {
+            "code": "library.unreadable",
+            "when": "the file is locked, read only or protected by its access list, so nothing was written and it is as it was"
+        },
+        "inherited": {
+            "code": "library.inherited",
+            "when": "a list, or a size, written in a file replaces its parent's whole, and this file has none of its own"
+        },
+        "meanwhile": {
+            "code": "library.meanwhile",
+            "when": "the file was changed by someone else meanwhile, and their text was kept"
+        },
+        "notHeld": {
+            "code": "library.value-refused",
+            "when": "the file holds no such piece to drop, so nothing was written"
+        },
+        "notInPack": {
+            "code": "library.value-refused",
+            "when": "the pack holds no such plugin to drop, so nothing was written"
+        },
+        "notKept": {
+            "code": "library.unreadable",
+            "when": "the new file could not carry all the old one does, so nothing was written and the file is as it was"
+        },
+        "packUnread": {
+            "code": "library.through-pack",
+            "when": "a pack of the file cannot be read, so it cannot be known whether the plugin comes from it, and nothing was written"
+        },
+        "parentFirst": {
+            "code": "library.value-refused",
+            "when": "a change of parent changes what the file inherits, so it is made alone and nothing was written"
+        },
+        "parentUnread": {
+            "code": "library.inherited",
+            "when": "what this file takes from its parents cannot be read, and a list or a size written here would replace it unseen"
+        },
+        "rightsMoved": {
+            "code": "library.value-refused",
+            "when": "the change of parent would change what the machine may ask of Spwn, or its protection, so nothing was written"
+        },
+        "rightsUnknown": {
+            "code": "library.value-refused",
+            "when": "a file it would build on cannot be read, so what the machine may ask of Spwn, and its protection, cannot be known, and nothing was written"
+        },
+        "throughPack": {
+            "code": "library.through-pack",
+            "when": "the plugin comes from a pack, so the file has no line of it to drop"
+        },
+        "unreachablePiece": {
+            "code": "library.unreachable-piece",
+            "when": "a file of a shared folder cannot name a file of yours, which the others do not have"
+        },
+        "valueRefused": {
+            "code": "library.value-refused",
+            "when": "the file would no longer be valid, or no longer have a plan, so nothing was written"
+        }
+    }
 }

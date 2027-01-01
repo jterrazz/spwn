@@ -48,6 +48,37 @@ export function wordOf(
         : undefined;
 }
 
+function readOf({ document }: Given): unknown {
+    return JSON.parse(document);
+}
+
+// value: the scopes the key `spwn` of a file names, and the file that says them; none when it holds anything else.
+export function scopesOf(
+    given: Given | undefined,
+): undefined | { readonly from: string; readonly names: readonly string[] } {
+    const read = given === undefined ? undefined : readOf(given);
+    if (given === undefined || typeof read !== 'object' || read === null) {
+        return undefined;
+    }
+    const entries = new Map<string, unknown>(Object.entries(read));
+    const names = entries.get('scopes') ?? [];
+    return [...entries.keys()].every((key) => key === 'scopes') &&
+        Array.isArray(names) &&
+        names.every((one) => typeof one === 'string')
+        ? { from: given.file, names }
+        : undefined;
+}
+
+// value: whether a file protects a machine, and the file that says it; none when it holds anything else.
+export function guardOf(
+    given: Given | undefined,
+): undefined | { readonly from: string; readonly value: boolean } {
+    const read = given === undefined ? undefined : readOf(given);
+    return given !== undefined && typeof read === 'boolean'
+        ? { from: given.file, value: read }
+        : undefined;
+}
+
 // value: a number or a text a map of a file gives under a name.
 export function scalarIn(given: Given | undefined, key: string): number | string | undefined {
     const read: unknown = given === undefined ? undefined : JSON.parse(given.document);

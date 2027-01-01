@@ -53,7 +53,7 @@ runs:
             upkeep show: Show the default local hour for upkeep.
             upkeep set: Set the default local hour for upkeep.
             machinefile preview: Say everything a Machinefile would do on a new machine, before any machine exists.
-            machinefile show: Show what a Machinefile is made of: its parents, image, size, packs and plugins, each with where it comes from.
+            machinefile show: Show what a Machinefile is made of: its parents, image, size, scopes, packs and plugins, each with where it comes from.
             checks list: Show the last checks of each machine and when each was read, without running any.
             hypervisor show: Show the hypervisor that runs the machines of this Mac: its version, and whether Spwn trusts its copy.
             init: Make this computer known to Spwn, safe to run again: it names it and prepares Spwn's folders.
@@ -147,7 +147,7 @@ runs:
           spwn-next machinefile <verb> <inputs> [--json] [--help]
 
             machinefile preview: Say everything a Machinefile would do on a new machine, before any machine exists.
-            machinefile show: Show what a Machinefile is made of: its parents, image, size, packs and plugins, each with where it comes from.
+            machinefile show: Show what a Machinefile is made of: its parents, image, size, scopes, packs and plugins, each with where it comes from.
             machinefile plan: Say what would bring a machine to what its file declares, and change nothing.
             machinefile apply: Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.
             machinefile update: Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.

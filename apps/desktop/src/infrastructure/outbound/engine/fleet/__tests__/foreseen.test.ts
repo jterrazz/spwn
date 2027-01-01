@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { coveredOf, foreseenOf } from '../foreseen.ts';
+import { coveredOf, previewedOf } from '../foreseen.ts';
 import { clock, holding, line } from './bench.ts';
 
 const file = '@spwn/developer';
@@ -24,10 +24,21 @@ const plan = { machine: 'lab', file, digest: '0123456789abcdef', steps: [step] }
 async function foreseen(answer: object) {
     const engine = holding();
     const link = { timer: clock(), transport: engine.transport };
-    const read = foreseenOf(link, file);
+    const read = previewedOf(link, file);
     engine.of('machinefile.preview')[0]?.tell(line(answer));
-    return { asked: engine.of('machinefile.preview')[0]?.input, seen: await read };
+    const told = await read;
+    return {
+        asked: engine.of('machinefile.preview')[0]?.input,
+        defaults: told?.defaults,
+        seen: told?.foreseen,
+    };
 }
+
+const records = (run: string, key?: string) => ({
+    does: 'record it',
+    run,
+    ...(key === undefined ? {} : { key }),
+});
 
 const bare = (says: string) => ({ kind: '', about: '', says });
 
@@ -76,6 +87,50 @@ describe('foreseen', () => {
 
         // Then - none, rather than a part of one
         expect(seen).toBeUndefined();
+    });
+
+    test('what a press gives is read from the steps it covers', async () => {
+        // Given - a file with a scope this window does not know and one under no key, and one that protects nothing
+        const steps = [
+            step,
+            records('record scopes machines:fly ', 'spwn'),
+            records('record scopes machines:manage '),
+            records('record protected true ', 'protected'),
+        ];
+        const open = [records('record protected false ', 'protected')];
+        const given = await foreseen({ answer: { ...answered, steps } });
+        const none = await foreseen({ answer: { ...answered, steps: open } });
+
+        // Then - both are kept, and only what is held true protects
+        expect(given.seen?.gives).toStrictEqual({
+            protection: true,
+            scopes: ['machines:fly', 'machines:manage'],
+        });
+        expect(none.seen?.gives).toStrictEqual({ protection: false, scopes: [] });
+    });
+
+    test.each([
+        ['a scope with no name', records('record scopes ', 'spwn')],
+        ['a protection neither held nor lifted', records('record protected maybe', 'protected')],
+        ['a record of something else', records('record owner lab ')],
+    ])('%s gives no preview, for no press may cover it unsaid', async (_, gift) => {
+        // Given - a step that gives something in words that cannot be read
+        const { seen } = await foreseen({ answer: { ...answered, steps: [step, gift] } });
+
+        // Then - there is nothing to press for
+        expect(seen).toBeUndefined();
+    });
+
+    test('the image and the size are those the same answer writes', async () => {
+        // Given - a preview with its values
+        const values = [
+            { key: 'image', value: '@spwn/debian', from: file },
+            { key: 'size', value: { cpus: 2, memory: '4G' }, from: file },
+        ];
+        const { defaults } = await foreseen({ answer: { ...answered, values } });
+
+        // Then - no other read is needed for them
+        expect(defaults).toStrictEqual({ cpus: '2', image: 'debian', memory: '4G' });
     });
 
     test('a plan is covered only when the engine says so with no difference', async () => {

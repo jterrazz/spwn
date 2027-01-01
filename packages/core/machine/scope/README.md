@@ -37,9 +37,16 @@ keys. Add them to a file you share once Spwn is updated on each computer that us
 The plan says it before any other step, in plain words. The apply gives it after
 every other step has worked, and withdraws it before any other step starts.
 Creating a machine from a file gives it nothing: the first apply after that does.
+The window does both with one click, after it names the scopes and the protection.
 Removing the line withdraws it at the next apply. `spwn machinefile unfollow`
 withdraws both keys at once. From a paired Mac, a rule or a job, both keys stay
 as they are and the plan says so.
+
+## How do I read what a machine was given?
+
+`spwn machines show dev --json` says `scope` when the machine may do more than look, and
+`protected` when no machine may delete it. `scope` is `unknown` when Spwn cannot tell,
+and the machine then only looks. A file says the same of itself with `spwn machinefile show`.
 
 ## Which machine holds it?
 

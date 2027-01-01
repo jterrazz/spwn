@@ -9,6 +9,7 @@ import type {
 } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 import { choices } from './chosen.ts';
+import { editFile } from './files.ts';
 import { openFolder } from './folders.ts';
 import { login } from './login.ts';
 import { machineOf } from './machine.ts';
@@ -199,6 +200,7 @@ export function macosShell(work: Work, at: Placed, store: Store = webview): Shel
         drawn: () => {
             work.begin(ready);
         },
+        editFile: async (name) => await editFile(name, app),
         focused: focusing,
         fresh: async () => await fresh(app),
         keep: (text) => {

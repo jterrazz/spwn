@@ -556,3 +556,144 @@ html:root .win .main .in .sxh:has(.folder-path) {
     align-items: first baseline;
     padding-block: var(--sp3);
 }
+/* value: a part of a Machinefile: what it is, where it comes from, and what changes it, read whole. */
+.win .row.part {
+    height: auto;
+    min-height: var(--row2);
+    padding-block: var(--sp3);
+}
+.row.part .tx,
+.row.part .tx > * {
+    height: auto;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.row.part .nm,
+.row.part .nm > span {
+    color: var(--t1);
+}
+.row.part .lnk {
+    color: inherit;
+    font: inherit;
+}
+/* value: one column is one list of parts, each as far from the next. */
+@media (max-width: 900px) {
+    .cols.composed {
+        row-gap: var(--stack);
+    }
+}
+.composed .none {
+    padding: var(--sp3) var(--sp4);
+    color: var(--t3);
+}
+.composed .none + .none {
+    padding-top: 0;
+}
+.composed .none.folder-path {
+    color: var(--t2);
+}
+.composed pre.code {
+    max-height: 420px;
+    overflow: auto;
+    margin: 0 var(--sp4) var(--sp4);
+}
+/* value: what a change would do, in the part it was asked from. */
+.planned {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp3);
+    padding: var(--sp4);
+    background: color-mix(in srgb, var(--s2) 45%, transparent);
+    box-shadow: inset 0 1px var(--hair);
+    outline: none;
+}
+.planned h3 {
+    font: var(--f-title);
+}
+.planned > .acts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--sp2);
+}
+.planned [role='alert'],
+.planned .moved {
+    color: var(--t1);
+    padding-left: var(--sp3);
+    box-shadow: inset 2px 0 var(--warn);
+}
+.rewrites {
+    margin: 0;
+    padding: var(--sp2) 0;
+    border-radius: var(--r-row);
+    background: var(--s1);
+    box-shadow: inset 0 0 0 1px var(--hair);
+    font: 12px/20px var(--mono);
+}
+.rewrites li {
+    display: grid;
+    grid-template-columns: 36px 20px minmax(0, 1fr);
+    align-items: baseline;
+    color: var(--t1);
+}
+.rewrites li[data-sign='−'] {
+    color: var(--t3);
+}
+.rewrites .n {
+    text-align: right;
+    padding-right: var(--sp2);
+    color: var(--t3);
+}
+.rewrites code {
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.reach {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--sp2) var(--sp3);
+    margin: 0;
+}
+.reach .noticed {
+    display: contents;
+}
+.reach dt {
+    color: var(--t3);
+}
+.reach dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.picked {
+    display: flex;
+    gap: var(--sp2);
+}
+.picked .fsearch {
+    flex: 1;
+    width: auto;
+}
+.picks {
+    max-height: 320px;
+    overflow: auto;
+    margin: 0 calc(-1 * var(--sp2));
+    padding: 0;
+    list-style: none;
+}
+.picks .row {
+    width: 100%;
+    text-align: left;
+    border-radius: var(--r-row);
+}
+.sizing {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp3);
+}
+.sizing .acts {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sp2);
+}

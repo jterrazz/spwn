@@ -1,4 +1,5 @@
-import type { Folder, FolderFile, Unheard } from '../../../../application/fleet/gateway.ts';
+import type { Folder, FolderFile } from '../../../../application/fleet/gateway.ts';
+import type { Unheard } from '../../../../application/fleet/unheard.ts';
 import { inWords } from '../refused.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
@@ -19,6 +20,11 @@ const CAUSES: readonly (readonly [RegExp, Exclude<Unheard['kind'], 'other'>])[] 
     [/ belongs to another user$/u, 'another'],
     [/ is a link(?:$|: )/u, 'link'],
     [/ now leads to /u, 'moved'],
+    [/ is no folder$/u, 'file'],
+    [
+        / is the root of the disk or your home itself$| holds the data of Spwn, or lies in it$/u,
+        'closed',
+    ],
 ];
 
 /** Why a folder is not read, from the engine's sentence: a cause the window words itself, or that cause as it stands. */

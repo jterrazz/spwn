@@ -1,3 +1,4 @@
+import { CHANGE } from '../../../../application/fleet/composed.ts';
 import { calledOf } from '../../../../application/fleet/erased.ts';
 import type { Offer, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
@@ -5,6 +6,7 @@ import { list, text } from '../../../../application/fleet/viewed.ts';
 import type { Failure } from '../watched.ts';
 import type { Asking } from './asking.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
+import { unwritten } from './rewritten.ts';
 
 const deletion = (image: string): Offer => ({
     call: { inputs: { image }, name: 'images.delete' },
@@ -136,6 +138,9 @@ export function wayOutOf(call: Call, failure: Failure, asking: Asking): Ran | un
             offer: deletion(image),
             said: roomOf(image, failure),
         };
+    }
+    if (call.name === CHANGE) {
+        return unwritten(failure);
     }
     return call.name === 'machinefile.apply'
         ? unapplied(call, failure, asking)
