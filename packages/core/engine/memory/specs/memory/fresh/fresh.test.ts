@@ -297,7 +297,7 @@ describe('fresh', () => {
         // Then - the plain one takes what is filled again, the fresh one everything, the keychain's items included
         expect(said).toStrictEqual([
             'what the program remembers and fills again by itself',
-            "everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included; the file each machine follows and what an apply brought, so no later apply takes it back; what it installed for your plugins, so it no longer removes it; and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay",
+            "everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included; the file each machine follows and what an apply brought, so no later apply takes it back; what it installed for your plugins, so it no longer removes it; the scopes and protections of your machines, which only you give again; and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay",
         ]);
     });
 });

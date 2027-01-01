@@ -247,7 +247,7 @@ When it fails:
 
 ## machinefile unfollow
 
-Make a machine follow no file, and remove nothing it holds.
+Make a machine follow no file, withdraw its scopes and protection, and remove nothing it holds.
 
 ```sh
 spwn-next machinefile unfollow --on dev --yes
@@ -260,6 +260,8 @@ Usage: `spwn-next machinefile unfollow [--on <machine>] [--yes] [--json]`
 
 When it fails:
 
+- `machinefile.applying` (refused, exit 2): another apply or an update acts on the machine now, and a machine takes one at a time, so nothing was read or run. Repair: wait for it to end, then run it again.
+- `machinefile.key-refused` (refused, exit 2): what the file asks under a key could not be planned. Repair: read the reason it gives, put it right in the file or on the machine, then run `spwn machinefile validate <file> --on <machine>`.
 - `library.folder-foreign` (refused, exit 2): a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link. Repair: make what the cause names yours alone, with `chmod -R go-w <path>` when others may write it, then run it again.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.

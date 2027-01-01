@@ -54,7 +54,7 @@ export async function followedOnly(
 }
 
 // invariant: a machine that stops following its file keeps everything it holds: nothing runs on it, nothing is
-// removed, and the file is not read.
+// removed, and the file is not read. What the file said of the machine itself is withdrawn first (`withdrawn`).
 export async function unfollowed(context: Context, machine: Machine): Promise<Following> {
     const { file: was } = await lastFollowed(context, machine);
     if (was !== '') {

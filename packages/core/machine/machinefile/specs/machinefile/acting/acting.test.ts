@@ -79,7 +79,7 @@ describe('acting', () => {
                 '--yes',
             );
 
-        // When - an apply waits in its step while another and an update are asked; then it ends, and one is asked again
+        // When - an apply waits in its step while another, an update and an unfollow are asked; then it ends, and one is asked again
         const first = apply();
         await slow.started;
         const second = await apply();
@@ -91,13 +91,15 @@ describe('acting', () => {
             '@studio/dev',
             '--yes',
         );
+        const unfollow = await dev.command('machinefile', 'unfollow', '--on', 'dev', '--yes');
         const during = slow.runs();
         slow.end();
         const [firstExit] = await first;
         const [later] = await apply();
 
-        // Then - the second and an update were refused naming the apply, and the one asked after it ran
-        expect([refusedOf(second), refusedOf(update)]).toStrictEqual([
+        // Then - the second, an update and an unfollow were refused naming the apply, and the one asked after it ran
+        expect([refusedOf(second), refusedOf(update), refusedOf(unfollow)]).toStrictEqual([
+            'machinefile.applying: dev: an apply runs on it now',
             'machinefile.applying: dev: an apply runs on it now',
             'machinefile.applying: dev: an apply runs on it now',
         ]);

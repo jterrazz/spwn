@@ -60,9 +60,10 @@ const nonce = new Uint8Array(32).fill(7);
 // value: the identity of a guest laid in the engine's folder of guests, as the engine kept it when it made that guest.
 function identityIn(data: string, name: string): string {
     const folder = join(data, 'vms/vms', name);
-    const [directory, disk] = [statSync(folder), statSync(join(folder, 'disk.img'))];
+    const directory = statSync(folder, { bigint: true });
+    const disk = statSync(join(folder, 'disk.img'), { bigint: true });
     const sum = createHash('sha256').update(nonce).digest('hex');
-    return [sum, directory.dev, directory.ino, disk.dev, disk.ino].join('/');
+    return [sum, directory.dev, directory.ino, disk.dev, disk.ino, disk.birthtimeNs].join('/');
 }
 
 // value: the double of `tart` on a Mac of the emulator, holding a guest of each machine laid, the running ones held by

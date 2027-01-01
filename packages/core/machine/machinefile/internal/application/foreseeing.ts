@@ -128,8 +128,9 @@ export class Foreseeing {
         const resolved = await chainOf(this.#files, telling, file, this.#owners);
         const declared = new Map([...resolved].map(([key, given]) => [key, given.document]));
         const asking = { files: this.#files, known: this.#seer.known };
+        const origins = new Map([...resolved].map(([key, given]) => [key, given.file]));
         const { facts, target } = await targetOf(asking, context, input, declared);
-        const { keys, unknown } = await this.#foreseen(telling, declared, facts);
+        const { keys, unknown } = await this.#foreseen(telling, { declared, origins }, facts);
         const { unchosen } = this.#seer;
         const says = (version: string | undefined): string =>
             version === undefined || version === unchosen ? chosen : version;
@@ -196,7 +197,7 @@ export class Foreseeing {
 
     async #foreseen(
         context: Context,
-        declared: Declared,
+        { declared, origins }: { readonly declared: Declared; readonly origins: Declared },
         facts: Traits,
     ): Promise<{ readonly keys: readonly Keyed[]; readonly unknown: readonly Unknown[] }> {
         const left = new Map(declared);
@@ -210,6 +211,7 @@ export class Foreseeing {
             try {
                 const keys = await planned(context, machine, {
                     declared: left,
+                    origins,
                     owners: this.#owners,
                     part: phaseOf(''),
                     record: async () => await Promise.resolve(new Map<string, string>()),
@@ -242,9 +244,12 @@ export class Foreseeing {
         file: string,
     ): Promise<readonly [readonly Keyed[], Plan]> {
         const pins = new Map<string, string>();
-        const declared = await declaredOf(this.#files, context, file, { ...this.#owners, pins });
+        const origins = new Map<string, string>();
+        const reading = { ...this.#owners, origins, pins };
+        const declared = await declaredOf(this.#files, context, file, reading);
         const keys = await planned(context, machine, {
             declared,
+            origins,
             owners: this.#owners,
             part: phaseOf(''),
             record: async () => await recordOf(context, machine, file),

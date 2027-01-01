@@ -11,6 +11,7 @@ import type { Store } from '../../../packages/core/kernel/record/record.ts';
 import { store as observations } from '../../../packages/core/machine/checks/composition.ts';
 import { copies } from '../../../packages/core/machine/machine/internal/infrastructure/own/copies.ts';
 import { store as installs } from '../../../packages/core/machine/plugin/composition.ts';
+import { store as scopeStore } from '../../../packages/core/machine/scope/composition.ts';
 import { levelStore } from '../../../packages/core/machine/setting/composition.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
@@ -60,6 +61,7 @@ const aboutMachines: readonly Store[] = [
     levelStore,
     observations,
     copies,
+    scopeStore,
 ];
 
 // value: the stores whose key names no machine, each with why.
@@ -144,6 +146,7 @@ describe('forgotten', () => {
             [aboutMachines[3] ?? facts, 'dev@20261207T145131Z', 'dev'],
             [observations, 'dev@20261207T145131Z', 'dev'],
             [copies, 'dev@20261207T145131Z/0a1b2c', 'dev/0a1b2c'],
+            [scopeStore, 'dev@20261207T145131Z', 'dev'],
         ];
 
         // When - each store says what its keys are about

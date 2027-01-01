@@ -215,13 +215,13 @@ export async function identityOf(
 // value: what the identity of the guest under a name says beside the one kept of the guest Spwn made there.
 export type Proof = 'other' | 'same' | 'unproved';
 
-// value: the parts of an identity, by the place each has in it: the mark of the guest, then the device and the number
-// of its folder, then of its disk.
-const parts = { disk: 4, folder: 2, mark: 0 } as const;
+// value: the parts of an identity, by the place each has in it: the mark of the guest, the device and the number of its
+// folder, then of its disk, and the instant its disk was made, which an identity of an earlier version lacks.
+const parts = { born: 5, disk: 4, folder: 2, mark: 0 } as const;
 
 // invariant: another mark is another guest, for certain. The same mark, folder and disk is the same guest, whatever
-// device number the system gave its volume, which a restart may change. An identity that cannot be read, or the same
-// mark over another folder or disk, as a copy or a restored backup has, proves nothing either way.
+// device number a restart gave its volume. An identity that cannot be read proves nothing, nor does the same mark over
+// another folder or disk, as a copy has, or over a disk made at another instant: a file system gives a number again.
 export function provedBy(kept: string, now: string): Proof {
     if (kept === '' || now === '') {
         return 'unproved';
@@ -230,8 +230,8 @@ export function provedBy(kept: string, now: string): Proof {
     if (was[parts.mark] !== is[parts.mark]) {
         return 'other';
     }
-    const same = was[parts.folder] === is[parts.folder] && was[parts.disk] === is[parts.disk];
-    return same && was.length === is.length ? 'same' : 'unproved';
+    const told = [parts.folder, parts.disk, ...(was.length > parts.born ? [parts.born] : [])];
+    return told.every((at) => was[at] === is[at]) ? 'same' : 'unproved';
 }
 
 type Inventory = Pick<Hypervisor, 'guests' | 'identity'>;

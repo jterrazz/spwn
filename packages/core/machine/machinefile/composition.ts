@@ -24,7 +24,6 @@ import type { Seer } from './internal/application/foreseeing.ts';
 import type { Judges } from './internal/application/gateway/judges.ts';
 import type { Root } from './internal/application/gateway/root.ts';
 import { histories } from './internal/application/histories.ts';
-import { unfollowed } from './internal/application/history.ts';
 import { coveredBy, instancing, previewing } from './internal/application/instancing.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
 import { ending } from './internal/application/presses.ts';
@@ -77,7 +76,7 @@ function callsOf(machinefiles: Machinefiles, judges: Judges | undefined): readon
         }),
         defineCall({
             declaration: unfollow,
-            run: async (context, machine) => await unfollowed(context, machine),
+            run: async (context, machine) => await machinefiles.unfollow(context, machine),
         }),
         defineCall({
             declaration: validate,

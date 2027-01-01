@@ -45,6 +45,28 @@ const brings: readonly (readonly [string, (pressed: Pressing) => void])[] = [
 describe('changes', () => {
     afterEach(released);
 
+    test('a scope the preview showed is said to be given once the machine exists', async () => {
+        // Given - a file with a scope and a protection, and a machine made with its preview
+        const { on } = await pressing();
+        lay(
+            join(on.project, file),
+            `${written}spwn:\n    scopes: [machines:use]\nprotected: true\n`,
+        );
+        const { digest } = await preview(on);
+        await create(on, digest);
+
+        // When - its plan is held to the preview
+        const { changes } = await covered(on, digest);
+
+        // Then - each is a sentence of its own, and never a step that was not on the list
+        const kinds = changes.map((one) => [one.kind, one.key]);
+        expect(kinds).toStrictEqual([
+            ['notice', 'spwn'],
+            ['notice', 'protected'],
+        ]);
+        expect(changes[0]?.says).toContain('shown before the machine existed, and done only by');
+    });
+
     // invariant: who shows a difference reads no sentence: each one says its kind and what it is about, and its sentence
     // is the very one of `differences`, at the same place.
     test('each difference says its kind and the plugin, the source or the machine it is about', async () => {

@@ -11,6 +11,7 @@ export type Claim = {
     readonly image: string;
     readonly system: string;
     readonly made: string;
+    readonly by?: string;
     readonly guest?: string;
     readonly completed?: string;
     readonly ephemeral?: boolean;
