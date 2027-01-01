@@ -1,5 +1,5 @@
 import { Dot } from '@spwn/components/graphite';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { Folder } from '../../../../../application/fleet/gateway.ts';
@@ -7,7 +7,6 @@ import type { Call } from '../../../../../application/fleet/model.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage } from '../../shell/context.tsx';
-import { focusHeading } from '../../shell/holding.ts';
 import { DraftShelf } from '../../shell/studio.tsx';
 import { Bar } from './bar.tsx';
 import { FolderSection, foundIn } from './folders.tsx';
