@@ -160,7 +160,7 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
     });
 
     test('only the open page looks selected, and its count keeps the ground of the others', async () => {
-        // Given - the Command post, with the pointer left on the row of a device
+        // Given - the Command post and an unselected device row
         const page = await windowOn(website, engine, {
             query: 'drawn',
             route: 'overview',
@@ -173,12 +173,22 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
                 hasText: 'Mac mini',
             })
             .first();
-        await other.hover();
         const groundOf = async (part: typeof open) =>
             await part.evaluate((one) => getComputedStyle(one).backgroundColor);
-
-        // Then - the hover and selected surfaces remain distinct.
-        await expect(groundOf(other)).resolves.not.toBe(await groundOf(open));
+        const idle = await groundOf(other);
+        // When - the device row receives the pointer
+        await other.hover();
+        const hover = await groundOf(other);
+        const expected = await other.evaluate((row) => {
+            const swatch = document.createElement('span');
+            swatch.style.backgroundColor = getComputedStyle(row).getPropertyValue('--rail-hover');
+            return swatch.style.backgroundColor;
+        });
+        // Then - only the hover tint appears, distinct from both idle and the selected surface
+        expect(idle).toMatch(/rgba\(0, 0, 0, 0\)|transparent/u);
+        expect(hover).toBe(expected);
+        expect(hover).not.toBe(idle);
+        expect(hover).not.toBe(await groundOf(open));
         await expect(groundOf(open.locator('.nb').first())).resolves.not.toBe(await groundOf(open));
         await page.context().close();
     });

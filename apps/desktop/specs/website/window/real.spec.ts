@@ -286,12 +286,21 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await page.evaluate(() => {
             location.hash = '#/library/gallery';
         });
-        // Then - four cards fit across the window, with their primary action visible
+        // Then - three full cards fit the shared page width without overflow or hidden actions
         const row = page.locator('.collection .pgrid').first();
-        const columns = await row.evaluate(
-            (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
-        );
-        expect(columns).toBeGreaterThanOrEqual(3);
+        const layout = await row.evaluate((el) => {
+            const widths = getComputedStyle(el)
+                .gridTemplateColumns.split(' ')
+                .map(Number.parseFloat);
+            return {
+                columns: widths.length,
+                narrowest: Math.min(...widths),
+                overflow: el.scrollWidth - el.clientWidth,
+            };
+        });
+        expect(layout.columns).toBe(3);
+        expect(layout.narrowest).toBeGreaterThanOrEqual(290);
+        expect(layout.overflow).toBe(0);
         await expect(row.locator('.pf button').first().isVisible()).resolves.toBe(true);
         await page.context().close();
     });
