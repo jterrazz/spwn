@@ -110,10 +110,10 @@ describe('composed', () => {
     });
 
     test('what a machine was given is read, and a word nobody knows gives nothing', () => {
-        // Given - a machine that may manage and is protected, one whose scope nobody could read, and one of a later version
+        // Given - a machine that may manage and is protected, one shut whose scope nobody could read, and one of a later version
         const answers = [
             { protected: true, scope: 'machines:manage' },
-            { scope: 'unknown' },
+            { door: 'its disk is full', scope: 'unknown' },
             { scope: 'machines:later' },
         ];
 
@@ -128,7 +128,7 @@ describe('composed', () => {
         // Then - only what is known is said
         expect(reads).toStrictEqual([
             { protection: true, scope: 'machines:manage' },
-            { protection: false, scope: 'unknown' },
+            { door: 'its disk is full', protection: false, scope: 'unknown' },
             { protection: false },
         ]);
     });

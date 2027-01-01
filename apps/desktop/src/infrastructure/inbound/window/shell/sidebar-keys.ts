@@ -1,22 +1,25 @@
 import type { KeyboardEvent } from 'react';
 
+// value: how many machines a row is under.
+const depthOf = ({ dataset }: HTMLElement): number => Number(dataset.depth ?? 0);
+
 function horizontal(e: KeyboardEvent<HTMLDivElement>, target: HTMLElement, targets: HTMLElement[]) {
     const left = e.key === 'ArrowLeft';
-    const parent = target.closest('.nh');
-    if (parent) {
-        const toggle = parent.querySelector<HTMLElement>('.fold:not([hidden])');
-        if (toggle && toggle.getAttribute('aria-expanded') === String(left)) {
-            e.preventDefault();
-            toggle.click();
-            return false;
-        }
-        return !left && Boolean(toggle);
+    const row = target.closest('.nh, .guest-row');
+    const toggle = row?.querySelector<HTMLElement>('.fold:not([hidden])');
+    if (toggle && toggle.getAttribute('aria-expanded') === String(left)) {
+        e.preventDefault();
+        toggle.click();
+        return false;
     }
-    if (left) {
+    if (!left) {
+        return Boolean(toggle);
+    }
+    if (!target.classList.contains('host')) {
         e.preventDefault();
         targets
             .slice(0, targets.indexOf(target))
-            .findLast((t) => t.classList.contains('host'))
+            .findLast((t) => t.classList.contains('host') || depthOf(t) < depthOf(target))
             ?.focus();
     }
     return false;

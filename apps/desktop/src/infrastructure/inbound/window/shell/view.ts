@@ -1,6 +1,7 @@
 import type { Tone } from '@spwn/components/graphite';
 import type { ComponentProps } from 'react';
 
+import type { Maker } from '../../../../application/fleet/family.ts';
 import type { Read } from '../../../../application/fleet/read.ts';
 import type { Absent } from '../../../../application/fleet/rules.ts';
 import type { Pose } from '../parts/ghost.tsx';
@@ -13,6 +14,7 @@ export type TreeMachine = {
     readonly mac?: boolean;
     readonly icon: IconName;
     readonly id: string;
+    readonly maker?: Maker;
     readonly name: string;
     // value: set in the moments after a spawn completed on the machine: its dot ripples once.
     readonly spawned?: true;

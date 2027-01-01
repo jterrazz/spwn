@@ -1,9 +1,9 @@
-import { markedMachine } from '@spwn/core/extension/display';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { JournalEntry } from '../../../../application/fleet/model.ts';
 import { dur, hm, serviceName, stamp } from '../../../../application/fleet/said.ts';
+import { lackedSaid } from '../../../../application/fleet/scoped.ts';
 import { sentenced } from './worded.tsx';
 
 // value: each call the journal keeps, in words: done, not done, on what, and how its machine is said after it. With no
@@ -81,6 +81,10 @@ export const ACTIONS: Readonly<Record<string, readonly [string, string, string, 
 export const machineIn = ({ where, who }: JournalEntry): string =>
     ACTIONS[who]?.[3] === '' ? '' : where;
 
+// value: the machine that asked an act, by the id it was made under; none when a person or Spwn did.
+export const askerIn = ({ asker }: JournalEntry): string | undefined =>
+    asker?.creation?.replace(/@[^@]*$/u, '');
+
 // value: the service a sign-in or a sign-out was of, which the engine notes beside the act; none for an old one.
 const SERVICE = /^sign-(?:in to|out of) (?<service>.+?)(?: asked for on .*)?$/mu;
 
@@ -116,18 +120,23 @@ function subjectOf({ output, who }: JournalEntry, subject: string): string {
 const unsaid = ({ asker, who }: JournalEntry): readonly [string, string, string, string] =>
     asker === undefined ? ['Completed', 'complete', 'an action', 'on'] : ['Ran', 'run', who, 'on'];
 
+// value: on whose page a line is drawn: `its`, that of the machine that asked the act, which is then not named again.
+export type Told = 'all' | 'its';
+
 const lowered = (words: string): string => words.charAt(0).toLowerCase() + words.slice(1);
 
 // invariant: an act a machine asked is said as that machine's, by the name it had then.
-export function description(entry: JournalEntry): string {
+export function description(entry: JournalEntry, told: Told = 'all'): string {
     const said = saidOf(entry);
     const { asker } = entry;
     if (asker === undefined) {
         return said;
     }
-    const who = asker.name === '' ? 'a machine' : markedMachine(asker.name);
-    const own = `${who} ${lowered(said)}`;
-    return asker.needs === undefined ? own : `${own.replace(/\.$/u, '')}. It needs ${asker.needs}.`;
+    const who = asker.name === '' ? 'A machine' : asker.name;
+    const own = told === 'its' ? said : `${who} ${lowered(said)}`;
+    return asker.needs === undefined
+        ? own
+        : `${own.replace(/\.$/u, '')}. ${lackedSaid(asker.needs)}`;
 }
 
 const timesOf = (entries: readonly JournalEntry[]): number =>
@@ -173,10 +182,12 @@ export function Recorded({
     again = [],
     entry,
     now,
+    told = 'all',
 }: {
     readonly again?: readonly JournalEntry[];
     readonly entry: JournalEntry;
     readonly now: number;
+    readonly told?: Told;
 }): ReactElement {
     const [open, setOpen] = useState(false);
     const times = timesOf([entry, ...again]);
@@ -192,7 +203,7 @@ export function Recorded({
                     {hm(entry.at)}
                 </time>
                 <span>
-                    {description(entry)}
+                    {description(entry, told)}
                     {times === 1 ? null : <span className="t3">{` · ${String(times)} times`}</span>}
                 </span>
                 <span className="t3">Details</span>

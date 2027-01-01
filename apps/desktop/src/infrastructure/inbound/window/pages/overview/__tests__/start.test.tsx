@@ -41,7 +41,7 @@ describe('start', () => {
         );
 
         // Then - the act of dev and the owner's are there, and no refusal
-        expect(result.content.text).toMatch(/machine dev started lab[\s\S]*Stopped lab/u);
+        expect(result.content.text).toMatch(/dev started lab[\s\S]*Stopped lab/u);
         expect(result.content.text).not.toContain('could not');
     });
 });

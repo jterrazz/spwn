@@ -956,6 +956,12 @@
     list-style: none;
 }
 .giving svg,
+.given > .shut {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 16px;
+}
 .given > svg {
     flex: none;
     width: 16px;

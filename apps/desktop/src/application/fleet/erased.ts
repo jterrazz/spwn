@@ -1,4 +1,5 @@
 import { unavailable } from './commands.ts';
+import { madeBy } from './family.ts';
 import type { Call } from './model.ts';
 import { servedOf } from './read.ts';
 import { elapsed, gb } from './said.ts';
@@ -22,6 +23,27 @@ function erasing(view: View, id: string, doubt = false): readonly Consequence[] 
                   text:
                       disk === undefined ? 'Its disk is erased' : `Its ${gb(disk)} disk is erased`,
                   tone: 'bad' as const,
+              },
+          ];
+}
+
+// value: how many machines a question names before it counts the others.
+const NAMED = 6;
+
+// value: the machines it made, which stay when it goes.
+function staying(view: View, id: string): readonly Consequence[] {
+    const names = madeBy(servedOf(placed(view, id).device?.machines) ?? [], id).map(
+        ({ name }) => name,
+    );
+    const shown = names.length > NAMED ? names.slice(0, NAMED - 1) : names;
+    const last = shown.length < names.length ? `${names.length - shown.length} more` : shown.at(-1);
+    const list = [shown.slice(0, shown.length < names.length ? NAMED : -1).join(', '), last];
+    return names.length === 0
+        ? []
+        : [
+              {
+                  text: `${names.length === 1 ? 'The machine it made stays' : 'The machines it made stay'}: ${list.filter(Boolean).join(' and ')}`,
+                  tone: 'ok' as const,
               },
           ];
 }
@@ -75,7 +97,7 @@ export function deleted(view: View, id: string, shown?: Shown): Said {
         id,
         { body: `${why}${body}${end}`.trim(), title: `${verb} ${name}?`, verb },
         {
-            consequences: erasing(view, id, doubt),
+            consequences: [...erasing(view, id, doubt), ...staying(view, id)],
             danger: true,
             sentence: `${why}${lead}${end}`.trim(),
             typed: name,

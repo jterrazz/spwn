@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
-import { UNSERVED } from '../../../../../../application/fleet/read.ts';
+import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { NB } from '../../../../../../application/fleet/said.ts';
 import type { Tabbed } from '../../../shell/modules.ts';
 import { differOf } from '../../../tabs/machinefile/picked.ts';
-import { factsOf, failingOf, primaryOf, seatOf, stateOf } from '../machine.ts';
+import { factsOf, failingOf, makerFact, primaryOf, seatOf, stateOf } from '../machine.ts';
 import type { Seat } from '../machine.ts';
 import { keptFrom, tabItemsOf } from '../tabs.ts';
 import { fleetOf, once, STAND_INS } from './fixture.tsx';
@@ -275,5 +275,29 @@ describe('machine', () => {
             [false, 'Automations is for Macs.'],
             [true, undefined],
         ]);
+    });
+
+    test('a machine another made names it as it is now, and a deleted one as it was, opening nothing', () => {
+        // Given - a machine made by one of its Mac, by a deleted one of that id, by one nobody lists, and by a person
+        const place = seat('domekitchen-linux');
+        const [other] = (servedOf(place.device.machines) ?? []).slice(1);
+        if (place.kind !== 'machine' || other === undefined) {
+            throw new Error('the fixture holds two machines');
+        }
+        const made = (maker?: object) =>
+            makerFact({ ...place, machine: { ...place.machine, ...maker } }, '14:02');
+        const maker = { creation: 'x@1', id: other.id, name: 'before' };
+
+        // Then - a link only to the one that is there
+        const route = { machine: other.id, page: 'machine', tab: 'overview' };
+        const fact = { kind: 'made', when: '14:02' };
+        expect(made({ maker })).toStrictEqual([{ ...fact, label: other.name, route }]);
+        expect(made({ maker: { ...maker, gone: true } })).toStrictEqual([
+            { ...fact, label: 'before, deleted' },
+        ]);
+        expect(made({ maker: { ...maker, id: 'nobody' } })).toStrictEqual([
+            { ...fact, label: 'before' },
+        ]);
+        expect(made()).toStrictEqual([]);
     });
 });

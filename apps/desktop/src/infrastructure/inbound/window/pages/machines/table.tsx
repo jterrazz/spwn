@@ -2,6 +2,7 @@ import { Button } from '@spwn/components/graphite';
 import { memo } from 'react';
 import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 
+import { makerSaid, nested, stepsOf } from '../../../../../application/fleet/family.ts';
 import { alike } from '../../../../../application/fleet/same.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { OperationLine } from '../../parts/operation.tsx';
@@ -79,7 +80,23 @@ function Check({ check, row }: { readonly check: Checking; readonly row: Row }):
     );
 }
 
-function NameCell({ open, row }: { readonly open: () => void; readonly row: Row }): ReactElement {
+// value: how far a machine stands in under the one that made it.
+function insetOf(depth: number) {
+    const inset = 8 + 14 * stepsOf(depth);
+    return { marginLeft: inset, maxWidth: `calc(100% - ${String(inset)}px)` };
+}
+
+function NameCell({
+    depth,
+    open,
+    row,
+}: {
+    readonly depth: number;
+    readonly open: () => void;
+    readonly row: Row;
+}): ReactElement {
+    const maker = makerSaid(row.maker, depth);
+    const under = row.head ? '' : [maker, row.machinefile].filter(Boolean).join(' · ');
     return (
         <td className="name">
             <button
@@ -90,14 +107,13 @@ function NameCell({ open, row }: { readonly open: () => void; readonly row: Row 
                     event.stopPropagation();
                     open();
                 }}
-                title={row.kindName}
+                style={depth === 0 ? undefined : insetOf(depth)}
+                title={[row.name, maker, row.kindName].filter(Boolean).join(' · ')}
                 type="button"
             >
                 <Mark name={row.head ? 'device' : 'guest'} />
                 <span className="nm">{row.name}</span>
-                {!row.head && row.machinefile && (
-                    <small className="sp-file-ref">{row.machinefile}</small>
-                )}
+                {under === '' ? null : <small className="sp-file-ref">{under}</small>}
             </button>
             {row.spawn === undefined ? null : (
                 <OperationLine
@@ -155,6 +171,7 @@ function RowOf({
     acts,
     alone,
     check,
+    depth,
     kid,
     phone,
     row,
@@ -162,6 +179,7 @@ function RowOf({
     readonly acts: Acts;
     readonly alone: boolean;
     readonly check: Checking | undefined;
+    readonly depth: number;
     readonly kid: boolean;
     readonly phone: boolean;
     readonly row: Row;
@@ -173,7 +191,7 @@ function RowOf({
     return (
         <tr className={className} onClick={open}>
             {check === undefined ? null : <Check check={check} row={row} />}
-            <NameCell open={open} row={row} />
+            <NameCell depth={depth} open={open} row={row} />
             <td className="stc">
                 <StateCell row={row} />
             </td>
@@ -202,9 +220,14 @@ export function FleetTable({
     readonly drawn: Drawn;
     readonly rows: readonly Row[];
 }): ReactElement {
+    const placed = [
+        ...rows.filter((row) => row.head).map((item) => ({ above: [], item })),
+        ...nested(rows.filter((row) => !row.head)),
+    ];
+    const made = placed.some(({ item }) => item.maker !== undefined);
     return (
         <div className="tscroll" data-rows="" onKeyDown={between}>
-            <table className="tbl fleet">
+            <table className={made ? 'tbl fleet made' : 'tbl fleet'}>
                 <thead>
                     <tr>
                         {drawn.select === undefined ? null : (
@@ -227,11 +250,12 @@ export function FleetTable({
                     </tr>
                 </thead>
                 <tbody>
-                    {rows.map((row, at) => (
+                    {placed.map(({ above, item: row }, at) => (
                         <FleetRow
                             acts={acts}
                             alone={drawn.alone === true}
                             check={drawn.select && checkingOf(row, drawn.select)}
+                            depth={above.length}
                             key={row.id}
                             kid={drawn.kids && !row.head}
                             phone={!drawn.quiet && at === 0}

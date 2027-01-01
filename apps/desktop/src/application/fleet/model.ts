@@ -1,5 +1,6 @@
 import type { App } from './apps.ts';
 import type { Disk } from './exposed.ts';
+import type { Maker } from './family.ts';
 import type { Plan } from './plan.ts';
 import type { Served } from './read.ts';
 import type { SettingLevel } from './scope.ts';
@@ -39,6 +40,8 @@ export type Machine = {
     readonly ip: Served<string>;
     readonly life: Served<Life>;
     readonly machinefile: Served<string>;
+    // value: the machine that made it, and nothing when a person did.
+    readonly maker?: Maker;
     readonly memory: Served<number>;
     readonly name: string;
     readonly power: Power;

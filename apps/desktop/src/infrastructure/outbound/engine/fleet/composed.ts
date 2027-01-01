@@ -20,7 +20,7 @@ import { wiredOf } from './wired.ts';
 
 const word = (one: unknown): string | undefined => (typeof one === 'string' ? one : undefined);
 
-type Word = 'disk' | 'memory' | 'path' | 'problem' | 'sum' | 'via';
+type Word = 'disk' | 'door' | 'memory' | 'path' | 'problem' | 'sum' | 'via';
 
 // value: a word of the answer under its own name, left out when it has none.
 function maybe(one: unknown, key: Word): Partial<Record<Word, string>> {
@@ -143,7 +143,11 @@ function grantedOf(answer: unknown): Granted | undefined {
         return undefined;
     }
     const scope = SCOPES.find((one) => one === answer.scope);
-    return { protection: answer.protected === true, ...(scope === undefined ? {} : { scope }) };
+    return {
+        protection: answer.protected === true,
+        ...(scope === undefined ? {} : { scope }),
+        ...maybe(answer, 'door'),
+    };
 }
 
 function foretoldOf(told: Told): Foretold {
@@ -188,7 +192,7 @@ export function composingOf({
         foretell: foretelling(link),
         granted: (machine) =>
             store.follow({
-                after: new Set(['machinefile.apply']),
+                after: new Set(['machinefile.apply', 'machines.restart', 'machines.start']),
                 call: 'machines.show',
                 input: { name: machine },
                 read: grantedOf,
