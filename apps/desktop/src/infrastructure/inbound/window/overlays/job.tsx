@@ -9,6 +9,8 @@ import { asksAgain, imaged } from '../../../../application/fleet/setup.ts';
 import { CommandLine } from './command.tsx';
 import { NameFields, OnField } from './fields.tsx';
 import { Foretold, Unknowns } from './foretold.tsx';
+import { Given } from './giving.tsx';
+import type { Giving } from './giving.tsx';
 import { Head } from './notice.tsx';
 import { Hardware, Sizes } from './resources.tsx';
 import type { Spawning } from './spawn.tsx';
@@ -17,7 +19,7 @@ import { Steps, stepsOf } from './steps.tsx';
 
 export function useJob(sheet: Spawning, entry: LibraryEntry) {
     const { job, begin } = sheet;
-    const available = entry.source === 'spwn' && entry.kind === 'machinefile' ? job : undefined;
+    const available = entry.kind === 'machinefile' ? job : undefined;
     const [read, set] = useState<{ readonly file: string; readonly job: Job | null }>();
     useEffect(() => {
         if (!available || !begin) {
@@ -49,6 +51,7 @@ type Props = {
     readonly entry: LibraryEntry;
     readonly device: Device;
     readonly command: Command;
+    readonly giving: Giving;
     readonly job: Job | null | undefined;
     readonly closed: boolean;
     readonly go: () => void;
@@ -106,6 +109,7 @@ export function JobDetail(props: Detail): ReactElement {
                     <Steps label="After your review" steps={steps.filter((one) => one.later)} />
                 ) : null}
                 {job?.foreseen === undefined ? null : <Foretold seen={job.foreseen} />}
+                <Given later={!job || asksAgain(job)} read={props.giving} />
             </div>
             <Details {...props} job={job} />
         </div>

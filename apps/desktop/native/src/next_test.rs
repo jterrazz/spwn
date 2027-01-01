@@ -170,6 +170,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "images.list",
             "images.update",
             "journal.show",
+            "library.change",
             "library.list",
             "library.show",
             "machinefile.apply",
@@ -179,6 +180,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "machinefile.list",
             "machinefile.plan",
             "machinefile.preview",
+            "machinefile.show",
             "machines.create",
             "machines.delete",
         "machines.edit",
@@ -827,6 +829,7 @@ fn the_acts_of_the_window_are_explicit() {
         "settings.refresh",
         "upkeep.set",
         "devices.forget",
+        "library.change",
         "machinefile.follow",
         "machines.edit",
         "machines.keep",
@@ -861,6 +864,7 @@ fn fitting(act: &str) -> Value {
         "settings.set" => json!({ "name": "timezone", "value": "off" }),
         "upkeep.set" => json!({ "at": "03:00" }),
         "devices.link" | "machines.edit" | "sources.remove" | "sources.update" => json!({ "name": "dev" }),
+        "library.change" => json!({ "name": "webdev", "add": ["git"], "seen": "6f5f" }),
         "machines.create" => json!({ "name": "dev", "image": "ubuntu" }),
         "servers.disable" => json!({ "by-file": "true" }),
         _ => json!({}),
@@ -959,7 +963,7 @@ fn window_acts_enforce_their_word() {
         let cache = (act == "storage.free").then(|| String::from(".cache"));
         let wordless = matches!(act, "rules.enable" | "upkeep.set");
         let named = matches!(act, "automations.remove" | "devices.forget" | "machines.delete" | "plugins.update" | "servers.enable" | "storage.move");
-        let untargeted = matches!(act, "extensions.off" | "extensions.on" | "extensions.unset" | "machines.create");
+        let untargeted = matches!(act, "extensions.off" | "extensions.on" | "extensions.unset" | "library.change" | "machines.create");
         assert_eq!(refusal(act, &input, &none).is_none(), wordless, "{act}");
         assert_eq!(refusal(act, &input, &Word { typed: cache, ..shown(&yes) }).is_none(), !wordless && !named && !untargeted, "{act}");
         assert_eq!(refusal(act, &input, &shown(&typed)).is_none(), named, "{act}");
@@ -1201,6 +1205,64 @@ fn no_act_of_an_exposed_noun_is_a_read_and_the_vault_is_only_listed() {
             Some(format!("{call} is no call this desktop asks the engine")),
             "{call}"
         );
+    }
+}
+
+#[test]
+fn a_change_of_a_file_names_one_file_of_the_library_and_its_pieces() {
+    // Given - the word of a plan read on the page
+    let none = Word::default();
+    let yes = Word { confirmed: true, ..Word::default() };
+
+    // Then - one file, its pieces in lists and its sizes in words leave, with the text they were read from
+    for input in [
+        json!({ "name": "webdev", "add": ["git", "@spwn/node"], "seen": "6f5f" }),
+        json!({ "name": "@acme/web", "drop": ["git"], "own": "true", "seen": "6f5f" }),
+        json!({ "name": "webdev", "cpus": "4", "memory": "8GB", "disk": "60GB", "seen": "6f5f" }),
+        json!({ "name": "webdev", "image": "ubuntu", "seen": "6f5f" }),
+        json!({ "name": "webdev", "extends": "base", "seen": "6f5f" }),
+    ] {
+        assert_eq!(unplanned("library.change", &input, &none), None, "{input}");
+        assert_eq!(refusal("library.change", &input, &yes), None, "{input}");
+    }
+
+    // Then - a path, a list where a word goes, an empty list nothing to change or no text read stays here
+    for input in [
+        json!({ "name": "/etc/hosts", "add": ["git"], "seen": "6f5f" }),
+        json!({ "name": "../webdev", "add": ["git"], "seen": "6f5f" }),
+        json!({ "name": ["webdev"], "add": ["git"], "seen": "6f5f" }),
+        json!({ "name": "webdev", "add": "git", "seen": "6f5f" }),
+        json!({ "name": "webdev", "add": [], "seen": "6f5f" }),
+        json!({ "name": "webdev", "add": [""], "seen": "6f5f" }),
+        json!({ "name": "webdev", "drop": [1], "seen": "6f5f" }),
+        json!({ "name": "webdev", "image": ["ubuntu"], "seen": "6f5f" }),
+        json!({ "name": "webdev", "own": "false", "add": ["git"], "seen": "6f5f" }),
+        json!({ "name": "webdev", "seen": "6f5f" }),
+        json!({ "name": "webdev", "add": ["git"] }),
+        json!({ "name": "webdev", "add": ["git"], "seen": "" }),
+    ] {
+        assert!(unplanned("library.change", &input, &none).is_some(), "{input}");
+        assert!(refusal("library.change", &input, &yes).is_some(), "{input}");
+    }
+
+    // Then - a change leaves with a yes alone, and its plan with no word
+    let change = json!({ "name": "webdev", "add": ["git"], "seen": "6f5f" });
+    for word in [&none, &Word { seen: mark(), ..yes.clone() }, &Word { target: Some(String::from("dev")), ..yes.clone() }] {
+        assert!(refusal("library.change", &change, word).is_some(), "{word:?}");
+    }
+    assert!(unplanned("library.change", &change, &yes).is_some());
+}
+
+#[test]
+fn a_composition_is_read_of_a_file_of_the_library_alone() {
+    // Given - the one read of what a file is made of
+    let ask = |input: Value| refusal("machinefile.show", &input, &Word::default());
+
+    // Then - a name of the Library leaves, a path and a word more do not
+    assert_eq!(ask(json!({ "machinefile": "webdev" })), None);
+    assert_eq!(ask(json!({ "machinefile": "@acme/web" })), None);
+    for input in [json!({}), json!({ "machinefile": "/etc/hosts" }), json!({ "machinefile": "../web" }), json!({ "machinefile": "web", "machine": "dev" })] {
+        assert!(ask(input.clone()).is_some(), "{input}");
     }
 }
 

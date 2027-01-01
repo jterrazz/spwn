@@ -1,5 +1,6 @@
 import type { EngineLine } from '../gateway/engine.ts';
 import type { Change } from './changed.ts';
+import type { Composing } from './composed.ts';
 import type {
     Account,
     Awake,
@@ -35,6 +36,7 @@ import type {
 } from './model.ts';
 import type { Attempt, Follow, Hearing, Served, Waiting } from './read.ts';
 import type { Proof, Shown } from './shown.ts';
+import type { Unheard } from './unheard.ts';
 
 // value: an account a computer is ready to use and nobody signed in to yet: the key of its service where the engine can
 // value: open its sign-in, the command its own check gives, and whether the last look could not say.
@@ -122,13 +124,6 @@ export const failedOf = (ran: Ran): ran is Failed =>
 // value: a shared source the Library lists no file of: its clone moved since it was read, or it could not be read.
 export type Unlisted = { readonly moved: boolean; readonly name: string };
 
-// value: why a folder is not read: nothing stands at its path, macOS keeps the app out, the rights of the person do,
-// value: others can change it, another user owns it, a link is in its place or in it, its path leads elsewhere now, or
-// value: another cause, in the engine's words.
-export type Unheard =
-    | { readonly kind: 'another' | 'link' | 'macos' | 'missing' | 'moved' | 'others' | 'rights' }
-    | { readonly kind: 'other'; readonly said: string };
-
 // value: one Machinefile of a folder: its reference, its name there, and what is wrong in it.
 export type FolderFile = {
     readonly faults: readonly string[];
@@ -194,7 +189,7 @@ export type Preview = Plan & {
 export type Job = {
     readonly file: string;
     readonly snapshot: string;
-    readonly defaults: CreationDefaults;
+    readonly defaults?: CreationDefaults;
     readonly tools: readonly Tool[];
     readonly packs: readonly string[];
     readonly foreseen?: Foreseen | undefined;
@@ -234,6 +229,7 @@ export type Fleet = {
         attempt?: Attempt | Hearing,
     ) => Promise<Covered>;
     readonly about?: (file: string) => Follow<About>;
+    readonly composing?: Composing;
     readonly defaults?: (file: string) => Follow<CreationDefaults>;
     readonly rulesFor?: (id: string) => Follow<Served<Rules>>;
     readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;

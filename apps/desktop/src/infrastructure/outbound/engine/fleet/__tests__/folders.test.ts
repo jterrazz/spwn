@@ -63,12 +63,15 @@ describe('folders', () => {
             'library.folder-foreign: lab: /Users/you/lab now leads to /Volumes/lab',
             'library.folder-foreign: lab: /Users/you/lab belongs to another user',
             'library.unreadable: lab: EIO: i/o error',
+            'library.unreadable: lab: /Users/you/lab.yaml is no folder',
+            'library.unreadable: lab: /Users/you is the root of the disk or your home itself',
+            'library.unreadable: lab: /Users/you/data holds the data of Spwn, or lies in it',
         ];
 
         // When - each is read
         const kinds = said.map((one) => unheardOf(one).kind);
 
-        // Then - what is missing, what macOS keeps, what the rights keep, what moved or is not theirs, and the rest
+        // Then - what is missing, what macOS keeps, what the rights keep, what moved or is not theirs, the rest, and what no record should hold
         expect(kinds).toStrictEqual([
             'missing',
             'macos',
@@ -77,6 +80,9 @@ describe('folders', () => {
             'moved',
             'another',
             'other',
+            'file',
+            'closed',
+            'closed',
         ]);
         expect(
             foldersOf({ sources: [{ kinds: [], source: 'lab', unread: said[0] }] }),

@@ -929,3 +929,31 @@
     color: var(--t3);
     font: var(--f-label);
 }
+/* value: what the press lets the new machine ask of Spwn, each in plain words with its name in the file beside it. */
+.giving {
+    display: grid;
+    gap: var(--sp2);
+}
+.giving h3 {
+    font: var(--f-title);
+}
+.giving ul {
+    display: grid;
+    gap: var(--sp2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.giving svg,
+.given > svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--t3);
+}
+.giving li {
+    display: grid;
+    grid-template-columns: 16px auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sp2);
+}

@@ -59,6 +59,20 @@ folder and deletes nothing. A folder is titled by its name on the disk, whatever
 name the engine gave it for a command. A folder that cannot be read stays listed with
 [what to do](pages/library/troubled.ts).
 
+## How does the window change a Machinefile?
+
+The page of a file lists [what it is made of](pages/library/composition.tsx): its
+base, its size, what its machines may do, its packs and its plugins, each with the
+file that gives it. **Add**, **Remove** and **Change** ask the engine for a plan and
+draw it in the same place: the lines, then the files and the machines it touches.
+**Write to the file** sends that same change with the sum of the text the plan was
+read from. When somebody else wrote in between, the engine refuses, the page reads
+the file again and asks again. Nothing changes in a machine until you review and
+apply the file there.
+
+Scopes and protection are shown here and changed in the file. **Open in your editor**
+hands the process a name, never a path.
+
 ## How does a Machinefile draft work?
 
 In **Machinefiles → Files**, import a single YAML file, start a blank draft

@@ -11,6 +11,8 @@ import { I } from '../shell/controls.tsx';
 import { CommandLine } from './command.tsx';
 import { CountField, NameFields, OnField } from './fields.tsx';
 import { enteredIn } from './focus.ts';
+import { useGiving } from './giving.tsx';
+import type { Giving } from './giving.tsx';
 import { JobDetail, useJob } from './job.tsx';
 import { Listed } from './listing.tsx';
 import { Foot, Head, nothingOf, Notice, Refused, Waiting } from './notice.tsx';
@@ -24,6 +26,7 @@ import { Unpicked, unpickedOn } from './unpicked.tsx';
 export type Spawning = {
     readonly begin?: Begin;
     readonly job?: Fleet['job'];
+    readonly composing?: Fleet['composing'];
     readonly defaults?: Fleet['defaults'];
     readonly hardware?: Fleet['device'];
     readonly built: (name: string) => boolean;
@@ -175,26 +178,33 @@ function fetchingOf({ source, view }: Spawning, image: string | undefined) {
     return { downloads: live && isMissing(view, image), fetches: live && !isHere(view, image) };
 }
 
-function Ready(props: ReadyProps): ReactElement {
-    const { close, entry, going, reason, root, sheet } = props;
-    const { view, spawn } = sheet;
+// value: what the sheet reads of the file chosen, and what the press does with it: nothing while anything is waited for.
+function useReady({ entry, going, reason, root, sheet }: ReadyProps) {
     const job = useJob(sheet, entry);
-    const live = sheet.source === 'engine';
-    const solo = spawnable(view).length === 1;
-    const waiting = job === undefined && !going ? 'Reading the tools in this file…' : reason;
+    const giving = useGiving(sheet, entry);
+    const reading = job === undefined || giving?.kind === 'waiting';
+    const waiting = reading && !going ? 'Reading the tools in this file…' : reason;
     const closed = waiting !== undefined;
     const go = (): void => {
         if (!closed) {
             sheet.go(job ?? undefined);
         }
     };
-    const read = useDefaults(
-        { ...sheet, defaults: job === null ? sheet.defaults : undefined },
-        entry,
-    );
+    const defaults = job === undefined || job?.defaults !== undefined ? undefined : sheet.defaults;
+    const read = useDefaults({ ...sheet, defaults }, entry);
     const known = job?.defaults ?? read;
-    const { downloads, fetches } = fetchingOf(sheet, spawn.options?.image ?? known.image);
+    const { downloads, fetches } = fetchingOf(sheet, sheet.spawn.options?.image ?? known.image);
     const entered = enteredIn({ fetches, go, root });
+    return { closed, downloads, entered, fetches, giving, go, job, known, reading, waiting };
+}
+
+function Ready(props: ReadyProps): ReactElement {
+    const { close, going, root, sheet } = props;
+    const { view, spawn } = sheet;
+    const ready = useReady(props);
+    const { closed, downloads, entered, fetches, giving, go, job, known, reading, waiting } = ready;
+    const live = sheet.source === 'engine';
+    const solo = spawnable(view).length === 1;
     return (
         <Over close={close} submit={entered}>
             <div
@@ -215,13 +225,14 @@ function Ready(props: ReadyProps): ReactElement {
                 <Entries
                     {...props}
                     closed={closed}
+                    giving={giving}
                     go={entered}
                     job={job}
                     known={known}
                     solo={solo}
                 />
                 <Refused said={spawn.refusal} />
-                <Waiting said={waiting} wait={going || job === undefined} />
+                <Waiting said={waiting} wait={going || reading} />
                 <Foot
                     close={close}
                     closed={closed}
@@ -239,13 +250,14 @@ function Ready(props: ReadyProps): ReactElement {
 function Entries(
     props: ReadyProps & {
         readonly closed: boolean;
+        readonly giving: Giving;
         readonly go: () => void;
         readonly job: Job | null | undefined;
         readonly known: CreationDefaults;
         readonly solo: boolean;
     },
 ): ReactElement {
-    const { sheet, command, device, entry, going, closed, go, job, known, solo } = props;
+    const { sheet, command, device, entry, giving, going, closed, go, job, known, solo } = props;
     const { change, view, spawn } = sheet;
     const live = sheet.source === 'engine';
     return (
@@ -265,6 +277,7 @@ function Entries(
                     command={command}
                     device={device}
                     entry={entry}
+                    giving={giving}
                     go={go}
                     job={job}
                     known={known}

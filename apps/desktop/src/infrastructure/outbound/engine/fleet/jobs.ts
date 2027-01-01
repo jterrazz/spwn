@@ -71,11 +71,26 @@ async function identity(link: Link) {
     return [status.pid, status.since];
 }
 
+// invariant: a file somebody can edit is told by its preview alone, whose digest sums every source read for it: the file,
+// invariant: its parents, its packs and its plugins. With no preview it is no job, and is reviewed after its creation.
+async function ownOf(link: Link, file: string): Promise<Job | undefined> {
+    const [engine, foreseen] = await Promise.all([identity(link), foreseenOf(link, file)]);
+    return engine && foreseen
+        ? {
+              file,
+              foreseen,
+              packs: [],
+              snapshot: JSON.stringify([file, engine, foreseen.digest]),
+              tools: foreseen.plugins.map(({ name }) => ({ name })),
+          }
+        : undefined;
+}
+
 // invariant: the engine embeds the built-in store for its lifetime. A mutable Library name
 // invariant: and a summary cannot identify the contents of an editable file.
 async function jobOf(link: Link, file: string): Promise<Job | undefined> {
     if (!builtIn.test(file)) {
-        return;
+        return await ownOf(link, file);
     }
     const engine = await identity(link);
     if (!engine) {
@@ -133,13 +148,17 @@ function localGuest(known: Known, guest: Guest): boolean {
     );
 }
 
+// value: the source a listing names for a file: the one its name says, else the person's own.
+const sourceOf = (file: string): string =>
+    file.startsWith('@') ? (file.split('/')[0] ?? '') : 'project';
+
 function follows(files: unknown, id: string, file: string): boolean {
     return (
         isObject(files) &&
         files.machine === id &&
         Array.isArray(files.files) &&
         files.files.length === 1 &&
-        textOf(files.files[0], 'source') === '@spwn' &&
+        textOf(files.files[0], 'source') === sourceOf(file) &&
         textOf(files.files[0], 'file') === file
     );
 }
@@ -192,7 +211,9 @@ export function jobs(
         defaults: (file) => defaultsOf(link, file),
         job: async (file) => {
             const job = await jobOf(link, file);
-            return job && { ...job, foreseen: await foreseenOf(link, file) };
+            return job && builtIn.test(file)
+                ? { ...job, foreseen: await foreseenOf(link, file) }
+                : job;
         },
         verify: verifyOf(link, acting),
     };

@@ -16,6 +16,7 @@ type Asked =
     | 'own'
     | 'refusing'
     | 'rights'
+    | 'shared'
     | 'two';
 
 type Source = {
@@ -157,6 +158,7 @@ const FOLDERS: Readonly<Record<Asked, readonly Source[]>> = {
     own: [OWN],
     refusing: [MINE, TEAM],
     rights: [MINE, closed(`your own rights do not let you read ${HOME}/Documents/lab`)],
+    shared: [MINE, { kinds: holding('machines', RELEASES), source: 'machines' }, SECOND],
     two: [MINE, TEAM],
 };
 

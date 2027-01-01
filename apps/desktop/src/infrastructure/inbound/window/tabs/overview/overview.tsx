@@ -1,19 +1,23 @@
-import { Section } from '@spwn/components/graphite';
+import { RowText, Section } from '@spwn/components/graphite';
+import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import { verbOf } from '../../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Need, Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import type { Follow } from '../../../../../application/fleet/read.ts';
 import { heldBy } from '../../../../../application/fleet/rules.ts';
 import { capital } from '../../../../../application/fleet/said.ts';
+import { grantedSaid } from '../../../../../application/fleet/scoped.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Acting } from '../../pages/machine/acting.ts';
 import { idOf } from '../../pages/machine/machine.ts';
+import { Icon } from '../../parts/icons.tsx';
 import { heldOf, NeedRow } from '../../parts/need.tsx';
 import type { Verb } from '../../parts/need.tsx';
 import { Older } from '../../parts/older.tsx';
-import { usePage } from '../../shell/context.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import { lastSeen } from './vitals.ts';
 import { WidgetBox } from './widget.tsx';
 import type { Widget } from './widgets.ts';
@@ -117,6 +121,29 @@ function Grid({
     );
 }
 
+const UNASKED: Follow<never> = () => () => undefined;
+
+// value: what the owner let this machine ask of Spwn, and whether it is protected. Nothing is said of a machine given
+// value: nothing, nor of another device's, which this Mac knows nothing of.
+function Granted({ id }: { readonly id: string }): null | ReactElement {
+    const { composing } = usePage().fleet;
+    const read = useRead(useMemo(() => composing?.granted(id) ?? UNASKED, [composing, id]));
+    const said = read.kind === 'read' ? grantedSaid(read.value) : [];
+    return said.length === 0 ? null : (
+        <Section
+            description="Its Machinefile gives this. To change it, edit the file, then review and apply it."
+            title="What it may do"
+        >
+            {said.map(({ detail, title }) => (
+                <div className="row two given" key={title}>
+                    <Icon name={title.startsWith('Protected') ? 'lock' : 'key'} />
+                    <RowText detail={detail} title={title} />
+                </div>
+            ))}
+        </Section>
+    );
+}
+
 // invariant: another version of Spwn is said once on the page, under the needs whose verbs it holds.
 export function Overview({
     acting,
@@ -148,6 +175,7 @@ export function Overview({
             )}
             {older || here.some((need) => isHeld(fleet, need)) ? <Older /> : null}
             <Grid acting={acting} id={id} seen={lastSeen(place, now)} widgets={widgets} />
+            {place.kind === 'machine' && place.device.local ? <Granted id={id} /> : null}
         </>
     );
 }

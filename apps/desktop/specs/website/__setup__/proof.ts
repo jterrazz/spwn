@@ -25,8 +25,8 @@ import type {
 import type { Timer } from '../../../src/infrastructure/outbound/engine/watched.ts';
 import { fixtureFleet } from '../../../src/infrastructure/outbound/fixture/fleet.ts';
 import { realFleet } from '../../../src/infrastructure/outbound/fixture/real.ts';
+import { stagedBy } from './composed.ts';
 import { crowded } from './crowd.ts';
-import { folderedBy } from './foldered.ts';
 import { foundation } from './foundation.ts';
 import { guided } from './guided.ts';
 import { handmade } from './handmade.ts';
@@ -250,7 +250,7 @@ async function shell(page: Document): Promise<void> {
             : ASKED.has('store')
               ? stored
               : stalledBy(ASKED.get('stall'), timer);
-    const foldered = folderedBy(ASKED.get('folders'));
+    const staged = stagedBy(ASKED);
     const drawn = ASKED.has('real')
         ? realFleet(timer, {
               macs: {
@@ -261,7 +261,7 @@ async function shell(page: Document): Promise<void> {
               ...signs,
               wrap: loadedBy(ASKED, timer, inner),
               ...keptBy(ASKED.get('kept')),
-              ...foldered.engine,
+              ...staged.engine,
           })
         : fixtureFleet({
               timer,
@@ -278,7 +278,7 @@ async function shell(page: Document): Promise<void> {
         {
             clock: () => Date.now(),
             fleet,
-            ...foldered.app,
+            ...staged.app,
             pages: registered(PAGES),
             tabs: registered(TABS),
         },

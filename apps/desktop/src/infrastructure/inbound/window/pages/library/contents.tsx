@@ -9,6 +9,8 @@ import { serviceOf } from '../../../../../application/fleet/service.ts';
 import { Computer } from '../../parts/computer.tsx';
 import { Cut } from '../../parts/dated.tsx';
 import { Icon } from '../../parts/icons.tsx';
+import { usePage } from '../../shell/context.tsx';
+import { Composition, useComposed } from './composition.tsx';
 import { systemName } from './declared.ts';
 import { Can, useAbout, useMade, wantedBy } from './offer.tsx';
 import type { Opened } from './opened.ts';
@@ -93,13 +95,14 @@ function Followed({ entry, devices, open }: Opened): null | ReactElement {
 
 // invariant: the exact name, the file and its proof are there for who asks, never before the promise.
 function FileInfo(every: Opened): ReactElement {
+    const { fleet } = usePage();
     const { entry } = every;
     const proof = servedOf(entry.proof);
     return (
         <details className="quiet">
             <summary>
                 <Icon name="chev" />
-                File and details
+                {fleet.composing === undefined ? 'File and details' : 'Details'}
             </summary>
             <dl className="kv">
                 <dt>Name</dt>
@@ -115,7 +118,7 @@ function FileInfo(every: Opened): ReactElement {
                     </>
                 )}
                 <Tags {...every} />
-                <Followed {...every} />
+                {fleet.composing === undefined ? <Followed {...every} /> : null}
             </dl>
         </details>
     );
@@ -156,6 +159,8 @@ export function Contents({
     const { entry, spawn } = every;
     const about = useAbout(entry.id);
     const made = useMade(entry);
+    const reading = useComposed(entry.kind === 'machinefile' ? entry.id : undefined);
+    const isTorn = reading.read.kind === 'read' && reading.read.value.faults.length > 0;
     const { title } = identity(entry);
     return (
         <>
@@ -164,6 +169,7 @@ export function Contents({
                     <>
                         {creationSource(entry) ? (
                             <Button
+                                disabled={isTorn}
                                 icon={<Icon name="plus" />}
                                 press={() => {
                                     spawn(entry);
@@ -181,6 +187,9 @@ export function Contents({
                 says={<Cut date={every.date}>{entry.sentence}</Cut>}
                 title={title}
             />
+            {entry.kind === 'machinefile' ? (
+                <Composition every={every} library={library} reading={reading} />
+            ) : null}
             <div className="two-up">
                 <div>
                     <Can about={about} library={library} />

@@ -148,6 +148,8 @@ export type Picture = {
  * waits at in the browser, and no other; none of them is there where no process can reach a machine.
  * `openFolder` shows the system's own folder panel and has the engine open the folder the owner chooses there: the
  * window never hands a path; it is there only where a process has such a panel.
+ * `editFile` opens a file of the Library in the text editor of the system, by its name alone: the process asks the engine
+ * where it is, and the window never hands a path; it is there only where a process can open one.
  * `login` registers the app to open at login, or unregisters it, only when the owner presses
  * its switch; it is there only where a process holds a login item. `quitting` hears each Quit Spwn that waits because
  * operations run, with their labels, and `quit` is the owner's yes to quit anyway, which cancels them; both are there
@@ -167,6 +169,7 @@ export type Shell = {
     readonly allow: () => void;
     readonly choices?: Choices;
     readonly drawn: () => void;
+    readonly editFile?: (file: string) => Promise<Opened>;
     readonly exec?: (machine: string, command: readonly string[]) => Promise<Ran>;
     readonly focused?: (heard: () => void) => () => void;
     readonly fresh?: () => Promise<Freshened>;

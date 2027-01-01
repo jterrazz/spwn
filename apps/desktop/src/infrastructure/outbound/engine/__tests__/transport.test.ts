@@ -7,7 +7,7 @@ import type { Attempt, Follow, Pending } from '../../../../application/fleet/rea
 import { working } from '../../../../application/gateway/work.ts';
 import { DEADLINE, PLAN_DEADLINE, request } from '../deadline.ts';
 import { nextEngine } from '../engine.ts';
-import { clock, FLEET, holding, line, lined } from '../fleet/__tests__/bench.ts';
+import { clock, COMPOSED, FLEET, holding, line, lined } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
 import { coveredOf, foreseenOf } from '../fleet/foreseen.ts';
 import { tauriTransport } from '../tauri.ts';
@@ -53,6 +53,7 @@ const calls: Record<string, unknown> = {
     'machinefile.explain': { values: [{ key: 'size', value: { cpus: 4 } }] },
     'machinefile.list': { files: [{ file: 'dev.yaml', matches: false, source: 'project' }] },
     'machinefile.plan': plan,
+    'machinefile.show': COMPOSED,
     'machines.show': { cpus: 2, memory: 4096 },
     'machines.list': FLEET,
     'navigation.read': { machine: [] },
@@ -119,6 +120,7 @@ function subscription(fleet: Fleet, call: string): Follow<unknown> | undefined {
         'machinefile.explain': fleet.defaults?.('web'),
         'machinefile.list': fleet.machinefile('m1'),
         'machinefile.plan': fleet.machinefile('m1'),
+        'machinefile.show': fleet.composing?.of('web'),
     };
     return feeds[call];
 }
