@@ -3,6 +3,7 @@ import { Client } from 'ssh2';
 
 import { background, withCancel } from '../../../../../../kernel/confirmation/context.ts';
 import { guest, Shell } from '../guest.ts';
+import { CutError } from '../ran.ts';
 import { Held, refusal } from './support/held.ts';
 import { line, sshd } from './support/sshd.ts';
 
@@ -206,6 +207,24 @@ describe('guest', () => {
             true,
             undefined,
         ]);
+    });
+
+    test('a command cut after it printed answers what it printed, and is killed', async () => {
+        // Given - a command that started and printed
+        const channel = new Channel();
+        const [context, cut] = withCancel(background());
+        const running = over(channel).run(context, ['make'], new Uint8Array(), 1024);
+        channel.emit('data', Buffer.from('half'));
+        channel.stderr.emit('data', Buffer.from('slow'));
+
+        // When - it is cut
+        cut();
+        const why = await running.catch((error: unknown) => error);
+
+        // Then - what it printed is in the cut, never an empty answer
+        expect(why).toBeInstanceOf(CutError);
+        expect(why).toMatchObject({ ran: { errors: 'slow', output: Buffer.from('half') } });
+        expect(channel.killed).toBe(true);
     });
 
     // invariant: the growth of a machine's start: a program written into a machine reaches the channel as the very

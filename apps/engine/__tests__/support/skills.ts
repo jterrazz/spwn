@@ -30,7 +30,7 @@ export function skillText(page: string): string {
 
 const notes: Readonly<Record<string, string>> = {
     'machines.exec':
-        'Before launch, `--json` can format a Spwn refusal. Once started, SSH passes through its streams and exit status even in a script. Spwn does not wrap the output in JSON.',
+        'Before launch, `--json` can format a Spwn refusal. Once started, SSH passes through its streams and exit status even in a script. Spwn does not wrap the output in JSON. A command with no terminal keeps running in the machine when the connection is cut.',
     'machinefile.apply':
         'Ordinary plans exclude removals. If a removal preview is too long, the engine refuses even with `--seen`. Narrow the work and request a complete preview with a fresh digest.',
     'sources.list':

@@ -1,6 +1,7 @@
 import { bind } from '../../call/call.ts';
 import { wire } from '../../schema/schema.ts';
 import { help } from '../usage.ts';
+import { byMark, gone } from './support/marked.ts';
 import { demo, tell, unread, wanted, wrong } from './support/told.ts';
 import type { Case } from './support/told.ts';
 
@@ -341,5 +342,18 @@ describe('words', () => {
         expect(told?.join(' ')).toContain('--nest is gone: type `demo specimen open <path>`');
         expect(told?.join(' ')).not.toContain('missing');
         expect(help('demo', settle.meta())).not.toContain('nest');
+    });
+
+    test('a yes is read beside a mark, and is no option without one', async () => {
+        // Given - a call that deletes by a name typed, or by a mark
+        const said = await tell(demo([gone(byMark)]), [
+            ['by its mark', ['specimen', 'delete', 'letter', '--seen', 'm', '--yes'], 2, '', ''],
+            ['by a bare yes', ['specimen', 'delete', 'letter', '--yes'], 2, '', ''],
+        ]);
+
+        // Then - the first is read, a person asked the name still, and the second is told the yes is no option there
+        const [marked, bare] = said.map((one) => one.join(' '));
+        expect(marked).toContain('confirmation.name-needed');
+        expect(bare).toContain('--yes is not an option here');
     });
 });
