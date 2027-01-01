@@ -10,15 +10,17 @@ import {
     holdsSecret,
     macOnly,
     onItself,
+    reachesHigher,
     scopeMissing,
     shielded,
     unknownAsker,
 } from '../../contract/scoped.ts';
 
-// value: a machine as the gate reads it: its creation, its id, the scope it has now, and whether its owner protected
-// it, which a doubt counts as.
+// value: a machine as the gate reads it: its creation, its id, the scope it has now, whether nobody can tell now which
+// scope it was given, and whether its owner protected it, which a doubt counts as.
 export type Stood = {
     readonly creation: string;
+    readonly doubted: boolean;
     readonly guarded: boolean;
     readonly id: string;
     readonly scope: Needed;
@@ -107,6 +109,10 @@ export class Gate {
         }
         if (spares('protected') && one.guarded) {
             throw shielded.of(`${said} ${name}`);
+        }
+        const above = order.indexOf(one.scope) > order.indexOf(asker.scope);
+        if (spares('higher') && (one.doubted || above)) {
+            throw reachesHigher.of(`${said} ${name}`);
         }
         if (spares('secret') && (await this.#holds(context, one.creation))) {
             throw holdsSecret.of(`${said} ${name}`);

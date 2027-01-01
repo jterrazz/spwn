@@ -56,11 +56,14 @@ begun runs to its end.
 | A call of the Mac alone, or a word only a person can give | `engine.mac-only`                                              |
 | To change or delete itself, or a protected machine        | `engine.on-itself` or `engine.protected`                       |
 | To enter or read a machine that holds a secret            | `engine.holds-secret`                                          |
+| To enter, copy or read one with a higher scope, or doubt  | `engine.higher-scope`                                          |
+| To copy a machine, or a guest Spwn did not make, by image | `machine.no-image`                                             |
+| To start or restart a Mac that root locks down first      | `engine.mac-only`, before anything stops                       |
 | Something that fails on the Mac                           | The declared words of the failure. The log of the Mac has all. |
 
 Each declaration [writes the fields](../../machine/machine/contract/opened.ts) a machine
 reads, so a field added later reaches none. The [table of every call](../../../../apps/engine/__tests__/asked.test.ts)
-must change with a declaration.
+must change with a declaration, and with each input added to an open call.
 
 ## Which parts can answer?
 

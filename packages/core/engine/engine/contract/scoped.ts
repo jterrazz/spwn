@@ -41,6 +41,13 @@ export const holdsSecret = new Mode({
     when: 'the machine holds a secret of the owner, or nobody can tell now that it does not, so only the owner opens it',
 });
 
+export const reachesHigher = new Mode({
+    code: 'engine.higher-scope',
+    repair: 'ask the owner to do it on the Mac',
+    type: refused,
+    when: 'who reaches into a machine can act with its scopes, and it has more than the one that asks, or nobody can tell now that it does not',
+});
+
 export const unknownAsker = new Mode({
     code: 'engine.unknown-asker',
     repair: 'ask the owner to look at this machine on the Mac',
@@ -63,6 +70,7 @@ export const gateModes: readonly Mode[] = [
     onItself,
     shielded,
     holdsSecret,
+    reachesHigher,
     unknownAsker,
     untoldFailure,
 ];

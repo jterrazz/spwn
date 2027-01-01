@@ -7,6 +7,8 @@ import type { Fleet } from '../../__setup__/machines.ts';
 
 export const dev = { creation: 'dev@20261130T000000Z', id: 'dev' };
 
+export const lab = { creation: 'lab@20261130T000000Z', id: 'lab' };
+
 // value: how a machine asks a call, as the engine answers it: the gate outermost, in a context that says who asks. It
 // reads the answer or the words of the refusal, and the Mac's log keeps what it was not told.
 export function asking(on: Fleet, caller = dev, log: string[] = []) {

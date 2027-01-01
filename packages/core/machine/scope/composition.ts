@@ -27,7 +27,7 @@ function same(kept: string, live: string): boolean {
 }
 
 // value: the two keys of a Machinefile, and what stands for a machine now, which the gate of the engine judges the calls
-// of a machine by: its creation, its id, its scope and its protection, none when no record names it. `changed` says
+// of a machine by: its creation, its id, its scope, whether that scope is in doubt, and its protection, none when no record names it. `changed` says
 // when a row was written or withdrawn, until what it answers is called.
 type Scoping = {
     readonly absent: Mode;
@@ -40,6 +40,7 @@ type Scoping = {
         | undefined
         | {
               readonly creation: string;
+              readonly doubted: boolean;
               readonly guarded: boolean;
               readonly id: string;
               readonly scope: (typeof scopes)[number];
@@ -65,11 +66,21 @@ export function compose({ absent, builds, find, now, shelf }: Given): Scoping {
         changed: (told) => standing.changed(told),
         keys: keysOf(standing),
         now: async (context, machine) => {
-            const { guarded, level, made } = await standing.now(context, machine, false);
+            const { damaged, guarded, kept, level, made } = await standing.now(
+                context,
+                machine,
+                false,
+            );
             const { creation, id } = made ?? {};
             return creation === undefined || id === undefined
                 ? undefined
-                : { creation, guarded, id, scope: wordOf(level) };
+                : {
+                      creation,
+                      doubted: damaged || kept !== level,
+                      guarded,
+                      id,
+                      scope: wordOf(level),
+                  };
         },
     };
 }

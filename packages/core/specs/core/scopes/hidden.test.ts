@@ -53,11 +53,10 @@ function answering(meta: Meta, invoke: Handler['invoke']): Handler {
     return { invoke, meta: () => meta };
 }
 
+afterEach(settled);
+
 describe('hidden', () => {
-    afterEach(async () => {
-        await released();
-        settled();
-    });
+    afterEach(released);
 
     test('no answer a machine may read holds a path, an address, a secret or a name of the Mac', async () => {
         // Given - every opened call, whose whole document holds each of them in every field that could
@@ -90,7 +89,7 @@ describe('hidden', () => {
         expect([...read].filter(([, text]) => leaked(text).length > 0)).toStrictEqual([]);
     });
 
-    test('no failure and no plan a machine may read holds them either, and the log of the Mac does', async () => {
+    test('no failure and no plan a machine may read holds them either, nor sends it to the doctor, and the log of the Mac does', async () => {
         // Given - every opened call, which fails in each way it declares and in one it does not
         const { metas, on } = await opened();
         const log: string[] = [];
@@ -119,8 +118,11 @@ describe('hidden', () => {
 
         // Then - none of the words left, and the owner reads them all on the Mac
         expect(read.length).toBeGreaterThan(metas.size * 2);
-        expect(read.filter((text) => leaked(text).length > 0)).toStrictEqual([]);
+        expect(
+            read.filter((text) => leaked(text).length > 0 || /\bdoctor\b/u.test(text)),
+        ).toStrictEqual([]);
         expect(read[0]).toContain('engine.untold-failure');
+        expect(log.length).toBeGreaterThan(metas.size);
         expect(log.every((line) => leaked(line).length === secrets.length)).toBe(true);
     });
 

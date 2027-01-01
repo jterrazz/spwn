@@ -3,9 +3,9 @@ import type { InputOf, Inputs } from './inputs.ts';
 // value: what a call asks a machine to have been given, from the least to the most.
 export type Needed = 'machines:manage' | 'machines:use' | 'machines:view';
 
-// value: a machine the call does not act on when a machine asks it: itself, one its owner protected, or one that holds
-// a secret of its owner.
-export type Spared = 'itself' | 'protected' | 'secret';
+// value: a machine the call does not act on when a machine asks it: one that has a higher scope than the one that asks,
+// itself, one its owner protected, or one that holds a secret of its owner.
+export type Spared = 'higher' | 'itself' | 'protected' | 'secret';
 
 // value: a call a machine may ask: the scope it needs, the machines its input names, the ones it spares, and whether
 // its input asks for what only the owner may. `tells` writes what a machine reads of its answer, field by field, so a

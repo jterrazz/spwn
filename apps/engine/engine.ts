@@ -38,8 +38,8 @@ export type Fields = Acts & {
     readonly calls: readonly Handler[];
     readonly data?: string | undefined;
     readonly end?: Parameters<typeof letGo>[0];
-    // value: the ms the engine waits at its end for what it took, and an act for its journal line; none is `endGrace`.
     readonly gated?: Parameters<typeof guarded>[2]['gated'];
+    // value: the ms the engine waits at its end for what it took, and an act for its journal line; none is `endGrace`.
     readonly grace?: number | undefined;
     readonly held?: (() => Hold) | undefined;
     readonly home: string;

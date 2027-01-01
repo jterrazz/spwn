@@ -1562,7 +1562,7 @@ export type Scoped = {
     readonly spares: readonly Spared[];
     readonly tells: (answer: unknown) => unknown;
 };
-export type Spared = 'itself' | 'protected' | 'secret';
+export type Spared = 'higher' | 'itself' | 'protected' | 'secret';
 
 file core/kernel/call/plan.ts
 export type Marked = {

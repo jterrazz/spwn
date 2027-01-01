@@ -1,5 +1,5 @@
 import { only } from '../../../kernel/call/opened.ts';
-import type { Opened } from '../../../kernel/call/opened.ts';
+import type { Opened, Spared } from '../../../kernel/call/opened.ts';
 import type { Console, Copied, Deleted, Detail, Fleet, Machine, Reached } from './documents.ts';
 import type {
     copyInput,
@@ -50,17 +50,21 @@ function reached({ machine }: Reached): Reached {
     return { address: '', config: '', machine };
 }
 
+// invariant: who enters a machine, writes in it or reads what it says may ask the engine with its scope, so no machine
+// reaches into one that has more than its own, nor into one that holds a secret.
+const inner: readonly Spared[] = ['higher', 'secret'];
+
 export const entered: Opened<typeof machineInput, Reached> = {
     needs: 'machines:use',
     on: (input) => [input.machine],
-    spares: ['secret'],
+    spares: inner,
     tells: reached,
 };
 
 export const ran: Opened<typeof execInput, Reached> = {
     needs: 'machines:use',
     on: (input) => [input.machine],
-    spares: ['secret'],
+    spares: inner,
     tells: reached,
 };
 
@@ -68,14 +72,14 @@ export const ran: Opened<typeof execInput, Reached> = {
 export const carried: Opened<typeof copyInput, Copied> = {
     needs: 'machines:use',
     on: (input) => [input.source, input.destination].map((end) => end.split(':', 1)[0] ?? end),
-    spares: ['secret'],
+    spares: inner,
     tells: (one) => only(one, ['bytes', 'destination', 'source']),
 };
 
 export const printed: Opened<typeof logsInput, Console> = {
     needs: 'machines:use',
     on: (input) => [input.machine],
-    spares: ['secret'],
+    spares: inner,
     tells: (one) => only(one, ['id', 'lines', 'name']),
 };
 

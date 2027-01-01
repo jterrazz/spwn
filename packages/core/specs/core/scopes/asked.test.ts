@@ -1,19 +1,19 @@
+import { example } from '@spwn/extensions/example';
+import { settled } from '@spwn/test/double';
+
 import { Keychain } from '../../../engine/engine/__tests__/engine/keychain-door.adapter.ts';
 import { operationsWatchOf } from '../../../engine/engine/contract/operations.ts';
 import { keychainFile } from '../../../engine/vault/composition.ts';
-import { strict } from '../../../extension/strict.ts';
 import { bindWatch } from '../../../kernel/call/call.ts';
 import type { Handler } from '../../../kernel/call/call.ts';
 import { named, typed } from '../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import { hold } from '../../../kernel/secret/value.ts';
-import { plan } from '../../../machine/machinefile/contract/documents.ts';
-import { ask } from '../__setup__/ask.ts';
 import { released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
-import { asking, dev } from './__setup__/asking.ts';
+import { asking, lab } from './__setup__/asking.ts';
 import { full, inputs } from './__setup__/planted.ts';
-import { applied, guards, lay, manages, scoped, uses } from './__setup__/scoped.ts';
+import { applied, gives, guards, lay, manages, scoped, uses } from './__setup__/scoped.ts';
 
 const pair = [
     { name: 'dev', running: false },
@@ -35,6 +35,8 @@ async function withdrawn(on: Fleet): Promise<void> {
     lay(on, 'poem: hello\n');
     await applied(on);
 }
+
+afterEach(settled);
 
 describe('asked', () => {
     afterEach(released);
@@ -157,6 +159,8 @@ describe('asked', () => {
             await calls('machines.create', { ...made, mount: 'work' }),
             await calls('machines.create', { ...made, network: 'bridged' }),
             await calls('machines.create', { ...made, from: 'machines/dev.yaml' }),
+            await calls('machines.create', { ...made, preview: 'true' }),
+            await calls('machines.create', { ...made, press: 'true' }),
             await calls('machines.cp', { destination: 'lab:/tmp/a', source: './a' }),
         ];
         const unsaid = await calls('machines.delete', { name: 'lab' });
@@ -172,11 +176,8 @@ describe('asked', () => {
         // Given - dev is protected, and lab may manage
         const on = await scoped(manages + guards, pair);
         await applied(on);
-        lay(on, manages, 'machines/lab.yaml');
-        const words = ['--on', 'lab', 'machines/lab.yaml'];
-        const { digest } = strict(await ask(on, 'machinefile', 'plan', ...words), plan);
-        const gave = await on.run('machinefile', 'apply', ...words, '--seen', digest, '--yes');
-        const { calls } = asking(on, { ...dev, creation: 'lab@20261130T000000Z', id: 'lab' });
+        const gave = await gives(on, 'lab', manages);
+        const { calls } = asking(on, lab);
 
         // When - lab asks
         const answers = [
@@ -185,8 +186,25 @@ describe('asked', () => {
         ];
 
         // Then - each is refused for the protection
-        expect(gave[0]).toBe(0);
+        expect(gave).toBe(0);
         expect(answers.filter((one) => !one.includes('engine.protected'))).toStrictEqual([]);
+    });
+
+    test('no call of an extension answers a machine, whatever its scope', async () => {
+        // Given - dev may manage, and an extension that is on gives calls
+        const on = await scoped(manages, pair, { extensions: [example()] });
+        await applied(on);
+        const { calls } = asking(on);
+        const given = on.calls
+            .map((one) => one.meta().name)
+            .filter((name) => name.startsWith('example.'));
+
+        // When - dev asks each
+        const answers = await Promise.all(given.map(async (one) => await calls(one)));
+
+        // Then - each is the Mac's alone
+        expect(given.length).toBeGreaterThan(0);
+        expect(answers.filter((one) => !one.includes('engine.mac-only'))).toStrictEqual([]);
     });
 
     test('a call whose declaration says nothing of machines is refused to them, and the owner keeps it', async () => {
