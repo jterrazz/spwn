@@ -113,5 +113,33 @@
         "height": 844,
         "width": 390
     },
-    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines Local Network access is allowed. Local Network check “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow Allowed ← Back Skip Continue → Nothing here is forced. Skip any step and Spwn still runs."
+    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines Local Network access is allowed. Local Network check “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow Allowed ← Back Skip Continue → Nothing here is forced. Skip any step and Spwn still runs.",
+    "linux": {
+        "zed01.x": 236,
+        "zed01.w": 7,
+        "zed02.x": 246,
+        "zed02.w": 5,
+        "named01.x": 165.5,
+        "named01.w": 59,
+        "need01.x": 110.5,
+        "need01.w": 169,
+        "said01.x": 84,
+        "said01.w": 222,
+        "preview01.h": 176,
+        "asked01.x": 130.8,
+        "asked01.w": 128.41,
+        "prompt01.h": 63,
+        "pick01.y": 467,
+        "pick02.y": 467,
+        "found01.x": 166.5,
+        "found01.y": 499,
+        "found01.w": 57,
+        "act01.w": 70.52,
+        "act02.x": 206.27,
+        "act02.w": 42.61,
+        "act03.x": 252.88,
+        "act03.w": 113.13,
+        "forced01.x": 26.5,
+        "forced01.w": 337
+    }
 }

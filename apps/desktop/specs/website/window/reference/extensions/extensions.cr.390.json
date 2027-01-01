@@ -37,5 +37,12 @@
         "height": 844,
         "width": 390
     },
-    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Extensions Search ⌘K New machine Extensions 6 extensions installed Extensions add tools to each compatible machine. Choose one to compare its results across your fleet. Accounts Activity Storage Ports Awake Servers Activity See how hard a machine works, now and over the last hours. Mac mini Calm · 28 % Load 6 min 1 h 24 h 1 h Peak 32% 10:00 Memory 1 h max 64 GB 10:00 domekitchen-linux Calm · 21 % Load 6 min 1 h 24 h 1 h Peak 41% 10:00 Memory 1 h max 16 GB 10:00 domekitchen-macos Calm · 8 % Load 6 min 1 h 24 h 1 h Peak 18% 10:00 Memory 1 h max 12 GB 10:00 tmp-bench9 This machine is stopped. Start it to see what it holds. tmp-desktop7-build Calm · 4 % Load 6 min 1 h 24 h 1 h Peak 6% 10:00 Memory 1 h max 8 GB 10:00 MacBook Pro Calm · 14 % Load 6 min 1 h 24 h 1 h Peak 33% 10:00 Memory 1 h max 36 GB 10:00 web-server Calm · 5 % Load 6 min 1 h 24 h 1 h Peak 8% 10:00 Memory 1 h max 4 GB 10:00 Mac mini (old) It is away: nothing to measure. strand-superstructure It is away: nothing to measure."
+    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Extensions Search ⌘K New machine Extensions 6 extensions installed Extensions add tools to each compatible machine. Choose one to compare its results across your fleet. Accounts Activity Storage Ports Awake Servers Activity See how hard a machine works, now and over the last hours. Mac mini Calm · 28 % Load 6 min 1 h 24 h 1 h Peak 32% 10:00 Memory 1 h max 64 GB 10:00 domekitchen-linux Calm · 21 % Load 6 min 1 h 24 h 1 h Peak 41% 10:00 Memory 1 h max 16 GB 10:00 domekitchen-macos Calm · 8 % Load 6 min 1 h 24 h 1 h Peak 18% 10:00 Memory 1 h max 12 GB 10:00 tmp-bench9 This machine is stopped. Start it to see what it holds. tmp-desktop7-build Calm · 4 % Load 6 min 1 h 24 h 1 h Peak 6% 10:00 Memory 1 h max 8 GB 10:00 MacBook Pro Calm · 14 % Load 6 min 1 h 24 h 1 h Peak 33% 10:00 Memory 1 h max 36 GB 10:00 web-server Calm · 5 % Load 6 min 1 h 24 h 1 h Peak 8% 10:00 Memory 1 h max 4 GB 10:00 Mac mini (old) It is away: nothing to measure. strand-superstructure It is away: nothing to measure.",
+    "linux": {
+        "card02.w": 87.14,
+        "card03.x": 148.14,
+        "card04.x": 188.14,
+        "card05.x": 228.14,
+        "card06.x": 268.14
+    }
 }

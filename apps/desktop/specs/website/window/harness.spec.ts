@@ -7,6 +7,7 @@ import { confirmKeys } from './__setup__/confirmed.ts';
 import { browserOf, closed } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import { builtAt, measured, pressed, recorded } from './__setup__/measure.ts';
+import { forHost, withLayout } from './__setup__/reference.ts';
 import { budgetAt } from './__setup__/state.ts';
 import type { State } from './__setup__/state.ts';
 import { STATES } from './__setup__/states.ts';
@@ -30,6 +31,27 @@ async function drawn(route: string): Promise<Awaited<ReturnType<typeof opened>>>
 afterAll(closed);
 
 describe('harness', () => {
+    test('a different font rasterizer keeps two exact layouts and one copy', () => {
+        // Given - the same page measured by Core Text and FreeType
+        const base = {
+            flat: { 'label.w': 76, 'label.x': 12 },
+            size: { width: 390, height: 844 },
+            text: 'Ready',
+        };
+        const linux = { ...base, flat: { ...base.flat, 'label.w': 76.12 } };
+        // When - each runner reads the recorded layout
+        const held = withLayout(base, linux, 'linux');
+        const built = forHost(held, 'linux');
+        // Then - every fractional position is still compared, and neither runner can change the words alone
+        expect([forHost(held, 'darwin'), built]).toStrictEqual([base, linux]);
+        expect(
+            differing(self(), built, { ...linux, flat: { ...linux.flat, 'label.w': 76.13 } }),
+        ).toHaveLength(1);
+        expect(() => withLayout(base, { ...linux, text: 'Missing' }, 'linux')).toThrow('words');
+        expect(() => withLayout(base, { ...linux, flat: {} }, 'linux')).toThrow('parts');
+        expect(forHost(withLayout(held, base, 'darwin'), 'linux')).toStrictEqual(linux);
+    });
+
     test.each(['cr', 'wk'] as const)(
         'a passing story in %s closes its page without a picture',
         async (engine) => {

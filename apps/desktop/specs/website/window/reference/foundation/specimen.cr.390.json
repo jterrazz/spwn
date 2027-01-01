@@ -89,5 +89,36 @@
         "height": 517,
         "width": 390
     },
-    "text": "Specimen A live fact Rows One line Two lines Its second line Secondary Primary Danger Small Not answering 8/9 84 % 1 h ago max 100 % now Overview Machinefile Reports dev Copied"
+    "text": "Specimen A live fact Rows One line Two lines Its second line Secondary Primary Danger Small Not answering 8/9 84 % 1 h ago max 100 % now Overview Machinefile Reports dev Copied",
+    "linux": {
+        "button01.w": 92.86,
+        "button02.x": 92.86,
+        "button02.w": 74.25,
+        "button03.x": 167.11,
+        "button03.w": 71.81,
+        "button04.x": 238.92,
+        "button04.y": 196,
+        "button04.w": 49.33,
+        "dot01.x": 288.25,
+        "dot01.y": 204,
+        "dot02.x": 296.25,
+        "dot02.y": 204,
+        "dot03.x": 304.25,
+        "dot03.y": 204,
+        "dot04.y": 232,
+        "dot05.y": 489,
+        "meter01.x": 195.97,
+        "meter01.y": 228.5,
+        "meter01.w": 92,
+        "share01.y": 245,
+        "share02.y": 253,
+        "chart01.y": 267,
+        "tabs01.y": 387,
+        "tag01.x": 62.03,
+        "tag01.y": 427,
+        "tag01.w": 40.17,
+        "ring01.y": 447,
+        "toast01.y": 471,
+        "size.h": 515
+    }
 }

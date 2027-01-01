@@ -81,5 +81,31 @@
         "height": 844,
         "width": 390
     },
-    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Machinefiles › OS Images Search ⌘K New machine Machinefiles A system image supplies the operating system for a new machine. Check which bases are ready on this device before you build. Files Templates OS Images Linux On this device ubuntu-24.04 A minimal Linux base for tools, services and automation. Used by domekitchen-linux, tmp-bench9 Size 4 GB Use this image macOS Out of date macos-tahoe-base macOS Used by domekitchen-macos, tmp-desktop7-build Size 54 GB Update… macOS Nothing uses it macos-sequoia-base macOS Used by None Size 38 GB"
+    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Machinefiles › OS Images Search ⌘K New machine Machinefiles A system image supplies the operating system for a new machine. Check which bases are ready on this device before you build. Files Templates OS Images Linux On this device ubuntu-24.04 A minimal Linux base for tools, services and automation. Used by domekitchen-linux, tmp-bench9 Size 4 GB Use this image macOS Out of date macos-tahoe-base macOS Used by domekitchen-macos, tmp-desktop7-build Size 54 GB Update… macOS Nothing uses it macos-sequoia-base macOS Used by None Size 38 GB",
+    "linux": {
+        "tab01.w": 48.23,
+        "tab02.x": 69.23,
+        "tab02.w": 82.61,
+        "tab03.x": 153.84,
+        "tab03.w": 81.61,
+        "head-cell01.w": 66.09,
+        "head-cell02.w": 66.09,
+        "head-cell03.w": 53.42,
+        "head-cell04.w": 53.42,
+        "head-cell05.w": 185.7,
+        "head-cell06.w": 185.7,
+        "cell01.x": 106.09,
+        "cell01.w": 245.91,
+        "cell02.x": 106.09,
+        "cell02.w": 245.91,
+        "cell03.x": 93.42,
+        "cell03.w": 258.58,
+        "cell04.x": 93.42,
+        "cell04.w": 258.58,
+        "cell05.x": 225.7,
+        "cell05.w": 126.3,
+        "cell06.x": 225.7,
+        "cell06.w": 126.3,
+        "update02.w": 63
+    }
 }

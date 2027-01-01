@@ -33,5 +33,14 @@
         "height": 844,
         "width": 390
     },
-    "text": "Restart… Stop… Rename… Rebuild from its Machinefile… Not available yet. Its history Delete… It is running. Stop it first."
+    "text": "Restart… Stop… Rename… Rebuild from its Machinefile… Not available yet. Its history Delete… It is running. Stop it first.",
+    "linux": {
+        "menu01.x": 71.38,
+        "item01.x": 76.38,
+        "item02.x": 76.38,
+        "item03.x": 76.38,
+        "item04.x": 76.38,
+        "item05.x": 76.38,
+        "item06.x": 76.38
+    }
 }

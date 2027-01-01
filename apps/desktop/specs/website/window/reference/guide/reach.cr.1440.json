@@ -117,5 +117,37 @@
         "height": 900,
         "width": 1440
     },
-    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines Access is unknown. Check it here and choose Allow if macOS asks. macOS may ask “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow No prompt, or refused before? Open System Settings ← Back Skip Allow Local Network Nothing here is forced. Skip any step and Spwn still runs."
+    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines Access is unknown. Check it here and choose Allow if macOS asks. macOS may ask “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow No prompt, or refused before? Open System Settings ← Back Skip Allow Local Network Nothing here is forced. Skip any step and Spwn still runs.",
+    "linux": {
+        "zed01.x": 761,
+        "zed01.w": 7,
+        "zed02.x": 771,
+        "zed02.w": 5,
+        "named01.x": 690.5,
+        "named01.w": 59,
+        "head01.x": 466.89,
+        "head01.w": 506.2,
+        "need01.x": 635.48,
+        "need01.w": 169,
+        "title01.x": 466.89,
+        "title01.w": 506.2,
+        "said01.x": 503.98,
+        "preview01.h": 151,
+        "asked01.x": 677.59,
+        "asked01.w": 84.81,
+        "prompt01.h": 63,
+        "pick01.y": 567,
+        "pick02.y": 567,
+        "fall01.y": 631,
+        "way01.x": 744.5,
+        "way01.y": 631,
+        "way01.w": 117,
+        "act01.w": 86.52,
+        "act02.x": 729.25,
+        "act02.w": 58.61,
+        "act03.x": 795.86,
+        "act03.w": 180.14,
+        "forced01.x": 567.5,
+        "forced01.w": 305
+    }
 }

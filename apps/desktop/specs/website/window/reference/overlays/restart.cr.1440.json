@@ -49,5 +49,17 @@
         "height": 900,
         "width": 1440
     },
-    "text": "Restart tmp-desktop7-build? tmp-desktop7-build tmp-desktop7-build on It stopped answering. Nothing on its disk is lost. spwn machines restart tmp-desktop7-build Copy esc Cancel ↵ Restart"
+    "text": "Restart tmp-desktop7-build? tmp-desktop7-build tmp-desktop7-build on It stopped answering. Nothing on its disk is lost. spwn machines restart tmp-desktop7-build Copy esc Cancel ↵ Restart",
+    "linux": {
+        "to01.w": 156.3,
+        "to02.x": 730.3,
+        "to02.w": 175.7,
+        "button01.x": 697,
+        "button01.w": 106,
+        "button02.x": 811,
+        "button02.w": 107,
+        "keycap01.x": 709,
+        "keycap01.w": 29,
+        "keycap02.x": 827
+    }
 }

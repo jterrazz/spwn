@@ -161,5 +161,21 @@
         "height": 844,
         "width": 390
     },
-    "text": "New machine Mac mini Software developer Reverse engineer Data analyst Bookkeeper Video editor Preview Sales prospecting Researcher Graphic designer Paralegal Recruiter QA tester IT admin Yours macOS app developer Build bench Small web server Software developer's computer On Mac mini MacBook Pro Name Spwn assigns the machine ID. Source How many 1 2 3 The plan Image & download unknown · 16G RAM, 120G disk CPU · Default RAM · 16G disk · 120G Creates a stopped machine on Mac mini Follows this Machinefile. Nothing runs by itself. After creation Start, review the plan, approve changes, then run checks. spwn machines create software-developer-1 --from software-developer --on mac-mini Copy Cancel Spawn it"
+    "text": "New machine Mac mini Software developer Reverse engineer Data analyst Bookkeeper Video editor Preview Sales prospecting Researcher Graphic designer Paralegal Recruiter QA tester IT admin Yours macOS app developer Build bench Small web server Software developer's computer On Mac mini MacBook Pro Name Spwn assigns the machine ID. Source How many 1 2 3 The plan Image & download unknown · 16G RAM, 120G disk CPU · Default RAM · 16G disk · 120G Creates a stopped machine on Mac mini Follows this Machinefile. Nothing runs by itself. After creation Start, review the plan, approve changes, then run checks. spwn machines create software-developer-1 --from software-developer --on mac-mini Copy Cancel Spawn it",
+    "linux": {
+        "title01.w": 268.55,
+        "choice01.w": 64,
+        "choice02.x": 83,
+        "choice02.w": 87,
+        "choice03.w": 31,
+        "choice04.x": 49,
+        "choice04.w": 31,
+        "choice05.x": 80,
+        "choice05.w": 31,
+        "input03.w": 31,
+        "input04.x": 49,
+        "input04.w": 31,
+        "input05.x": 80,
+        "input05.w": 31
+    }
 }

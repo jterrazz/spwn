@@ -97,5 +97,10 @@
         "height": 900,
         "width": 1440
     },
-    "text": "esc Needs you tmp-desktop7-build: stopped answering Restart… domekitchen-linux: signed out of GitHub Sign in… Mac mini: its disk is 86% full Free space… domekitchen-linux Stop domekitchen-linux… Restart domekitchen-linux… Rename domekitchen-linux… Rebuild domekitchen-linux… Delete domekitchen-linux… Go to Home Machines Machinefiles Extensions Templates OS Images Journal Health ↑ ↓ Navigate ↵ Select"
+    "text": "esc Needs you tmp-desktop7-build: stopped answering Restart… domekitchen-linux: signed out of GitHub Sign in… Mac mini: its disk is 86% full Free space… domekitchen-linux Stop domekitchen-linux… Restart domekitchen-linux… Rename domekitchen-linux… Rebuild domekitchen-linux… Delete domekitchen-linux… Go to Home Machines Machinefiles Extensions Templates OS Images Journal Health ↑ ↓ Navigate ↵ Select",
+    "linux": {
+        "keys01.w": 100.58,
+        "keys02.x": 946.66,
+        "keys02.w": 60.34
+    }
 }

@@ -49,5 +49,13 @@
         "height": 844,
         "width": 390
     },
-    "text": "Stop domekitchen-linux? domekitchen-linux domekitchen-linux off Its disk stays. spwn machines stop domekitchen-linux Copy esc Cancel ↵ Stop"
+    "text": "Stop domekitchen-linux? domekitchen-linux domekitchen-linux off Its disk stays. spwn machines stop domekitchen-linux Copy esc Cancel ↵ Stop",
+    "linux": {
+        "to01.w": 132.64,
+        "to02.x": 206.64,
+        "to02.w": 149.36,
+        "keycap01.x": 63.5,
+        "keycap01.w": 29,
+        "keycap02.x": 252
+    }
 }

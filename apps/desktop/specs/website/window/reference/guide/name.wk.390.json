@@ -113,5 +113,16 @@
         "height": 844,
         "width": 390
     },
-    "text": "z z Macbook What do you call this Mac? Its name in your fleet. Name You can always change this later. Apple silicon 212 GB free Tart, trusted Skip Continue → Nothing here is forced. Skip any step and Spwn still runs."
+    "text": "z z Macbook What do you call this Mac? Its name in your fleet. Name You can always change this later. Apple silicon 212 GB free Tart, trusted Skip Continue → Nothing here is forced. Skip any step and Spwn still runs.",
+    "linux": {
+        "named01.x": 165.73,
+        "named01.w": 58.53,
+        "head01.x": 24.23,
+        "head01.w": 341.53,
+        "title01.x": 24.23,
+        "title01.w": 341.53,
+        "act01.x": 207.7,
+        "act02.x": 254.25,
+        "act02.w": 111.75
+    }
 }

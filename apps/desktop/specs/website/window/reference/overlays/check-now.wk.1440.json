@@ -37,5 +37,12 @@
         "height": 900,
         "width": 1440
     },
-    "text": "Check Mac mini now? Spwn reads every setting of its Machinefile once more. Nothing on it changes. spwn checks run --on mac-mini Copy esc Cancel ↵ Check now"
+    "text": "Check Mac mini now? Spwn reads every setting of its Machinefile once more. Nothing on it changes. spwn checks run --on mac-mini Copy esc Cancel ↵ Check now",
+    "linux": {
+        "button01.x": 674.81,
+        "button02.x": 789.11,
+        "button02.w": 128.89,
+        "keycap01.x": 686.81,
+        "keycap02.x": 805.11
+    }
 }

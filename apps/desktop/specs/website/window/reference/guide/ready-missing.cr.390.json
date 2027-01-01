@@ -113,5 +113,24 @@
         "height": 844,
         "width": 390
     },
-    "text": "Macbook Spwn runs. One thing is missing. Check Local Network in System Settings under Privacy & Security. This Mac Apple silicon · 212 GB free Local Network Not checked Open at login On Notifications Not asked ← Back Open Permissions Open Spwn → Nothing here is forced. Skip any step and Spwn still runs."
+    "text": "Macbook Spwn runs. One thing is missing. Check Local Network in System Settings under Privacy & Security. This Mac Apple silicon · 212 GB free Local Network Not checked Open at login On Notifications Not asked ← Back Open Permissions Open Spwn → Nothing here is forced. Skip any step and Spwn still runs.",
+    "linux": {
+        "named01.x": 165.5,
+        "named01.w": 59,
+        "state01.x": 165,
+        "state01.w": 185,
+        "state02.x": 255,
+        "state02.w": 95,
+        "state03.x": 318,
+        "state03.w": 32,
+        "state04.x": 270,
+        "state04.w": 80,
+        "act01.w": 70.52,
+        "act02.x": 96.53,
+        "act02.w": 137.44,
+        "act03.x": 237.97,
+        "act03.w": 128.03,
+        "forced01.x": 26.5,
+        "forced01.w": 337
+    }
 }

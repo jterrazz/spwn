@@ -37,5 +37,15 @@
         "height": 900,
         "width": 1440
     },
-    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Extensions › Awake Search ⌘K New machine Extensions 6 extensions installed Extensions add tools to each compatible machine. Choose one to compare its results across your fleet. Accounts Activity Storage Ports Awake Servers Awake Keep a machine from sleeping while work runs on it. Mac mini Until 18:00 Stop keeping awake… In a terminal spwn awake off --on mac-mini Copy MacBook Pro Awake now Mac mini (old) —"
+    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Extensions › Awake Search ⌘K New machine Extensions 6 extensions installed Extensions add tools to each compatible machine. Choose one to compare its results across your fleet. Accounts Activity Storage Ports Awake Servers Awake Keep a machine from sleeping while work runs on it. Mac mini Until 18:00 Stop keeping awake… In a terminal spwn awake off --on mac-mini Copy MacBook Pro Awake now Mac mini (old) —",
+    "linux": {
+        "card01.w": 96.61,
+        "card02.x": 391.61,
+        "card02.w": 86.19,
+        "card03.x": 479.8,
+        "card04.x": 568.98,
+        "card05.x": 644.25,
+        "card05.w": 81.16,
+        "card06.x": 727.41
+    }
 }

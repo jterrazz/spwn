@@ -49,5 +49,10 @@
         "height": 900,
         "width": 1440
     },
-    "text": "Start tmp-bench9? tmp-bench9 tmp-bench9 on It boots from its disk. spwn machines start tmp-bench9 Copy esc Cancel ↵ Start"
+    "text": "Start tmp-bench9? tmp-bench9 tmp-bench9 on It boots from its disk. spwn machines start tmp-bench9 Copy esc Cancel ↵ Start",
+    "linux": {
+        "to01.w": 120.02,
+        "to02.x": 694.02,
+        "to02.w": 141.52
+    }
 }

@@ -513,5 +513,29 @@
         "height": 900,
         "width": 1440
     },
-    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Machines Search ⌘K New machine Machines 9 machines Each device hosts its own machines. Allocation shows reserved memory for the whole device, even when you filter the list. The rows show usage. State State: Running State: Stopped State: Not answering State: Away Checks Checks: Failing Checks: Can't check Checks: All pass Device Device: Mac mini Device: MacBook Pro Device: Mac mini (old) Mac mini Local 36 GB of 64 GB RAM assigned to guests domekitchen-linux 16 GB domekitchen-macos 12 GB tmp-desktop7-build 8 GB Host reserve unknown 28 GB outside guest allocations Select Machine State Checks Load Memory Disk Mac mini Online 8/9 28% Load 28% Mem 78% Disk 86% domekitchen-linux Software developer's computer Running 15/16 21% Stop Load 21% Mem 45% Disk 59% domekitchen-macos macOS app developer's computer Running 8/10 8% Stop Load 8% Mem 55% Disk 59% tmp-bench9 Build bench Stopped 7/7 — — Start Load — Mem — Disk 60% tmp-desktop7-build Build bench Not answering Can't check — — Restart Load — Mem — Disk 59% MacBook Pro Remote 4 GB of 36 GB RAM assigned to guests web-server 4 GB Host reserve unknown 32 GB outside guest allocations Select Machine State Checks Load Memory Disk MacBook Pro Online 8/9 14% Load 14% Mem 34% Disk 68% web-server Small web server Running 5/5 5% Stop Load 5% Mem 50% Disk 60% Mac mini (old) Remote No live allocation Select Machine State Checks Load Memory Disk Mac mini (old) Away since Dec 10 Can't check — Load — Mem — Disk — strand-superstructure Small web server Away Can't check — —"
+    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Machines Search ⌘K New machine Machines 9 machines Each device hosts its own machines. Allocation shows reserved memory for the whole device, even when you filter the list. The rows show usage. State State: Running State: Stopped State: Not answering State: Away Checks Checks: Failing Checks: Can't check Checks: All pass Device Device: Mac mini Device: MacBook Pro Device: Mac mini (old) Mac mini Local 36 GB of 64 GB RAM assigned to guests domekitchen-linux 16 GB domekitchen-macos 12 GB tmp-desktop7-build 8 GB Host reserve unknown 28 GB outside guest allocations Select Machine State Checks Load Memory Disk Mac mini Online 8/9 28% Load 28% Mem 78% Disk 86% domekitchen-linux Software developer's computer Running 15/16 21% Stop Load 21% Mem 45% Disk 59% domekitchen-macos macOS app developer's computer Running 8/10 8% Stop Load 8% Mem 55% Disk 59% tmp-bench9 Build bench Stopped 7/7 — — Start Load — Mem — Disk 60% tmp-desktop7-build Build bench Not answering Can't check — — Restart Load — Mem — Disk 59% MacBook Pro Remote 4 GB of 36 GB RAM assigned to guests web-server 4 GB Host reserve unknown 32 GB outside guest allocations Select Machine State Checks Load Memory Disk MacBook Pro Online 8/9 14% Load 14% Mem 34% Disk 68% web-server Small web server Running 5/5 5% Stop Load 5% Mem 50% Disk 60% Mac mini (old) Remote No live allocation Select Machine State Checks Load Memory Disk Mac mini (old) Away since Dec 10 Can't check — Load — Mem — Disk — strand-superstructure Small web server Away Can't check — —",
+    "linux": {
+        "title01.w": 113.17,
+        "choice02.w": 163,
+        "choice03.x": 883,
+        "choice03.w": 171,
+        "name01.w": 97,
+        "name02.w": 229,
+        "name03.w": 242,
+        "name04.w": 132,
+        "name05.w": 181,
+        "name06.w": 126,
+        "name07.w": 151,
+        "name08.w": 129,
+        "name09.w": 199,
+        "state01.w": 64,
+        "state02.w": 73,
+        "state03.w": 73,
+        "state04.w": 74,
+        "state05.w": 108,
+        "state06.w": 64,
+        "state07.w": 73,
+        "state08.w": 133,
+        "state09.w": 58
+    }
 }

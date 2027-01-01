@@ -48,6 +48,8 @@ export const STATES: readonly State[] = [
         widths: id === 'network' ? [1440, 390] : [1440],
     })),
     ...TABS.map((id): State => ({
+        // invariant: Activity needs its own history after the machine identity arrives.
+        ...(id === 'usage' ? { awaits: '.chart .bars' } : {}),
         source: 'built',
         decided: [],
         demo: `/machine/domekitchen-linux/${id}`,

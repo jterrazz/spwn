@@ -125,5 +125,36 @@
         "height": 900,
         "width": 1440
     },
-    "text": "z z Macbook Optional Keep Spwn close Both can change later, in Settings. Open at login On Notifications Not asked ← Back Skip Continue → Nothing here is forced. Skip any step and Spwn still runs."
+    "text": "z z Macbook Optional Keep Spwn close Both can change later, in Settings. Open at login On Notifications Not asked ← Back Skip Continue → Nothing here is forced. Skip any step and Spwn still runs.",
+    "linux": {
+        "zed01.x": 761,
+        "zed01.w": 7,
+        "zed02.x": 771,
+        "zed02.w": 5,
+        "named01.x": 690.5,
+        "named01.w": 59,
+        "head01.x": 578.98,
+        "head01.w": 282.02,
+        "need01.x": 696.98,
+        "need01.w": 46,
+        "title01.x": 578.98,
+        "title01.w": 282.02,
+        "said01.x": 607.98,
+        "said01.w": 224,
+        "choice01.x": 546.5,
+        "choice01.w": 85,
+        "choice02.x": 811.5,
+        "choice02.w": 79,
+        "held01.x": 574,
+        "held01.w": 30,
+        "held02.x": 817.5,
+        "held02.w": 67,
+        "act01.w": 86.52,
+        "act02.x": 780.27,
+        "act02.w": 58.61,
+        "act03.x": 846.88,
+        "act03.w": 129.13,
+        "forced01.x": 567.5,
+        "forced01.w": 305
+    }
 }

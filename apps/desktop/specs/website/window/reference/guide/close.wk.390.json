@@ -125,5 +125,18 @@
         "height": 844,
         "width": 390
     },
-    "text": "z z Macbook Optional Keep Spwn close Both can change later, in Settings. Open at login On Notifications Not asked ← Back Skip Continue → Nothing here is forced. Skip any step and Spwn still runs."
+    "text": "z z Macbook Optional Keep Spwn close Both can change later, in Settings. Open at login On Notifications Not asked ← Back Skip Continue → Nothing here is forced. Skip any step and Spwn still runs.",
+    "linux": {
+        "named01.x": 165.73,
+        "named01.w": 58.53,
+        "title01.x": 87.06,
+        "title01.w": 215.88,
+        "choice02.x": 244.3,
+        "choice02.w": 78.41,
+        "held01.y": 400.5,
+        "held02.y": 400.5,
+        "act02.x": 207.7,
+        "act03.x": 254.25,
+        "act03.w": 111.75
+    }
 }

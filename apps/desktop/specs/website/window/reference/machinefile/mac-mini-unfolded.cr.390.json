@@ -220,5 +220,24 @@
     "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Devices › Mac mini › Machinefile Search ⌘K New machine Local device Mac mini Mac mini domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build Online Spwn device M4 Pro 14 cores 64 GB up 12 d Machinefile Spwn device Processor M4 Pro CPU 14 cores Memory 64 GB Uptime 12 d 4 guests · 3 running Spawn here Open terminal ⋯ Overview Machinefile 1 Guests Accounts Activity Storage Ports Awake Servers 8/9 met 2 min ago Check now Security 4 in order FileVault On Passed Firewall On, stealth mode Passed Remote login Key only Passed Gatekeeper On Passed System Free disk At least 15% Failed · 14% free Free space… Expected At least 15% Read 14% free How df -h / When 09:58 Declared at device-macos.yaml:16 Check again Free space… 2 in order Programs 2 installed Show the technical detail",
     "words": {
         "body": "8/9 met 2 min ago Check now Security 4 in order FileVault On Passed Firewall On, stealth mode Passed Remote login Key only Passed Gatekeeper On Passed System Free disk At least 15% Failed · 14% free Free space… Expected At least 15% Read 14% free How df -h / When 09:58 Declared at device-macos.yaml:16 Check again Free space… 2 in order Programs 2 installed Show the technical detail"
+    },
+    "linux": {
+        "line-verb01.w": 75,
+        "name05.w": 231,
+        "value01.w": 46,
+        "value02.w": 138,
+        "value03.w": 83,
+        "value04.w": 46,
+        "value05.w": 107,
+        "origin01.x": 58,
+        "origin02.x": 150,
+        "origin03.x": 95,
+        "origin04.x": 58,
+        "origin05.x": 119,
+        "check05.w": 122,
+        "verb05.x": 275,
+        "verb05.w": 83,
+        "disclose01.w": 145,
+        "body05.w": 145
     }
 }

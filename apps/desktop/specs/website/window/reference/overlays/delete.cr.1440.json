@@ -57,5 +57,17 @@
         "height": 900,
         "width": 1440
     },
-    "text": "Delete tmp-bench9? tmp-bench9 tmp-bench9 deleted This cannot be undone. Its 40 GB disk is erased Type tmp-bench9 to confirm spwn machines delete tmp-bench9 Copy esc Cancel ↵ Delete"
+    "text": "Delete tmp-bench9? tmp-bench9 tmp-bench9 deleted This cannot be undone. Its 40 GB disk is erased Type tmp-bench9 to confirm spwn machines delete tmp-bench9 Copy esc Cancel ↵ Delete",
+    "linux": {
+        "to01.w": 118,
+        "to02.x": 692,
+        "to02.w": 165,
+        "button01.x": 709,
+        "button01.w": 106,
+        "button02.x": 823,
+        "button02.w": 95,
+        "keycap01.x": 721,
+        "keycap01.w": 29,
+        "keycap02.x": 835
+    }
 }

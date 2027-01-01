@@ -121,5 +121,24 @@
         "height": 900,
         "width": 1440
     },
-    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines Check your connection and Local Network access. Local Network check “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow Access uncertain Turn Spwn on in System Settings, under Privacy & Security, Local Network. Try again ← Back Skip Open System Settings Nothing here is forced. Skip any step and Spwn still runs."
+    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines Check your connection and Local Network access. Local Network check “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow Access uncertain Turn Spwn on in System Settings, under Privacy & Security, Local Network. Try again ← Back Skip Open System Settings Nothing here is forced. Skip any step and Spwn still runs.",
+    "linux": {
+        "named01.x": 690.73,
+        "named01.w": 58.53,
+        "head01.x": 466.64,
+        "head01.w": 506.72,
+        "title01.x": 466.64,
+        "title01.w": 506.72,
+        "preview01.h": 176,
+        "prompt01.h": 63,
+        "pick01.y": 543,
+        "pick02.y": 543,
+        "found01.y": 575,
+        "found01.h": 17,
+        "fall01.y": 632,
+        "way01.y": 632,
+        "act02.x": 726.81,
+        "act03.x": 793.36,
+        "act03.w": 182.64
+    }
 }

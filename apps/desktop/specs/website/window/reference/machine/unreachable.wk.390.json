@@ -129,5 +129,10 @@
         "height": 844,
         "width": 390
     },
-    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Devices › Mac mini (old) › Overview Search ⌘K New machine Remote device Mac mini (old) Mac mini (old) strand-superstructure Away since Dec 10 Spwn device M2 8 cores 16 GB Machinefile Spwn device Processor M2 CPU 8 cores Memory 16 GB Check that it is on, awake and connected to the network, then try again. Try again ⋯ Overview Machinefile Guests Accounts Activity Storage Ports Awake Servers Away since Dec 10 Host M2 · macos · 8 cores Not readable while Mac mini (old) is away. Last checked Dec 10, 10:00 Capacity 8 GB given of 16 GB strand-superstructure 8 GB macOS not measured Accounts GitHub, npm Signed in, from the vault Ports 2 listeners 22 · 41641 Load —"
+    "text": "spwn Search ⌘K Workspace Home 3 Machines Machinefiles Extensions Devices Manage Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Settings Devices › Mac mini (old) › Overview Search ⌘K New machine Remote device Mac mini (old) Mac mini (old) strand-superstructure Away since Dec 10 Spwn device M2 8 cores 16 GB Machinefile Spwn device Processor M2 CPU 8 cores Memory 16 GB Check that it is on, awake and connected to the network, then try again. Try again ⋯ Overview Machinefile Guests Accounts Activity Storage Ports Awake Servers Away since Dec 10 Host M2 · macos · 8 cores Not readable while Mac mini (old) is away. Last checked Dec 10, 10:00 Capacity 8 GB given of 16 GB strand-superstructure 8 GB macOS not measured Accounts GitHub, npm Signed in, from the vault Ports 2 listeners 22 · 41641 Load —",
+    "linux": {
+        "title01.w": 134.08,
+        "state01.w": 112.19,
+        "fact04.w": 54.48
+    }
 }

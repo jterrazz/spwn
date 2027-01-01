@@ -109,5 +109,15 @@
         "height": 844,
         "width": 390
     },
-    "text": "Macbook Macbook is ready Everything stays in Settings, under Permissions. This Mac Apple silicon · 212 GB free Local Network Allowed Open at login On Notifications Not asked ← Back Open Spwn → Nothing here is forced. Skip any step and Spwn still runs."
+    "text": "Macbook Macbook is ready Everything stays in Settings, under Permissions. This Mac Apple silicon · 212 GB free Local Network Allowed Open at login On Notifications Not asked ← Back Open Spwn → Nothing here is forced. Skip any step and Spwn still runs.",
+    "linux": {
+        "named01.x": 165.73,
+        "named01.w": 58.53,
+        "title01.x": 82.03,
+        "title01.w": 225.91,
+        "state01.x": 169.27,
+        "state01.w": 180.73,
+        "act02.x": 239.36,
+        "act02.w": 126.64
+    }
 }
