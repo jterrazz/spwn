@@ -12,6 +12,7 @@ import { budgetAt } from './__setup__/state.ts';
 import type { State } from './__setup__/state.ts';
 import { STATES } from './__setup__/states.ts';
 import { staying } from './__setup__/stayed.ts';
+import { stepped } from './__setup__/stepped.ts';
 
 const SELF = STATES.find((state) => state.lot === 'harness' && state.id === 'self');
 
@@ -31,6 +32,27 @@ async function drawn(route: string): Promise<Awaited<ReturnType<typeof opened>>>
 afterAll(closed);
 
 describe('harness', () => {
+    test('a step that never ends is red by its name, after the time of those before it', async () => {
+        // Given - a story whose first step ended, and one that is over its time
+        const step = stepped({ step: 20, story: 60_000 });
+        const over = stepped({ step: 60_000, story: 0 });
+        const { promise } = Promise.withResolvers<never>();
+        const never = async () => await promise;
+        await expect(step('open', async () => await Promise.resolve('opened'))).resolves.toBe(
+            'opened',
+        );
+
+        // When - the next one hangs, or fails by itself
+        // Then - the first is named with what came before it, the other keeps its own words
+        await expect(step('close', never)).rejects.toThrow(
+            /^"close" did not end in 20 ms, after open \d+ ms$/u,
+        );
+        await expect(over('open', never)).rejects.toThrow('"open" did not end in 0 ms');
+        await expect(
+            step('press', async () => await Promise.reject(new Error('no such key'))),
+        ).rejects.toThrow('no such key');
+    });
+
     test('a different font rasterizer keeps two exact layouts and one copy', () => {
         // Given - the same page measured by Core Text and FreeType
         const base = {
