@@ -103,6 +103,19 @@ describe('doors', () => {
         expect(connection?.ended ?? true).toBe(true);
     });
 
+    test('a machine whose record keeps no identity of its disk is said unproved, its disk never read nor tried again', async () => {
+        // Given - a machine made before identities were kept
+        const { begin, did, doors, fleet, waits } = stood();
+        fleet.running = [{ ...dev, disk: '' }];
+
+        // When - the engine begins to answer
+        await begin();
+
+        // Then - the cause is the record, and no other try is made
+        expect(doors.why('dev')).toBe('Spwn cannot prove it made it');
+        expect([did, waits]).toStrictEqual([[], []]);
+    });
+
     test('a door cut is opened again, later each time, and never once its machine is off', async () => {
         // Given - a machine whose socket is refused with no cause
         const { begin, did, doors, fleet, next, waits } = stood({ refuses: 'Unable to bind' });

@@ -233,4 +233,27 @@ describe('session', () => {
         // Then - both are closed
         expect(ends.map((one) => one.length)).toStrictEqual([0, 0]);
     });
+
+    test('what a machine sends to the agent is counted with the rest, whatever connections it opens', async () => {
+        // Given - ten connections of dev to the agent
+        const on = sessioned();
+        const opened = Array.from({ length: 10 }, () => on.agent());
+
+        // When - each brings as much as one may hold
+        const ends = async (one: (typeof opened)[number]): Promise<string> => {
+            one.write(new Uint8Array(60_000));
+            await rest(one);
+            return 'cut';
+        };
+        const stands = async (): Promise<string> => {
+            await Bun.sleep(100);
+            return 'stands';
+        };
+        const said = await Promise.all(
+            opened.map(async (one) => await Promise.race([ends(one), stands()])),
+        );
+
+        // Then - those past the bytes of a machine are closed
+        expect(said.filter((how) => how === 'cut')).toHaveLength(2);
+    });
 });

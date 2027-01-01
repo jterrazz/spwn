@@ -29,7 +29,8 @@ export type Doorway = Shell & {
 // value: who calls through a door: one machine, by its creation and its id.
 export type Caller = { readonly creation: string; readonly id: string };
 
-// value: a machine made whole that runs now, with the identity of the disk its record keeps and the system it runs.
+// value: a machine made whole that runs now, with the identity of the disk its record keeps, empty when
+// it keeps none, and the system it runs.
 export type Running = Caller & { readonly disk: string; readonly system: string };
 
 // value: what answers one connection of a machine, by the way it came, until it ends or its context does.
@@ -218,6 +219,9 @@ export class Doors {
         one: Running,
         { answer, held }: { readonly answer: Answer; readonly held: Held },
     ): Promise<void> {
+        if (one.disk === '') {
+            throw new ShutError('Spwn cannot prove it made it');
+        }
         const proved = await this.#given.proved(context, one);
         if (proved === undefined) {
             throw new Error('its disk could not be read');

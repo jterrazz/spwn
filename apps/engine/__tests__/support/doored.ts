@@ -77,6 +77,9 @@ export function door(
         clock,
         lines,
         opens,
+        takes: (connection: Parameters<typeof answer>[1]) => {
+            answer(background(), connection, dev, 'engine');
+        },
         writes,
     };
 }

@@ -170,6 +170,54 @@ describe('inward', () => {
         await expect(connection.read()).resolves.toBeUndefined();
     });
 
+    test('a connection closed whose guest never takes its end is cut after a while', async () => {
+        // Given - a guest that takes nothing, whose connection closed may linger for twenty milliseconds
+        const { stream } = channel(false);
+        const connection = inwardOver(stream, 20);
+        connection.write(bytes('waiting'));
+        connection.close();
+        const before = stream.destroyed;
+
+        // When - they pass
+        await Bun.sleep(40);
+
+        // Then - it stood till then, and is gone
+        expect([before, stream.destroyed]).toStrictEqual([false, true]);
+        await expect(connection.read()).resolves.toBeUndefined();
+    });
+
+    test('what a guest sends after the close is dropped, and nothing more is written to it', async () => {
+        // Given - a connection closed that still has words on their way
+        const { sent, stream } = channel(false);
+        const connection = inwardOver(stream);
+        connection.close();
+        await Bun.sleep(1);
+
+        // When - more comes, and more is written
+        stream.push('more');
+        connection.write(bytes('late'));
+
+        // Then - neither is kept
+        expect(stream.readableLength).toBe(0);
+        expect(sent).toStrictEqual([]);
+        expect(stream.writableLength).toBe(0);
+        stream.destroy();
+    });
+
+    test('a channel that breaks or closes with no end is the end of its reader, and of nothing else', async () => {
+        // Given - two readers that wait
+        const [broken, cut] = [channel().stream, channel().stream];
+        const reading = [inwardOver(broken).read(), inwardOver(cut).read()];
+
+        // When - one channel breaks, the other is only closed
+        broken.emit('error', new Error('the channel broke'));
+        cut.destroy();
+
+        // Then - both read the end
+        await expect(Promise.all(reading)).resolves.toStrictEqual([undefined, undefined]);
+        expect(broken.destroyed).toBe(true);
+    });
+
     test('a connection to a guest says its end', async () => {
         // Given - a guest reached
         const { emit, shell } = guest(() => undefined);

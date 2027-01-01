@@ -32,6 +32,11 @@ afterAll(async () => {
     await unmade();
 });
 
+// value: how many times the manager of a proof, which writes a line as it begins, was run.
+function begun(runs: string): number {
+    return existsSync(runs) ? readFileSync(runs, 'utf8').split('\n').length - 1 : 0;
+}
+
 // value: what a call still unanswered once the proof stopped waiting for it says.
 async function heldPast(ms: number): Promise<string> {
     await Bun.sleep(ms);
@@ -176,7 +181,7 @@ async function quitPreservesMachines(): Promise<void> {
 }
 
 async function restartDrainsCalls(): Promise<void> {
-    // Given - a guest listing held open by the manager
+    // Given - a guest listing held open by the manager, and the first beat of the engine, which lists by itself, past
     const place = placed();
     const runs = join(homed(), 'tart-runs');
     ownTart(
@@ -187,10 +192,11 @@ async function restartDrainsCalls(): Promise<void> {
     const engine = opened(place.home, adds);
     const opening = await soon(async () => await holding(place, engine));
     const pid = pidOf(place);
+    const beaten = await soon(() => begun(runs) === 1);
 
-    // When - restart the engine while the listing is in progress
+    // When - restart the engine while the listing asked is in progress
     const listing = call(place, '{"call":"machines.list","input":{}}');
-    const listed = await soon(() => existsSync(runs));
+    const listed = await soon(() => begun(runs) === 2);
     const restart = told(place.home, ['restart'], adds);
     const taken = await listing;
     const back = await soon(async () => await answers(place.socket));
@@ -201,7 +207,19 @@ async function restartDrainsCalls(): Promise<void> {
     const free = await goneAndFree(place, pid);
 
     // Then - the first listing finishes and the same process serves a second complete answer
-    expect([opening, listed, restart, taken, back, samePid, again, ended, free]).toStrictEqual([
+    expect([
+        opening,
+        beaten,
+        listed,
+        restart,
+        taken,
+        back,
+        samePid,
+        again,
+        ended,
+        free,
+    ]).toStrictEqual([
+        true,
         true,
         true,
         {

@@ -1,5 +1,7 @@
 // value: the surface of `ssh2` 1.17.0 the link and its harness use, with what `ssh2@1.17.0.patch` adds: a client's
-// `channel(type)`, a connection's `channel` event, and a server host key whose `sign` answers by a Promise.
+// `channel(type)`, a connection's `channel` event, and a server host key whose `sign` answers by a Promise. `_protocol` and
+// `_chanMgr` are the insides of this very version: the guard of a client stands on them, and the proofs write through
+// them what no sshd says.
 declare module 'ssh2' {
     import type { Duplex, Readable } from 'node:stream';
 
@@ -76,7 +78,44 @@ declare module 'ssh2' {
         ) => void;
     }
 
+    export interface Opening {
+        packetSize: number;
+        sender: number;
+    }
+
+    export interface Protocol {
+        _handlers: {
+            CHANNEL_DATA: (protocol: Protocol, recipient: number, data: Buffer) => void;
+            CHANNEL_EXTENDED_DATA: (
+                ...said: [protocol: Protocol, recipient: number, data: Buffer, type: number]
+            ) => void;
+            CHANNEL_OPEN: (protocol: Protocol, asked: Opening) => void;
+            CHANNEL_OPEN_CONFIRMATION: (protocol: Protocol, asked: Opening) => void;
+            CHANNEL_OPEN_FAILURE: (...said: unknown[]) => void;
+            GLOBAL_REQUEST: (
+                ...said: [protocol: Protocol, name: string, answered: boolean, data: unknown]
+            ) => void;
+        };
+        channelData: (recipient: number, data: Buffer) => void;
+        channelEOF: (recipient: number) => void;
+        channelExtData: (recipient: number, data: Buffer, type: number) => void;
+        channelOpenConfirm: (to: number, from: number, window: number, packet: number) => void;
+        channelOpenFail: (recipient: number, reason: number, why: string) => void;
+        openssh_forwardedStreamLocal: (
+            ...opens: [sender: number, window: number, packet: number, on: { socketPath: string }]
+        ) => void;
+        parse: (data: Buffer, from: number, to: number) => void;
+        requestFailure: () => void;
+    }
+
+    export interface Opened {
+        incoming: { state: string; window: number };
+        type: string;
+    }
+
     export interface Dialer {
+        _chanMgr?: { _count: number; get: (id: number) => Opened | true | undefined };
+        _protocol?: Protocol;
         channel: (
             type: string,
             callback: (error: ChannelError | undefined, channel: Channel) => void,
@@ -139,11 +178,16 @@ declare module 'ssh2' {
         error: (error: Error) => void;
         handshake: (negotiated: Negotiated) => void;
         ready: () => void;
-        request: (accept: unknown, reject: (() => void) | undefined, name: string) => void;
+        request: (
+            accept: (() => void) | undefined,
+            reject: (() => void) | undefined,
+            name: string,
+        ) => void;
         session: (accept: () => Session) => void;
     }
 
     export interface Ran extends Channel {
+        outgoing: { id: number };
         exit: (status: number) => void;
     }
 
@@ -155,6 +199,7 @@ declare module 'ssh2' {
     }
 
     export interface Connection {
+        _protocol: Protocol;
         end: () => Connection;
         on: <Event extends keyof ConnectionEvents>(
             event: Event,

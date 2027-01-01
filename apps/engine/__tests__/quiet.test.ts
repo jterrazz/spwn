@@ -57,6 +57,22 @@ describe('quiet', () => {
         expect(lines.at(-1)).toContain(line.says);
     });
 
+    test('a machine remade under the name of another has its own lines', () => {
+        // Given - dev caused all it may
+        const { lines, logged } = book();
+        for (let time = 0; time <= quiet.lines; time += 1) {
+            writeFor(dev, logged, { about: 'machines', says: 'refused' });
+        }
+
+        // When - the dev made after it causes one
+        const anew = { ...dev, creation: 'dev@20261201T000000Z' };
+        writeFor(anew, logged, { about: 'machines', says: 'anew' });
+
+        // Then - it is written
+        expect(lines).toHaveLength(quiet.lines + 1);
+        expect(lines.at(-1)).toContain('anew');
+    });
+
     test('what was left out is counted once the hour passed', () => {
         // Given - dev went five lines past what it may
         const { clock, lines, logged } = book();

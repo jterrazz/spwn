@@ -8,6 +8,21 @@ import { closedOn } from './serve.ts';
 // value: one connection a program of a machine opened at its door.
 export type Inward = Parameters<Parameters<NonNullable<Core['doors']>>[1]>[1];
 
+// value: whether as many bytes as said may still be taken of a machine.
+export type Fits = (size: number) => boolean;
+
+// invariant: what comes past what its machine may send ends the connection, and is not read.
+export function within(connection: Inward, fits: Fits): Inward['read'] {
+    return async () => {
+        const chunk = await connection.read();
+        if (chunk !== undefined && !fits(chunk.length)) {
+            connection.close();
+            return;
+        }
+        return chunk;
+    };
+}
+
 // value: how long the other side may take to end once a machine ended its own, in milliseconds.
 const linger = 10_000;
 
