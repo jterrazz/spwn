@@ -23,8 +23,14 @@ const encoder = new TextEncoder();
 
 export type Asked = {
     readonly back?: string;
+    // value: what the keep of the program throws, as a connection cut while it is read.
+    readonly cut?: string;
+    // value: whether the guest never answers what reads its socket back.
+    readonly hangs?: boolean;
     readonly lacking?: string;
-    readonly proved?: boolean;
+    readonly proved?: 'unread' | boolean;
+    // value: called as the socket is read back.
+    readonly reading?: () => void;
     readonly refuses?: string;
     readonly sshd?: string;
 };
@@ -51,6 +57,15 @@ function connected(): Inward & { ended: boolean } {
         },
     };
     return connection;
+}
+
+// value: a step that ends only as it is cut.
+async function cutBy({ signal }: Context): Promise<never> {
+    const { promise, reject } = Promise.withResolvers<never>();
+    signal.addEventListener('abort', () => {
+        reject(new Error('the step was cut'));
+    });
+    return await promise;
 }
 
 // value: a guest dialed: what its steps answer, and its socket, noted as they are asked.
@@ -86,8 +101,12 @@ export function dialed(asked: Asked, did: string[], openings: Opened[]): Doorway
                 ? Promise.resolve()
                 : Promise.reject(new Error(asked.refuses)));
         },
-        run: async (_context, words) => {
+        run: async (context, words) => {
             did.push(words.includes('stat') ? 'stat' : (words[0] ?? ''));
+            if (did.at(-1) === 'stat') {
+                asked.reading?.();
+                await (asked.hangs === true ? cutBy(context) : Promise.resolve());
+            }
             const answers = { sh: at, stat: asked.back ?? right };
             const said = Object.entries(answers).find(([one]) => one === did.at(-1))?.[1];
             return await Promise.resolve({ errors: '', exit: 0, output: encoder.encode(said) });
@@ -116,31 +135,37 @@ function resting(waits: number[]): { next: () => void; wait: DoorPorts['wait'] }
 
 // value: the doors of a fleet the proof plays: what each opening did in order, the connections it holds, the waits
 // asked between two, and who called with what.
-export function stood(asked: Asked = {}) {
+export function stood(asked: Asked = {}, step?: number) {
     const did: string[] = [];
     const waits: number[] = [];
     const calls: { readonly caller: Caller; readonly context: Context; readonly way: Way }[] = [];
     const openings: Opened[] = [];
-    const fleet = { running: [dev] as readonly Running[] };
+    const fleet = { running: [dev] as Promise<readonly Running[]> | readonly Running[] };
     const clock = { now: 0 };
     const rest = resting(waits);
-    const doors = new Doors({
-        dial: async () => {
-            did.push('dial');
-            return await Promise.resolve(dialed(asked, did, openings));
+    const doors = new Doors(
+        {
+            dial: async () => {
+                did.push('dial');
+                return await Promise.resolve(dialed(asked, did, openings));
+            },
+            keep: async () => {
+                did.push('keep');
+                return await (asked.cut === undefined
+                    ? Promise.resolve(asked.lacking)
+                    : Promise.reject(new Error(asked.cut)));
+            },
+            now: () => clock.now,
+            proved: async () => {
+                did.push('proved');
+                const { proved = true } = asked;
+                return await Promise.resolve(proved === 'unread' ? undefined : proved);
+            },
+            running: async () => await fleet.running,
+            wait: rest.wait,
         },
-        keep: async () => {
-            did.push('keep');
-            return await Promise.resolve(asked.lacking);
-        },
-        now: () => clock.now,
-        proved: async () => {
-            did.push('proved');
-            return await Promise.resolve(asked.proved ?? true);
-        },
-        running: async () => await Promise.resolve(fleet.running),
-        wait: rest.wait,
-    });
+        step,
+    );
     const [context, end] = withCancel(background());
     const begin = async (): Promise<void> => {
         await doors.begin(context, (each, _connection, caller, way) => {

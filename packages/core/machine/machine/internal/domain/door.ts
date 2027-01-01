@@ -1,5 +1,6 @@
 import type { Admin } from '../../../../engine/system/contract/root.ts';
 import { agent, door, leaf, pipe, roots, socket } from '../../../../kernel/configuration/place.ts';
+import { inertOutput } from '../../../../kernel/secret/screen.ts';
 import { macOS } from './machine.ts';
 
 // value: the folder of the door from the home of the user the engine logs in as, and the user every part of it is of.
@@ -23,7 +24,8 @@ const sockets: readonly (readonly [Way, string])[] = [
 // opening, and the path of the engine's socket is answered.
 const preparing = [
     'export LC_ALL=C; umask 077',
-    'cd "$HOME" && mkdir -p "$1" && [ ! -L "$1" ] && chmod 700 "$1" && cd "$1" || exit 1',
+    `if [ -L "$HOME/$1" ]; then echo 'the folder of its door leads elsewhere' >&2; exit 1; fi`,
+    'cd "$HOME" && mkdir -p "$1" && chmod 700 "$1" && cd "$1" || exit 1',
     'begun() { echo $(ps -o lstart= -p "$1" 2>/dev/null); }',
     'ssh() { case "$(ps -o comm= -p "$1" 2>/dev/null)" in *sshd*) return 0;; *) return 1;; esac; }',
     'p=; s=; if [ -f held ]; then { read -r p; read -r s; } < held; fi',
@@ -38,10 +40,26 @@ export function prepare(): readonly string[] {
     return ['sh', '-c', preparing, 'sh', folder, ...sockets.map(([, name]) => name)];
 }
 
-// value: where the guest said the socket goes, none when it said anything but one absolute path to it.
+// value: how much of what a guest wrote is said, in characters.
+const most = 300;
+
+// invariant: what a guest wrote is said on one line, its control letters drawn, and cut.
+export function told(text: string): string {
+    const line = text
+        .slice(0, most)
+        .trim()
+        .replaceAll(/\s*\n\s*/gu, ' ');
+    const inert = inertOutput(line).slice(2);
+    return text.length > most || inert.length > most ? `${inert.slice(0, most - 1)}…` : inert;
+}
+
+// value: where the guest said the socket goes, none when it said anything but one absolute path to it, in letters that
+// show.
 export function placed(output: string): string | undefined {
-    const path = output.trim();
-    return path.startsWith('/') && path.endsWith(`/${folder}/${socket}`) && !path.includes('\n')
+    const path = output.replace(/\n$/u, '');
+    return path.startsWith('/') &&
+        path.endsWith(`/${folder}/${socket}`) &&
+        !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(path)
         ? path
         : undefined;
 }
@@ -67,12 +85,12 @@ export function readBack(system: string, path: string): readonly string[] {
 export function differs(output: string): string | undefined {
     const [folderRead = '', ...read] = output.trim().toLowerCase().split('\n');
     if (folderRead !== `${owner} 700 directory`) {
-        return `its folder in the machine reads \`${folderRead}\``;
+        return `its folder in the machine reads \`${told(folderRead)}\``;
     }
     const wrong = sockets.findIndex((_one, at) => read[at] !== `${owner} 600 socket`);
     return wrong === -1
         ? undefined
-        : `its ${sockets[wrong]?.[1]} in the machine reads \`${read[wrong] ?? ''}\``;
+        : `its ${sockets[wrong]?.[1]} in the machine reads \`${told(read[wrong] ?? '')}\``;
 }
 
 // value: the step that reads what the guest's sshd allows, which needs its host keys, so its superuser.
@@ -96,7 +114,7 @@ export function forbidden(output: string): string | undefined {
     for (const [setting, open] of refusing) {
         const line = said.find((one) => one.startsWith(`${setting} `));
         if (line !== undefined && !open.includes(line.slice(setting.length + 1).trim())) {
-            return `the SSH server of the machine forbids it: \`${line.trim()}\``;
+            return `the SSH server of the machine forbids it: \`${told(line)}\``;
         }
     }
     return undefined;

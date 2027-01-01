@@ -20,25 +20,17 @@ import type { Asked, Opened } from './stood.ts';
 
 const steps = new Set(['sh', 'stat']);
 
-// value: a fleet of the engine's own holding the Linux machine dev, its doors begun, with the programs a build ships:
-// its openings, who called, the
-// instant its disk was made, which a proof changes, and its command line. Its sshd says what the proof does, to root
-// alone.
-export async function wired(programs: ReadonlyMap<string, Program>, sshd: Asked = {}) {
-    const inside = new KeyedGuest();
-    const technology = new Technology({ disk: 300, name: 'base' }).leases(
-        'dev',
-        'behind',
-        '192.168.64.7',
-    );
-    const disk = { born: '5' };
-    const mark = technology.identity.bind(technology);
-    technology.identity = async (...asked) => `${await mark(...asked)}/1/2/3/4/${disk.born}`;
-    technology.inside = async (name, command) => await inside.inside(name, command);
-    const guest = new Guest(fingerprint(hostKey)).lay(programPath, built('0.1.0'));
+type Called = { readonly caller: Caller; readonly context: Context };
+
+// value: an engine over that Mac: its doors begun, who called, and its command line. Its sshd says what the proof does,
+// to root alone.
+async function engineOver(
+    { guest, shelf, technology }: World,
+    programs: ReadonlyMap<string, Program>,
+    sshd: Asked,
+) {
     const openings: Opened[] = [];
-    const calls: { readonly caller: Caller; readonly context: Context }[] = [];
-    const shelf = inProcess();
+    const calls: Called[] = [];
     const fleet = own({
         clock: () => made,
         key: lined(deviceLine()[0]),
@@ -69,13 +61,49 @@ export async function wired(programs: ReadonlyMap<string, Program>, sshd: Asked 
         const said = await words.told(given(background()), asked);
         return said.join('');
     };
-    await typed('machines', 'create', 'dev', '--image', 'base');
     const [context, end] = withCancel(background());
-    await fleet.engines.doors(context, (lived, _connection, caller) => {
-        calls.push({ caller, context: lived });
-    });
+    const begin = async (): Promise<void> => {
+        await fleet.engines.doors(context, (lived, _connection, caller) => {
+            calls.push({ caller, context: lived });
+        });
+    };
+    return { begin, calls, end, openings, typed };
+}
+
+type World = {
+    readonly guest: Guest;
+    readonly shelf: ReturnType<typeof inProcess>;
+    readonly technology: Technology;
+};
+
+// value: a Mac holding the Linux machine dev that runs the engine's own fleet, its doors begun, with the programs a
+// build ships: its openings, who called, the instant its disk was made, which a proof changes, its guest, its record,
+// its command line, and another engine opened over it once that one has ended.
+export async function wired(programs: ReadonlyMap<string, Program>, sshd: Asked = {}) {
+    const inside = new KeyedGuest();
+    const technology = new Technology({ disk: 300, name: 'base' }).leases(
+        'dev',
+        'behind',
+        '192.168.64.7',
+    );
+    const disk = { born: '5' };
+    const mark = technology.identity.bind(technology);
+    technology.identity = async (...asked) => `${await mark(...asked)}/1/2/3/4/${disk.born}`;
+    technology.inside = async (name, command) => await inside.inside(name, command);
+    const guest = new Guest(fingerprint(hostKey)).lay(programPath, built('0.1.0'));
+    const shelf = inProcess();
+    const world = { guest, shelf, technology };
+    const { begin, ...engine } = await engineOver(world, programs, sshd);
+    await engine.typed('machines', 'create', 'dev', '--image', 'base');
+    await begin();
     const creation = await creationOf(shelf)(background(), 'dev');
-    return { calls, creation, disk, end, openings, typed };
+    const another = async () => {
+        engine.end();
+        const next = await engineOver(world, programs, sshd);
+        await next.begin();
+        return next;
+    };
+    return { ...engine, another, creation, disk, guest, shelf };
 }
 
 // value: once `held` holds, or a second later.

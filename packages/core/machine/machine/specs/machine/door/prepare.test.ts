@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import {
+    chmodSync,
     existsSync,
     lstatSync,
     mkdirSync,
@@ -11,7 +12,15 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { differs, forbidden, placed, prepare } from '../../../internal/domain/door.ts';
+import {
+    allowed,
+    differs,
+    forbidden,
+    placed,
+    prepare,
+    told,
+    waitAfter,
+} from '../../../internal/domain/door.ts';
 
 const sockets = ['engine.sock', 'pipe.sock', 'agent.sock'];
 
@@ -23,10 +32,10 @@ function guest() {
     return {
         folder,
         home,
-        prepared: () =>
+        prepared: (programs = '') =>
             spawnSync(shell, words, {
                 encoding: 'utf8',
-                env: { HOME: home, PATH: process.env.PATH },
+                env: { HOME: home, PATH: `${programs}:${process.env.PATH}` },
                 timeout: 20_000,
             }),
         [Symbol.dispose]: () => {
@@ -49,6 +58,7 @@ async function standIn(home: string) {
     const name = join(home, 'sshd-session');
     symlinkSync(process.execPath, name);
     const child = spawn(name, ['-e', 'console.log(1); setTimeout(() => {}, 30000)'], {
+        detached: true,
         stdio: ['ignore', 'pipe', 'ignore'],
     });
     const ended = new Promise<null | string>((resolve) => {
@@ -64,9 +74,10 @@ async function standIn(home: string) {
 
 describe('prepare', () => {
     test('a folder others read is made private, and left sockets are removed', () => {
-        // Given - a folder open to all, with the sockets of an opening before
+        // Given - a folder made, then open to all, with the sockets of an opening before
         using home = guest();
-        mkdirSync(home.folder, { mode: 0o755, recursive: true });
+        home.prepared();
+        chmodSync(home.folder, 0o755);
         for (const name of sockets) {
             writeFileSync(join(home.folder, name), 'left');
         }
@@ -76,7 +87,9 @@ describe('prepare', () => {
 
         // Then - the folder is the user's alone, the files are gone, and the path is said
         expect(status).toBe(0);
-        expect(lstatSync(home.folder).mode % 0o1000).toBe(0o700);
+        expect(
+            [home.folder, join(home.folder, '..')].map((path) => lstatSync(path).mode % 0o1000),
+        ).toStrictEqual([0o700, 0o700]);
         expect(sockets.filter((name) => existsSync(join(home.folder, name)))).toStrictEqual([]);
         expect(placed(stdout)).toEndWith('/door/engine.sock');
     });
@@ -88,10 +101,11 @@ describe('prepare', () => {
         symlinkSync(home.home, home.folder);
 
         // When - the door is prepared
-        const { status } = home.prepared();
+        const { status, stderr } = home.prepared();
 
-        // Then - it fails
+        // Then - it fails, and says why
         expect(status).not.toBe(0);
+        expect(stderr).toBe('the folder of its door leads elsewhere\n');
     });
 
     test('the process of sshd noted by the opening before is ended, one begun at another instant is not', async () => {
@@ -104,12 +118,12 @@ describe('prepare', () => {
 
         // When - the door is prepared, then again with its own instant noted
         home.prepared();
-        const spared = begun(old.pid);
+        const spared = await Promise.race([old.ended, Bun.sleep(200).then(() => 'spared')]);
         writeFileSync(held, `${old.pid}\n${begun(old.pid)}\n`);
         home.prepared();
 
         // Then - only the second ended it
-        expect(spared).not.toBe('');
+        expect(spared).toBe('spared');
         await expect(old.ended).resolves.toBe('SIGTERM');
     });
 
@@ -124,6 +138,73 @@ describe('prepare', () => {
 
         // Then - the proof still runs
         expect(status).toBe(0);
+    });
+
+    test('a note of the opening before that is no number ends nothing', async () => {
+        // Given - a group of processes noted in the place of one, in a guest whose `ps` takes anything for sshd's
+        using home = guest();
+        mkdirSync(home.folder, { recursive: true });
+        const programs = join(home.home, 'programs');
+        mkdirSync(programs);
+        writeFileSync(join(programs, 'ps'), '#!/bin/sh\necho sshd\n', { mode: 0o755 });
+        const other = await standIn(home.home);
+        writeFileSync(join(home.folder, 'held'), `-${other.pid}\nsshd\n`);
+
+        // When - the door is prepared
+        home.prepared(programs);
+
+        // Then - the group still runs
+        const spared = await Promise.race([other.ended, Bun.sleep(200).then(() => 'spared')]);
+        other.kill();
+        expect(spared).toBe('spared');
+    });
+
+    test.each([
+        ['/home/admin', '', true],
+        ['home/admin', '', false],
+        ['/home/admin', '/../other', false],
+        ['/tmp/\u001B[2J', '', false],
+        ['/tmp/\u202E', '', false],
+        ['/tmp/one\n/two', '', false],
+    ])('the socket goes only where a guest said in plain letters: %j', (home, after, right) => {
+        // Given - what the guest answered
+        const said = `${home}/${prepare()[4]}/${prepare()[5]}${after}`;
+
+        // When - it is read
+        const path = placed(`${said}\n`);
+
+        // Then - it is that path, or none
+        expect(path).toBe(right ? said : undefined);
+    });
+
+    test('what a guest wrote is said on one line, its control letters drawn, and cut', () => {
+        // Given - an answer that clears a screen, hides its order and never ends
+        const wrote = `\u001B[2J all\n good \u202E${'x'.repeat(5000)}`;
+
+        // When - it is said alone, as its folder, and as a setting of its sshd
+        const said = [
+            told(wrote),
+            differs(wrote) ?? '',
+            forbidden(`disableforwarding ${wrote.replace('\n', '')}`) ?? '',
+        ];
+
+        // Then - each is short, and holds no letter that moves anything
+        expect(said[0]).toStartWith(String.raw`\u{1b}[2J all good \u{202e}xxx`);
+        expect(said.every((one) => one.length < 400 && !/[\p{Cc}\p{Cf}]/u.test(one))).toBe(true);
+    });
+
+    test('the waits grow to five minutes, and the settings are read for the user of the door', () => {
+        // Given - openings that failed one, nine and a thousand times in a row
+        // When - each next wait is asked
+        const waits = [1, 9, 1000].map((failed) => waitAfter(failed));
+
+        // Then - none is longer than five minutes, and sshd says what it allows that very user from here
+        expect(waits).toStrictEqual([1000, 256_000, 300_000]);
+        expect(allowed.command.args).toStrictEqual([
+            '-T',
+            '-C',
+            'user=admin,host=localhost,addr=127.0.0.1',
+        ]);
     });
 
     test.each([
