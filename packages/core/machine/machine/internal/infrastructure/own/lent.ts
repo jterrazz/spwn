@@ -1,5 +1,5 @@
 import { steppingOf } from '../../../../../kernel/call/stepping.ts';
-import type { Reach } from './lockdown.ts';
+import type { Reach } from '../../application/gateway/guest.ts';
 
 // value: the dial of a guest's sshd as every act of the engine makes it.
 // invariant: the act lends the engine's turn while the guest is dialed and while it runs a command, so a guest that

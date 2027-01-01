@@ -37,6 +37,13 @@ const paces = {
 // value: what a connection is for, known before it is dialed.
 export type Brings = keyof typeof paces;
 
+// value: what is done once a wait is over, in milliseconds.
+type Later = (then: () => void, ms: number) => void;
+
+function soon(then: () => void, ms: number): void {
+    setTimeout(then, ms);
+}
+
 function packet(size: number): void {
     if (size < leastPacket) {
         throw new ForbiddenError(`asked for packets of ${String(size)} bytes`);
@@ -112,6 +119,7 @@ function checked(protocol: Protocol, channels: NonNullable<Dialer['_chanMgr']>):
 function inTurns(
     stream: Duplex,
     read: (data: Buffer, from: number, to: number) => { cost: number; wait: number },
+    later: Later,
 ): Protocol['parse'] {
     let piece = few;
     const turn = (data: Buffer, from: number, to: number): void => {
@@ -123,7 +131,7 @@ function inTurns(
             at = end;
             if (wait > 0) {
                 stream.pause();
-                setTimeout(() => {
+                later(() => {
                     ending(data, end, to);
                 }, wait);
                 return;
@@ -149,6 +157,7 @@ export function guarded(
     client: Pick<Dialer, '_chanMgr' | '_protocol'>,
     stream: Duplex,
     brings: Brings = 'command',
+    later: Later = soon,
 ): void {
     const { _chanMgr: channels, _protocol: protocol } = client;
     if (channels === undefined || protocol === undefined) {
@@ -168,5 +177,5 @@ export function guarded(
         const cost = at - began + handed;
         return { cost, wait: Math.max(own.spent(at, cost), all.spent(at, cost)) };
     };
-    protocol.parse = inTurns(stream, read);
+    protocol.parse = inTurns(stream, read, later);
 }

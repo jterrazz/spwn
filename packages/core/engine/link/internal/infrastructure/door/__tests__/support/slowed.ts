@@ -10,22 +10,6 @@ export function busy(ms: number): void {
     }
 }
 
-// value: how long each wait asked for while `act` runs is, in milliseconds, none of which ever ends.
-export function waits(act: () => void): readonly number[] {
-    const { setTimeout: real } = globalThis;
-    const asked: number[] = [];
-    const noted = (_then: () => void, ms: number): void => {
-        asked.push(ms);
-    };
-    Object.assign(globalThis, { setTimeout: noted });
-    try {
-        act();
-    } finally {
-        Object.assign(globalThis, { setTimeout: real });
-    }
-    return asked;
-}
-
 // value: how long `act` takes, in milliseconds.
 export async function lasted(act: () => Promise<void>): Promise<number> {
     const from = performance.now();

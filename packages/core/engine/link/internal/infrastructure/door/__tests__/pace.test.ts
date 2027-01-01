@@ -7,17 +7,22 @@ import { guest } from '../guest.ts';
 import { Pace } from '../pace.ts';
 import { Held } from './support/held.ts';
 import { library } from './support/library.ts';
-import { busy, lasted, slowly, waits } from './support/slowed.ts';
+import { busy, lasted, slowly } from './support/slowed.ts';
 import { line, sshd } from './support/sshd.ts';
 
-// value: a connection each piece of which takes as long to read as the proof says, in milliseconds.
-function costly(ms: (size: number) => number, brings: Brings) {
+// value: a connection each piece of which takes as long to read as the proof says, in milliseconds; each wait it asks
+// for is handed to `later`, when one is given.
+function costly(
+    ms: (size: number) => number,
+    brings: Brings,
+    later?: (then: () => void, ms: number) => void,
+) {
     const read: number[] = [];
     const { client, protocol, stream } = library((_data, from, to) => {
         busy(ms(to - from));
         read.push(to - from);
     });
-    guarded(client, stream, brings);
+    guarded(client, stream, brings, later);
     return {
         comes: (size: number) => {
             protocol.parse(Buffer.alloc(size), 0, size);
@@ -88,20 +93,22 @@ describe('pace', () => {
         { brings: 'command', count: 5, ms: 40, wait: 40, what: 'all commands have three quarters' },
     ])('past a burst, $what', async ({ brings, count, ms, wait }) => {
         // Given - connections that take that long to read anything, one of the other kind, and nothing owed by any
-        const all = Array.from({ length: count }, () => costly(() => ms, brings));
+        const asked: number[] = [];
+        const noted = (_then: () => void, after: number): void => {
+            asked.push(after);
+        };
+        const all = Array.from({ length: count }, () => costly(() => ms, brings, noted));
         const other = costly(() => 5, brings === 'door' ? 'command' : 'door');
         await Bun.sleep(700);
 
         // When - something comes on each, one after the other
-        const last = waits(() => {
-            for (const { comes } of all) {
-                comes(1);
-            }
-        }).at(-1);
+        for (const { comes } of all) {
+            comes(1);
+        }
         other.comes(1);
 
         // Then - the last waits for what buys its time, and the other kind waits for nothing
-        expect(last).toBeWithin(wait - 1, wait * 1.15 + 5);
+        expect(asked.at(-1)).toBeWithin(wait - 1, wait * 1.15 + 5);
         expect([all.at(-1)?.stream.isPaused(), other.stream.isPaused()]).toStrictEqual([
             true,
             false,
