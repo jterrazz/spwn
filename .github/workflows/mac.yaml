@@ -6,6 +6,7 @@ on:
         types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
         paths:
             - .github/workflows/mac.yaml
+            - Makefile
             - apps/desktop/native/**
             - apps/desktop/specs/bench/**
             - packages/core/engine/system/**
