@@ -147,19 +147,19 @@ export function opened(
     return spawned(as(channel, entry), home, adds, { cwd: project, stdout: 'ignore' });
 }
 
-// value: what the command line said when asked in a home, as the channel given, within the milliseconds given.
+// value: what the command line said when asked in a home, as the channel given or the program laid in a machine (`guest`),
+// within the milliseconds given.
 export function told(
     home: string,
     args: readonly string[],
     adds: Readonly<Record<string, string>> = {},
-    how: { readonly channel?: Channel; readonly cwd?: string; readonly within?: number } = {},
+    how: {
+        readonly channel?: 'guest' | Channel;
+        readonly cwd?: string;
+        readonly within?: number;
+    } = {},
 ): Told {
     return toldBy([...as(how.channel ?? 'next', cli), ...args], home, adds, how);
-}
-
-// value: what the program laid in a machine says there, run from the sources with what its build alone bakes in.
-export function toldInGuest(home: string, args: readonly string[]): Told {
-    return toldBy([process.execPath, '--define', 'SPWN_GUEST:true', cli, ...args], home, {});
 }
 
 // value: a program of the system started in a home as the command line is, which keeps going.
