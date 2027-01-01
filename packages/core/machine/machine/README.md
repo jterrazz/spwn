@@ -426,7 +426,8 @@ What fails keeps the door shut, and `spwn machines show` says it on the line `do
 | `its connection ended, and Spwn opens it…`  | Wait: Spwn tries again, later each time                 |
 
 Another disk, no pinned key, no program and no room shut the door until the machine or Spwn
-starts again. Anything else is [tried again](internal/domain/door.ts), five minutes apart at most.
+starts again. What the record of the machine says alone, no identity, no program or no key, is
+said from the first answer; `Spwn is opening it` is said only past those. Anything else is [tried again](internal/domain/door.ts), five minutes apart at most.
 
 The [caller](../../kernel/call/caller.ts) is the creation the engine read before it opened
 the socket. Deleting the machine ends its connection, its calls and its watches at once, and

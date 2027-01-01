@@ -75,7 +75,7 @@ export class Host {
     readonly changes = observing(this);
     readonly #files = new SSHFiles();
     readonly moves = new Moves();
-    shut: ((id: string) => string | undefined) | undefined;
+    shut: ((context: Context, id: string) => Promise<string | undefined>) | undefined;
     readonly watchSignal = this.changes.signal;
     readonly watch = this.changes.watch;
     readonly recorded = async (context: Context) => await recorded(this, context);

@@ -181,10 +181,11 @@ describe('wired', () => {
         end();
     });
 
-    test('only a machine made whole may have a door', () => {
-        // Given - the record of a machine, then a build guest, one of an unread system and one still being made
+    test('only a machine made whole may have a door, and its record alone says what bars it', () => {
+        // Given - the record of a machine, one with no identity, no program and no pinned key, then a build guest, one of an unread system and one still being made
         const whole = {
             guest: 'disk',
+            host_key: 'ssh-ed25519 A',
             id: 'dev',
             image: 'base',
             made: '2027-01-01T00:00:00Z',
@@ -193,16 +194,33 @@ describe('wired', () => {
         };
 
         // When - each is asked for
-        const may = doorable([
-            whole,
-            { ...whole, image: 'base@sha256:0' },
-            { ...whole, system: 'unread' },
-            { ...whole, operation: 'token' },
-        ]);
+        const ways = {
+            programs: ships,
+            reach: async () => await Promise.reject(new Error('never dialed')),
+        };
+        const may = doorable(
+            [
+                whole,
+                { ...whole, guest: '' },
+                { ...whole, system: 'darwin' },
+                { ...whole, host_key: '' },
+                { ...whole, image: 'base@sha256:0' },
+                { ...whole, system: 'unread' },
+                { ...whole, operation: 'token' },
+            ],
+            ways,
+        );
 
-        // Then - the first alone, by its creation and its disk
+        // Then - the first four, by creation and disk, each but the first with why no door ever opens in it
+        const one = { creation: 'dev@20270101T000000Z', disk: 'disk', id: 'dev', system: 'linux' };
         expect(may).toStrictEqual([
-            { creation: 'dev@20270101T000000Z', disk: 'disk', id: 'dev', system: 'linux' },
+            { ...one, barred: undefined },
+            { ...one, barred: 'Spwn cannot prove it made it', disk: '' },
+            { ...one, barred: 'this build of Spwn has no program for it', system: 'darwin' },
+            { ...one, barred: 'no key of its SSH server is pinned' },
+        ]);
+        expect(doorable([whole], { programs: ships })).toStrictEqual([
+            { ...one, barred: 'this engine opens no door' },
         ]);
     });
 
