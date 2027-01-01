@@ -120,7 +120,6 @@ export type Question = { readonly call: string; readonly input: string; readonly
 export const questions: readonly Question[] = [naming];
 
 const stores = [...machines, images, installs, scopes, setups, store, levelStore, ...ruleStores];
-const guestLogin = { most: 1_048_576, user: 'admin' };
 // value: the calls that read the Library, whose refusal of a read (`unread`) each says as its own.
 const readers = /^(?:checks|images|machinefile|plugins|settings)\.|^machines\.create$/u;
 
@@ -236,7 +235,8 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         home: homeOf({ ...grounds.home, programs: grounds.system.programs }),
         journal: given.builds.upkeep.journal,
         key: reach.own,
-        ...knowing(reach.shelf),
+        knows: knowing(reach.shelf).knows,
+        locks: knowing(reach.shelf).locks,
         mac: grounds.system.programs,
         machinefiles: given.builds.by?.instances,
         measured: grounds.mac === true,
@@ -246,7 +246,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         pressure: given.builds.upkeep.pressure(grounds.system, grounds.home.path),
         programs: shipped(grounds.guests),
         random: grounds.kernel.random,
-        reach: guestDial({ own: reach.own, sign: reach.sign }, guestLogin),
+        reach: guestDial({ own: reach.own, sign: reach.sign }, { most: 1_048_576, user: 'admin' }),
         ...(given.root === undefined ? {} : { root: given.root }),
         scoped: async (...asked) => await toldOf(scope?.now(...asked)),
         shelf: reach.shelf,
