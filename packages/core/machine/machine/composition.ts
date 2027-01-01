@@ -152,7 +152,7 @@ export type Owned = Reads &
         readonly reached?: number;
         readonly root?: Root;
         readonly shelf: Shelf;
-        readonly ssh?: SSH;
+        readonly ssh?: SSH | undefined;
         readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
         readonly warn?: (title: string, body: string) => void;
     };

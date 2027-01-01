@@ -24,7 +24,7 @@ const counting = fileURLToPath(new URL('counting.ts', import.meta.url));
 
 // value: the states Spwn is at rest in, as a person meets them: the window closed with no machine, closed with one
 // machine that runs, the page of machines open with that machine, and the page of this computer open with that machine
-// and a clone of its owner's followed.
+// and a folder of its owner's opened.
 export const states = [
     'closed-no-machine',
     'closed-one-machine',
@@ -74,32 +74,15 @@ async function started(place: Place): Promise<void> {
     await asked(place, 'machines.start', { name: 'dev' });
 }
 
-// value: a clone its owner keeps, one plugin in it, which the Library follows.
-async function followed(place: Place, clone: string): Promise<void> {
-    mkdirSync(join(clone, 'plugins'), { mode: 0o755, recursive: true });
-    writeFileSync(join(clone, 'plugins', 'lint.yaml'), "kind: plugin\nsummary: 'Lint.'\n");
-    const git = (...args: readonly string[]): void => {
-        const ran = Bun.spawnSync(['git', '-C', clone, ...args], {
-            env: {
-                GIT_CONFIG_GLOBAL: '/dev/null',
-                GIT_CONFIG_NOSYSTEM: '1',
-                PATH: '/usr/bin:/bin',
-            },
-        });
-        if (ran.exitCode !== 0) {
-            throw new Error(`git ${args.join(' ')}: ${ran.stderr.toString()}`);
-        }
-    };
-    const who = ['-c', 'user.name=a', '-c', 'user.email=a@example.com'];
-    git('init', '-q', '-b', 'main');
-    git('remote', 'add', 'origin', 'https://example.com/fleet.git');
-    git('add', '.');
-    git(...who, 'commit', '-q', '-m', 'one');
-    const alone = Bun.spawnSync(['/bin/chmod', '-R', 'go-w', clone]);
+// value: a folder its owner keeps, one plugin in it, which the Library opened.
+async function followed(place: Place, folder: string): Promise<void> {
+    mkdirSync(join(folder, 'plugins'), { mode: 0o755, recursive: true });
+    writeFileSync(join(folder, 'plugins', 'lint.yaml'), "kind: plugin\nsummary: 'Lint.'\n");
+    const alone = Bun.spawnSync(['/bin/chmod', '-R', 'go-w', folder]);
     if (alone.exitCode !== 0) {
-        throw new Error('the clone was left to others');
+        throw new Error('the folder was left to others');
     }
-    await asked(place, 'sources.add', { clone, name: 'fleet' });
+    await asked(place, 'sources.open', { name: 'fleet', path: folder });
 }
 
 // value: the programs started until now, as the stand-in for `tart` wrote each one down; a script handed to a guest

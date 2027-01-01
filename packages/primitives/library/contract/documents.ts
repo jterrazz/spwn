@@ -13,10 +13,15 @@ export type File = {
     readonly system?: 'linux' | 'macos';
     readonly tags?: readonly string[];
     readonly accounts?: Readonly<Record<string, string>>;
+    // value: what is wrong with the file, each in one sentence; it is listed all the same.
+    readonly faults?: readonly string[];
+    // value: when the file was last written, as an ISO date.
+    readonly written?: string;
 };
 
 const tags = wire.list(wire.text());
 const named = wire.map(wire.text());
+const faults = wire.list(wire.text());
 
 const file = wire.document('File', {
     name: wire.text(),
@@ -29,23 +34,33 @@ const file = wire.document('File', {
     system: wire.sometimes(wire.words('linux', 'macos')),
     tags: wire.sometimes(tags),
     accounts: wire.sometimes(named),
+    faults: wire.sometimes(faults),
+    written: wire.sometimes(wire.text()),
 });
 
 export type Kind = { readonly files: readonly File[]; readonly kind: string };
 
 const kind = wire.document('Kind', { kind: wire.text(), files: wire.list(file) });
 
-// value: one source: its kinds, or, for a shared source that cannot be read, none and why.
+// value: one source: its kinds, or, for a shared source that cannot be read, none and why. A folder of this Mac has its
+// path, and is `writable` while it is read: Spwn may make a file in it when asked. `faults` is what is wrong beside
+// its files, each in one sentence.
 export type Source = {
+    readonly faults?: readonly string[];
     readonly kinds: readonly Kind[];
+    readonly path?: string;
     readonly source: string;
     readonly unread?: string;
+    readonly writable: boolean;
 };
 
 export const source = wire.document('Source', {
     source: wire.text(),
+    path: wire.sometimes(wire.text()),
+    writable: wire.bool(),
     kinds: wire.list(kind),
     unread: wire.sometimes(wire.text()),
+    faults: wire.sometimes(faults),
 });
 
 // value: the Library as a tree: each source, each kind, each file; yours first, then what ships, then each shared
@@ -112,33 +127,23 @@ export type Validated = { readonly checked: number };
 
 export const validated = wire.document('Validated', { checked: wire.integer() });
 
-// value: what a clone's answer says of the files of its work tree that differ from its HEAD: they are never read, and
-// never counted, since counting them would run what the clone's own configuration names.
-export const notCounted = 'not counted';
-
-// value: a shared source this Mac follows: its name, its address, the folder of the repository its files are under,
-// and the commit its copy stands at; for a clone the owner keeps, its path, whether its HEAD has moved from that
-// commit, and that the files of its work tree that differ are not counted; or, for a clone that could not be read, the
-// code of the failure that a read of it is refused with, in place of the two.
+// value: a source as `sources list` says it: a folder of this Mac by its path, or a repository by its address, the
+// folder its files are under and the commit its copy stands at; and why it cannot be read, when it cannot.
 export type Followed = {
-    readonly clone?: string;
-    readonly commit: string;
-    readonly dirty?: string;
+    readonly commit?: string;
     readonly fault?: string;
-    readonly folder: string;
-    readonly moved?: boolean;
+    readonly folder?: string;
     readonly name: string;
-    readonly url: string;
+    readonly path?: string;
+    readonly url?: string;
 };
 
 export const followed = wire.document('Followed', {
     name: wire.text(),
-    url: wire.text(),
-    folder: wire.text(),
-    commit: wire.text(),
-    clone: wire.sometimes(wire.text()),
-    moved: wire.sometimes(wire.bool()),
-    dirty: wire.sometimes(wire.text()),
+    path: wire.sometimes(wire.text()),
+    url: wire.sometimes(wire.text()),
+    folder: wire.sometimes(wire.text()),
+    commit: wire.sometimes(wire.text()),
     fault: wire.sometimes(wire.text()),
 });
 
@@ -146,19 +151,41 @@ export type Sources = { readonly sources: readonly Followed[] };
 
 export const sources = wire.document('Sources', { sources: wire.list(followed) });
 
-// value: a source no longer followed, and the files of yours that still name one of its files; nothing is deleted.
-export type Removed = { readonly name: string; readonly pointed: readonly string[] };
+// value: a folder opened as a source: the name its files are given, its real path, how many files of the Library it
+// holds, what is wrong in it, each in one sentence, and the name its files call it by when that is another.
+export type OpenedFolder = {
+    readonly expects?: string;
+    readonly faults: readonly string[];
+    readonly files: number;
+    readonly name: string;
+    readonly path: string;
+};
+
+export const openedFolder = wire.document('OpenedFolder', {
+    name: wire.text(),
+    path: wire.text(),
+    files: wire.integer(),
+    faults,
+    expects: wire.sometimes(wire.text()),
+});
+
+// value: a source no longer followed, the files of yours and of your folders that still name one of its files, and the
+// machines that follow one; nothing is deleted.
+export type Removed = {
+    readonly machines: readonly string[];
+    readonly name: string;
+    readonly pointed: readonly string[];
+};
 
 export const removed = wire.document('Removed', {
     name: wire.text(),
     pointed: wire.list(wire.text()),
+    machines: wire.list(wire.text()),
 });
 
-// value: what a source moved by, file by file, from the commit its copy stood at to the one it stands at now; a
-// clone's move also says that the files of its work tree that differ from that HEAD are not counted.
+// value: what a source moved by, file by file, from the commit its copy stood at to the one it stands at now.
 export type Moved = {
     readonly changed: readonly string[];
-    readonly dirty?: string;
     readonly from: string;
     readonly name: string;
     readonly to: string;
@@ -169,7 +196,6 @@ const moved = wire.document('Moved', {
     from: wire.text(),
     to: wire.text(),
     changed: wire.list(wire.text()),
-    dirty: wire.sometimes(wire.text()),
 });
 
 export type Updated = { readonly sources: readonly Moved[] };

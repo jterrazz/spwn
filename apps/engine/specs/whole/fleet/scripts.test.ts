@@ -45,7 +45,7 @@ describe('scripts', () => {
         // Given - an Ubuntu with one plugin installed by a short script, and a plan of the file it follows
         const { engine, place } = await openedOver('linux');
         await started(place);
-        const clone = followed(place, files);
+        const folder = followed(place, files);
         const body = join(homed(), 'served');
         writeFileSync(body, 'echo short\n');
         const back = replaced(place, 'curl', `cat '${body}'\n`);
@@ -67,8 +67,7 @@ describe('scripts', () => {
             update: asked(place, ...update),
         };
         back();
-        edited(clone, 'asked', '        apt: asked\n');
-        asked(place, 'sources', 'update', 'fleet', '--yes');
+        edited(folder, 'asked', '        apt: asked\n');
         const repaired = [
             asked(place, 'plugins', 'plan', '@fleet/asked', ...on),
             installs('@fleet/asked'),

@@ -1,7 +1,7 @@
 import { renameSync } from 'node:fs';
 
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
-import { cloned, openedOver, said, started } from './__setup__/fleet.ts';
+import { folderAt, openedOver, said, started } from './__setup__/fleet.ts';
 import { answer, asked, done, refusal, subject } from './__setup__/repairs.ts';
 
 afterAll(async () => {
@@ -12,12 +12,12 @@ describe('away', () => {
     // invariant: a source whose folder is away refuses the files that name it, by its name, and no other: a file of
     // the store is planned as before.
     test('a source that cannot be read refuses only what names it', async () => {
-        // Given - a Linux machine, and the fleet followed at a clone whose folder was then moved
+        // Given - a Linux machine, and the fleet open as a folder that was then moved
         const { engine, place } = await openedOver('linux');
         const made = await started(place);
-        const clone = cloned(homed());
-        said(place, ['sources', 'add', 'fleet', '--clone', clone]);
-        renameSync(clone, `${clone}-away`);
+        const folder = folderAt(homed());
+        said(place, ['sources', 'open', folder, '--name', 'fleet']);
+        renameSync(folder, `${folder}-away`);
 
         // When - a file of the store and one of the fleet are planned, and the Library is listed
         const shipped = asked(place, 'machinefile', 'plan', '@spwn/developer', '--on', 'dev');

@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { homed, unmade } from '../__setup__/homes.ts';
-import { cloned, dataOf, doesOf, openedOver, said, started } from './__setup__/fleet.ts';
+import { dataOf, doesOf, folderAt, openedOver, said, started } from './__setup__/fleet.ts';
 
 afterAll(async () => {
     await unmade();
@@ -79,7 +79,7 @@ plugins:
 
 const files = ['heir', 'child', 'versioned', 'own', 'wary'] as const;
 
-// value: the fleet of the policy written in a folder of its own, to be cloned as the owner's.
+// value: the fleet of the policy written in a folder of its own, to be copied as the owner's.
 function policyFleet(): string {
     const folder = join(homed(), 'policy');
     for (const [kind, named] of Object.entries(written)) {
@@ -106,14 +106,14 @@ function causeOf(stdout: string): string {
     return typeof error === 'object' && error !== null ? String(Reflect.get(error, 'cause')) : '';
 }
 
-// invariant: each file is read as the owner reads it: a clone of his fleet added as a source, each file validated,
+// invariant: each file is read as the owner reads it: a folder of his fleet opened, each file validated,
 // followed, planned, then left; the guest holds Bun besides the system's own managers, so every manager of the tool
 // but apt on a Mac, and Homebrew on Linux, is there.
 async function judged(system: 'linux' | 'macos'): Promise<Readonly<Record<string, Judged>>> {
     const { engine, place, state } = await openedOver(system);
     writeFileSync(state, JSON.stringify({ held: ['bun'], ran: [], refused: [], system }));
     await started(place);
-    said(place, ['sources', 'add', 'fleet', '--clone', cloned(homed(), policyFleet())]);
+    said(place, ['sources', 'open', folderAt(homed(), policyFleet()), '--name', 'fleet']);
     const seen: Record<string, Judged> = {};
     for (const name of files) {
         const validated = said(place, [

@@ -1,14 +1,12 @@
 import { sources } from '@spwn/core/engine/engine';
-import { judgeOf, realKernel } from '@spwn/core/engine/system';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { inProcess } from '@spwn/core/kernel/record/process';
-import { chmodSync, existsSync, linkSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { linkSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { program } from '../program.ts';
-import type { Beside } from '../program.ts';
 import { cleared, short } from './support/ground.ts';
-import { laidOut, lay } from './support/laid.ts';
+import { asked, gitIn, laidOut, lay } from './support/laid.ts';
 
 const context = background();
 const decoder = new TextDecoder();
@@ -18,60 +16,10 @@ const secret = "kind: plugin\nsummary: 'the secret outside'\n";
 
 afterEach(cleared);
 
-// value: the end of a process this proof never asks for: the real kernel is handed it, and nothing here ends one.
-function ended(code: number): never {
-    throw new Error(`the proof asked to end with ${String(code)}`);
-}
-
-// value: one call of the Library asked through the program, as the command line asks it: whether it was refused, and
-// everything it said, its answer or its refusal down to the first cause.
-async function asked(
-    beside: Beside,
-    name: string,
-    input: Readonly<Record<string, string>>,
-): Promise<{ readonly refused: boolean; readonly said: string }> {
-    const handler = beside.calls.find((one) => one.meta().name === name);
-    if (handler === undefined) {
-        throw new Error(`the program composes no ${name}`);
-    }
-    try {
-        return {
-            refused: false,
-            said: JSON.stringify(await handler.invoke(context, JSON.stringify(input))),
-        };
-    } catch (error) {
-        const said: string[] = [];
-        for (let at: unknown = error; at instanceof Error; at = at.cause) {
-            said.push(at.message);
-        }
-        return { refused: true, said: said.join(' <- ') };
-    }
-}
-
 function outside(): string {
     const at = join(short(), 'secret.yaml');
     writeFileSync(at, secret);
     return at;
-}
-
-function gitIn(folder: string, ...args: readonly string[]): string {
-    const ran = Bun.spawnSync(['git', '-C', folder, ...args], {
-        env: {
-            GIT_AUTHOR_DATE: '2026-12-03T09:00:00Z',
-            GIT_AUTHOR_EMAIL: 'proof@spwn.invalid',
-            GIT_AUTHOR_NAME: 'proof',
-            GIT_COMMITTER_DATE: '2026-12-03T09:00:00Z',
-            GIT_COMMITTER_EMAIL: 'proof@spwn.invalid',
-            GIT_COMMITTER_NAME: 'proof',
-            GIT_CONFIG_NOSYSTEM: '1',
-            HOME: folder,
-            PATH: dirname(Bun.which('git') ?? '/usr/bin/git'),
-        },
-    });
-    if (ran.exitCode !== 0) {
-        throw new Error(`git ${args.join(' ')}: ${ran.stderr.toString()}`);
-    }
-    return ran.stdout.toString().trim();
 }
 
 describe('shelved', () => {
@@ -190,126 +138,18 @@ describe('shelved', () => {
             await asked(beside, 'library.list', { source: 'acme' }),
             await asked(beside, 'library.validate', { name: '@acme/lint' }),
         ];
-        const [raw, found] = await beside.plugin(context, '@acme/stolen');
+        const tree = await beside.plugin(context, '@acme/stolen').catch(String);
 
-        // Then - none says the secret, the link is never shown, the tree read hands nothing, and the file is as it was
+        // Then - none says the secret, the link is never shown, the tree read names it, and the file is as it was
         expect(told.map((one) => one.said.includes('secret outside'))).toStrictEqual([
             false,
             false,
             false,
         ]);
         expect(told[0]?.refused).toBe(true);
-        expect([found, decoder.decode(raw)]).toStrictEqual([false, '']);
+        expect(tree).toContain('plugins/stolen.yaml');
+        expect(String(tree)).not.toContain('secret outside');
         expect(readFileSync(secretAt, 'utf8')).toBe(secret);
-    });
-
-    // invariant: a clone the owner keeps is followed by its path through the program, kept by the engine's record, read
-    // at the commit it was added at whatever its work tree holds, and refused once its HEAD moved until `sources update`
-    // takes the new one; a program handed no judge follows no clone.
-    test('a clone the owner keeps is followed by its path, read at its commit, and its moved HEAD refuses every read until sources update', async () => {
-        // Given - a clone with a plugin, its origin over ssh, and the program judging clones by the real kernel
-        const { grounds } = await laidOut();
-        const clone = join(short(), 'fleet');
-        lay(join(clone, 'plugins/lint.yaml'), "kind: plugin\nsummary: 'Lint.'\n");
-        lay(join(clone, 'machinefiles/dev.yaml'), "kind: machinefile\nsummary: 'Dev.'\n");
-        gitIn(clone, 'init', '-q');
-        gitIn(clone, 'add', '-A');
-        gitIn(clone, 'commit', '-q', '-m', 'one');
-        const first = gitIn(clone, 'rev-parse', 'HEAD');
-        gitIn(clone, 'remote', 'add', 'origin', 'git@github.com:acme/fleet.git');
-        ownedAlone(clone);
-        const shelf = inProcess();
-        const judged = judgeOf(realKernel(ended), []);
-        const beside = program({ ...grounds, judged }).beside({ shelf });
-        const unjudged = program(grounds).beside({ shelf: inProcess() });
-
-        // When - it is added, read, edited, read, moved by a commit, read, updated and read
-        const added = await asked(beside, 'sources.add', { name: 'fleet', clone });
-        const [kept] = await sources(shelf).get(context, 'fleet');
-        const read = await beside.library(context, '@fleet/dev');
-        const pinned = read[2];
-        lay(join(clone, 'plugins/lint.yaml'), "kind: plugin\nsummary: 'Edited.'\n");
-        const edited = await asked(beside, 'library.show', { name: '@fleet/lint' });
-        gitIn(clone, 'commit', '-q', '-am', 'two');
-        const moved = await asked(beside, 'library.show', { name: '@fleet/lint' });
-        await asked(beside, 'sources.update', { name: 'fleet' });
-        const updated = await asked(beside, 'library.show', { name: '@fleet/lint' });
-        const refused = await asked(unjudged, 'sources.add', { name: 'fleet', clone });
-
-        // Then - the record names the clone, the read is the commit's, refused once moved, and the new one after
-        expect([added.refused, kept?.clone, kept?.address, pinned]).toStrictEqual([
-            false,
-            clone,
-            'git@github.com:acme/fleet.git',
-            first,
-        ]);
-        expect([
-            edited.said.includes('Lint.'),
-            moved.refused && moved.said.startsWith('library.clone-moved'),
-            updated.said.includes('Edited.'),
-            refused.refused,
-        ]).toStrictEqual([true, true, true, true]);
-    });
-
-    // invariant: `sources update` of a clone whose recorded commit is gone, after a rebase and a prune, answers every
-    // file of the new commit as changed and moves the record, never a failure that stays.
-    test('a clone whose recorded commit was rewritten and pruned updates to its new HEAD, every file said changed', async () => {
-        // Given - a clone followed at its first commit, then that commit amended and the old one pruned away
-        const { grounds } = await laidOut();
-        const clone = laidClone(join(short(), 'fleet'));
-        const beside = program({ ...grounds, judged: judgeOf(realKernel(ended), []) }).beside({
-            shelf: inProcess(),
-        });
-        await asked(beside, 'sources.add', { name: 'fleet', clone });
-        lay(join(clone, 'plugins/lint.yaml'), "kind: plugin\nsummary: 'Amended.'\n");
-        gitIn(clone, 'commit', '-q', '--amend', '-am', 'one, amended');
-        gitIn(clone, 'reflog', 'expire', '--expire=now', '--all');
-        gitIn(clone, 'gc', '-q', '--prune=now');
-        ownedAlone(clone);
-
-        // When - it is updated, then read
-        const updated = await asked(beside, 'sources.update', { name: 'fleet' });
-        const read = await asked(beside, 'library.show', { name: '@fleet/lint' });
-
-        // Then - the update says both files changed, and the new commit is read
-        expect([
-            updated.refused,
-            updated.said.includes('"changed":["machinefiles/dev.yaml","plugins/lint.yaml"]'),
-            read.said.includes('Amended.'),
-        ]).toStrictEqual([false, true, true]);
-    });
-
-    // invariant: no clone is followed under the data of either channel of the program, whose copies are checked out
-    // and cleaned there, by its own path or by a path that reaches it through a link.
-    test("a clone under either channel's data, or reached there through a link, is refused", async () => {
-        // Given - grounds naming both channels' data, a clone under the other's, one under its own through a link
-        const { grounds, above } = await laidOut();
-        const other = join(above, 'home', '.local/share/spwn');
-        const theirs = laidClone(join(other, 'sources', 'fleet'));
-        laidClone(join(grounds.data, 'kept', 'fleet'));
-        const alias = join(short(), 'alias');
-        symlinkSync(grounds.data, alias);
-        const beside = program({
-            ...grounds,
-            channels: [grounds.data, other],
-            judged: judgeOf(realKernel(ended), []),
-        }).beside({ shelf: inProcess() });
-
-        // When - each is added
-        const told = [
-            await asked(beside, 'sources.add', { name: 'theirs', clone: theirs }),
-            await asked(beside, 'sources.add', {
-                name: 'aliased',
-                clone: join(alias, 'kept', 'fleet'),
-            }),
-        ];
-
-        // Then - each is refused, and neither is followed
-        const { said } = await asked(beside, 'sources.list', {});
-        expect([told.map((one) => one.refused), said]).toStrictEqual([
-            [true, true],
-            '{"sources":[]}',
-        ]);
     });
 
     // invariant: a plugin written as its own folder is read alike from a source of the owner and from the
@@ -356,36 +196,3 @@ describe('shelved', () => {
         ).toStrictEqual(['export A=1\n', 'echo tool\n']);
     });
 });
-
-// value: a clone of the proof's own at a path, its origin over ssh, one commit of a plugin and a Machinefile, its
-// folder and its .git written by its user alone.
-function laidClone(clone: string): string {
-    lay(join(clone, 'plugins/lint.yaml'), "kind: plugin\nsummary: 'Lint.'\n");
-    lay(join(clone, 'machinefiles/dev.yaml'), "kind: machinefile\nsummary: 'Dev.'\n");
-    gitIn(clone, 'init', '-q');
-    gitIn(clone, 'add', '-A');
-    gitIn(clone, 'commit', '-q', '-m', 'one');
-    gitIn(clone, 'remote', 'add', 'origin', 'git@github.com:acme/fleet.git');
-    ownedAlone(clone);
-    return clone;
-}
-
-// value: a clone's folder, its .git, its objects, its refs, its HEAD, its config and its packed refs made its user's to
-// write alone, whatever the mask of the computer that laid them.
-function ownedAlone(clone: string): void {
-    const git = join(clone, '.git');
-    for (const folder of [
-        clone,
-        git,
-        join(git, 'objects'),
-        join(git, 'refs'),
-        join(git, 'refs', 'heads'),
-    ]) {
-        chmodSync(folder, 0o755);
-    }
-    for (const file of [join(git, 'HEAD'), join(git, 'config'), join(git, 'packed-refs')]) {
-        if (existsSync(file)) {
-            chmodSync(file, 0o644);
-        }
-    }
-}

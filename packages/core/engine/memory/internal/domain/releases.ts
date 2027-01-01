@@ -1,4 +1,5 @@
 import type { Row } from '../../../../kernel/record/record.ts';
+import { opened } from './opened.ts';
 
 // value: the rows of the memory as a step of a release rewrites them, on the one connection, inside the one step that
 // brings the memory forward.
@@ -17,7 +18,8 @@ export type Step = (rows: Rows) => void;
 // that brings the memory of the entry before it to its own shape.
 export type Release = { readonly release: string; readonly stamp: number; readonly step?: Step };
 
-// invariant: optional journal, package, image and machine fields, and the copies a move left, need no row rewrite.
+// invariant: optional journal, package, image and machine fields, and the copies a move left, need no row rewrite; a clone
+// becomes a folder.
 export const releases: readonly Release[] = [
     { release: '0.9', stamp: 74_867_634 },
     { release: '0.10', stamp: 1_154_421_698, step: () => undefined },
@@ -33,7 +35,8 @@ export const releases: readonly Release[] = [
     { release: '0.20', stamp: 328_313_342, step: () => undefined },
     { release: '0.21', stamp: 1_101_045_583, step: () => undefined },
     { release: '0.22', stamp: 1_360_847_454, step: () => undefined },
-    { release: '0.23', stamp: 116_631_012, step: () => undefined },
+    { release: '0.23', stamp: 2_142_087_853, step: opened },
+    { release: '0.24', stamp: 1_085_758_986, step: () => undefined },
 ];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and

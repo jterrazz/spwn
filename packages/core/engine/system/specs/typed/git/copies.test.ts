@@ -56,6 +56,19 @@ class Holding implements Runner {
 }
 
 onGuest('a copy on the real git', () => {
+    // invariant: the first git of a fresh machine takes seconds to start, and none after it does: that one start has a
+    // limit of its own here, before the proofs that are held to the limit of every test.
+    test('the first git of a fresh machine lays a copy of two commits', async () => {
+        // Given - a machine where no git may have run yet
+        const { programs } = createSystem(realKernel(ending));
+
+        // When - a repository of two commits is laid
+        const { commits } = await twice(programs, places.place(), places);
+
+        // Then - each commit has a name of its own
+        expect(new Set(commits).size).toBe(2);
+    }, 60_000);
+
     // invariant: `status` says every file of a copy that differs from the commit it stands at, changed, added or
     // ignored, and a checkout, the step an update lays its commit by, leaves the copy holding that commit's files alone.
     test('a copy that holds a file its commit does not is said, and a checkout leaves the commit alone', async () => {

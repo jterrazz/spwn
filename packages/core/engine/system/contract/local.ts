@@ -137,6 +137,12 @@ export type Local = {
     readonly pid: number;
     readonly signalled: (handler: (signal: 'SIGINT' | 'SIGTERM') => void) => () => void;
     readonly uid: number;
+    // value: the files below a folder for one use of them: opened when it starts and let go when it ends, however it
+    // ends, so nothing holds the disk the folder is on in between.
+    readonly visited: <Value>(
+        root: string,
+        use: (files: Files) => Promise<Value>,
+    ) => Promise<Value>;
     readonly wait: (ms: number, cancelled?: AbortSignal, reason?: string) => Promise<void>;
 };
 

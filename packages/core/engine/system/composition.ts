@@ -1,12 +1,5 @@
 import type { Context } from '../../kernel/confirmation/context.ts';
-import type {
-    Clone as Cloning,
-    Copies,
-    Judge,
-    Marked,
-    Standing,
-    Git as Typed,
-} from './contract/git.ts';
+import type { Copies, Judge, Marked, Standing, Git as Typed } from './contract/git.ts';
 import type { Door, Kernel, Signal } from './contract/kernel.ts';
 import type { Runner as Runs, System } from './contract/local.ts';
 import type { Guard, GuestRun, Pipes, Root, RootPort } from './contract/root.ts';
@@ -15,7 +8,6 @@ import type { Attended as Attends, Sessions as Read } from './contract/terminal.
 import { account as accountOf } from './internal/application/account.ts';
 import { Attended } from './internal/application/attended.ts';
 import { Chosen } from './internal/application/chosen.ts';
-import { Clone as Cloned } from './internal/application/clone.ts';
 import { Git } from './internal/application/git.ts';
 import { Installs } from './internal/application/installs.ts';
 import { asked as askedOf } from './internal/application/root/asked.ts';
@@ -37,7 +29,7 @@ import { typing } from './internal/application/typing.ts';
 import { booted } from './internal/infrastructure/local/booted.ts';
 import { looked } from './internal/infrastructure/local/housed.ts';
 import { aside, opened, standing } from './internal/infrastructure/local/local.ts';
-import { markOf as marked, settledOf, textOf } from './internal/infrastructure/local/marked.ts';
+import { markOf as marked } from './internal/infrastructure/local/marked.ts';
 import { guardDigest } from './internal/infrastructure/local/sums.ts';
 
 export { counts, realKernel } from './internal/infrastructure/local/kernel.ts';
@@ -45,10 +37,10 @@ export type { Tally } from './internal/domain/counts.ts';
 export type { Ending } from './internal/infrastructure/local/kernel.ts';
 export { errNoGit } from './internal/application/chosen.ts';
 export { errAddress, errCommit, errCopy } from './internal/application/git.ts';
-export { errForeign, errNoClone, verbs } from './internal/application/clone.ts';
-export { errForged } from './internal/application/descent.ts';
-export type { Entry, Judge, Standing } from './contract/git.ts';
-export type { Cloning as Clone };
+export { foreignOf, isUnder } from './internal/domain/owned.ts';
+export type { Foreign } from './internal/domain/owned.ts';
+export type { Judge, Standing } from './contract/git.ts';
+export type { Local } from './contract/local.ts';
 export type { Files } from './contract/files.ts';
 export {
     changed,
@@ -190,32 +182,26 @@ export function markOf(kernel: Pick<Kernel, 'boot'>): Marked {
     return marked(kernel.boot);
 }
 
-// value: git in a clone the owner keeps, run by the runner it is handed as a read-only typed program of three verbs,
-// each run after the clone is judged by the judge it is handed.
-export function clone(runner: Runs, path: string, home: string, judge: Judge): Cloning {
-    return new Cloned(runner, path, home, judge);
-}
-
-// value: the judge of a clone over a kernel: what stands at a path read with no link followed, the real path of a
-// path, and the user the kernel runs as; no clone lies under one of the folders refused.
-export function judgeOf(
-    kernel: Pick<Kernel, 'boot' | 'clock' | 'self'>,
-    refused: readonly string[],
-): Judge {
+// value: the judge of the owner's folders over a kernel: what stands at a path read with no link followed, the real path
+// of a path, the names under a folder, and the user the kernel runs as.
+export function judgeOf(kernel: Pick<Kernel, 'boot' | 'self'>): Judge {
     return {
-        real: async (path): Promise<string | undefined> => {
+        names: async (path) => {
+            const told = await kernel.boot.readdir(path);
+            return 'value' in told ? told.value : undefined;
+        },
+        real: async (path) => {
             const told = await kernel.boot.realpath(path);
             return 'value' in told ? told.value : undefined;
         },
-        refused,
-        settled: settledOf(kernel.boot, kernel.clock),
         stand: async (path): Promise<Standing | undefined> => {
             const told = await kernel.boot.lstat(path);
-            return 'value' in told
-                ? { kind: told.value.kind, mode: told.value.mode, uid: told.value.uid }
-                : undefined;
+            if (!('value' in told)) {
+                return undefined;
+            }
+            const { kind, mode, mtime, size, uid } = told.value;
+            return { kind, mode, mtime, size, uid };
         },
-        text: textOf(kernel.boot),
         uid: kernel.self.uid,
     };
 }

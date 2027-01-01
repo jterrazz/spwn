@@ -12,14 +12,13 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
-import { unreached } from '../../../__tests__/library/clones.adapter.ts';
 import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
 import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import { errExists, errNoFile, errNoFolder } from '../../../contract/ports.ts';
-import type { Folder, Git, Kept, Record } from '../../../contract/ports.ts';
+import type { Folder, Git, Record } from '../../../contract/ports.ts';
 
 const context = background();
 
@@ -75,8 +74,7 @@ const none: Record = {
     forget: async () => {
         await Promise.resolve();
     },
-    get: async (): Promise<readonly [Kept, boolean]> =>
-        await Promise.resolve([{ address: '', commit: '', folder: '', name: '' }, false]),
+    get: async () => await Promise.resolve([undefined, false] as const),
     list: async () => await Promise.resolve([]),
 };
 
@@ -97,8 +95,11 @@ const unasked: Git = {
 // value: the Library over a real project folder.
 function given(root: string): Given {
     return {
-        clone: unreached,
         copies: { at: join(root, '.copies'), open: async () => await Promise.reject(errNoFolder) },
+        folders: {
+            open: async () => await Promise.reject(errNoFolder),
+            real: async () => await Promise.reject(errNoFolder),
+        },
         git: unasked,
         open: async (path) => await Promise.resolve(door(path)),
         project: door(root),
@@ -157,17 +158,22 @@ describe('entry', () => {
                 const [exit] = await asked.told(context, ['library', 'copy', from, to]);
                 exits.push(exit);
             }
-            const mine = await library.files(context, 'mine');
-            const other = await library.files(context, 'other');
+            const files = readdirSync(join(root, 'plugins'), {
+                recursive: true,
+                withFileTypes: true,
+            })
+                .filter((one) => one.isFile())
+                .map((one) => join(relative(root, one.parentPath), one.name))
+                .toSorted();
 
             // Then - both copies hold their companions, and neither refusal left a file
             expect(exits).toStrictEqual([0, 0, 1, 2]);
-            expect([...mine.keys()]).toStrictEqual([
+            expect(files.filter((one) => one.startsWith('plugins/mine'))).toStrictEqual([
                 'plugins/mine.yaml',
                 'plugins/mine/bin/run.sh',
                 'plugins/mine/effect.ts',
             ]);
-            expect([...other.keys()]).toStrictEqual([
+            expect(files.filter((one) => one.startsWith('plugins/other'))).toStrictEqual([
                 'plugins/other/plugin.yaml',
                 'plugins/other/scripts/install.sh',
             ]);
@@ -221,10 +227,10 @@ describe('entry', () => {
         }
     });
 
-    // invariant: an entry is read whole, its file and the folder beside it, each file as its bytes through the door, and
-    // a link among them fails the whole read; nothing of an entry ever runs, whatever it holds (row 309 of the Machine
-    // cut: the read of an entry whole, and the refusal of a link, proved on a kind the Library keeps).
-    test('an entry is read whole as its file and its folder, as bytes that never run, and a link among them fails the whole read', async () => {
+    // invariant: the file of an entry and one file beside it are each read alone, as bytes through the door: a link
+    // nothing asks for refuses nothing, and is refused by its name when it is asked for; nothing of an entry ever runs,
+    // whatever it holds.
+    test('a file of an entry is read alone, as bytes that never run, and a link refuses only the read that asks for it', async () => {
         // Given - a plugin whose folder carries a program, a script and a folder, and one whose folder holds a link
         const above = mkdtempSync(join(tmpdir(), 'library-entry-'));
         const marker = join(above, 'ran');
@@ -232,12 +238,11 @@ describe('entry', () => {
             const library = compose(given(laid(above, marker)));
             const asked = new Program({ calls: library.calls, name: 'spwn' });
 
-            // When - the entry is read whole, the link's entry too, and every read of the Library is asked of both
-            const entry = await library.files(context, 'x');
-            const linked = await library
-                .files(context, 'y')
-                .then(() => 'read')
-                .catch(String);
+            // When - a file beside each entry is read, the link too, and every read of the Library is asked of both
+            const [own] = await library.pinned(context, 'y');
+            const run = await library.beside(context, 'x', 'bin/run.sh');
+            const outside = await library.beside(context, 'x', '../y.yaml');
+            const linked = await library.beside(context, 'y', 'leak').catch(String);
             const exits = [];
             for (const args of [
                 ['library', 'list'],
@@ -249,19 +254,19 @@ describe('entry', () => {
                 exits.push(exit);
             }
 
-            // Then - the entry is its three files as they are written, the link fails its entry whole, and nothing ran
+            // Then - each file is as it is written, the link is refused by its name, and nothing ran
             const decoder = new TextDecoder();
             expect([
-                [...entry].map(([path, bytes]) => [path, decoder.decode(bytes)]),
+                [...own.keys()],
+                decoder.decode(run),
+                outside,
                 linked,
                 exits,
                 existsSync(marker),
             ]).toStrictEqual([
-                [
-                    ['plugins/x.yaml', 'kind: plugin\nsummary: X.\n'],
-                    ['plugins/x/bin/run.sh', script(marker)],
-                    ['plugins/x/effect.ts', program(marker)],
-                ],
+                ['plugins/y.yaml'],
+                script(marker),
+                undefined,
                 'FailureError: library.unreadable: y: plugins/y/leak: refused: a link',
                 [0, 0, 0, 0],
                 false,

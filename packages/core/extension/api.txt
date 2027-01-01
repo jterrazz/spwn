@@ -1388,6 +1388,7 @@ export type Sight = (Partial<Marked> & Pick<Marked, 'seen'> & {
 
 file core/kernel/call/declaration.ts
 export type Acts<I extends Inputs, Out> = Halting<I> & Lasting & NoWord & Stated<I, Out> & {
+    readonly former?: Readonly<Record<string, string>>;
     readonly mark: 'acts';
 };
 export type Confirms<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
@@ -1519,6 +1520,7 @@ export type Meta = {
     readonly example: string;
     readonly far: boolean;
     readonly follows: boolean;
+    readonly former?: Readonly<Record<string, string>>;
     readonly fresh?: Fresh;
     readonly halts?: ((raw: string) => boolean) | true | undefined;
     readonly here: ((raw: string) => boolean) | undefined;

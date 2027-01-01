@@ -5,8 +5,8 @@ Reads the three sources of the Library as one tree: the owner's files, what ship
 ## Owns
 
 - Reading and listing the owner's files, the built-in store and shared sources.
-- [Creating and copying](internal/application/writing.ts) files into the owner's source.
-- [Adding, updating and removing](internal/application/sources.ts) shared sources.
+- [Creating and copying](internal/application/writing.ts) files into the owner's source or a folder he opened.
+- [Opening, adding, updating and removing](internal/application/sources.ts) shared sources.
 
 ## Never
 
@@ -53,14 +53,13 @@ allows only those three companion folders. That check skips dot names.
 The file declares its `kind`. Leave out `name` and `format`.
 
 `spwn library show` returns text for one file without a `--text` switch.
-[Reading the whole entry](internal/application/listing.ts) also walks
-the same-named folder, including extra files, as bytes. A link can
-fail the whole read. The [local reader](internal/infrastructure/files/doored.ts)
-and [clone reader](internal/infrastructure/git/clones.ts) limit each
-file to 1 MiB. The clone reader rejects links and submodules in the
-selected tree.
+A plan reads that file, then [one by one](internal/application/entry.ts)
+the files beside it that the entry names, as bytes. A link or a file over
+1 MiB stops the plan only when the entry names it. What else lies in the
+folder is not read. The [reader](internal/infrastructure/files/doored.ts)
+sets that limit.
 
-`spwn library new` and `spwn library copy` create an owner's file only where
+`spwn library new` and `spwn library copy` create a file only where
 nothing stands. A listed name already used in any kind blocks creation.
 Copying takes the [whole entry](internal/application/writing.ts), a plugin
 with its `files/`, `scripts/` and `bin/`. It reads every file before it
@@ -72,13 +71,13 @@ returns a path for an owner's entry. `spwn library validate` reports
 [layout and reference faults](internal/application/validate.ts).
 It neither repairs the files nor proves every kind-specific rule.
 
-| Change                        | Read                                       | Proof                                   |
-| ----------------------------- | ------------------------------------------ | --------------------------------------- |
-| A source layout or name       | [Layout](internal/application/layout.ts)   | [Rules](specs/library/rules/)           |
-| A copied entry and its files  | [Reading](internal/application/reading.ts) | [Entries](specs/library/entry/)         |
-| The revision a source follows | [Clones](internal/application/clones.ts)   | [Source records](specs/library/record/) |
+| Change                       | Read                                        | Proof                                   |
+| ---------------------------- | ------------------------------------------- | --------------------------------------- |
+| A source layout or name      | [Layout](internal/application/layout.ts)    | [Rules](specs/library/rules/)           |
+| A copied entry and its files | [Reading](internal/application/reading.ts)  | [Entries](specs/library/entry/)         |
+| What a source records        | [Records](internal/application/recorded.ts) | [Source records](specs/library/record/) |
 
-## What may a shared source contain?
+## Which address can be followed?
 
 The [address check](internal/domain/address.ts) accepts lowercase
 `https://`, `ssh://` or the short SSH form with user `git`.
@@ -92,7 +91,7 @@ folder you own. It never runs Apple's `/usr/bin/git` with no tools behind
 it, which opens an install window. With neither, a source is
 refused before anything of it is read.
 
-Adding a source checks its layout. A malformed record can block a
+Adding a source checks its layout first. A malformed record can block a
 later read or update before Git runs, of every source.
 
 ### What changes in a managed copy?
@@ -108,44 +107,56 @@ commit and refuses changes reported by Git status, including new
 and ignored files. This is a point-in-time check. An interrupted or
 failed update can leave the copy and record out of sync.
 
-### How is an owner's clone different?
+## How is a folder of yours read?
 
-`spwn sources add --clone` takes the path of a work tree you own, read
-from the folder you stand in, outside the data directories of both app
-channels. The
-[clone adapter](../../core/engine/system/internal/application/clone.ts)
-checks both written and resolved paths against those directories.
-It rejects links, other owners or group or world write access on the
-clone and the Git paths it checks. It requires a `.git` directory.
-An alternate object store, a `commondir` file or enabled worktree
-configuration can block admission.
+`spwn sources open <path>` opens a [folder](internal/application/sources.ts)
+as a source. Spwn reads its files as they are on disk, so a file you save
+shows at the next read. Nothing is copied. Git is never run there and
+`.git` is never read. A plain folder does as well as a repository, and an
+empty one opens too.
 
-The origin must pass the same address rules at registration. A URL
-also supplied then must match. The adapter reads the selected commit,
-trees and blobs through Git and checks object names, ignoring replacement
-objects. It does not read working files for content or run their filters.
-It avoids `git status` in that clone. A report of `not counted` for
-uncommitted changes says nothing about whether the work tree is clean.
+The name is the one your files already use. If they mostly say `@fleet/x`
+for files of this folder, it opens as `fleet`. Otherwise it takes the
+folder's own name in lowercase. `--name` decides otherwise, and the answer
+then says which name the files expect.
+
+Only `machinefiles/`, `packs/`, `plugins/`, `images/` and `templates/` are
+read. Anything else at the root is left aside, except a singular such as
+`plugin/`, which is reported as a likely mistake. A file with a fault is
+listed with it and hides no other. The [records](internal/application/recorded.ts)
+keep the name and the real path. Spwn holds the folder only while it reads,
+so its disk can be ejected.
+
+A folder is refused with `library.folder-foreign` when it, a kind folder or a
+file read belongs to someone else, can be written by others, is a link or has
+a second name, or when its path leads elsewhere than when you opened it. Each
+refusal names the path and the way to set it right. The root of the disk, your home itself and the data of Spwn
+are never opened. Your own source is read without the check on who may write.
+
+`spwn library new plugin @fleet/x` and `spwn library copy <entry> @fleet/x`
+write in an open folder. `spwn library edit @fleet/x` gives the file's path.
+A source followed at an address, and `@spwn`, are never written.
 
 ## When do changes reach a machine?
 
-A shared source uses HTTPS or SSH. A [local clone](internal/application/clones.ts)
-needs an absolute path and a suitable origin. The Library reads committed
-objects. It ignores uncommitted changes. If HEAD moves away from the recorded
-commit, review the revision and use `spwn sources update <name>` to accept it.
-For a clone the update reads HEAD without fetching or checking out files.
+A file saved in an open folder is in the next plan. The plan's digest names
+the bytes it read, so an apply of an older plan is refused with
+`machinefile.plan-changed`. While a page of the window shows the Library, the
+program looks at the folders [every two seconds](../../../apps/engine/looked.ts)
+and reads the Library again only when something changed. With nobody watching, it never looks.
 
-`spwn sources list` shows the recorded revisions. A clone can report
-a moved HEAD or a failure code. Compare revisions on different Macs
-yourself. An update of a clone takes its current HEAD. If its origin is no longer
-the one it was followed from, the update refuses with `library.taken`.
-Remove the source and add it again to follow the new one.
+A source followed at an address changes only with `spwn sources update <name>`.
+Without a name it visits every address and leaves folders alone. If one fails,
+the others are updated all the same, and the refusal names the ones updated
+and each one that was not, with why. A named folder answers `library.read-live`:
+there is nothing to update.
 
-`spwn sources update` without a name visits all followed sources. If one fails, the others are updated all the same, and the refusal names the ones updated and each one that was not, with why. `spwn sources remove <name> --yes`
-forgets the source and reports references it found in the owner's
-entries. It does not delete the checkout or repair those references.
+`spwn sources list` shows the path of a folder, or the address and commit of a
+copy, with the reason when it cannot be read. `spwn sources remove <name> --yes`
+closes a folder or forgets an address. It deletes nothing, and says the
+entries of yours and the machines that still name it.
 
-Advancing a source does
+A changed source does
 not apply a machine's file. It can invalidate an earlier plan and
 change what the [next plan of a followed file](../../core/machine/machinefile/README.md#when-is-a-file-followed)
 shows. Review any [downloaded scripts](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover)

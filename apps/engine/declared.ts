@@ -93,6 +93,7 @@ function declaring(
         programs: system.programs,
         project: '',
         store: store(),
+        visited: async () => await door('files'),
     });
     const grounds: Grounds = {
         beside: composed.beside,

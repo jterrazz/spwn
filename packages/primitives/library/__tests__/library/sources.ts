@@ -12,7 +12,7 @@ export function shipped(): Mapped {
 export const tools = 'https://github.com/acme/tools.git';
 export const gadgets = 'https://github.com/acme/gadgets.git';
 
-// value: two repositories a fake can reach: one that holds the layout of the Library, one that holds a folder of no kind.
+// value: two repositories a fake can reach: one that holds the layout of the Library, one whose folder of plugins is named by one.
 export function reachable(): Copies {
     const copies = new Copies();
     copies.reachable.set(tools, [
@@ -23,7 +23,7 @@ export function reachable(): Copies {
         },
     ]);
     copies.reachable.set(gadgets, [
-        { changed: [], files: new Mapped({ 'gadgets/old.yaml': 'kind: gadget\n' }), id: 'k1' },
+        { changed: [], files: new Mapped({ 'plugin/old.yaml': 'kind: plugin\n' }), id: 'k1' },
     ]);
     return copies;
 }

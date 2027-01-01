@@ -3,55 +3,85 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Made } from '../../contract/documents.ts';
 import type { CopyInput, NewInput } from '../../contract/inputs.ts';
 import { badName, exists, notYours, unreadable } from '../../contract/modes.ts';
+import { ForeignError } from '../../contract/ports.ts';
 import type { Laid } from '../../contract/ports.ts';
 import { kindOf, starter } from '../domain/kind.ts';
 import { fileOf } from '../domain/layout.ts';
 import type { Entry } from '../domain/layout.ts';
-import { named } from '../domain/name.ts';
+import { named, shipped } from '../domain/name.ts';
 import type { Name } from '../domain/name.ts';
+import { entryOf } from './entry.ts';
 import { errExists } from './gateway/gateways.ts';
-import type { Sources } from './gateway/gateways.ts';
+import type { Place, Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
-import { entryOf } from './listing.ts';
-import { found } from './reading.ts';
+import { foreign, found, pinnedOf } from './reading.ts';
 
-function yoursNamed(written: string): Name {
+// invariant: a file is written in yours, by a bare name, or in a folder he opened; a repository copied from an address
+// and what ships are never written.
+async function placeOf(
+    sources: Sources,
+    context: Context,
+    written: string,
+): Promise<{ readonly name: Name; readonly place: Place }> {
     const name = named(written);
-    if (!name.isYours()) {
-        throw badName.of(`${written}: a file of yours has a bare name`);
+    const pinned = name.source === shipped ? undefined : await pinnedOf(sources, context, name);
+    const place = pinned?.place;
+    if (place === undefined) {
+        throw badName.of(
+            `${written}: a file is made in yours, by a bare name, or in a folder you opened`,
+        );
     }
-    return name;
+    return { name, place };
+}
+
+// value: a failure of a write in a folder: another file in the way, or what refused it.
+function unwritten(name: Name, file: string, error: unknown): Error {
+    if (error === errExists) {
+        return exists.of(name.toString());
+    }
+    return error instanceof ForeignError
+        ? foreign[error.what].because(name.toString(), error)
+        : unreadable.because(file, error);
 }
 
 // value: a file of his to write: its name, where it lies, and its text.
-type Writing = { readonly entry: Entry; readonly name: Name; readonly text: Uint8Array };
+type Writing = {
+    readonly entry: Entry;
+    readonly name: Name;
+    readonly place: Place;
+    readonly text: Uint8Array;
+};
 
-// invariant: no other file of his is under that name in any kind.
-async function free(sources: Sources, context: Context, entry: Entry): Promise<void> {
-    const [entries] = await read(context, sources.yours.tree());
+// invariant: no other file of the place is under that name in any kind.
+async function free(
+    context: Context,
+    { entry, name, place }: Omit<Writing, 'text'>,
+): Promise<void> {
+    const [entries] = await read(context, place.tree());
     if (entries.some((held) => held.base === entry.base)) {
-        throw exists.of(entry.base);
+        throw exists.of(name.toString());
     }
 }
 
 // invariant: a file of his is created where nothing stands.
-async function create(sources: Sources, context: Context, writing: Writing): Promise<Made> {
-    const { entry, name, text } = writing;
-    await free(sources, context, entry);
+async function create(context: Context, writing: Writing): Promise<Made> {
+    const { entry, name, place, text } = writing;
+    await free(context, writing);
     try {
-        await sources.yours.create(context, fileOf(entry), text);
+        await place.create(context, fileOf(entry), text);
     } catch (error) {
-        throw error === errExists ? exists.of(name.base) : unreadable.because(fileOf(entry), error);
+        throw unwritten(name, fileOf(entry), error);
     }
-    return { name: name.toString(), path: sources.yours.where(fileOf(entry)) };
+    return { name: name.toString(), path: place.where(fileOf(entry)) };
 }
 
 export async function made(sources: Sources, context: Context, input: NewInput): Promise<Made> {
     const kind = kindOf(input.kind);
-    const name = yoursNamed(input.name);
-    return await create(sources, context, {
+    const { name, place } = await placeOf(sources, context, input.name);
+    return await create(context, {
         entry: { base: name.base, kind },
         name,
+        place,
         text: starter(kind),
     });
 }
@@ -79,24 +109,23 @@ export async function copied(sources: Sources, context: Context, input: CopyInpu
     if (from.isYours() && newName === '') {
         throw exists.of(from.base);
     }
-    const name = yoursNamed(newName === '' ? from.base : newName);
+    const { name, place } = await placeOf(sources, context, newName === '' ? from.base : newName);
     const to: Entry = { ...entry, base: name.base };
-    const [files] = await entryOf(sources, context, input.name);
+    const files = await entryOf(sources, context, input.name);
     const laid = renamed(files, entry, to);
-    await free(sources, context, to);
+    await free(context, { entry: to, name, place });
     try {
-        await sources.yours.createEntry(context, laid);
+        await place.createEntry(context, laid);
     } catch (error) {
-        throw error === errExists ? exists.of(name.base) : unreadable.because(fileOf(to), error);
+        throw unwritten(name, fileOf(to), error);
     }
-    return { name: name.toString(), path: sources.yours.where(fileOf(to)) };
+    return { name: name.toString(), path: place.where(fileOf(to)) };
 }
 
 export async function edited(sources: Sources, context: Context, written: string): Promise<Made> {
-    const name = named(written);
-    if (!name.isYours()) {
+    const { entry, name, pinned } = await found(sources, context, written);
+    if (pinned.place === undefined) {
         throw notYours.of(written);
     }
-    const { entry } = await found(sources, context, written);
-    return { name: name.toString(), path: sources.yours.where(fileOf(entry)) };
+    return { name: name.toString(), path: pinned.place.where(fileOf(entry)) };
 }

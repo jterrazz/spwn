@@ -8,9 +8,15 @@ What changes for you in each version of Spwn, newest first. The page of each
 ### Highlights
 
 - **Compare two builds.** Choose Reverse engineer in the Library to get Reverse Engineer Anything (REA), its agent skill and a sample that shows which functions changed.
+- **Open a folder and edit it live.** `spwn sources open ~/fleet` reads your Machinefiles and plugins as they are on disk. Save a file, and the next plan has it. No commit and no update are needed.
 
 ### Changes
 
+- `spwn sources open` replaces `spwn sources add --clone`. The clones you follow become open folders by themselves, under the same names, even when you gave their path through a link such as `~/code`: Spwn follows it once and keeps the real path. A plan you read before the update has to be read again.
+- An open folder can be any folder of yours, with git or without. Spwn never runs git in it, and leaves aside the files it does not know.
+- A file with a fault is listed with what is wrong, and no longer hides the others.
+- `spwn library new` and `spwn library copy` can write in an open folder, such as `@fleet/tools`.
+- `spwn sources remove` also names the machines that still use the source.
 - A machine starts only when the memory of the Mac has room for it. If not, Spwn names the machines that hold the memory. Add `--wait` to `spwn machines start` to start it once there is room, or `--anyway` to start it now.
 - A server that Spwn brings back waits while there is no room, and `spwn needs list` says which machines hold it.
 - The retired support setup leaves existing machines intact. Remove its sample and skills from custom Machinefiles before planning again.

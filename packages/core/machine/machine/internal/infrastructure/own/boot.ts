@@ -7,6 +7,7 @@ import type {
     RootPort,
 } from '../../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { paused } from '../../../../../kernel/confirmation/paused.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { noKey, unpinned, unready } from '../../../contract/modes.ts';
 import { awaited, boot, carried, firstWait, LateError, longest, over } from './late.ts';
@@ -15,7 +16,7 @@ import type { Keys } from './lockdown.ts';
 import { systemOf, verified, written } from './record.ts';
 import type { Record } from './record.ts';
 import { refused } from './refused.ts';
-import { carries, channel, halted, joined, paused, withoutCancel, words } from './said.ts';
+import { carries, channel, halted, joined, withoutCancel, words } from './said.ts';
 import type { At } from './said.ts';
 import { answered, flushed, printed } from './steps.ts';
 

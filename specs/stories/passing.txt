@@ -198,12 +198,12 @@ apps/cli/specs/stories/settings/unset-linux.spec.yaml
 apps/cli/specs/stories/settings/values-linux.spec.yaml
 apps/cli/specs/stories/sources/closed-source-management.spec.yaml
 apps/cli/specs/stories/sources/folder-linux.spec.yaml
-apps/cli/specs/stories/sources/follow-a-clone-linux.spec.yaml
-apps/cli/specs/stories/sources/refuse-a-clone-linux.spec.yaml
+apps/cli/specs/stories/sources/open-a-broken-file-linux.spec.yaml
+apps/cli/specs/stories/sources/open-a-folder-linux.spec.yaml
+apps/cli/specs/stories/sources/refuse-a-folder-linux.spec.yaml
 apps/cli/specs/stories/sources/remove-linux.spec.yaml
 apps/cli/specs/stories/sources/remove-unknown-linux.spec.yaml
 apps/cli/specs/stories/sources/unread-linux.spec.yaml
-apps/cli/specs/stories/sources/update-a-clone-linux.spec.yaml
 apps/cli/specs/stories/status/engine-lost.spec.yaml
 apps/cli/specs/stories/status/not-open.spec.yaml
 apps/cli/specs/stories/uninstall/closed.spec.yaml

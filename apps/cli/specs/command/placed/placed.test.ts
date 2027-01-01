@@ -66,12 +66,15 @@ const calls = declared(
 const elsewhere = {
     'engine.doctor path': 'the folders a terminal searches, each absolute already',
     'library.copy name': 'the name of a file of the Library',
+    'library.copy new-name': 'the name of a file of the Library',
+    'library.edit name': 'the name of a file of the Library',
     'library.new kind': 'the kind of a new file',
     'library.new name': 'the name of a new file',
     'machinefile.explain key': 'a path inside a Machinefile',
     'machines.create mount': 'folders by their path from the home',
     'sources.add folder': 'a folder inside the repository',
     'sources.add name': 'the name of a source',
+    'sources.open name': 'the name of a source',
     'storage.free folder': 'the word typed for the one folder it empties',
     'storage.move plugin': 'the name of a plugin',
 };

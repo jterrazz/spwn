@@ -179,7 +179,7 @@ describe('rules', () => {
         const tree = new Mapped({
             'README.md': '# A source\n',
             'loose.yaml': 'kind: plugin\n',
-            'gadgets/x.yaml': 'kind: gadget\n',
+            'plugin/x.yaml': 'kind: plugin\n',
             'plugins/README.md': '# Plugins\n',
             'plugins/git.yaml': 'kind: plugin\nsummary: Git.\n',
             'plugins/git/effect.go': 'package git\n',
@@ -200,9 +200,8 @@ describe('rules', () => {
 
         // Then - each fault is said of its file, in order, the broken file last; the folders named are the Machine's
         expect(told.slice(0, -1)).toStrictEqual([
-            'gadgets/: is no kind of the Library; its folders are images, plugins, packs, templates, machinefiles',
-            'loose.yaml: a file of the Library lies in the folder of its kind, `<kind>/<name>.yaml`',
             "packs/far.yaml: names `Bad Name`, which is no name of the Library: a bare name for a file of yours, `'@spwn/<name>'` for one that ships, `'@<source>/<name>'` for a shared one",
+            'plugin/: it is not read: the folder of its kind is `plugins/`',
             'plugins/Upper.yaml: its name is not lowercase letters, digits, dots and dashes',
             'plugins/bare.yaml: it has no `kind`: a file of plugins opens with `kind: plugin`',
             'plugins/lonely/: an entry is one file, `plugins/<name>.yaml`, or a folder holding its manifest, `plugins/<name>/plugin.yaml`; any other folder only carries the files of the entry named like it',
@@ -266,11 +265,13 @@ describe('rules', () => {
     });
 
     // invariant: the kinds of the Library are a closed list: a folder of any other name is
-    // no kind, and a file in it is no entry.
-    test('a source holds the kinds of the Library alone: a folder of any other name is no kind', async () => {
-        // Given - a source that holds a pack and two folders the Library does not name
+    // left aside, nothing in it is read, and nothing is said of it.
+    test('a source holds the kinds of the Library alone: a folder of any other name is left aside', async () => {
+        // Given - a source that holds a pack and a README, notes and two folders the Library does not name
         const tree = new Mapped({
             'packs/web.yaml': 'kind: pack\n',
+            'README.md': '# A project\n',
+            'notes.txt': 'Notes.\n',
             'recipes/ship.yaml': 'kind: recipe\n',
             'boxes/dig.yaml': 'kind: box\n',
         });
@@ -278,17 +279,11 @@ describe('rules', () => {
         // When - it is read
         const [entries, faults] = await read(context, tree);
 
-        // Then - the pack alone is an entry, and each other folder is no kind of the Library
-        const folders = 'images, plugins, packs, templates, machinefiles';
+        // Then - the pack alone is an entry, and nothing is said of the rest
         expect([
             entries.map((entry) => entry.base),
             faults.map((fault) => said(fault)),
-        ]).toStrictEqual([
-            ['web'],
-            ['boxes', 'recipes'].map(
-                (folder) => `${folder}/: is no kind of the Library; its folders are ${folders}`,
-            ),
-        ]);
+        ]).toStrictEqual([['web'], []]);
     });
 
     // invariant: a file of the Library is one document of keys; a list or a text is no file of the Library, said so.

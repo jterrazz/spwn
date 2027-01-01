@@ -28,7 +28,7 @@ const alone: NonNullable<Given['lasting']> = [
         store: 'plugins.installs',
     },
     {
-        loses: `this computer no longer follows that source, and no other one changes: add it again with \`${program} sources add\``,
+        loses: `this computer no longer follows that source, and no other one changes: add it again with \`${program} sources add\`, or open its folder again with \`${program} sources open\``,
         store: 'sources.followed',
     },
     {

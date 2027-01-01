@@ -1,6 +1,8 @@
+import { chmodSync } from 'node:fs';
+
 import { endedWithin, unmade } from '../__setup__/homes.ts';
 import { digestOf, openedOver, started } from './__setup__/fleet.ts';
-import { answer, asked, done, edited, followed, refusal, subject } from './__setup__/repairs.ts';
+import { answer, asked, done, followed, refusal, subject } from './__setup__/repairs.ts';
 
 afterAll(async () => {
     await unmade();
@@ -13,19 +15,19 @@ const files = {
         "kind: plugin\nsummary: 'A tool apt installs.'\napp:\n    install:\n        apt: tool\n        brew: tool\n",
 };
 const on = ['--on', 'dev'];
-const moved = [2, 'library.clone-moved', ''] as const;
+const foreign = [2, 'library.folder-foreign', ''] as const;
 
 describe('moved', () => {
-    test('a clone that moved is said by the Library in every call that reads it, a validation names the clone, a removal needs none of it, and taking its commit lets them work', async () => {
-        // Given - an Ubuntu that follows a file of a clone and holds its plugin, the clone at a commit not taken yet
+    test('a folder others can write in is said by the Library in every call that reads it, a validation names it, a removal needs none of it, and taking the right back lets them work', async () => {
+        // Given - an Ubuntu that follows a file of an open folder and holds its plugin, the folder then written by its group too
         const { engine, place } = await openedOver('linux');
         await started(place);
-        const clone = followed(place, files);
+        const folder = followed(place, files);
         asked(place, 'machinefile', 'follow', '@fleet/dev', ...on);
         const install = () =>
             asked(place, 'plugins', 'install', '@fleet/tool', ...on, '--confirm', '@fleet/tool');
         const held = install();
-        edited(clone, 'tool', '# more\n');
+        chmodSync(folder, 0o775);
         const reads = [
             ['plugins', 'show', '@fleet/tool', ...on],
             ['plugins', 'plan', '@fleet/tool', ...on],
@@ -44,7 +46,7 @@ describe('moved', () => {
             ['machines', 'create', 'next', '--from', '@fleet/dev'],
         ];
 
-        // When - each call that reads the clone is asked, the plugin is removed, the commit is taken, and each is read again
+        // When - each call that reads the folder is asked, the plugin is removed, the right is taken back, and each is read again
         const refused = [...reads, ...acts].map((words) => refusal(asked(place, ...words)));
         const levels = asked(place, 'settings', 'levels', ...on);
         const needs = asked(place, 'overview', 'show', ...on).stdout;
@@ -58,7 +60,7 @@ describe('moved', () => {
             '--confirm',
             '@fleet/tool',
         );
-        const taken = asked(place, 'sources', 'update', 'fleet', '--yes');
+        chmodSync(folder, 0o755);
         const read = reads.map((words) => refusal(asked(place, ...words)));
         const plan = asked(place, 'machinefile', 'plan', ...on);
         const applied = asked(
@@ -73,24 +75,20 @@ describe('moved', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - each said the clone moved, with the Library's repair, the settings were listed beside it, no row called the file badly written, and all work since
+        // Then - each said the folder is not the owner's alone, with the Library's repair, the settings were listed beside it, no row called the file badly written, and all work since
         expect([refusal(held), refused]).toStrictEqual([
             done,
-            [...reads, ...acts].map(() => moved),
+            [...reads, ...acts].map(() => foreign),
         ]);
         expect(needs).not.toContain('not a document of keys');
         expect([...refusal(validated), subject(validated)]).toStrictEqual([
             2,
             'machinefile.invalid',
             '',
-            '@fleet/dev: the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit: fleet',
+            '@fleet/dev: a folder is read only while it stands where you opened it, and it and its files are yours, written by you alone, and no link: fleet',
         ]);
-        expect([removed, taken, applied].map((ran) => refusal(ran))).toStrictEqual([
-            done,
-            done,
-            done,
-        ]);
-        const lacks = JSON.stringify(answer(levels)).includes('"unread":["library.clone-moved');
+        expect([removed, applied].map((ran) => refusal(ran))).toStrictEqual([done, done]);
+        const lacks = JSON.stringify(answer(levels)).includes('"unread":["library.folder-foreign');
         expect([read, lacks, ended]).toStrictEqual([reads.map(() => done), true, 0]);
     }, 240_000);
 });

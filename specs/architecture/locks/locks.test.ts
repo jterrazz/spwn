@@ -227,6 +227,7 @@ describe('locks', () => {
             'rules.enable',
             'setup.init',
             'sources.add',
+            'sources.open',
             'sources.remove',
             'sources.update',
             'upkeep.set',

@@ -2,10 +2,10 @@ import { Database } from 'bun:sqlite';
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { endedWithin, homed, inTree, unmade } from '../__setup__/homes.ts';
+import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
 import { thisMacHere } from '../__setup__/life.ts';
-import { cloned, dataOf, openedOver, outcome, reopened, said } from './__setup__/fleet.ts';
+import { dataOf, folderAt, openedOver, outcome, reopened, said } from './__setup__/fleet.ts';
 import { realHome } from './__setup__/homed.ts';
 
 // value: a state as it is kept beside this proof: the table and the stamp of the memory with its rows, then the files.
@@ -106,15 +106,14 @@ async function openedOn010(): Promise<{
     put(home, state.home);
     const sources = join(homed(), 'src');
     put(sources, state.source);
-    const clone = cloned(homed(), sources);
+    const folder = folderAt(homed(), sources);
     put(join(place.data, 'settings'), state.settings);
     put(join(place.machines, 'vms/dev'), { 'config.json': '{"os":"linux"}' });
     writeFileSync(guest, JSON.stringify({ held: apps, ran: [], refused: [], system: 'linux' }));
     const file = join(place.state, 'memory.db');
     renameSync(file, join(homed(), 'fresh.db'));
-    const asked = ['/usr/bin/git', '-C', clone, 'rev-parse', 'HEAD'];
-    const commit = inTree(asked, { HOME: home, PATH: '/usr/bin:/bin' }).stdout.trim();
-    remembered(file, (text) => text.replace('{clone}', clone).replace('{commit}', commit));
+    const commit = 'a'.repeat(40);
+    remembered(file, (text) => text.replace('{clone}', folder).replace('{commit}', commit));
     const again = await reopened(place);
     return {
         home,
@@ -171,6 +170,7 @@ describe('released', () => {
 
         // Then - the machine, the secret, the source, the setting, the follow and the apps are there
         expect(outcome(started)).toStrictEqual([0, '']);
+        const opened: unknown = expect.stringContaining('/Developer/harbour-fleet');
         expect({ follows, machines, plugins, secrets, sources, zone }).toMatchObject({
             follows: [{ file: '@own/first' }],
             machines: [
@@ -183,7 +183,12 @@ describe('released', () => {
                 { names: ['tool'], plugin: '@own/tool' },
             ],
             secrets: [{ kind: 'token', name: 'npm-token' }],
-            sources: [{ moved: false, name: 'own' }],
+            sources: [
+                {
+                    name: 'own',
+                    path: opened,
+                },
+            ],
             zone: 'utc',
         });
 

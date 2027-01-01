@@ -29,6 +29,7 @@ plugins install | packages/core/machine/plugin/specs/plugin/install/install.test
 plugins move | packages/core/machine/plugin/specs/plugin/ownership/move.test.ts | two managers run: the new copy stands before the old one goes
 plugins update | packages/core/machine/plugin/specs/plugin/moving/moving.test.ts | a manager must name a newer version: the plugin moves to it, and the record keeps it
 settings refresh | packages/core/machine/setting/specs/setting/levels/recovery.test.ts | only `settings set --all` leaves a value pending, and it is refused where no This Mac is, so a refresh there ends `unchanged`: the machine takes the pending value, and one that is off is said
+sources add | packages/primitives/library/specs/library/outcomes/outcomes.test.ts | a repository must answer at its address: the row done keeps it with its commit
 storage erase | packages/extensions/machines/storage/specs/storage/acts/acts.test.ts | a scripted guest would answer that the folder went, which proves its script alone: a folder of a plugin goes, its name typed again, and --yes erases nothing
 storage free | packages/extensions/machines/storage/specs/storage/free/free.test.ts | the caches of a home go: each folder of the table by its name, and no pattern
 storage move | packages/extensions/machines/storage/specs/storage/acts/acts.test.ts | a scripted guest would answer that the files landed, which proves its script alone: a folder changes place, every file lands whole, and the owner's beside it stays

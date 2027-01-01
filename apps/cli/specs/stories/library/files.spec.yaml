@@ -11,7 +11,7 @@ runs:
     - command: library new machinefile demo --json
       exit: 2
       stdout: |
-          {"error":{"code":"library.exists","type":"refused","subject":"demo","when":"a file of yours already holds that name, and the Library never writes over a file of yours","repair":"give another name, or change the file you have by hand"}}
+          {"error":{"code":"library.exists","type":"refused","subject":"demo","when":"a file already holds that name there, and the Library never writes over a file of yours","repair":"give another name, or change the file you have by hand"}}
       stderr: ''
     - command: library validate demo --json
       exit: 0
@@ -21,7 +21,7 @@ runs:
     - command: library validate ./broken --json
       exit: 2
       stdout: |
-          {"error":{"code":"library.invalid","type":"refused","subject":"$PROJECT/broken\ngadgets/: is no kind of the Library; its folders are images, plugins, packs, templates, machinefiles","when":"the Library found an unexpected file layout or a missing reference","repair":"correct the listed files or references, then run `spwn-next library validate` again"}}
+          {"error":{"code":"library.invalid","type":"refused","subject":"$PROJECT/broken\nplugins/format.yaml: it has no `kind`: a file of plugins opens with `kind: plugin`","when":"the Library found an unexpected file layout or a missing reference","repair":"correct the listed files or references, then run `spwn-next library validate` again"}}
       stderr: ''
     - command: library validate ./missing --json
       exit: 1

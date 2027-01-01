@@ -61,18 +61,16 @@ describe('steps', () => {
         // Given - an Ubuntu that holds two plugins of the fleet, one by apt and one by its own words
         const { engine, place } = await openedOver('linux');
         await started(place);
-        const clone = followed(place, files);
+        const folder = followed(place, files);
         const installs = (name: string) =>
             asked(place, 'plugins', 'install', name, ...on, '--confirm', name);
         const held = ['@fleet/tool', '@fleet/word'].map((name) => installs(name));
 
-        // When - one is moved to a manager it does not name, and updated after its file changed, before that change is taken, once it is, and after an install
+        // When - one is moved to a manager it does not name, and updated after its file changed, then after an install
         const moved = asked(place, 'plugins', 'move', '@fleet/tool', '--to', 'bun', ...on);
-        edited(clone, 'tool', 'apt: [tool, more]', 'apt: tool');
+        edited(folder, 'tool', 'apt: [tool, more]', 'apt: tool');
         const update = () =>
             asked(place, 'plugins', 'update', '@fleet/tool', ...on, '--confirm', '@fleet/tool');
-        const unread = update();
-        asked(place, 'sources', 'update', 'fleet', '--yes');
         const changed = update();
         const again = installs('@fleet/tool');
         const updated = update();
@@ -80,13 +78,10 @@ describe('steps', () => {
         const ended = await endedWithin(engine);
 
         // Then - each is refused by its code, and what each refusal names lets the update through
-        expect(
-            [...held, moved, unread, changed, again, updated].map((ran) => refusal(ran)),
-        ).toStrictEqual([
+        expect([...held, moved, changed, again, updated].map((ran) => refusal(ran))).toStrictEqual([
             done,
             done,
             [2, 'plugins.no-way', ''],
-            [2, 'library.clone-moved', ''],
             [2, 'plugins.source-changed', ''],
             done,
             done,

@@ -1,4 +1,4 @@
-import type { Besides, Grounds as Grounded } from '@spwn/core';
+import type { Besides, Following, Grounds as Grounded } from '@spwn/core';
 import { sources as sourcesOf } from '@spwn/core/engine/engine';
 import {
     operationsStore,
@@ -7,27 +7,39 @@ import {
     storedOperation,
 } from '@spwn/core/engine/engine/contract/operations';
 import { git as gitOf } from '@spwn/core/engine/system';
-import type { Files, Judge } from '@spwn/core/engine/system';
+import type { Files, Judge, Local } from '@spwn/core/engine/system';
 import type { Runner } from '@spwn/core/engine/system/contract';
 import { marshal } from '@spwn/core/kernel/call/json';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { held as failureOf } from '@spwn/core/kernel/failure/failure';
 import { open } from '@spwn/core/kernel/record/record';
 import type { Store } from '@spwn/core/kernel/record/record';
 import { compose as composeJournal, store as journalStore, show } from '@spwn/primitives/journal';
 import type { Journal } from '@spwn/primitives/journal';
-import { compose as composeLibrary } from '@spwn/primitives/library';
+import {
+    badName,
+    compose as composeLibrary,
+    kinds,
+    list,
+    noFile,
+    noSource,
+    show as showFile,
+} from '@spwn/primitives/library';
 import type { Folder } from '@spwn/primitives/library';
 import { carried, titles } from '@spwn/store';
 import { join } from 'node:path';
 
-import { cloneFor, copiesFor, pinnedOf } from './cloned.ts';
+import { copiesFor, pinnedOf } from './copied.ts';
 import { deferred } from './deferred.ts';
 import type { Kept } from './deferred.ts';
 import type { Keep } from './ended.ts';
+import { recordOf } from './followed.ts';
 import { libraryPage } from './library.ts';
 import { journalPage } from './lists.ts';
-import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
+import { lookoutOn } from './looked.ts';
+import { foldersFor } from './opened.ts';
+import { fileOf, held, once, shipped, visiting } from './shelved.ts';
 import type { Carried } from './shelved.ts';
 
 // invariant: git is searched for in `/usr/bin` alone, a folder root owns, on a Mac as on Linux, never on a PATH of the
@@ -45,18 +57,19 @@ export function gitSearched(_platform: NodeJS.Platform): string {
 // that carries none; the programs of this computer, run through the one door; and the files below a folder, through
 // the same door.
 export type Grounds = {
-    // value: the folders of the data of every channel of the program, under none of which a clone is followed.
+    // value: the folders of the data of every channel of the program, none of which is opened as a source.
     readonly channels?: readonly string[] | undefined;
     readonly clock: () => Date;
     readonly data: string;
     readonly files: (root: string) => Promise<Files>;
     readonly home: string;
-    // value: how a clone the owner keeps is judged before git runs in it; none refuses every clone.
-    readonly judged?: Omit<Judge, 'refused'> | undefined;
+    // value: how a folder the owner opens is judged at each read; none refuses every folder.
+    readonly judged?: Judge | undefined;
     readonly path: string;
     readonly programs: Runner;
     readonly project: string;
     readonly store?: Carried | undefined;
+    readonly visited: Local['visited'];
     readonly yours?: undefined | Yours;
 };
 
@@ -81,7 +94,9 @@ export type Beside = { readonly [Each in keyof Besides]-?: NonNullable<Besides[E
 // value: the program as its composition root holds it: what it adds beside the core, the store of the journal the
 // engine keeps, and what the engine hands the journal for every act that ended.
 export type Program = {
-    readonly beside: (given: Given) => Beside;
+    readonly beside: (given: Given, following?: Following) => Beside;
+    // value: what tells the reads of the Library that the files of the owner, or of a folder he opened, changed.
+    readonly folders: NonNullable<Grounded['folders']>;
     readonly keep: Keep;
     readonly lists: NonNullable<Grounded['lists']>;
     // value: the memory's store of the operations, which reads none and keeps none before the memory is given.
@@ -98,16 +113,16 @@ function folderOf(plugin: string): string | undefined {
     return /^@spwn\/(?<name>[^/]+)$/u.exec(plugin)?.groups?.name;
 }
 
-// value: the entry of the Library a plugin is, as one read of its file and of every file of the folder beside it.
-type Entry = (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>;
+// value: one file of the folder beside a plugin of the Library, by its path below that folder, and no other.
+type Alone = (context: Context, name: string, from: string) => Promise<Uint8Array | undefined>;
 
 // invariant: a file the store keeps for a plugin is read only by a path the store carries, below the plugin's own
 // folder, from the store the program carries, as the bytes it holds. A file of a plugin of any other source, or one
 // the store does not hold for a plugin of the owner's own, is read from the folder beside the plugin's file in that
-// source, `plugins/<name>/`, by the one read of its entry (`entry`), at the commit its source's record holds, through
-// the door, so a link fails the read: by its exact path in the source alone, so a path that climbs or hides names no
-// file. One neither holds is none, and the plugin that takes it is refused before anything is consented to.
-function storeFile(store: Carried | undefined, entry: Entry): Beside['file'] {
+// source, `plugins/<name>/`, alone (`beside`), at the commit its source's record holds, through the door: by its exact
+// path, so a path that climbs names no file. One neither holds is none, and the plugin that takes it is refused before
+// anything is consented to; a link, a file others may write or one too large to read is refused by its name.
+function storeFile(store: Carried | undefined, beside: Alone): Beside['file'] {
     return async (context, plugin, from) => {
         const folder = folderOf(plugin);
         const kept =
@@ -115,13 +130,19 @@ function storeFile(store: Carried | undefined, entry: Entry): Beside['file'] {
         if (kept !== undefined || plugin.startsWith('@spwn/')) {
             return kept;
         }
-        const named = plugin.slice(plugin.lastIndexOf('/') + 1);
-        const files = await entry(context, plugin).catch(() => new Map<string, Uint8Array>());
-        return files.get(`plugins/${named}/${from}`);
+        try {
+            return await beside(context, plugin, from);
+        } catch (error) {
+            const code = failureOf(error)?.mode.code;
+            if ([badName, noFile, noSource].some((mode) => mode.code === code)) {
+                return;
+            }
+            throw error;
+        }
     };
 }
 
-// value: a folder opened once, when it is first asked for, and refused there when it cannot be.
+// value: a folder of the program's own opened once, when it is first asked for, and refused there when it cannot be.
 function openingBy(files: Grounds['files']) {
     return async (path: string): Promise<Folder> => {
         const opened = once(files, path);
@@ -142,60 +163,57 @@ function heardOn(journal: Journal, aged: Given['aged']): Journal {
 }
 
 // invariant: the program composes the journal and the Library beside the core, once each, never in it: the Library is
-// handed every folder through the one door, his project, a folder he names and each copy of a shared source under the
+// handed every folder through the one door, his project, a folder he names or opens and each copy of a shared source under the
 // folder of the program's data, git as the door's typed program, the store it carries and the record of the sources the
 // engine keeps, since the Library keeps none. The journal is composed on the shelf of the memory, and the engine hands
 // it every act that ended; before the memory is given, it keeps nothing.
 export function program(grounds: Grounds): Program {
     let journal: Journal | undefined;
     let operations: Kept | undefined;
-    const { store } = grounds;
+    let sources: ReturnType<typeof sourcesOf> | undefined;
+    const { judged, store } = grounds;
     const opening = openingBy(grounds.files);
+    const folders = foldersFor(grounds);
+    const root = grounds.yours?.at ?? (grounds.project === '' ? '.' : grounds.project);
+    const lookout = lookedAt(judged, root, async (context) => (await sources?.list(context)) ?? []);
     return {
-        beside: (given) => {
+        beside: (given, following) => {
             journal = heardOn(composeJournal(given.shelf, grounds.clock), given.aged);
             operations = keptOn(given.shelf);
             const copies = grounds.data === '' ? '' : join(grounds.data, 'sources');
-            const root = grounds.yours?.at ?? (grounds.project === '' ? '.' : grounds.project);
-            const locks = once(grounds.files, copies);
+            sources = sourcesOf(given.shelf);
             const library = composeLibrary({
-                clone: cloneFor(grounds),
                 copies: { at: copies, open: opening },
-                git: copiesFor(
-                    gitOf(grounds.programs, grounds.path, grounds.home, {
-                        at: copies,
-                        locks: {
-                            read: async (context, name, most) => {
-                                const opened = await locks();
-                                return await opened.read(context, name, most);
-                            },
-                            remove: async (context, name, seen) => {
-                                const opened = await locks();
-                                await opened.remove(context, name, seen);
-                            },
-                        },
-                    }),
-                ),
-                open: opening,
+                folders,
+                followers: followersBy(following),
+                git: gitFor(grounds, copies),
+                open: async (path) => await visiting(grounds.visited, path),
                 project: held(once(grounds.files, root), grounds.yours?.made),
                 root,
                 shipped: shipped(store),
-                sources: recordOf(sourcesOf(given.shelf)),
+                sources: recordOf(sources, folders),
                 titles,
             });
+            const manifest = async (context: Context, name: string) => {
+                const [files] = await library.pinned(context, name);
+                return files;
+            };
             return {
                 calls: [...journal.calls, ...library.calls],
                 journal: { keep: journal.keep, lines: journal.runs },
-                file: storeFile(store, library.files),
+                file: storeFile(store, library.beside),
                 images: async (context, unread) => await library.names(context, 'image', unread),
                 library: pinnedOf(library.pinned, 'machinefiles/', 'images/'),
                 manifests: async (context, unread) =>
                     await library.texts(context, 'plugin', unread),
-                pack: fileOf(library.files, 'packs/'),
-                plugin: fileOf(library.files, 'plugins/'),
+                pack: fileOf(manifest, 'packs/'),
+                plugin: fileOf(manifest, 'plugins/'),
                 plugins: async (context, unread) => await library.names(context, 'plugin', unread),
             };
         },
+        folders: new Map(
+            lookout && [list.name, showFile.name].map((read) => [read, lookout.follow] as const),
+        ),
         keep: async (context, name, ended, detail) => {
             await journal?.keep(context, name, ended, detail);
         },
@@ -203,6 +221,52 @@ export function program(grounds: Grounds): Program {
         operations: deferred(() => operations),
         stores: [journalStore, operationsStore],
     };
+}
+
+// value: what looks at the folders of files a read shows, the owner's and those he opened, when folders can be judged.
+function lookedAt(
+    judge: Grounds['judged'],
+    root: string,
+    kept: (context: Context) => Promise<readonly object[]>,
+): ReturnType<typeof lookoutOn> | undefined {
+    const at = async (context: Context): Promise<readonly string[]> => {
+        const sources = await kept(context);
+        const roots = [
+            root,
+            ...sources.flatMap((one) => ('path' in one ? [String(one.path)] : [])),
+        ];
+        return roots.flatMap((one) => kinds.map(({ folder }) => join(one, folder)));
+    };
+    return judge && lookoutOn({ at, judge });
+}
+
+// value: the machines that follow a file of one source.
+function followersBy(following: Following | undefined) {
+    return async (context: Context, source: string): Promise<readonly string[]> => {
+        const all = (await following?.(context)) ?? [];
+        return all.flatMap(({ file, machine }) =>
+            file.startsWith(`@${source}/`) ? [machine] : [],
+        );
+    };
+}
+
+// value: git over the copies of the sources with an address, whose locks are opened with the first copy.
+function gitFor(grounds: Grounds, copies: string): ReturnType<typeof copiesFor> {
+    const locks = once(grounds.files, copies);
+    const git = gitOf(grounds.programs, grounds.path, grounds.home, {
+        at: copies,
+        locks: {
+            read: async (context, name, most) => {
+                const opened = await locks();
+                return await opened.read(context, name, most);
+            },
+            remove: async (context, name, seen) => {
+                const opened = await locks();
+                await opened.remove(context, name, seen);
+            },
+        },
+    });
+    return copiesFor(git);
 }
 
 // invariant: the operations an engine registers are kept on the shelf of the memory, one document per operation by its

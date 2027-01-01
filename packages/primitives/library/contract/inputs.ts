@@ -17,18 +17,23 @@ export const showInput = {
 
 export const newInput = {
     kind: { help: 'the kind of the file', how: 'argument' },
-    name: { help: 'a bare name: the file is yours', how: 'argument' },
+    name: {
+        help: 'a bare name: the file is yours; @<folder>/<name> makes it in a folder you opened',
+        how: 'argument',
+    },
 } as const;
 
 export const copyInput = {
     name: { help: 'the file to copy: @spwn/<name> or @<source>/<name>', how: 'argument' },
     'new-name': {
-        help: 'the bare name of your copy; the same name when absent',
+        help: 'the name of your copy, bare or @<folder>/<name>; the same name in yours when absent',
         how: 'argument-optional',
     },
 } as const;
 
-export const editInput = { name: { help: 'a bare name of yours', how: 'argument' } } as const;
+export const editInput = {
+    name: { help: 'a name of yours, or @<folder>/<name>', how: 'argument' },
+} as const;
 
 export const validateInput = {
     name: {
@@ -42,18 +47,18 @@ export const sourcesInput = {} as const;
 
 export const addInput = {
     name: { help: 'the name its files are then given, @<name>/...', how: 'argument' },
-    url: {
-        help: 'its git address, over https or ssh; with --clone, the address its origin must have',
-        how: 'argument-optional',
-    },
+    url: { help: 'its git address, over https or ssh', how: 'argument' },
     folder: {
         help: 'the folder of the repository the Library is under; its root when absent',
         how: 'flag',
     },
-    clone: {
-        help: 'the path of a clone of yours, read at its commit and never fetched nor written',
+} as const;
+
+export const openInput = {
+    path: { help: 'the folder to read as it is, on this Mac', how: 'argument', path: true },
+    name: {
+        help: 'the name its files are then given, @<name>/...; the one its files use when absent',
         how: 'flag',
-        path: true,
     },
 } as const;
 
@@ -62,7 +67,10 @@ export const removeInput = {
 } as const;
 
 export const updateInput = {
-    name: { help: 'one shared source; every one when absent', how: 'argument-optional' },
+    name: {
+        help: 'one source followed at an address; every one when absent',
+        how: 'argument-optional',
+    },
 } as const;
 
 export type ListInput = InputOf<typeof listInput>;
@@ -72,5 +80,6 @@ export type CopyInput = InputOf<typeof copyInput>;
 export type EditInput = InputOf<typeof editInput>;
 export type ValidateInput = InputOf<typeof validateInput>;
 export type AddInput = InputOf<typeof addInput>;
+export type OpenInput = InputOf<typeof openInput>;
 export type RemoveInput = InputOf<typeof removeInput>;
 export type UpdateInput = InputOf<typeof updateInput>;

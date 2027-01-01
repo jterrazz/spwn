@@ -45,8 +45,10 @@ export const unplanned: Readonly<Record<string, string>> = {
     'servers.disable': 'one switch: the machine keeps running, and nothing is deleted',
     'sources.add':
         'the command writes the name and the address it follows, and `sources remove` takes it back',
+    'sources.open':
+        'the command writes the folder it opens, nothing is written in it, and `sources remove` closes it',
     'sources.remove':
-        'its sentence names the source; nothing is deleted, and `sources add` follows it again',
+        'its sentence names the source; nothing is deleted, and one command opens or follows it again',
     'upkeep.set': 'one hour, which the command writes',
 };
 

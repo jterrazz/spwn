@@ -3,10 +3,10 @@ import { join } from 'node:path';
 
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import {
-    cloned,
     dataOf,
     digestOf,
     doesOf,
+    folderAt,
     keptBy,
     openedOver,
     outcome,
@@ -33,7 +33,7 @@ app:
 `,
 };
 
-// value: the fleet written in a folder of its own, to be cloned as the owner's.
+// value: the fleet written in a folder of its own, to be copied as the owner's.
 function toolFleet(): string {
     const folder = join(homed(), 'updated');
     for (const [path, text] of Object.entries(written)) {
@@ -81,8 +81,8 @@ describe('updated', () => {
         // Given - an Ubuntu following @fleet/dev, applied with tool at 1.0, then its archive naming tool 1.1
         const { engine, place, state } = await openedOver('linux');
         const made = await started(place);
-        const clone = cloned(homed(), toolFleet());
-        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const folder = folderAt(homed(), toolFleet());
+        const added = said(place, ['sources', 'open', folder, '--name', 'fleet']);
         said(place, ['machinefile', 'follow', '@fleet/dev', '--on', 'dev']);
         const planned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
         const applied = said(place, [

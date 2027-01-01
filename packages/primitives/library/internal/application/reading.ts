@@ -1,36 +1,40 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import type { Mode } from '@spwn/core/kernel/failure/mode';
 
 import {
-    cloneForeign,
-    cloneMoved,
+    folderForeign,
+    folderLinked,
+    folderMoved,
+    folderRefused,
     noFile,
+    noFolder,
     noGit,
     noSource,
     unkept,
     unreadable,
 } from '../../contract/modes.ts';
-import { errForeign, errNoGit } from '../../contract/ports.ts';
+import { errNoGit, errNotExist, ForeignError } from '../../contract/ports.ts';
 import type { Filesystem } from '../../contract/ports.ts';
 import { fileOf } from '../domain/layout.ts';
 import type { Entry } from '../domain/layout.ts';
 import { named, shipped, yours } from '../domain/name.ts';
 import type { Name } from '../domain/name.ts';
-import { errMoved } from './gateway/gateways.ts';
-import type { Source, Sources } from './gateway/gateways.ts';
+import type { Place, Source, Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
-import { recorded } from './sources.ts';
+import { isOpened, recorded } from './recorded.ts';
 
-// value: what is told of a shared source that cannot be read, by its name.
-export type Unread = (name: string, error: Error) => void;
+// value: what is told of a shared source that cannot be read, by its name, and the path of one that is a folder.
+export type Unread = (name: string, error: Error, path?: string) => void;
 
-// value: one source as a use case reads it: its name as the tree lists it, and its files.
-export type Read = { readonly name: string; readonly tree: Filesystem };
+// value: one source as a use case reads it: its name as the tree lists it, its files, and, for a folder of this Mac,
+// the place it lies.
+export type Read = { readonly name: string; readonly place?: Place; readonly tree: Filesystem };
 
 // value: a file a name says, found in its source.
 export type Found = {
     readonly entry: Entry;
     readonly name: Name;
-    readonly pinned: Awaited<ReturnType<typeof pinnedOf>>;
+    readonly pinned: Pinned;
     readonly raw: Uint8Array;
 };
 
@@ -39,36 +43,52 @@ export function sourced(listed: string): string {
     return listed === yours ? '' : listed;
 }
 
-// invariant: a shared source is read only as the record holds it once checked again as `sources add` checked it, and
-// only at the commit the record holds: through its copy, or through the objects of the clone the owner keeps while its
-// HEAD is that commit.
-async function copyOf(sources: Sources, context: Context, one: Source): Promise<Filesystem> {
+// invariant: a shared source is read only as the record holds it once checked again as it was when it was added: a
+// folder where it stands, as it is now, and a repository through its copy, at the commit the record holds alone.
+async function followedAt(
+    sources: Sources,
+    context: Context,
+    one: Source,
+): Promise<Pick<Read, 'place' | 'tree'>> {
     recorded(one);
-    if (one.clone !== undefined && one.clone !== '') {
-        return await sources.clones.tree(context, one.clone, one.folder, one.commit);
+    if (isOpened(one)) {
+        const place = await sources.folders.place(one.path);
+        return { place, tree: place.tree() };
     }
-    return await sources.copies.tree(context, one.name, one.folder, one.commit);
+    return { tree: await sources.copies.tree(context, one.name, one.folder, one.commit) };
 }
 
-// value: a failure met reading a shared source: a clone whose HEAD has moved, and one that is a link, another user's or
-// written by others, are said as such, as `sources add` says them, and so is a Mac with no Git; any other is unreadable.
-function readFailure(name: string, error: unknown): Error {
-    if (error === errForeign) {
-        return cloneForeign.of(name);
+// value: the refusal of a folder or of a part of it, by what is refused, whose repair is the one that sets that right.
+export const foreign: Readonly<Record<ForeignError['what'], Mode>> = {
+    closed: folderRefused,
+    folder: folderForeign,
+    link: folderLinked,
+    moved: folderMoved,
+    part: folderForeign,
+};
+
+// value: a failure met reading a shared source: a folder that is a link, another user's, written by others or gone is
+// said as such, and so is a Mac with no Git; any other is unreadable.
+export function readFailure(one: Pick<Source, 'name'>, error: unknown): Error {
+    if (error instanceof ForeignError) {
+        return foreign[error.what].because(one.name, error);
     }
     if (error === errNoGit) {
-        return noGit.of(name);
+        return noGit.of(one.name);
     }
-    return error === errMoved ? cloneMoved.of(name) : unreadable.because(name, error);
+    return error === errNotExist && 'path' in one
+        ? noFolder.of(`${one.name}: ${String(one.path)} is not there`)
+        : unreadable.because(one.name, error);
 }
 
 // invariant: every source, as the tree lists them: yours, what ships, then each shared source the record holds. One
 // shared source that cannot be read is told apart and refuses none of the others; a record that was tampered with
-// refuses the whole read.
+// refuses the whole read. One that is not `wanted` is not reached at all.
 export async function all(
     sources: Sources,
     context: Context,
     unread: Unread,
+    wanted: (one: Source) => boolean = () => true,
 ): Promise<readonly Read[]> {
     let followed: readonly Source[];
     try {
@@ -77,57 +97,56 @@ export async function all(
         throw unkept.because('', error);
     }
     const every: Read[] = [
-        { name: yours, tree: sources.yours.tree() },
+        { name: yours, place: sources.yours, tree: sources.yours.tree() },
         { name: shipped, tree: sources.shipped },
     ];
-    for (const one of followed) {
+    for (const one of followed.filter((held) => wanted(held))) {
         try {
             recorded(one);
         } catch (error) {
-            throw readFailure(one.name, error);
+            throw readFailure(one, error);
         }
         try {
-            every.push({ name: one.name, tree: await copyOf(sources, context, one) });
+            every.push({ name: one.name, ...(await followedAt(sources, context, one)) });
         } catch (error) {
-            unread(one.name, readFailure(one.name, error));
+            unread(one.name, readFailure(one, error), isOpened(one) ? one.path : undefined);
         }
     }
     return every;
 }
 
-// invariant: a name is read in the one source it says, and in no other.
-export async function treeOf(sources: Sources, context: Context, name: Name): Promise<Filesystem> {
-    const [tree] = await pinnedOf(sources, context, name);
-    return tree;
-}
+// value: where a name is read: the files of its source and, for a folder of this Mac, the place it lies; and for a
+// repository the commit its record holds, empty otherwise.
+export type Pinned = {
+    readonly commit: string;
+    readonly place?: Place;
+    readonly tree: Filesystem;
+};
 
-// value: the tree a name is read in, and for a shared source the commit its record holds; none
-// otherwise.
-async function pinnedOf(
-    sources: Sources,
-    context: Context,
-    name: Name,
-): Promise<readonly [tree: Filesystem, commit: string]> {
+// invariant: a name is read in the one source it says, and in no other. A folder has no commit: what its files hold is
+// what is read, now.
+export async function pinnedOf(sources: Sources, context: Context, name: Name): Promise<Pinned> {
     if (name.source === '') {
-        return [sources.yours.tree(), ''];
+        return { commit: '', place: sources.yours, tree: sources.yours.tree() };
     }
     if (name.source === shipped) {
-        return [sources.shipped, ''];
+        return { commit: '', tree: sources.shipped };
     }
-    let kept: readonly [Source, boolean];
+    let kept: readonly [Source | undefined, boolean];
     try {
         kept = await sources.followed.get(context, name.source);
     } catch (error) {
         throw unkept.because(name.source, error);
     }
     const [followed, isFollowed] = kept;
-    if (!isFollowed) {
+    if (followed === undefined || !isFollowed) {
         throw noSource.of(name.source);
     }
     try {
-        return [await copyOf(sources, context, followed), followed.commit];
+        const at = await followedAt(sources, context, followed);
+        return isOpened(followed) ? { commit: '', ...at } : { ...at, commit: followed.commit };
     } catch (error) {
-        throw readFailure(name.source, error);
+        throw readFailure(followed, error);
     }
 }
 
@@ -141,7 +160,7 @@ export async function textOf(
     try {
         return await tree.read(context, fileOf(entry));
     } catch (error) {
-        throw unreadable.because(asked, error);
+        throw readFailure({ name: asked }, error);
     }
 }
 
@@ -168,11 +187,13 @@ export async function entriesOf(
 export async function found(sources: Sources, context: Context, written: string): Promise<Found> {
     const name = named(written);
     const pinned = await pinnedOf(sources, context, name);
-    const [tree] = pinned;
-    const [entries] = await entriesOf(context, tree, sources);
+    const { tree } = pinned;
+    const [entries, faults] = await entriesOf(context, tree, sources);
     const entry = entries.find((one) => one.base === name.base);
     if (entry === undefined) {
-        throw noFile.of(written);
+        // invariant: a name is missing only from folders that were read: one refused may hold it, and is what is said.
+        const closed = faults.find((fault) => fault.refused !== undefined)?.refused;
+        throw closed === undefined ? noFile.of(written) : readFailure({ name: written }, closed);
     }
     return { entry, name, pinned, raw: await textOf(context, tree, entry, written) };
 }

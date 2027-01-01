@@ -97,8 +97,6 @@ const guidance = new Map(
         'library.bad-address':
             'Use HTTPS or SSH. Local paths, `file://`, `http://` and executable Git transports are refused.',
         'library.bad-kind': 'Use `image`, `plugin`, `pack`, `template` or `machinefile`.',
-        'library.clone-moved':
-            'You committed in the clone, or moved it to another commit. Spwn reads none of it until `sources update <name>` takes the commit it is at now.',
         'library.exists': 'A file of yours already has this name. Choose another destination.',
         'library.no-file':
             'The named source lacks the file. Lookup does not fall back to another source.',
