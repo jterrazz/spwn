@@ -147,8 +147,7 @@ export function opened(
     return spawned(as(channel, entry), home, adds, { cwd: project, stdout: 'ignore' });
 }
 
-// value: what the command line said when asked in a home, as the channel given or the program laid in a machine (`guest`),
-// within the milliseconds given.
+// value: what the command line said when asked in a home, as the channel or the guest given, in the time given.
 export function told(
     home: string,
     args: readonly string[],
