@@ -63,7 +63,7 @@ export async function refusedBy(
         return await asked?.invoke(given(background()), JSON.stringify(input));
     } catch (error) {
         return error instanceof FailureError
-            ? { code: error.mode.code, repair: error.mode.repair, says: error.message }
+            ? { code: error.mode.code, repair: error.repair, says: error.message }
             : String(error);
     }
 }

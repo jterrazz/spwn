@@ -89,7 +89,7 @@ async function fileFollowed(
 }
 
 // value: a machine that follows a file, with the name of that file; one whose record cannot be read names none.
-export type Follower = {
+type Follower = {
     readonly file: string;
     readonly machine: string;
     readonly unread?: true;

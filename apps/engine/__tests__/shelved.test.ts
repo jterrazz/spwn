@@ -317,13 +317,14 @@ describe('shelved', () => {
 
         // Then - each names the parent first, then the rest, and the parent alone is one line
         const first = `${command} library change @fleet/web`;
-        const parent = `run \`${first} --extends @fleet/other\``;
+        const parent = `try \`${first} --extends @fleet/other\``;
+        const hand = 'or edit the file by hand';
         const code = 'library.value-refused';
         expect(said).toMatchObject([
-            { code, repair: `${parent} first, then \`${first} --add @spwn/node\`` },
-            { code, repair: `${parent} first, then \`${first} --drop @spwn/node\`` },
-            { code, repair: `${parent} first, then \`${first} --cpus 4\`` },
-            { code, repair: `${parent} alone` },
+            { code, repair: `${parent} first, then \`${first} --add @spwn/node\`, ${hand}` },
+            { code, repair: `${parent} first, then \`${first} --drop @spwn/node\`, ${hand}` },
+            { code, repair: `${parent} first, then \`${first} --cpus 4\`, ${hand}` },
+            { code, repair: `${parent} alone, ${hand}` },
         ]);
         expect(kept).toBe(below);
         expect(alone).toMatchObject({ lines: [{ is: "extends: '@fleet/other'", line: 3 }] });

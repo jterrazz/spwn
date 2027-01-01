@@ -20,7 +20,6 @@ afterEach(cleared);
 const context = background();
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 const file = 'machinefiles/dev.yaml';
-const mac = process.platform === 'darwin' ? describe : describe.skip;
 
 function ran(...argv: string[]): string {
     const { exitCode, stderr, stdout } = Bun.spawnSync(argv);
@@ -53,13 +52,60 @@ async function ground() {
 const names = (root: string): readonly string[] =>
     readdirSync(join(root, 'machinefiles')).toSorted();
 
-// value: all a Mac says of a file beside its text, its size and its dates.
+type Marks = {
+    readonly carried: readonly (readonly string[])[];
+    readonly kept: readonly (readonly [string, readonly string[]])[];
+    readonly locked: readonly (readonly [string, readonly string[], readonly string[], string])[];
+};
+
+// value: what a Mac can put on a file, how each lock is set and lifted, and the programs that tell it all.
+const onMac: Marks = {
+    carried: [
+        ['/usr/bin/stat', '-f', '%Sp %u %g %Sf'],
+        ['/bin/ls', '-le'],
+        ['/usr/bin/xattr', '-lx'],
+    ],
+    kept: [
+        ['another group', ['/usr/bin/chgrp', 'everyone']],
+        ['an access list', ['/bin/chmod', '+a', 'group:staff allow write']],
+        [
+            'a tag of Finder',
+            ['/usr/bin/xattr', '-w', 'com.apple.metadata:_kMDItemUserTags', '("Red")'],
+        ],
+        ['an attribute of a program', ['/usr/bin/xattr', '-w', 'proof.note', 'kept']],
+        ['the hidden flag', ['/usr/bin/chflags', 'hidden']],
+    ],
+    locked: [
+        [
+            'locked in Finder',
+            ['/usr/bin/chflags', 'uchg'],
+            ['/usr/bin/chflags', 'nouchg'],
+            'dev.yaml is locked (uchg)',
+        ],
+        [
+            'an access list that forbids to delete it',
+            ['/bin/chmod', '+a', 'everyone deny delete'],
+            ['/bin/chmod', '-N'],
+            'deny delete',
+        ],
+    ],
+};
+
+// value: the same of a Linux, whose files have rights alone here.
+const onLinux: Marks = {
+    carried: [['/usr/bin/stat', '-c', '%A %u %g']],
+    kept: [['rights for everyone', ['/bin/chmod', '0747']]],
+    locked: [['read only', ['/bin/chmod', '0444'], ['/bin/chmod', '0644'], 'is read only']],
+};
+
+const marks = process.platform === 'darwin' ? onMac : onLinux;
+
+// value: all this computer says of a file beside its text, its size and its dates.
 function carried(at: string): readonly string[] {
-    return [
-        ran('/usr/bin/stat', '-f', '%Sp %u %g %Sf', at),
-        ran('/bin/ls', '-le', at).split('\n').slice(1).join('\n'),
-        ran('/usr/bin/xattr', '-lx', at),
-    ];
+    return marks.carried.map((argv) => {
+        const said = ran(...argv, at);
+        return argv[0] === '/bin/ls' ? said.split('\n').slice(1).join('\n') : said;
+    });
 }
 
 describe('twin', () => {
@@ -136,19 +182,8 @@ describe('twin', () => {
         expect(readFileSync(at, 'utf8')).toBe('was\n');
         expect(names(root)).toStrictEqual(['dev.yaml']);
     });
-});
 
-mac('what a Mac keeps on a file', () => {
-    test.each([
-        ['another group', ['/usr/bin/chgrp', 'everyone']],
-        ['an access list', ['/bin/chmod', '+a', 'group:staff allow write']],
-        [
-            'a tag of Finder',
-            ['/usr/bin/xattr', '-w', 'com.apple.metadata:_kMDItemUserTags', '("Red")'],
-        ],
-        ['an attribute of a program', ['/usr/bin/xattr', '-w', 'proof.note', 'kept']],
-        ['the hidden flag', ['/usr/bin/chflags', 'hidden']],
-    ])('%s is on the new file', async (_what, command) => {
+    test.each(marks.kept)('%s is on the new file', async (_what, command) => {
         // Given - a file that carries it
         const { at, replace, root } = await ground();
         ran(...command, at);
@@ -163,33 +198,18 @@ mac('what a Mac keeps on a file', () => {
         expect(names(root)).toStrictEqual(['dev.yaml']);
     });
 
-    test('a locked file is refused in those words', async () => {
-        // Given - a file its owner locked in Finder
+    test.each(marks.locked)('%s is refused in those words', async (_what, lock, lift, says) => {
+        // Given - a file its owner locked so
         const { at, replace, root } = await ground();
-        ran('/usr/bin/chflags', 'uchg', at);
+        ran(...lock, at);
 
         // When - its text is replaced
         const ended = await Promise.allSettled([replace()]);
-        ran('/usr/bin/chflags', 'nouchg', at);
+        ran(...lift, at);
 
-        // Then - it is refused, and is as it was
-        expect(ended).toMatchObject([{ reason: { message: 'dev.yaml is locked (uchg)' } }]);
-        expect(readFileSync(at, 'utf8')).toBe('was\n');
-        expect(names(root)).toStrictEqual(['dev.yaml']);
-    });
-
-    test('a file whose access list forbids a change is refused', async () => {
-        // Given - a list that forbids to delete it
-        const { at, replace, root } = await ground();
-        ran('/bin/chmod', '+a', 'everyone deny delete', at);
-
-        // When - its text is replaced
-        const ended = await Promise.allSettled([replace()]);
-        ran('/bin/chmod', '-N', at);
-
-        // Then - it says which line forbids it
+        // Then - it is refused in those words, and is as it was
         const why = ended.map((one) => (one.status === 'rejected' ? String(one.reason) : ''));
-        expect(why.join('')).toContain('deny delete');
+        expect(why.join('')).toContain(says);
         expect(readFileSync(at, 'utf8')).toBe('was\n');
         expect(names(root)).toStrictEqual(['dev.yaml']);
     });

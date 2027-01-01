@@ -165,8 +165,10 @@ function judgedAlone(file: Found, input: ChangeInput): void {
     const image = input.image === '' ? [] : [`--image ${named(input.image).toString()}`];
     const parent = named(input.extends).toString();
     const then = sized.length + held.length === 0 ? undefined : [change, ...image, ...rest];
-    throw parentFirst(`${change} --extends ${parent}`, then?.join(' ')).of(
+    const first = `\`${change} --extends ${parent}\``;
+    throw parentFirst.of(
         `--extends ${parent} was asked with ${rest.join(' ')}`,
+        then === undefined ? `${first} alone` : `${first} first, then \`${then.join(' ')}\``,
     );
 }
 

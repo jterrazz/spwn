@@ -65,16 +65,10 @@ export const notHeld = new Worded(valueRefused, {
     when: 'the file holds no such piece to drop, so nothing was written',
 });
 
-// value: the refusal of a change of parent asked with more, whose repair is the commands that do it in turn.
-export function parentFirst(first: string, then: string | undefined): Mode {
-    return new Worded(valueRefused, {
-        repair:
-            then === undefined
-                ? `run \`${first}\` alone`
-                : `run \`${first}\` first, then \`${then}\``,
-        when: 'a change of parent changes what the file inherits, so it is made alone and nothing was written',
-    });
-}
+export const parentFirst = new Worded(valueRefused, {
+    repair: 'edit the file by hand',
+    when: 'a change of parent changes what the file inherits, so it is made alone and nothing was written',
+});
 
 export const diskFull = new Worded(unreadable, {
     repair: 'free some space on that disk, then run the change again',
