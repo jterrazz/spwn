@@ -1,28 +1,49 @@
-import { once } from 'node:events';
-
 import { background } from '../../../../../../kernel/confirmation/context.ts';
-import { guarded } from '../guarded.ts';
-import type { Brings } from '../guarded.ts';
+import { guarded, time } from '../guarded.ts';
+import type { Brings, Time } from '../guarded.ts';
 import { guest } from '../guest.ts';
 import { Pace } from '../pace.ts';
 import { Held } from './support/held.ts';
 import { library } from './support/library.ts';
-import { busy, lasted, slowly } from './support/slowed.ts';
 import { line, sshd } from './support/sshd.ts';
 
-// value: a connection each piece of which takes as long to read as the proof says, in milliseconds; each wait it asks
-// for is handed to `later`, when one is given.
-function costly(
-    ms: (size: number) => number,
-    brings: Brings,
-    later?: (then: () => void, ms: number) => void,
-) {
+// value: a time turned by hand: `passes` moves it, `asked` holds each wait asked of it, and `over` ends the oldest one.
+type Turned = {
+    readonly asked: readonly number[];
+    readonly given: Time;
+    readonly over: () => void;
+    readonly passes: (ms: number) => void;
+};
+
+function byHand(): Turned {
+    let at = 0;
+    const asked: number[] = [];
+    const ends: (() => void)[] = [];
+    const later = (then: () => void, ms: number): void => {
+        asked.push(ms);
+        ends.push(() => {
+            at += ms;
+            then();
+        });
+    };
+    return {
+        asked,
+        given: time(() => at, later),
+        over: () => ends.shift()?.(),
+        passes: (ms) => {
+            at += ms;
+        },
+    };
+}
+
+// value: a connection each piece of which takes as long to read as the proof says, in milliseconds of that time.
+function costly({ given, passes }: Turned, ms: (size: number) => number, brings: Brings) {
     const read: number[] = [];
     const { client, protocol, stream } = library((_data, from, to) => {
-        busy(ms(to - from));
+        passes(ms(to - from));
         read.push(to - from);
     });
-    guarded(client, stream, brings, later);
+    guarded(client, stream, brings, given);
     return {
         comes: (size: number) => {
             protocol.parse(Buffer.alloc(size), 0, size);
@@ -32,19 +53,25 @@ function costly(
     };
 }
 
-// value: how long the login of a guest takes, each read of it taking twenty-five milliseconds.
-async function logged(brings: Brings): Promise<number> {
-    return await lasted(async () => {
-        const { fingerprint, on } = sshd(() => undefined);
-        const { far, near } = await line();
-        on(far);
-        const login = { brings, fingerprint, user: 'admin' };
-        const shell = await slowly(
-            25,
-            async () => await guest(background(), near, new Held().key, login),
-        );
-        shell.close();
+// value: the first wait the login of a guest asks for, to the millisecond, each read of it taking sixty milliseconds of its time.
+async function logged(brings: Brings): Promise<number | undefined> {
+    let at = 0;
+    const asked: number[] = [];
+    const now = (): number => {
+        at += 60;
+        return at;
+    };
+    const given = time(now, (then, ms) => {
+        asked.push(ms);
+        queueMicrotask(then);
     });
+    const { fingerprint, on } = sshd(() => undefined);
+    const { far, near } = await line();
+    on(far);
+    const login = { brings, fingerprint, time: given, user: 'admin' };
+    const shell = await guest(background(), near, new Held().key, login);
+    shell.close();
+    return asked.map(Math.round)[0];
 }
 
 describe('pace', () => {
@@ -64,26 +91,26 @@ describe('pace', () => {
         expect(waits).toStrictEqual([0, 100, 0, 1000]);
     });
 
-    test('what costs a door long to read is read piece by piece, its connection unread between two', async () => {
+    test('what costs a door long to read is read piece by piece, its connection unread between two', () => {
         // Given - a door whose library takes sixty milliseconds to read anything
-        const { comes, read, stream } = costly(() => 60, 'door');
-        await Bun.sleep(300);
+        const turned = byHand();
+        const { comes, read, stream } = costly(turned, () => 60, 'door');
+        const seen = (): unknown => [[...read], stream.isPaused()];
 
-        // When - eight kilobytes come at once
-        let first: unknown;
-        const took = await lasted(async () => {
-            comes(8192);
-            first = [read.length, stream.isPaused()];
-            await once(stream, 'resume');
-        });
+        // When - eight kilobytes come at once, then each wait asked for is over
+        comes(8192);
+        const first = seen();
+        turned.over();
+        const second = seen();
+        turned.over();
 
-        // Then - one piece was read, the next a hundred milliseconds later, then the connection is read again
-        expect([first, read]).toStrictEqual([
-            [1, true],
-            [4096, 4096],
+        // Then - one piece was read, the next a hundred milliseconds later, and the connection once both were paid for
+        expect([first, second, seen()]).toStrictEqual([
+            [[4096], true],
+            [[4096, 4096], true],
+            [[4096, 4096], false],
         ]);
-        expect(took).toBeGreaterThan(215);
-        expect(stream.isPaused()).toBe(false);
+        expect(turned.asked.map(Math.round)).toStrictEqual([100, 540]);
     });
 
     test.each<{ brings: Brings; count: number; ms: number; wait: number; what: string }>([
@@ -91,15 +118,11 @@ describe('pace', () => {
         { brings: 'door', count: 5, ms: 40, wait: 440, what: 'all doors have a quarter' },
         { brings: 'command', count: 1, ms: 60, wait: 20, what: 'one command has half' },
         { brings: 'command', count: 5, ms: 40, wait: 40, what: 'all commands have three quarters' },
-    ])('past a burst, $what', async ({ brings, count, ms, wait }) => {
+    ])('past a burst, $what', ({ brings, count, ms, wait }) => {
         // Given - connections that take that long to read anything, one of the other kind, and nothing owed by any
-        const asked: number[] = [];
-        const noted = (_then: () => void, after: number): void => {
-            asked.push(after);
-        };
-        const all = Array.from({ length: count }, () => costly(() => ms, brings, noted));
-        const other = costly(() => 5, brings === 'door' ? 'command' : 'door');
-        await Bun.sleep(700);
+        const turned = byHand();
+        const all = Array.from({ length: count }, () => costly(turned, () => ms, brings));
+        const other = costly(turned, () => 5, brings === 'door' ? 'command' : 'door');
 
         // When - something comes on each, one after the other
         for (const { comes } of all) {
@@ -108,17 +131,16 @@ describe('pace', () => {
         other.comes(1);
 
         // Then - the last waits for what buys its time, and the other kind waits for nothing
-        expect(asked.at(-1)).toBeWithin(wait - 1, wait * 1.15 + 5);
+        expect(turned.asked.map(Math.round).at(-1)).toBe(wait);
         expect([all.at(-1)?.stream.isPaused(), other.stream.isPaused()]).toStrictEqual([
             true,
             false,
         ]);
     });
 
-    test('a turn of reading takes about ten milliseconds, whatever each byte costs', async () => {
+    test('a turn of reading takes about ten milliseconds, whatever each byte costs', () => {
         // Given - a connection each kilobyte of which takes two milliseconds to read
-        const { comes, read } = costly((size) => size / 512, 'command');
-        await Bun.sleep(300);
+        const { comes, read } = costly(byHand(), (size) => size / 512, 'command');
 
         // When - sixteen kilobytes come at once
         comes(16_384);
@@ -130,20 +152,22 @@ describe('pace', () => {
 
     test('a later piece that is refused ends the connection with why, and never this program', async () => {
         // Given - a door that says what it may not in the second piece of what comes
+        const { given, over, passes } = byHand();
         let pieces = 0;
         const { client, protocol, stream } = library(() => {
             pieces += 1;
             if (pieces === 2) {
                 throw new Error('said what it may not');
             }
-            busy(60);
+            passes(60);
         });
-        guarded(client, stream, 'door');
+        guarded(client, stream, 'door', given);
         const ending = Promise.withResolvers<Error>();
         stream.on('error', ending.resolve);
 
         // When - both pieces come at once, the second read after a wait
         protocol.parse(Buffer.alloc(8192), 0, 8192);
+        over();
         const { message } = await ending.promise;
 
         // Then - the connection ended with why
@@ -151,13 +175,13 @@ describe('pace', () => {
     });
 
     test('a guest dialed for its door has the share of a door before its socket is asked for', async () => {
-        // Given - a guest each read of which takes twenty-five milliseconds
+        // Given - a guest each read of which takes sixty milliseconds
 
         // When - it is dialed as a command, then as a door
         const command = await logged('command');
         const door = await logged('door');
 
-        // Then - the door was left unread far longer, though nobody asked for its socket
-        expect(door).toBeGreaterThan(command * 2);
+        // Then - the door was left unread five times longer, though nobody asked for its socket
+        expect([command, door]).toStrictEqual([20, 100]);
     });
 });

@@ -29,20 +29,37 @@ const stderr = 1;
 // value: the share of this program's time the reading of one connection may take, and of all of them together: a
 // command may bring a whole file, and a door brings only what is asked.
 const burst = 50;
-const paces = {
-    command: { all: new Pace(3 / 4, burst), share: 1 / 2 },
-    door: { all: new Pace(1 / 4, burst), share: 1 / 10 },
-};
+const shares = { command: { all: 3 / 4, one: 1 / 2 }, door: { all: 1 / 4, one: 1 / 10 } };
 
 // value: what a connection is for, known before it is dialed.
-export type Brings = keyof typeof paces;
+export type Brings = keyof typeof shares;
 
 // value: what is done once a wait is over, in milliseconds.
 type Later = (then: () => void, ms: number) => void;
 
-function soon(then: () => void, ms: number): void {
-    setTimeout(then, ms);
+// value: the time reading is paid in: its clock, in milliseconds, what ends a wait, and what the connections read by
+// that clock take together.
+export type Time = {
+    readonly all: Readonly<Record<Brings, Pace>>;
+    readonly later: Later;
+    readonly now: () => number;
+};
+
+// value: a time nothing was taken of yet.
+export function time(now: () => number, later: Later): Time {
+    const all = {
+        command: new Pace(shares.command.all, burst),
+        door: new Pace(shares.door.all, burst),
+    };
+    return { all, later, now };
 }
+
+const real = time(
+    () => performance.now(),
+    (then, ms) => {
+        setTimeout(then, ms);
+    },
+);
 
 function packet(size: number): void {
     if (size < leastPacket) {
@@ -157,25 +174,24 @@ export function guarded(
     client: Pick<Dialer, '_chanMgr' | '_protocol'>,
     stream: Duplex,
     brings: Brings = 'command',
-    later: Later = soon,
+    { all, later, now }: Time = real,
 ): void {
     const { _chanMgr: channels, _protocol: protocol } = client;
     if (channels === undefined || protocol === undefined) {
         throw new Error('the ssh library is not the one its guard was written for');
     }
     checked(protocol, channels);
-    const { all, share } = paces[brings];
-    const own = new Pace(share, burst);
+    const own = new Pace(shares[brings].one, burst);
     const parse = protocol.parse.bind(protocol);
     const read = (data: Buffer, from: number, to: number) => {
-        const began = performance.now();
+        const began = now();
         if (stream.writableLength > mostUnsent) {
             throw new ForbiddenError('read nothing of what it asked for');
         }
         parse(data, from, to);
-        const at = performance.now();
+        const at = now();
         const cost = at - began + handed;
-        return { cost, wait: Math.max(own.spent(at, cost), all.spent(at, cost)) };
+        return { cost, wait: Math.max(own.spent(at, cost), all[brings].spent(at, cost)) };
     };
     protocol.parse = inTurns(stream, read, later);
 }

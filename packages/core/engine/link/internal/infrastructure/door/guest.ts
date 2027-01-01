@@ -5,7 +5,7 @@ import type { Channel, Dialer } from 'ssh2';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { Crossed } from './crossed.ts';
 import { connected } from './dial.ts';
-import type { Brings } from './guarded.ts';
+import type { Brings, Time } from './guarded.ts';
 import { handed } from './handed.ts';
 import type { Input } from './handed.ts';
 import { listening } from './inward.ts';
@@ -26,11 +26,13 @@ function guestHostKeys(): readonly string[] {
 }
 
 // value: who a guest is logged in as, the print of the host key pinned for it, what the connection is for, a command
-// when nothing is said, and the sign of life asked of it, the usual one when none is given.
+// when nothing is said, the sign of life asked of it, the usual one when none is given, and the time its reading is paid
+// in, this program's own when none is given.
 export type Login = {
     readonly brings?: Brings | undefined;
     readonly fingerprint: string;
     readonly pulse?: Pulse;
+    readonly time?: Time;
     readonly user: string;
 };
 
@@ -226,7 +228,7 @@ export async function guest(
     key: Key,
     login: Login,
 ): Promise<Shell> {
-    const { brings, fingerprint, pulse = usual, user } = login;
+    const { brings, fingerprint, pulse = usual, time, user } = login;
     let own;
     try {
         pinned(fingerprint);
@@ -254,6 +256,7 @@ export async function guest(
                 },
                 readyTimeout: handshake,
                 sock: stream,
+                time,
                 username: user,
             },
             () =>
