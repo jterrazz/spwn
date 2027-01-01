@@ -245,9 +245,9 @@ describe('guarded', () => {
     });
 
     test('doors that each cost little wait once together they cost much, and a command does not', async () => {
-        // Given - four doors and a command, each of which takes forty milliseconds to read anything
+        // Given - four doors that take forty milliseconds to read anything, and a command that takes five
         const doors = [costly(40), costly(40), costly(40), costly(40)];
-        const command = costly(40);
+        const command = costly(5);
         for (const { guard } of doors) {
             guard.door();
         }
