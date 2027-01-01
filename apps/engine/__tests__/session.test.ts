@@ -25,6 +25,12 @@ const ticks = async (): Promise<void> => {
     await Bun.sleep(5);
 };
 
+// value: what a connection left open says of itself.
+async function quiet(): Promise<string> {
+    await Bun.sleep(100);
+    return 'stands';
+}
+
 describe('session', () => {
     test('a machine the gate refuses reads why, and nothing was read of the other nor dialled', async () => {
         // Given - a gate that is shut
@@ -245,12 +251,8 @@ describe('session', () => {
             await rest(one);
             return 'cut';
         };
-        const stands = async (): Promise<string> => {
-            await Bun.sleep(100);
-            return 'stands';
-        };
         const said = await Promise.all(
-            opened.map(async (one) => await Promise.race([ends(one), stands()])),
+            opened.map(async (one) => await Promise.race([ends(one), quiet()])),
         );
 
         // Then - those past the bytes of a machine are closed
