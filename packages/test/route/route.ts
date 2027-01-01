@@ -33,6 +33,10 @@ import { reached, refusals } from './reach.ts';
 // value: where `make test` says how each of its tests ended, which `make readiness` reads.
 const testReport = resolve('.artifacts/reach/tests.xml');
 
+// value: how long a test may take when it says nothing of it. A hosted Mac is several times slower than a computer, and
+// Bun's own five seconds failed tests that hang on nothing; a test that hangs still ends the run.
+const limit = '--timeout=20000';
+
 const targetOf = (tier: Tier): string => tiers.find((each) => each.tier === tier)?.target ?? '';
 
 async function ran(argv: readonly string[]): Promise<number> {
@@ -82,7 +86,14 @@ async function test(given: readonly string[], free = false): Promise<number> {
             ? [...given, ...away.map((each) => `${ignoring}${each.file}`)]
             : heldBy(part, await emulated(given), costs()).map((file) => `./${file}`);
     return await bounded(
-        [process.execPath, 'test', '--reporter=junit', `--reporter-outfile=${testReport}`, ...run],
+        [
+            process.execPath,
+            'test',
+            limit,
+            '--reporter=junit',
+            `--reporter-outfile=${testReport}`,
+            ...run,
+        ],
         free,
     );
 }
@@ -209,7 +220,7 @@ async function contract(given: readonly string[]): Promise<number> {
         process.stderr.write(`refused: no contract suite stands under ${given.join(' ')}\n`);
         return 2;
     }
-    return await ran([process.execPath, 'test', ...suites.map((each) => each.file)]);
+    return await ran([process.execPath, 'test', limit, ...suites.map((each) => each.file)]);
 }
 
 const [mode, ...rest] = process.argv.slice(2);
