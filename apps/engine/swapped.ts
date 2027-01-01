@@ -5,7 +5,7 @@ import { errMeanwhile, ForeignError } from '@spwn/primitives/library';
 import { dirname, join } from 'node:path';
 
 import { is } from './laying.ts';
-import { besideName, swept, twinned } from './twin.ts';
+import { besideName, swept, twinned, unmarked } from './twin.ts';
 
 // value: a text that takes the place of another: what it says, and what the file must still say.
 export type Text = { readonly data: Uint8Array; readonly was: Uint8Array };
@@ -61,7 +61,8 @@ async function cleared(context: Context, files: Files, aside: string): Promise<v
 // invariant: the two names trade their files in one step, so a crash leaves at the name the old text or the new one,
 // whole, and what was there is read after the trade: when somebody wrote it meanwhile, it goes back to its name and
 // nothing of ours stays. Should they have written once more by then, their last text is the one left at the name and the
-// one before it is kept beside, hidden, since nobody here may throw it away. A disk that cannot trade two names refuses,
+// one before it is kept beside, hidden, since nobody here may throw it away. What the file carries is compared the same
+// way, so rights somebody changed meanwhile are never lost in silence. A disk that cannot trade two names refuses,
 // and nothing is written another way. The new file carries all the old one did, or nothing is traded.
 export async function swapped(
     context: Context,
@@ -76,8 +77,9 @@ export async function swapped(
         throw errMeanwhile;
     }
     await swept(context, files, dirname(name));
+    let carried: readonly string[] = [];
     try {
-        await twinned(context, files, { aside, data, name });
+        carried = await twinned(context, files, { aside, data, name });
         const made = await files.read(context, aside, most);
         if (!same(made.bytes, data)) {
             throw new ForeignError('the new text was not written whole', 'kept');
@@ -88,7 +90,9 @@ export async function swapped(
         throw error instanceof ForeignError ? error : untraded(error);
     }
     const out = await files.read(context, aside, most);
-    if (same(out.bytes, was) && (await removed(context, files, { name: aside, read: out }))) {
+    const isSame =
+        same(out.bytes, was) && (await unmarked(context, files, { at: aside, was: carried }));
+    if (isSame && (await removed(context, files, { name: aside, read: out }))) {
         return;
     }
     await files.exchange(context, name, aside);
