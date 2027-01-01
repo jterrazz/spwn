@@ -75,6 +75,23 @@ between or under the lines of a dropped item or two items on one line. The
 Decode the file as strict UTF-8 and keep its byte order mark in the text.
 A decoder that replaces broken bytes would change lines nobody meant.
 
+## How can an offline editor keep the original document?
+
+Give [`readDraft`](draft.ts) the original text. It uses the same reader as
+the engine and returns values a form can represent without rounding large
+integers. Give `draftText` that text and the intended fields. It edits the
+source in memory, reads the result again and refuses a mismatch. A list
+with no items and a missing list have different meanings. See the
+[editor cases](__tests__/draft.test.ts).
+
+Use `sameDraft` to compare values when restoring a saved file. Order matters
+for lists. Reordering keys in a map preserves its meaning.
+
+The desktop binds these functions in its [document adapter](../../../../apps/desktop/src/composition/documents.ts).
+A form receives the port. Reading a draft requires no running engine, file
+access or installation. A successful edit proves only what the document says.
+The engine still owns resolution and execution.
+
 ## What changes with a field?
 
 1. Describe it alongside the other fields of the document. Start with [the typed readers](typed.ts)

@@ -20,7 +20,7 @@ describe('needs', () => {
         // Given - the Command post, with one need the engine says by a short name
         const page = postGiven({ library: told(titled), needs: told([off]) });
         const result = await component.render(page, async (visitor) => {
-            await visitor.see(heading('Command post'));
+            await visitor.see(heading('Home'));
         });
 
         // Then - the title, wherever that sentence is drawn
@@ -53,7 +53,7 @@ describe('needs', () => {
         };
         const page = postGiven({ needs: told(needsOf(answer) ?? []) });
         const result = await component.render(page, async (visitor) => {
-            await visitor.see(heading('Command post'));
+            await visitor.see(heading('Home'));
         });
 
         // Then - both, counted, with nothing folded

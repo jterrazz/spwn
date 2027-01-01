@@ -1,6 +1,5 @@
-import { Dot, PageHead, Section } from '@spwn/components/graphite';
+import { Dot, PageHead, Section, SwitchRow } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
-import { useId } from 'react';
 
 import type { Hypervisor } from '../../../../../application/fleet/model.ts';
 import { engineName } from '../../../../../application/fleet/rules.ts';
@@ -8,8 +7,9 @@ import { stampOf } from '../../../../../application/fleet/said.ts';
 import { named } from '../../../../../application/gateway/shell.ts';
 import { Cut } from '../../parts/dated.tsx';
 import { GENERAL, NOTICES, useSwitches } from '../../parts/switches.ts';
-import type { Row, Switched, Switches } from '../../parts/switches.ts';
+import type { Row, Switches } from '../../parts/switches.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
+import { Btn } from '../../shell/controls.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { Permissions } from './permissions.tsx';
 import { TRUSTS } from './trusts.ts';
@@ -19,50 +19,6 @@ import sheet from './settings.css?inline';
 
 // value: the trust of a hypervisor the engine could not read, or said in a word the page does not know.
 const UNREAD: Seen = { tone: 'off', word: 'Not read' };
-
-function Switch({
-    detail,
-    flip,
-    id: which,
-    on,
-    title,
-    unread,
-}: {
-    readonly detail?: string | undefined;
-    readonly flip: () => void;
-    readonly id: Switched;
-    readonly on: boolean;
-    readonly title: string;
-    readonly unread: string | undefined;
-}): ReactElement {
-    const id = useId();
-    const why = useId();
-    const under = unread ?? detail;
-    return (
-        <div className="setrow">
-            <div className="tx">
-                <b id={id}>{title}</b>
-                {under === undefined ? null : <span id={why}>{under}</span>}
-            </div>
-            <button
-                aria-labelledby={id}
-                className="swt"
-                data-testid={`switch-${which}`}
-                onClick={flip}
-                role="switch"
-                type="button"
-                {...(unread === undefined
-                    ? { 'aria-checked': on }
-                    : {
-                          'aria-checked': 'mixed',
-                          'aria-describedby': why,
-                          'aria-disabled': true,
-                          'data-unmeasured': '',
-                      })}
-            />
-        </div>
-    );
-}
 
 function Rows({
     app,
@@ -74,21 +30,29 @@ function Rows({
     readonly switches: Switches;
 }): ReactElement[] {
     const said = (text: string | undefined) => (text === undefined ? undefined : named(text, app));
-    return rows.map(({ detail, id, title }) => (
-        <Switch
-            detail={said(detail)}
-            flip={() => {
-                if (switches.unread(id) === undefined) {
-                    switches.flip(id);
+    return rows.map(({ detail, id, title }) => {
+        const reason = said(switches.unread(id));
+        return (
+            <SwitchRow
+                detail={said(detail)}
+                identifier={`switch-${id}`}
+                key={id}
+                state={
+                    reason === undefined
+                        ? {
+                              checked: switches.on(id),
+                              onChange: () => {
+                                  if (switches.unread(id) === undefined) {
+                                      switches.flip(id);
+                                  }
+                              },
+                          }
+                        : { reason }
                 }
-            }}
-            id={id}
-            key={id}
-            on={switches.on(id)}
-            title={title}
-            unread={said(switches.unread(id))}
-        />
-    ));
+                title={title}
+            />
+        );
+    });
 }
 
 // invariant: the version of the hypervisor is the one its copy says, only where the engine would run that copy.
@@ -152,6 +116,11 @@ function Page(): ReactElement {
                 {sheet}
             </style>
             <PageHead sub={<Cut date={stampOf(permissions, clock())} />} title="Settings" />
+            <Btn cls="journal-entry" i="journal" to="journal">
+                <b>Journal</b>
+                <span>Review operations, alerts and rule history</span>
+                <strong>›</strong>
+            </Btn>
             <Section title={app}>
                 <Rows app={app} rows={GENERAL} switches={switches} />
             </Section>

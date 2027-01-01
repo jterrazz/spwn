@@ -13,12 +13,14 @@ const DEMO: Plugin = {
 };
 
 // invariant: either installed channel draws the real engine. Only the demo substitutes a fixture.
-// The proof draws the release references. A source build takes the kernel's default channel.
+// The proof draws the release references. Component tests and a source build take the kernel's default channel.
 function channel(mode: string): string {
     if (mode === 'proof') {
         return 'release';
     }
-    return channelOf(['development', 'production', 'demo'].includes(mode) ? undefined : mode);
+    return channelOf(
+        ['development', 'production', 'demo', 'test'].includes(mode) ? undefined : mode,
+    );
 }
 
 export default defineConfig(({ mode }) => ({
@@ -30,6 +32,18 @@ export default defineConfig(({ mode }) => ({
         target: 'esnext',
     },
     clearScreen: false,
+    // invariant: the isolated component harness has no asset server. Built windows use files on their own origin.
+    resolve: {
+        alias:
+            mode === 'test'
+                ? [
+                      {
+                          find: /^(?<file>.*\/assets\/[^/]+\.(?:svg|webp))\?url$/u,
+                          replacement: '$<file>?url&inline',
+                      },
+                  ]
+                : [],
+    },
     define: { SPWN_CHANNEL: JSON.stringify(channel(mode)) },
     plugins: mode === 'demo' ? [DEMO] : [],
 }));

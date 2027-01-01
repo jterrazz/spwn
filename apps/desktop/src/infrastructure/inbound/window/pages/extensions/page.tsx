@@ -3,9 +3,10 @@ import type { ReactElement } from 'react';
 
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { Cut } from '../../parts/dated.tsx';
+import { ReadCaption } from '../../parts/dated.tsx';
 import { extensionIcon, Icon } from '../../parts/icons.tsx';
 import { Unread } from '../../parts/unread.tsx';
+import { AdaptiveTabs } from '../../shell/adaptive.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { PageModule } from '../../shell/modules.ts';
@@ -32,25 +33,18 @@ function Cards({
 }): ReactElement {
     const { filter } = usePage();
     return (
-        <div className="egrid">
-            {extensions.map((one) => (
-                <button
-                    aria-pressed={one.id === open?.id}
-                    className={one.id === open?.id ? 'ecard on' : 'ecard'}
-                    key={one.id}
-                    onClick={() => {
-                        filter({ id: one.id, page: 'extension' });
-                    }}
-                    type="button"
-                >
-                    <span className="htile">
-                        <Icon name={extensionIcon(one.icon) ?? 'cube'} />
-                    </span>
-                    <b>{one.name}</b>
-                    <span className="vh-only">{one.summary}</span>
-                </button>
-            ))}
-        </div>
+        <AdaptiveTabs
+            items={extensions.map((one) => ({
+                id: one.id,
+                label: one.name,
+                icon: <Icon name={extensionIcon(one.icon) ?? 'cube'} />,
+            }))}
+            label="Extensions"
+            open={open?.id ?? ''}
+            pick={(id) => {
+                filter({ id, page: 'extension' });
+            }}
+        />
     );
 }
 
@@ -158,10 +152,11 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
     const { fleet } = usePage();
     return (
         <>
-            <PageHead
-                sub={<Cut>{`${countOf(held.extensions)} installed`}</Cut>}
-                title="Extensions"
-            />
+            <PageHead sub={`${countOf(held.extensions)} extensions installed`} title="Extensions" />
+            <ReadCaption isDrawn={false}>
+                Extensions add tools to each compatible machine. Choose one to compare its results
+                across your fleet.
+            </ReadCaption>
             {held.standing.kind === 'waiting' ? <div aria-busy="true" className="bones" /> : null}
             {held.standing.kind === 'unread' ? (
                 <Unread read={held.standing} said={held.standing.said} />

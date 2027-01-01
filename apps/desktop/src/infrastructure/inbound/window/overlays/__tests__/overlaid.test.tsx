@@ -176,8 +176,8 @@ describe('Overlaid', () => {
     test('a name that exists closes Spawn it; a free one spawns and opens Machines', async () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
-            await visitor.click(button('Spawn a computer'));
-            await visitor.see(heading('Spawn a computer'));
+            await visitor.click(button('New machine'));
+            await visitor.see(heading('New machine'));
             await visitor.fill(field('Name', { exact: false }), 'domekitchen-linux');
             await visitor.see(content('domekitchen-linux exists:', { exact: false }));
             await visitor.see(disabled(button('Spawn it', { exact: false })));
@@ -188,8 +188,8 @@ describe('Overlaid', () => {
             await stood();
             await visitor.press('Enter');
             await visitor.see(content('Spawning…', { exact: false }));
-            await visitor.gone(content('Spawning…', { exact: false }));
             await visitor.see(focused(heading('Machines')));
+            await visitor.gone(content('Spawning…', { exact: false }));
         });
 
         // Then - the sheet closes on the Machines route
@@ -221,8 +221,8 @@ describe('Overlaid', () => {
                 tabs={[]}
             />,
             async (visitor) => {
-                await visitor.click(button('Spawn a computer'));
-                await visitor.see(heading('Spawn a computer'));
+                await visitor.click(button('New machine'));
+                await visitor.see(heading('New machine'));
                 await visitor.see(enabled(button('Spawn it', { exact: false })));
             },
         );
@@ -240,10 +240,10 @@ describe('Overlaid', () => {
             // When - find the Linux guest from the palette and open its Stop action
             const result = await component.render(overlay, async (visitor) => {
                 await (opener === 'button'
-                    ? visitor.click(button('Find or do (⌘K)'))
+                    ? visitor.click(button('Search'))
                     : visitor.press('Meta>}k{/Meta'));
-                await visitor.see(dialog('Find or do'));
-                await visitor.fill(field('Find a machine, a page or an action…'), 'stop dome');
+                await visitor.see(dialog('Command palette'));
+                await visitor.fill(field('Find or do'), 'stop dome');
                 await visitor.see(option('Stop domekitchen-linux…'));
                 await visitor.press('Enter');
                 await visitor.see(heading('Stop domekitchen-linux?'));

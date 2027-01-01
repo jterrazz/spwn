@@ -49,7 +49,7 @@ export function Unpicked({
                 tabIndex={-1}
             >
                 <div className="sheader">
-                    <h2 id="sh-t">Spawn a computer</h2>
+                    <h2 id="sh-t">New machine</h2>
                 </div>
                 <div className="spw">
                     <Listed

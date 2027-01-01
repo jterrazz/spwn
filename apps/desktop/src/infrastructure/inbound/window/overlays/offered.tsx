@@ -30,7 +30,7 @@ function askedOn(call: Call, was: Image | undefined, read: Read<readonly Image[]
         return `${leftName(image)} is no longer on this Mac. Nothing was done.`;
     }
     return was !== undefined && bare(was) !== bare(now)
-        ? `${leftName(image)} changed since then. Nothing was done.${elsewhere() ? ' See it in System images.' : ''}`
+        ? `${leftName(image)} changed since then. Nothing was done.${elsewhere() ? ' See it in OS Images.' : ''}`
         : { ...call, ...(now.unproved && { unproved: true }) };
 }
 

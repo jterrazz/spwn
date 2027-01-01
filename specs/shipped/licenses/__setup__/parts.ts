@@ -35,7 +35,9 @@ const list = (from: unknown, key: string): readonly unknown[] => {
 // value: the texts a package keeps its terms in, by the names people give them.
 function textsIn(folder: string): readonly string[] {
     return readdirSync(folder)
-        .filter((name) => /^(?:copying|copyright|licen[cs]e|notice|unlicense)/iu.test(name))
+        .filter((name) =>
+            /^(?:copying|copyright|licen[cs]e|notice|third-party-notices|unlicense)/iu.test(name),
+        )
         .filter((name) => !/\.(?:html|json|spdx)$/iu.test(name))
         .toSorted()
         .flatMap((name) => {

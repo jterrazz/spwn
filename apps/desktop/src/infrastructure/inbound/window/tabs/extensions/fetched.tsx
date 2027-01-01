@@ -51,7 +51,7 @@ export function Fetched({
                     </Offer>
                 )
             }
-            description="Downloaded to make System images, which share this space with them."
+            description="Downloaded to make OS Images, which share this space with them."
             title="Fetched images"
         >
             {fetches === undefined ? null : <Taken {...fetches} />}

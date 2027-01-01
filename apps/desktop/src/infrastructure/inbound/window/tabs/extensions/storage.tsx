@@ -194,7 +194,7 @@ function Whole({ beside, storage, unmeasured }: Kept): ReactElement {
     ) : (
         <>
             <Disk storage={storage} unmeasured={0} />
-            <Section description="Kept to make new machines." title="System images">
+            <Section description="Kept to make new machines." title="OS Images">
                 <div className="row">
                     <div className="tx">
                         <span>{countedIn(beside, storage)}</span>
@@ -227,7 +227,7 @@ function Imaged({
 export function Storage({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.storage(here.spot.id), [fleet, here.spot.id]);
-    // value: the System images are this Mac's: no read says those of another one.
+    // value: the OS Images are this Mac's: no read says those of another one.
     const mac = here.spot.isDevice && isLocal(here);
     const left = useMemo(() => fleet.left?.(here.spot.id), [fleet, here.spot.id]);
     return (

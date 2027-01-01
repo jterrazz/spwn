@@ -11,6 +11,7 @@ packages:
     - 'packages/primitives'
     - 'specs'
     - 'store'
+    - 'workshop'
 
 minimumReleaseAgeExclude:
     - '@jterrazz/*'

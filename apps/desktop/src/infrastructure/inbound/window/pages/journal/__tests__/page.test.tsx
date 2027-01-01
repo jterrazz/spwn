@@ -28,7 +28,7 @@ const sentences = () =>
         (one) => one.textContent,
     );
 
-const OF_ONE = '#/machine/m1/overview';
+const OF_ONE = '#/journal?machine=domekitchen-linux';
 
 // value: a journal that holds one restart at each instant.
 const restarts = (...when: readonly number[]) => ({
@@ -107,7 +107,7 @@ async function filtered({ result, rows }: { result: string; rows: string[] }): P
 }
 
 describe('page', () => {
-    test('a guest opens by ID and finds its recorded actions by name in both views', async () => {
+    test('a guest opens by ID and keeps recorded actions in the Journal filtered by name', async () => {
         // Given - the engine records the name Dev for the guest at dev
         const machines = [{ id: 'dev', name: 'Dev', state: 'running' }];
         const lines = [
@@ -144,22 +144,23 @@ describe('page', () => {
                 tabs={[]}
             />,
             async (visitor) => {
-                await visitor.see(button('All in Journal'));
+                await visitor.see(heading('Dev'));
                 views.push(sentences());
-                await visitor.click(button('All in Journal'));
+                globalThis.location.assign('#/journal?machine=Dev');
                 await visitor.see(heading('Journal'));
+                await visitor.see(content('Created Dev'));
                 views.push(sentences());
                 await visitor.click(button('Clear'));
                 await visitor.see(content('Stopped a machine'));
             },
         );
-        // Then - matching sentences in both views, with the older line available after clearing
+        // Then - only the Journal lists matching actions, with the older line available after clearing
         const actions = [
             'Created Dev',
             'Applied a Machinefile on Dev',
             'Removed a plugin from Dev',
         ];
-        expect(views).toStrictEqual([actions, actions]);
+        expect(views).toStrictEqual([[], actions]);
         expect(result.errors.text).toBe('');
     });
 
@@ -321,7 +322,7 @@ describe('page', () => {
 
     test.each([
         { address: '#/journal', at: NOW - 60_000, page: module, said: ' · 2 times' },
-        { address: OF_ONE, at: NOW - DAY, page: machine, said: 'Since last night' },
+        { address: OF_ONE, at: NOW - DAY, page: module, said: 'Yesterday' },
     ])(
         'an open row stays open when the same act is told again, $said, at $address',
         async ({ address, at, page, said }) => {

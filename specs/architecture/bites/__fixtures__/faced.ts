@@ -1,4 +1,4 @@
-import { brick, face, manifest, zone } from '../../__fixtures__/sound.ts';
+import { brick, coreExports, face, manifest, member, zone } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const outlined = 'inside an outline, which holds its README and its declaration alone';
@@ -8,6 +8,18 @@ const ownsDisplay =
 
 const holdsNoRule =
     'a face holds no rule; it imports a display, the API, ui, its own files, and what the runtime gives it to ask with';
+
+const reader = "import { readDraft } from '@spwn/core/kernel/schema/draft';\n";
+
+const draftApi = {
+    'packages/core/package.json': member('@spwn/core', { exports: {
+        ...coreExports,
+        './kernel/schema/draft': './kernel/schema/draft.ts',
+        './kernel/schema/tree': './kernel/schema/tree.ts',
+    }}),
+    'packages/core/kernel/schema/draft.ts': 'export const readDraft = 0;\n',
+    'packages/core/kernel/schema/tree.ts': 'export const tree = 0;\n',
+};
 
 const window = 'apps/desktop/src/window.ts';
 
@@ -123,6 +135,18 @@ export const fixturesD04: readonly Fixture[] = [
 export const fixturesD05: readonly Fixture[] = [
     {
         rule: 'D-05',
+        breaks: 'a page reaching the draft reader directly',
+        patch: { ...draftApi, 'apps/desktop/src/infrastructure/inbound/window/form.ts': reader },
+        says: [`apps/desktop/src/infrastructure/inbound/window/form.ts: imports packages/core/kernel/schema/draft.ts: ${holdsNoRule}`],
+    },
+    {
+        rule: 'D-05',
+        breaks: 'the composition of documents reaching the scanner behind the draft reader',
+        patch: { ...draftApi, 'apps/desktop/src/composition/documents.ts': "import { tree } from '@spwn/core/kernel/schema/tree';\n" },
+        says: [`apps/desktop/src/composition/documents.ts: imports packages/core/kernel/schema/tree.ts: ${holdsNoRule}`],
+    },
+    {
+        rule: 'D-05',
         breaks: 'the window that imports a domain',
         patch: {
             [window]: `${windowSays}import { rule } from '../../../packages/primitives/trace/package/src/internal/domain/rule.ts';\n`,
@@ -218,3 +242,6 @@ export const thinFace: Readonly<Record<string, string>> = {
     'packages/primitives/library/display/thread.ts': 'export const thread = 0;\n',
     'apps/desktop/src/composition/shell.ts': "import { invoke } from '@tauri-apps/api/core';\n",
 };
+
+// value: the one pure reader at the edge where both the native window and the browser proof are assembled.
+export const offlineEditor = { ...draftApi, 'apps/desktop/src/composition/documents.ts': reader };

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import { basename, extname, join, resolve as resolved } from 'node:path';
@@ -7,8 +7,9 @@ import { parseArgs } from 'node:util';
 import type { Browser } from 'playwright';
 import { createViteServer } from 'vitest/node';
 
-import { builtAt, demoed, filed, measured, opened, started } from './measure.ts';
+import { builtAt, demoed, filed, measured, opened, readReference, started } from './measure.ts';
 import type { Engine } from './measure.ts';
+import { withLayout } from './reference.ts';
 import type { State, States, Width } from './state.ts';
 
 // invariant: the recorder of the references: `--states <file>` (once or more) names the states of a lot by its file,
@@ -126,7 +127,11 @@ async function recordedIn(
     await page.context().close();
     const file = target(state, engine, width);
     mkdirSync(join(file, '..'), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(record, null, 4)}\n`);
+    const next =
+        values.out === undefined && existsSync(file)
+            ? withLayout(readReference(file), record, process.platform)
+            : record;
+    writeFileSync(file, `${JSON.stringify(next, null, 4)}\n`);
     const said = errors.length > 0 ? `, errors: ${errors.join(' / ')}` : '';
     process.stdout.write(`${file}: ${String(Object.keys(record.flat).length)} rows${said}\n`);
 }

@@ -33,10 +33,10 @@ describe('button', () => {
 
         // Then - each is a real button of type button, under the demo's classes
         expect([secondary, primary, danger, quiet]).toStrictEqual([
-            '<button class="btn" type="button">Stop</button>',
-            '<button class="btn pri sm" type="button">Spawn</button>',
-            '<button class="btn dng" disabled="" type="button">Delete</button>',
-            '<button aria-label="Copy the command" class="btn ghost" type="button">Copy</button>',
+            '<button class="jd-button btn" data-size="md" data-variant="secondary" type="button">Stop</button>',
+            '<button class="jd-button btn pri sm" data-size="sm" data-variant="primary" type="button">Spawn</button>',
+            '<button class="jd-button btn dng" data-size="md" data-variant="danger" disabled="" type="button">Delete</button>',
+            '<button aria-label="Copy the command" class="jd-button btn ghost" data-size="md" data-variant="quiet" type="button">Copy</button>',
         ]);
     });
 });

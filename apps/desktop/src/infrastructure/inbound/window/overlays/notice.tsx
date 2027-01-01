@@ -31,7 +31,7 @@ export function Notice({
                 tabIndex={-1}
             >
                 <div className="sheader">
-                    <h2 id="sh-t">Spawn a computer</h2>
+                    <h2 id="sh-t">New machine</h2>
                 </div>
                 <div className="sbody">
                     <p>{message}</p>
@@ -50,10 +50,10 @@ export function Notice({
 // value: answers.
 export function nothingOf(view: View): string {
     if (view.library.length === 0) {
-        return 'The Library is not read yet, so there is no Machinefile to spawn from. It is asked again now.';
+        return 'Machinefiles have not loaded yet, so there is no Machinefile to spawn from. It is asked again now.';
     }
     if (spawnable(view).length === 0) {
-        return 'The Library has no image or available Machinefile to spawn from.';
+        return 'No image or Machinefile is available to spawn from.';
     }
     return 'No device answers, so there is nowhere to spawn a machine.';
 }
@@ -78,7 +78,7 @@ export function Head({
         </div>
     );
     return (
-        <div className="ph" style={{ gap: 'var(--sp3)' }}>
+        <div className="ph" data-template={headingOf(entry)} style={{ gap: 'var(--sp3)' }}>
             <span className="htile">
                 <Sign entry={entry} />
             </span>

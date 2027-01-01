@@ -1,0 +1,71 @@
+import type { ReactElement } from 'react';
+
+import { servedOf } from '../../../../../application/fleet/read.ts';
+import { usePage } from '../../shell/context.tsx';
+import type { Fact, Seat } from './machine.ts';
+
+export function FactOf({ fact }: { readonly fact: Fact }): ReactElement {
+    const { open } = usePage();
+    if (fact.kind === 'text') {
+        return <span>{fact.text}</span>;
+    }
+    const link = (
+        <button
+            className="lnk"
+            onClick={() => {
+                open(fact.route);
+            }}
+            type="button"
+        >
+            {fact.label}
+        </button>
+    );
+    return fact.kind === 'on' ? <span>on {link}</span> : link;
+}
+export function Specifications({ facts, seat }: { facts: readonly Fact[]; seat: Seat }) {
+    const host = seat.kind === 'device';
+    const specs =
+        seat.kind === 'machine' ? [servedOf(seat.machine.cpus), servedOf(seat.machine.memory)] : [];
+    return (
+        <div className="header-specs">
+            {facts.map((fact, i) => (
+                <div key={i}>
+                    <small>
+                        {fact.kind === 'on'
+                            ? 'Device'
+                            : fact.kind === 'link'
+                              ? 'Machinefile'
+                              : fact.text.startsWith('up ')
+                                ? 'Uptime'
+                                : fact.text.endsWith(' cores')
+                                  ? 'CPU'
+                                  : fact.text.endsWith('GB')
+                                    ? 'Memory'
+                                    : host
+                                      ? 'Processor'
+                                      : 'System'}
+                    </small>
+                    <FactOf
+                        fact={
+                            fact.kind === 'text'
+                                ? { ...fact, text: fact.text.replace(/^up /u, '') }
+                                : fact
+                        }
+                    />
+                </div>
+            ))}
+            {specs[0] !== null && specs[0] !== undefined && (
+                <div>
+                    <small>CPU</small>
+                    {specs[0]} cores
+                </div>
+            )}
+            {specs[1] !== null && specs[1] !== undefined && (
+                <div>
+                    <small>Memory</small>
+                    {specs[1]} GB
+                </div>
+            )}
+        </div>
+    );
+}

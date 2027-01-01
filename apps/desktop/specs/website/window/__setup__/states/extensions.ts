@@ -3,7 +3,7 @@ import type { Part, State } from '../state.ts';
 // value: the Extensions page, each part drawn by the same selector on both sides.
 const PAGE_PARTS: readonly Part[] = [
     ['head', '.ph', '.ph'],
-    ['card', '.egrid .ecard', '.egrid .ecard'],
+    ['card', '[role=tab].sp-tab', '[role=tab].sp-tab'],
     ['detail', '#ext-detail', '#ext-detail'],
 ];
 
@@ -48,6 +48,8 @@ export const STATES: readonly State[] = [
         widths: id === 'network' ? [1440, 390] : [1440],
     })),
     ...TABS.map((id): State => ({
+        // invariant: Activity needs its own history after the machine identity arrives.
+        ...(id === 'usage' ? { awaits: '.chart .bars' } : {}),
         source: 'built',
         decided: [],
         demo: `/machine/domekitchen-linux/${id}`,

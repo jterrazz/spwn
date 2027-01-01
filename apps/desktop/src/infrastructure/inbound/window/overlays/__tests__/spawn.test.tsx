@@ -15,11 +15,11 @@ import { module as libraryPage } from '../../pages/library/page.tsx';
 import { module as machinesPage } from '../../pages/machines/page.tsx';
 import { foundIn } from '../found.ts';
 import { spawnOf } from '../held.ts';
-import { Overlaid } from '../overlaid.tsx';
 import { SpawnSheet } from '../spawn.tsx';
 import { spawnable, spawnCall } from '../spawning.ts';
 import { alone } from './alone.ts';
 import { libraryEngine } from './creating.ts';
+import { WithEditor } from './given.tsx';
 
 const idle = (): void => undefined;
 
@@ -90,20 +90,20 @@ async function retrySpawn(): Promise<void> {
         'the new disk would leave less than 15% free on the host or its capacity is unreadable';
     const told = `T${when.slice(1)}.`;
     const create = () => engine.of('machines.create');
-    globalThis.history.replaceState(null, '', '#/library/gallery');
+    globalThis.history.replaceState(null, '', '#/build');
 
     // When - try to leave the pending sheet, then correct the name and submit again
     const result = await component.render(
-        <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
+        <WithEditor clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
             const spawnButton = button('Create only', { exact: false });
-            const sheet = dialog('Webdev');
+            const sheet = dialog('New machine');
             await visitor.hover(content('Webdev', { exact: true }));
             await visitor.click(button('Spawn'));
             await visitor.fill(field('Name', { exact: false }), 'first');
             await visitor.click(spawnButton);
             await visitor.press('Meta>}k{/Meta');
-            await visitor.gone(dialog('Find or do'));
+            await visitor.gone(dialog('Command palette'));
             await visitor.press('Escape');
             await visitor.see(disabled(button('Spawning…', { exact: false })));
             create()[0]?.tell(line({ failure: { code: 'machine.low-space', when } }));
@@ -119,7 +119,7 @@ async function retrySpawn(): Promise<void> {
     );
 
     // Then - no duplicate runs while waiting and the edited retry opens Machines
-    expect([refusedAt, duplicate]).toStrictEqual(['#/library/gallery', false]);
+    expect([refusedAt, duplicate]).toStrictEqual(['#/build', false]);
     expect(create().map((one) => one.input)).toStrictEqual([
         { from: 'webdev', name: 'first' },
         { from: 'webdev', name: 'retry' },
@@ -135,16 +135,16 @@ async function retryBatch(): Promise<void> {
     const when =
         'the new disk would leave less than 15% free on the host or its capacity is unreadable';
     const told = `T${when.slice(1)}.`;
-    globalThis.history.replaceState(null, '', '#/library/gallery');
+    globalThis.history.replaceState(null, '', '#/build');
 
     // When - retry the failed member of the pair
     await component.render(
-        <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
+        <WithEditor clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
-            const sheet = dialog('Web');
+            const sheet = dialog('New machine');
             await visitor.hover(content('Web', { exact: true }));
             await visitor.click(button('Spawn'));
-            await visitor.click(button('2'));
+            await visitor.click(field('2'));
             await visitor.see(content('Creates web-1, web-2'));
             await visitor.click(button('Spawn 2 machines', { exact: false }));
             const made = { id: 'web-1', name: 'web-1', state: 'stopped' };
@@ -183,15 +183,15 @@ async function continueBatch(): Promise<void> {
     // Given - the second computer in a batch of three is created but cannot follow its file
     const { engine, fleet, second } = libraryEngine('web');
     const create = () => engine.of('machines.create');
-    globalThis.history.replaceState(null, '', '#/library/gallery');
+    globalThis.history.replaceState(null, '', '#/build');
 
     // When - review the recovery command and retry the remaining computer
     await component.render(
-        <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
+        <WithEditor clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
             await visitor.hover(content('Web', { exact: true }));
             await visitor.click(button('Spawn'));
-            await visitor.click(button('3'));
+            await visitor.click(field('3'));
             await visitor.click(button('Spawn 3 machines', { exact: false }));
             const machines = ['web-1', 'web-2'].map((name) => ({
                 id: name,
@@ -204,12 +204,12 @@ async function continueBatch(): Promise<void> {
             create()[1]?.tell(line({ failure: unfollowed }));
             await changed(engine, 'machines.list', { answer: { machines } });
             const words = `Created web-1, web-2. ${UNFOLLOWED}. To make web-2 follow its Machinefile, run spwn-next machinefile follow web --on web-2`;
-            await visitor.see(within(dialog('Web'), content(words)));
+            await visitor.see(within(dialog('New machine'), content(words)));
             await visitor.click(content('Details'));
             await visitor.see(content('spwn-next machines create web-3 --from web'));
             await visitor.click(button('Retry web-3', { exact: false }));
             create()[2]?.tell(line({ answer: {} }));
-            await visitor.gone(dialog('Web'));
+            await visitor.gone(dialog('New machine'));
         },
     );
 
@@ -224,22 +224,22 @@ async function continueBatch(): Promise<void> {
 async function keptMachine(): Promise<void> {
     // Given - the engine creates web-1 but cannot make it follow its Machinefile
     const { engine, fleet } = libraryEngine('web');
-    globalThis.history.replaceState(null, '', '#/library/gallery');
+    globalThis.history.replaceState(null, '', '#/build');
     const words = `Created web-1. ${UNFOLLOWED}. To make web-1 follow its Machinefile, run spwn-next machinefile follow web --on web-1`;
 
     // When - close the recovery sheet after reading the suggested repair
     const result = await component.render(
-        <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
+        <WithEditor clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
             await visitor.hover(content('Web', { exact: true }));
             await visitor.click(button('Spawn'));
             await visitor.click(button('Create only', { exact: false }));
             engine.of('machines.create')[0]?.tell(line({ failure: unfollowed }));
-            await visitor.see(within(dialog('Spawn a computer'), content(words)));
+            await visitor.see(within(dialog('New machine'), content(words)));
             await visitor.gone(button('Retry', { exact: false }));
             await visitor.gone(button('Create only', { exact: false }));
             await visitor.click(button('Close'));
-            await visitor.gone(dialog('Spawn a computer'));
+            await visitor.gone(dialog('New machine'));
         },
     );
 

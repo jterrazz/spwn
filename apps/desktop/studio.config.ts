@@ -5,6 +5,14 @@ export default defineConfig({
     kind: 'library',
     platform: 'node',
     presets: [test()],
+    test: {
+        projects: {
+            component: {
+                reason: 'The component harness needs local artwork without a second HTTP request.',
+                vite: 'vite.config.ts',
+            },
+        },
+    },
     typescript: {
         knip: {
             entry: {

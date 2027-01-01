@@ -8,7 +8,7 @@ import { spawn } from './pressed.tsx';
 import { listed } from './refusing.ts';
 
 // value: the sentence in the sheet itself. The window also speaks it to a screen reader.
-const told = within(dialog('Developer'), content('Check the steps again', { exact: false }));
+const told = within(dialog('New machine'), content('Check the steps again', { exact: false }));
 
 describe('foretold', () => {
     test('one press covers a job with a pack and a script once the engine foresees them', async () => {

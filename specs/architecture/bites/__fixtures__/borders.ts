@@ -376,6 +376,12 @@ export const fixturesI09: readonly Fixture[] = [
 export const fixturesI10: readonly Fixture[] = [
     {
         rule: 'I-10',
+        breaks: 'a window importing design directly and bypassing the component adapter',
+        patch: { 'apps/desktop/src/window.ts': "import { Button } from '@jterrazz/design';\n" },
+        says: ['apps/desktop/src/window.ts: imports @jterrazz/design, a library the skeleton does not list for it'],
+    },
+    {
+        rule: 'I-10',
         breaks: 'an import of what is replaced',
         patch: { 'packages/core/kernel/call/call.ts': "import '../../../../outside/machines/x.ts';\n" },
         says: ['packages/core/kernel/call/call.ts: imports outside/machines/x.ts, which is not the skeleton'],

@@ -85,3 +85,7 @@ motion. The window also pauses decoration while hidden.
 | `Arrow`       | Scroll the tab list     | Give each icon button a directional label.                                   |
 | `Specimen`    | Exercise Graphite       | [Proof export](package/contract/specimen.ts) for checking a range of states. |
 | `graphite`    | Style the specimen      | Inline sheet from the proof export. Load it before measuring.                |
+
+## Inspect a component in the browser
+
+The [Spwn Workshop](../../../workshop/README.md) discovers the desktop stories and renders this contract in React DOM. Use the optional `@spwn/components/float.css` after Graphite for the monochrome appearance and semantic instrument colors. The product supplies the state to SwitchRow, the selected value to Segments and the series to Trace. Pass a reason when a setting is unread. A gap in a series keeps its horizontal position.

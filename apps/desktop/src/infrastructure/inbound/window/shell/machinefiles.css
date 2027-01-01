@@ -1,0 +1,159 @@
+html:root .win .main .mf-hint {
+    color: var(--jd-text-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+}
+.mf-bases summary,
+.mf-reasons summary {
+    cursor: pointer;
+}
+.mf-software [role='alert'] {
+    color: var(--warn);
+    overflow-wrap: anywhere;
+}
+.st-print h2 {
+    overflow-wrap: anywhere;
+}
+.st-print > div:first-child {
+    min-width: 0;
+}
+.mf-sizing {
+    container: sizing / inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: end;
+}
+.mf-sizing label {
+    flex: 1 1 76px;
+    min-width: 0;
+    display: grid;
+    gap: 5px;
+}
+.mf-sizing label:first-child {
+    flex: 2.5 1 164px;
+}
+.mf-sizing input,
+.mf-sizing select {
+    width: 100%;
+    min-width: 0;
+}
+html:root .win .main .st-compose .mf-sizing :is(input, select) {
+    height: calc(var(--jd-size-control) + 4px);
+    min-height: 36px;
+    padding-block: 0;
+    padding-inline: 10px;
+}
+.mf-sizing .st-btn {
+    min-height: var(--jd-size-control);
+}
+.mf-bases,
+.mf-reasons {
+    margin-top: 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+.mf-bases summary,
+.mf-reasons summary {
+    font-weight: 550;
+    color: var(--jd-text-secondary);
+}
+.mf-bases summary:hover,
+.mf-reasons summary:hover {
+    color: var(--jd-text-primary);
+}
+.mf-bases .st-row input {
+    min-width: 120px;
+    flex: 1;
+}
+.mf-bases .st-tags .st-btn {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+html:root .win .main .mf-bases .mf-hint {
+    margin-top: 9px;
+}
+.mf-software > div + div {
+    margin-top: 22px;
+}
+html:root .win .main .st-compose .mf-software .st-row h3 {
+    margin: 0;
+}
+.mf-software > div > .st-row {
+    margin-bottom: 10px;
+}
+.mf-software-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    min-height: 40px;
+}
+.mf-software-row .mf-label {
+    flex: 1;
+    color: var(--jd-text-primary);
+    font-size: 14px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+.mf-label small {
+    display: block;
+    font-size: 12px;
+    color: var(--jd-text-secondary);
+}
+html:root .win .main .st-compose .mf-software-row select {
+    min-width: 96px;
+    width: min(30%, 160px);
+    height: 30px;
+    background-color: var(--jd-well);
+}
+.mf-software-row .st-btn {
+    padding: 6px 8px;
+    flex-shrink: 0;
+}
+.mf-software .mf-hint button {
+    color: var(--jd-text-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.mf-reasons .mf-edge {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 12px;
+    padding: 7px 0;
+    color: var(--jd-text-secondary);
+}
+.mf-reasons b {
+    font-weight: 550;
+    color: var(--jd-text-primary);
+}
+.mf-reasons .mf-edge + .mf-edge {
+    border-top: 1px solid var(--jd-line-hair);
+}
+.mf-software input {
+    margin-top: 10px;
+}
+.mf-software .st-catalog {
+    max-height: 240px;
+    overflow: auto;
+}
+.mf-software .st-catalog .st-btn {
+    overflow-wrap: anywhere;
+}
+@container sizing (max-width: 500px) {
+    .mf-sizing:has(input) label:first-child {
+        flex-basis: 100%;
+    }
+}
+@container workspace (max-width: 630px) {
+    .mf-software-row {
+        flex-wrap: wrap;
+    }
+    .mf-software-row .mf-label {
+        min-width: 76px;
+    }
+}

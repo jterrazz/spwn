@@ -6,7 +6,7 @@ const same = (name: string, selector: string): Part => [name, selector, selector
 const HEAD: readonly Part[] = [
     same('crumbs', '.top .crumbs'),
     same('heading', '.in .ph h1'),
-    same('tab', '.in .tabs [role=tab]'),
+    same('tab', '.in .sp-tabs [role=tab]'),
 ];
 
 // value: the gallery: the filter bar, the sections, the shelves and the cards with their parts.
@@ -39,9 +39,9 @@ const EMPTY: readonly Part[] = [
 const IMAGES: readonly Part[] = [
     ...HEAD,
     same('section', '.in .sx .sxh h2'),
-    same('head-cell', '.in .tbl th'),
-    same('cell', '.in .tbl td'),
-    same('update', '.in .tbl .btn'),
+    same('head-cell', '.in .sp-image-facts th'),
+    same('cell', '.in .sp-image-facts td'),
+    same('update', '.in .sp-image-actions button'),
 ];
 
 // value: a Machinefile's page: its head, its proof line, its two columns and every row of them.

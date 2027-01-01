@@ -10,12 +10,12 @@ document.body.append(root);
 function frame(): null | Readonly<Record<string, number | string>> {
     const panel = root.querySelector('.win');
     const lights = root.querySelector('.nav .lights .lt');
-    if (panel === null || lights === null) {
+    if (panel === null) {
         return null;
     }
     const { x, y, width, height } = panel.getBoundingClientRect();
     const { borderRadius, boxShadow } = getComputedStyle(panel);
-    const controls = getComputedStyle(lights).visibility;
+    const controls = lights === null ? 'absent' : getComputedStyle(lights).visibility;
     return { x, y, width, height, borderRadius, boxShadow, controls };
 }
 

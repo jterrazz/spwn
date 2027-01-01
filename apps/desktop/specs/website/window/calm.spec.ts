@@ -25,9 +25,9 @@ const PAGES = [
     ['journal', '.recorded'],
     ['overview/rules', '.rrow'],
     ['overview/health', '.unchecked'],
-    ['machine/This%20Mac/overview', 'main >> text="Memory"'],
-    ['machine/dev/overview', 'main >> text="Memory"'],
-    ['library/gallery', '.in [role="tab"]'],
+    ['machine/This%20Mac/overview', 'main [data-meter=ram]'],
+    ['machine/dev/overview', 'main [data-meter=ram]'],
+    ['library/gallery', '.pgrid'],
 ] as const;
 
 // value: every tab of a machine, by the name of its page: another opens the Overview in its place.
@@ -110,12 +110,10 @@ describe('calm', () => {
             await go(page, 'journal');
             await textIn(page, ['main h1', 'Journal']);
 
-            // When - the person moves to the search of the top bar before the lines are drawn
+            // When - the person moves to the sidebar search before the lines are drawn
             await page.evaluate(() => {
                 document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Tab' }));
-                [...document.querySelectorAll<HTMLElement>('.top button')]
-                    .find((one) => one.textContent.includes('Find or do'))
-                    ?.focus();
+                document.querySelector<HTMLElement>('.nav .side-find')?.focus();
             });
             const moved = await focusOf(page);
             await shown(page, '.recorded');
@@ -221,7 +219,7 @@ describe('calm', () => {
             });
             await page
                 .locator('main')
-                .getByRole('button', { name: /^Spawn/u })
+                .getByRole('button', { name: 'New machine', exact: true })
                 .first()
                 .click();
             const picked = page.locator(`${SHEET} [role="option"][aria-selected="true"]`);
@@ -326,10 +324,7 @@ describe('calm', () => {
             const asked = { query: 'real', route: 'machines', width: 1440 };
             const page = await windowOn(website, engine, asked);
             const main = page.locator('main');
-            await main
-                .getByRole('button', { name: /^Spawn/u })
-                .first()
-                .click();
+            await main.getByRole('button', { name: 'New machine', exact: true }).first().click();
             const names = page.locator(`${SHEET} [role="option"] .tx`);
             await shown(page, `${SHEET} [role="option"] .tx`);
             const starts = await names.evaluateAll((all) =>
@@ -355,10 +350,10 @@ describe('calm', () => {
             ] as const) {
                 const route = `machine/${machine}/overview`;
                 const page = await windowOn(website, engine, { query, route, width: 1440 });
-                await shown(page, '[data-widget="cpu"] .strained');
-                const tile = page.locator('[data-widget="cpu"]');
-                const verdicts = await tile.locator('.strained').count();
-                said.push([(await tile.locator('.wt').textContent()) ?? '', String(verdicts)]);
+                await shown(page, '[data-meter="cpu"] em');
+                const tile = page.locator('[data-meter="cpu"]');
+                const verdicts = await tile.locator('em').count();
+                said.push([(await tile.getAttribute('aria-label')) ?? '', String(verdicts)]);
                 await page.context().close();
             }
 

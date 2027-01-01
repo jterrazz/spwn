@@ -1,7 +1,7 @@
 import type { Part, State } from '../state.ts';
 
 // value: a machine's page, each part drawn by the same selector on both sides: the header, the tab bar, the operation
-// value: card, then the Overview tab's needs, widgets and history.
+// value: card, then the Overview tab's needs, widgets and allocation.
 const PARTS: readonly Part[] = [
     ['tile', '.mh .htile', '.mh .htile'],
     ['title', '.mh h1', '.mh h1'],
@@ -9,18 +9,18 @@ const PARTS: readonly Part[] = [
     ['fact', '.mh .facts > *', '.mh .facts > *'],
     ['away', '.mh .away2', '.mh .away2'],
     ['verb', '.mh .acts .btn', '.mh .acts .btn'],
-    ['bar', '.tabwrap', '.tabwrap'],
-    ['tab', '.tabs [role=tab]', '.tabs [role=tab]'],
-    ['divider', '.tabs .tdiv', '.tabs .tdiv'],
-    ['arrow', '.tabwrap .tarr', '.tabwrap .tarr'],
-    ['underline', '.tabs .uline', '.tabs .uline'],
+    ['bar', '.sp-tabs', '.sp-tabs'],
+    ['tab', '.sp-tabs [role=tab]', '.sp-tabs [role=tab]'],
+    ['divider', '.sp-tabs .sp-divider', '.sp-tabs .sp-divider'],
+    ['label', '.sp-tabs .sp-tab .tl', '.sp-tabs .sp-tab .tl'],
+    ['selected', '.sp-tabs [aria-selected=true]', '.sp-tabs [aria-selected=true]'],
     ['operation', '.in > .op', '.in > .op, .in > .held > .op'],
     ['need', '.sx .row.need', '.sx .row.need'],
-    ['widget', '.wgrid .wg', '.wgrid .wg'],
-    ['figure', '.wg .fig', '.wg .fig'],
-    ['spark', '.wg .spark', '.wg .spark'],
-    ['share', '.wg .share', '.wg .share'],
-    ['history', '.sx .hl, .sx .day', '.sx .hl, .sx .day'],
+    ['widget', '.sp-instruments .sp-meter', '.sp-instruments .sp-meter'],
+    ['figure', '.sp-meter-title b', '.sp-meter-title b'],
+    ['spark', '.sp-meter .sp-plot', '.sp-meter .sp-plot'],
+    ['share', '.sp-storage .sp-stripe', '.sp-storage .sp-stripe'],
+    ['allocation', '.sp-allocation', '.sp-allocation'],
 ];
 
 export const STATES: readonly State[] = [

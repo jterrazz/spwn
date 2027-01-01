@@ -1,3 +1,4 @@
+import { Button as Action } from '@jterrazz/design/web';
 import type { ReactElement, ReactNode } from 'react';
 
 export type Weight = 'danger' | 'primary' | 'quiet' | 'secondary';
@@ -27,15 +28,16 @@ export function Button({
     readonly weight?: Weight;
 }): ReactElement {
     return (
-        <button
-            aria-label={label}
+        <Action
+            {...(label === undefined ? {} : { accessibilityLabel: label })}
             className={`btn${WEIGHT[weight]}${small ? ' sm' : ''}`}
-            disabled={disabled}
-            onClick={press}
-            type="button"
+            icon={icon}
+            isDisabled={disabled}
+            onPress={press}
+            size={small ? 'sm' : 'md'}
+            variant={weight}
         >
-            {icon}
             {children}
-        </button>
+        </Action>
     );
 }

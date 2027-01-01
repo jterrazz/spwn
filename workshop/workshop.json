@@ -1,0 +1,45 @@
+{
+    "adapters": {
+        "devices": "browser",
+        "source": "react-dom",
+        "stage": "react-dom"
+    },
+    "port": 8795,
+    "metro": 8796,
+    "name": "spwn-workshop",
+    "projects": {
+        "graphite": {
+            "root": "kit",
+            "tokenGroups": {
+                "Typography": ["font", "mono", "f-body", "f-title", "f-page", "f-fig"],
+                "Text": ["t1", "t2", "t3", "t4", "ink", "inverse"],
+                "Surfaces": [
+                    "desk",
+                    "canvas",
+                    "paper",
+                    "panel",
+                    "surface",
+                    "subtle",
+                    "cream",
+                    "s0",
+                    "s1",
+                    "s2",
+                    "s3",
+                    "scrim"
+                ],
+                "Controls": ["accent", "focus", "place", "acc", "onacc", "over", "press"],
+                "Lines and shadows": ["edge", "hair", "shadow", "lift"],
+                "Charts": ["cpu", "memory", "disk", "amber", "track", "bar", "peak"],
+                "Status": ["ok", "warn", "bad", "busy", "live"],
+                "Layout": ["r-card", "r-ctl", "stack"],
+                "Motion": ["control-motion", "reveal"]
+            }
+        },
+        "spwn": {
+            "root": "spwn",
+            "title": "spwn"
+        }
+    },
+    "themes": "tokens.mjs",
+    "theme": "dark"
+}

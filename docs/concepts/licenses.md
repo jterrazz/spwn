@@ -114,11 +114,77 @@ Spwn changes the Bun it ships. Each change is in [struck.ts](../../specs/shipped
 
 ## In the window
 
-| Part                                                         | License                                                                    | Where it is          |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------- | -------------------- |
-| `react 19.3.1`, `react-dom 19.3.1`, `scheduler 0.28.0`       | MIT                                                                        | The pages            |
-| `@tauri-apps/api 2.13.0`                                     | Apache-2.0 OR MIT                                                          | The calls to the app |
-| [Geist and Geist Mono](https://github.com/vercel/geist-font) | [OFL-1.1](../../packages/ui/components/package/src/graphite/fonts/LICENSE) | The letters          |
+| Part                                                         | License                                                                    | Where it is                                                       |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `react 19.3.1`, `react-dom 19.3.1`, `scheduler 0.28.0`       | MIT                                                                        | The pages                                                         |
+| `@jterrazz/design 0.5.1`                                     | UNLICENSED                                                                 | Graphite, with the package’s font and software notices in Credits |
+| `@tauri-apps/api 2.13.0`                                     | Apache-2.0 OR MIT                                                          | The calls to the app                                              |
+| [Geist and Geist Mono](https://github.com/vercel/geist-font) | [OFL-1.1](../../packages/ui/components/package/src/graphite/fonts/LICENSE) | The letters                                                       |
+
+The shared kit includes Hanken Grotesk and Geist Mono under OFL-1.1. Its bundled notices
+travel with the app. The lockfile also resolves optional peers and their dependencies
+for tools such as the Workshop. Some are used only during development. A package that
+ships in the app also appears in the versioned tables.
+
+<details>
+<summary>Optional packages in the lockfile</summary>
+
+- **@andrewbranch** `@andrewbranch/untar.js`
+- **@arethetypeswrong** `@arethetypeswrong/cli`, `@arethetypeswrong/core`
+- **@babel** `@babel/code-frame`, `@babel/compat-data`, `@babel/core`, `@babel/generator`, `@babel/helper-annotate-as-pure`, `@babel/helper-compilation-targets`, `@babel/helper-create-class-features-plugin`, `@babel/helper-globals`, `@babel/helper-member-expression-to-functions`, `@babel/helper-module-imports`, `@babel/helper-module-transforms`, `@babel/helper-optimise-call-expression`, `@babel/helper-plugin-utils`, `@babel/helper-replace-supers`, `@babel/helper-skip-transparent-expression-wrappers`, `@babel/helper-string-parser`, `@babel/helper-validator-identifier`, `@babel/helper-validator-option`, `@babel/helpers`, `@babel/parser`, `@babel/plugin-proposal-decorators`, `@babel/plugin-syntax-decorators`, `@babel/plugin-syntax-jsx`, `@babel/plugin-syntax-typescript`, `@babel/plugin-transform-destructuring`, `@babel/plugin-transform-explicit-resource-management`, `@babel/plugin-transform-modules-commonjs`, `@babel/plugin-transform-react-display-name`, `@babel/plugin-transform-react-jsx`, `@babel/plugin-transform-react-jsx-development`, `@babel/plugin-transform-react-pure-annotations`, `@babel/plugin-transform-typescript`, `@babel/preset-react`, `@babel/preset-typescript`, `@babel/template`, `@babel/traverse`, `@babel/types`
+- **@cacheable** `@cacheable/memory`, `@cacheable/utils`
+- **@eslint-community** `@eslint-community/eslint-utils`, `@eslint-community/regexpp`
+- **@eslint** `@eslint/config-array`, `@eslint/config-helpers`, `@eslint/core`, `@eslint/object-schema`, `@eslint/plugin-kit`
+- **@humanfs** `@humanfs/core`, `@humanfs/node`, `@humanfs/types`
+- **@humanwhocodes** `@humanwhocodes/module-importer`, `@humanwhocodes/retry`
+- **@inquirer** `@inquirer/ansi`, `@inquirer/checkbox`, `@inquirer/confirm`, `@inquirer/core`, `@inquirer/editor`, `@inquirer/expand`, `@inquirer/external-editor`, `@inquirer/figures`, `@inquirer/input`, `@inquirer/number`, `@inquirer/password`, `@inquirer/prompts`, `@inquirer/rawlist`, `@inquirer/search`, `@inquirer/select`, `@inquirer/type`
+- **@isaacs** `@isaacs/nonrecursive-glob-match`
+- **@jridgewell** `@jridgewell/gen-mapping`, `@jridgewell/resolve-uri`, `@jridgewell/sourcemap-codec`, `@jridgewell/trace-mapping`
+- **@jterrazz** `@jterrazz/typescript`
+- **@keyv** `@keyv/bigmap`, `@keyv/serialize`
+- **@loaderkit** `@loaderkit/resolve`
+- **@ls-lint** `@ls-lint/ls-lint`
+- **@napi-rs** `@napi-rs/canvas`
+- **@oxc-project** `@oxc-project/types`
+- **@publint** `@publint/pack`
+- **@puppeteer** `@puppeteer/browsers`
+- **@quansync** `@quansync/fs`
+- **@rolldown** `@rolldown/pluginutils`
+- **@sec-ant** `@sec-ant/readable-stream`
+- **@sindresorhus** `@sindresorhus/is`, `@sindresorhus/merge-streams`
+- **@standard-schema** `@standard-schema/spec`
+- **@stryker-mutator** `@stryker-mutator/api`, `@stryker-mutator/core`, `@stryker-mutator/instrumenter`, `@stryker-mutator/util`, `@stryker-mutator/vitest-runner`
+- **@types** `@types/chai`, `@types/deep-eql`, `@types/estree`, `@types/gensync`, `@types/jsesc`, `@types/json-schema`
+- **@typescript-eslint** `@typescript-eslint/project-service`, `@typescript-eslint/scope-manager`, `@typescript-eslint/tsconfig-utils`, `@typescript-eslint/types`, `@typescript-eslint/typescript-estree`, `@typescript-eslint/utils`, `@typescript-eslint/visitor-keys`
+- **@typescript** `@typescript/old@typescript`, `@typescript/typescript6`
+- **@vitest** `@vitest/mocker`, `@vitest/spy`
+- **A** `acorn`, `acorn-jsx`, `acorn-jsx-walk`, `acorn-loose`, `acorn-walk`, `ajv`, `angular-html-parser`, `ansi-escapes`, `ansi-regex`, `ansi-styles`, `any-promise`, `assertion-error`, `async-function`, `async-generator-function`
+- **B** `balanced-match`, `baseline-browser-mapping`, `brace-expansion`, `browserslist`, `buildcheck`
+- **C** `cac`, `cacheable`, `call-bind-apply-helpers`, `call-bound`, `caniuse-lite`, `chai`, `chalk`, `char-regex`, `chardet`, `chromium-bidi`, `cjs-module-lexer`, `cli-highlight`, `cli-table3`, `cli-width`, `cliui`, `color-convert`, `color-name`, `commander`, `convert-source-map`, `cpu-features`, `cross-spawn`
+- **D** `debug`, `deep-is`, `defu`, `dependency-cruiser`, `des.js`, `detect-libc`, `devtools-protocol`, `diff-match-patch`, `dunder-proto`
+- **E** `electron-to-chromium`, `emoji-regex`, `emojilib`, `empathic`, `enhanced-resolve`, `environment`, `es-define-property`, `es-errors`, `es-module-lexer`, `es-object-atoms`, `escalade`, `escape-string-regexp`, `eslint`, `eslint-plugin-perfectionist`, `eslint-scope`, `eslint-visitor-keys`, `espree`, `esquery`, `estraverse`, `estree-walker`, `esutils`, `execa`, `expect-type`
+- **F** `fast-deep-equal`, `fast-json-stable-stringify`, `fast-levenshtein`, `fast-string-truncated-width`, `fast-string-width`, `fast-uri`, `fast-wrap-ansi`, `fd-package-json`, `fdir`, `fflate`, `figures`, `file-entry-cache`, `find-up`, `flat-cache`, `flatted`, `flru`, `formatly`, `function-bind`
+- **G** `generator-function`, `gensync`, `get-caller-file`, `get-east-asian-width`, `get-intrinsic`, `get-proto`, `get-stream`, `get-tsconfig`, `glob-parent`, `global-directory`, `globster`, `gopd`, `graceful-fs`
+- **H** `has-flag`, `has-symbols`, `hashery`, `hasown`, `highlight.js`, `hookable`, `hookified`, `human-signals`
+- **I** `iconv-lite`, `ignore`, `import-meta-resolve`, `import-without-cache`, `imurmurhash`, `inherits`, `ini`, `inspect-webkit`, `interpret`, `is-core-module`, `is-extglob`, `is-fullwidth-code-point`, `is-glob`, `is-installed-globally`, `is-path-inside`, `is-plain-obj`, `is-stream`, `is-unicode-supported`, `isexe`
+- **J** `jiti`, `js-md4`, `js-tokens`, `jsesc`, `json-rpc-2.0`, `json-schema-traverse`, `json-stable-stringify-without-jsonify`, `json5`, `jsonc-parser`
+- **K** `keyv`, `kleur`, `knip`
+- **L** `levn`, `lightningcss`, `locate-path`, `lodash.groupby`, `lru-cache`
+- **M** `magic-string`, `marked`, `marked-terminal`, `math-intrinsics`, `minimalistic-assert`, `minimatch`, `minimist`, `mitt`, `modern-tar`, `mri`, `ms`, `mutation-server-protocol`, `mutation-testing-elements`, `mutation-testing-metrics`, `mutation-testing-report-schema`, `mute-stream`, `mz`
+- **N** `nan`, `nanoid`, `natural-compare`, `natural-orderby`, `node-emoji`, `node-releases`, `npm-run-path`
+- **O** `object-assign`, `object-inspect`, `obug`, `optionator`, `oxc-parser`, `oxc-resolver`, `oxfmt`, `oxlint`
+- **P** `p-limit`, `p-locate`, `package-manager-detector`, `parse-ms`, `parse-standard-args`, `parse5`, `parse5-htmlparser2-tree-adapter`, `path-exists`, `path-key`, `path-parse`, `picocolors`, `picomatch`, `postcss`, `prelude-ls`, `pretty-ms`, `progress`, `prompts`, `publint`, `punycode`, `puppeteer-core`
+- **Q** `qified`, `qs`, `quansync`
+- **R** `react`, `react-dom`, `rechoir`, `regexp-tree`, `require-directory`, `require-from-string`, `resolve`, `resolve-pkg-maps`, `rolldown`, `rolldown-plugin-dts`, `rxjs`
+- **S** `sade`, `safe-regex`, `safer-buffer`, `scheduler`, `semver`, `serve-sim`, `shebang-command`, `shebang-regex`, `side-channel`, `side-channel-list`, `side-channel-map`, `side-channel-weakmap`, `signal-exit`, `sisteransi`, `skin-tone`, `smol-toml`, `sonner`, `source-map`, `source-map-js`, `std-env`, `string-width`, `strip-ansi`, `strip-bom`, `strip-final-newline`, `strip-json-comments`, `supports-color`, `supports-hyperlinks`, `supports-preserve-symlinks-flag`
+- **T** `tapable`, `thenify`, `thenify-all`, `tinybench`, `tinyexec`, `tinyglobby`, `tinypool`, `tinyps`, `tree-kill`, `ts-api-utils`, `tsconfig-paths`, `tsconfig-paths-webpack-plugin`, `tsdown`, `tslib`, `tsrs`, `tunnel`, `type-check`, `typed-inject`, `typed-query-selector`, `typed-rest-client`, `typescript`
+- **U** `unbash`, `unconfig-core`, `underscore`, `unicode-emoji-modifier-base`, `unicorn-magic`, `update-browserslist-db`, `uri-js`
+- **V** `validate-npm-package-name`, `verkit`, `vite`, `vitest`
+- **W** `walk-up-path`, `watskeburt`, `weapon-regex`, `webdriver-bidi-protocol`, `which`, `why-is-node-running`, `word-wrap`, `wrap-ansi`, `ws`
+- **Y** `y18n`, `yaml`, `yargs`, `yargs-parser`, `yocto-queue`, `yoctocolors`, `yuku`
+- **Z** `zod`
+
+</details>
 
 ## In the app around it
 

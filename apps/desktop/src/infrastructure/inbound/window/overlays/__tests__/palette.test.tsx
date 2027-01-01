@@ -40,7 +40,7 @@ async function looked(over: Partial<Fleet>, says: string): Promise<string> {
         <Overlaid clock={() => NOW} fleet={{ ...fleetOf(), ...over }} pages={PAGES} tabs={[]} />,
         async (visitor) => {
             await visitor.click(button('Find', { exact: true }));
-            await visitor.fill(field('Find a machine, a page or an action…'), 'qwertyuiop');
+            await visitor.fill(field('Find or do'), 'qwertyuiop');
             await visitor.see(content(says));
             said = document.querySelector('.palb .empty')?.textContent ?? '';
         },
@@ -61,7 +61,7 @@ describe('palette', () => {
         async (_, over, state) => {
             // Given - what the window holds then
             const says = {
-                late: 'Still reading your machines and Library.',
+                late: 'Still reading your machines and Machinefiles.',
                 none: 'Nothing matches.',
                 unread: 'Nothing matches in what Spwn could read.',
             }[state];

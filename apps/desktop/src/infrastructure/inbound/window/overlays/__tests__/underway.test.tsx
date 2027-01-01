@@ -8,6 +8,7 @@ import {
     holding,
     line,
     lined,
+    tellChange,
 } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
@@ -67,9 +68,14 @@ function commanded(
         'operations.list': { operations },
     };
     const { promise: read, resolve } = Promise.withResolvers<undefined>();
+    let listRevision = 0;
     const transport = later((call, input, tell, word) => {
         const answer = answers[call];
-        if (call === 'journal.show' && lines === 'unread') {
+        // invariant: as the overview asks for more facts, its new watch catches up on the latest list.
+        if (call === 'facts.watch' && listRevision > 0) {
+            const current = { answer: answers['machines.list'] };
+            tellChange({ input, tell }, 'machines.list', current, { rev: listRevision });
+        } else if (call === 'journal.show' && lines === 'unread') {
             tell(line({ failure: { code: 'journal.failed', when: 'the journal is locked' } }));
         } else if (answer !== undefined) {
             tell(line({ answer }));
@@ -97,7 +103,8 @@ function commanded(
     const lists = async (...guests: readonly object[]) => {
         const answer = { machines: [computer, ...guests] };
         answers['machines.list'] = answer;
-        await changed(engine, 'machines.list', { answer });
+        listRevision += 1;
+        await changed(engine, 'machines.list', { answer }, { rev: listRevision });
     };
     return { engine, fleet, lists, read };
 }
@@ -158,16 +165,14 @@ describe('underway', () => {
 
     test('a guest that follows no Machinefile offers no setup to continue', async () => {
         // Given - the guest of the command, its Machinefile read, its creation forgotten
-        const { engine, fleet, read } = commanded([computer, guest('running')], []);
+        const { fleet, lists, read } = commanded([computer, guest('running')], []);
         let says = '';
         await component.render(drawn(fleet, '#/machine/lab/overview'), async (visitor) => {
             await visitor.see(heading('Lab'));
             await read;
 
             // When - it stops
-            await changed(engine, 'machines.list', {
-                answer: { machines: [computer, guest('stopped')] },
-            });
+            await lists(guest('stopped'));
             await visitor.see(button('Start'));
             says = main();
         });
@@ -178,14 +183,14 @@ describe('underway', () => {
 
     test('deleted while its page is open, it is said gone', async () => {
         // Given - the page of the guest
-        const { engine, fleet } = commanded([computer, guest('running')], [made]);
+        const { fleet, lists } = commanded([computer, guest('running')], [made]);
         const result = await component.render(
             drawn(fleet, '#/machine/lab/overview'),
             async (visitor) => {
                 await visitor.see(heading('Lab'));
 
                 // When - the command deletes it
-                await changed(engine, 'machines.list', { answer: { machines: [computer] } });
+                await lists();
                 await visitor.see(heading('This machine is gone'));
             },
         );
@@ -241,7 +246,7 @@ describe('underway', () => {
 
                 // When - its owner tries again
                 await visitor.click(button('Try again'));
-                await visitor.see(heading('Spawn a computer'));
+                await visitor.see(heading('New machine'));
                 asked.push(
                     document.activeElement?.getAttribute('role'),
                     document.querySelector('[role=option][aria-selected=true]'),
@@ -365,12 +370,7 @@ describe('underway', () => {
 
     test('under an open sheet, its page follows a machine stopped, renamed, then deleted', async () => {
         // Given - the page of a running guest, and a sheet over it
-        const { engine, fleet } = commanded([computer, guest('running')], []);
-        const listed = async (...machines: readonly object[]) => {
-            await changed(engine, 'machines.list', {
-                answer: { machines: [computer, ...machines] },
-            });
-        };
+        const { fleet, lists } = commanded([computer, guest('running')], []);
         globalThis.history.replaceState(null, '', '#/machine/lab/overview');
         const result = await component.render(
             <Overlaid clock={() => 0} fleet={fleet} pages={[machinesPage, machinePage]} tabs={[]}>
@@ -382,11 +382,11 @@ describe('underway', () => {
                 await visitor.see(dialog('Add a device'));
 
                 // When - the command stops it, renames it, then deletes it
-                await listed(guest('stopped'));
+                await lists(guest('stopped'));
                 await visitor.see(button('Start'));
-                await listed({ ...guest('stopped'), name: 'Atelier' });
+                await lists({ ...guest('stopped'), name: 'Atelier' });
                 await visitor.see(heading('Atelier'));
-                await listed();
+                await lists();
                 await visitor.see(heading('This machine is gone'));
             },
         );

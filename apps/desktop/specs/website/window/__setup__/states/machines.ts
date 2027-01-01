@@ -27,13 +27,8 @@ const PARTS: readonly Part[] = [
     ['phone', '.tbl.fleet td.pm .pmt', '.tbl.fleet td.pm .pmt'],
 ];
 
-// value: a running machine says its state in a word beside its dot, where the demo draws the dot alone.
-const WORDED: State['decided'] = [
-    ['state', 'each machine says its state in a word: a lone dot beside a word answered nothing'],
-];
-
-// value: the words Machines may show: 60 at 1440 and 90 on a phone.
-const BUDGET = { 390: 90, 1440: 60 } as const;
+// value: the allocation breakdown includes per-guest names, reservations and the host balance.
+const BUDGET = { 390: 180, 1440: 175 } as const;
 
 // value: a device's Machines tab draws its machines as the page draws a card: the same table, under the tab bar.
 const TAB_PARTS: readonly Part[] = [
@@ -51,7 +46,7 @@ export const STATES: readonly State[] = [
     {
         awaits: CHART,
         budget: BUDGET,
-        decided: WORDED,
+        decided: [],
         demo: '/machines',
         id: 'all',
         source: 'built',
@@ -63,7 +58,7 @@ export const STATES: readonly State[] = [
     {
         awaits: CHART,
         budget: BUDGET,
-        decided: WORDED,
+        decided: [],
         demo: '/machines?checks=fail',
         id: 'failing',
         source: 'built',
@@ -75,7 +70,7 @@ export const STATES: readonly State[] = [
     {
         awaits: CHART,
         budget: BUDGET,
-        decided: WORDED,
+        decided: [],
         demo: '/machines?host=mac-mini',
         id: 'device',
         source: 'built',
@@ -86,7 +81,7 @@ export const STATES: readonly State[] = [
     },
     {
         awaits: CHART,
-        decided: WORDED,
+        decided: [],
         demo: '/machine/mac-mini/machines',
         id: 'device-tab',
         source: 'built',

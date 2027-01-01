@@ -12,7 +12,7 @@ import {
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import { module as library } from '../../pages/library/page.tsx';
-import { Overlaid } from '../overlaid.tsx';
+import { WithEditor } from './given.tsx';
 import type { Visitor } from './pressed.tsx';
 import { NOW } from './world.ts';
 
@@ -61,7 +61,7 @@ function refusing() {
         }
     };
     return {
-        drawn: <Overlaid clock={() => NOW} fleet={fleet} pages={[library]} tabs={[]} />,
+        drawn: <WithEditor clock={() => NOW} fleet={fleet} pages={[library]} tabs={[]} />,
         engine,
         tell,
     };
@@ -71,7 +71,7 @@ function refusing() {
 function clearance(): number {
     const pg = document.querySelector('.pg');
     pg?.scrollTo(0, pg.scrollHeight);
-    const [table, notice] = ['main .tbl', '.act-result'].map((one) =>
+    const [table, notice] = ['main .sp-systems', '.act-result'].map((one) =>
         document.querySelector(one)?.getBoundingClientRect(),
     );
     return (notice?.top ?? 0) - (table?.bottom ?? Infinity);
@@ -181,7 +181,7 @@ describe('offered', () => {
         await component.render(<div style={{ height: '100vh' }}>{drawn}</div>, async (visitor) => {
             tell('images.list', line({ answer: { images } }));
             await visitor.see(content('image-29'));
-            document.querySelector<HTMLElement>('main .tbl .btn')?.click();
+            document.querySelector<HTMLElement>('main .sp-system-card .btn')?.click();
             await visitor.see(content('Update macos?'));
             tell('images.list', line({ answer: { images } }));
             await visitor.click(button('Update', { exact: true }));

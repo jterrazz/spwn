@@ -1,0 +1,206 @@
+html:root .in .mh {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
+    .ph {
+        align-items: center;
+        gap: 14px;
+        display: flex;
+        flex-wrap: wrap;
+    }
+    .ph .identity {
+        flex: 1 1 max-content;
+        max-width: 100%;
+    }
+    .ph .nm {
+        gap: 10px;
+        flex-wrap: wrap;
+        row-gap: 5px;
+    }
+    .nm h1 {
+        font-size: 30px;
+        line-height: 1.16;
+        letter-spacing: -0.05em;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+    .facts {
+        font-size: 13px;
+        color: var(--t3);
+        line-height: 20px;
+        height: auto;
+        min-height: 0;
+        margin-top: 5px;
+    }
+    .facts:empty,
+    .identity > p:empty {
+        display: none;
+    }
+    .identity > p {
+        margin: 0;
+    }
+    .acts {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+    .acts .btn {
+        border-radius: 11px;
+        min-height: 34px;
+        font-size: 13px;
+        padding: 0 12px;
+        gap: 7px;
+        white-space: nowrap;
+        justify-content: center;
+    }
+    .acts .btn.more {
+        width: 34px;
+        padding: 0;
+        font-size: 18px;
+    }
+    .acts .btn:hover:not(:disabled) {
+        filter: brightness(0.91);
+    }
+    .acts .btn.pri:hover {
+        background: var(--t2);
+    }
+    .htile,
+    .header-specs,
+    .scope-label,
+    .switch-target,
+    .header-model,
+    .hero-guests {
+        display: none;
+    }
+    .st {
+        font-size: 12px;
+        color: var(--t2);
+        gap: 6px;
+        max-width: 100%;
+        white-space: normal;
+    }
+    .st[role='img']:after {
+        content: attr(aria-label);
+    }
+    .st[role='img'] {
+        background: var(--subtle);
+        padding: 4px 9px;
+        border-radius: 19px;
+        line-height: 16px;
+    }
+    .away2 {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+}
+html:root .in .headwrap:has(.mh) {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    border: 1px solid var(--hair);
+    padding: 16px 18px 8px;
+    background: var(--paper);
+    border-radius: 19px;
+    .mh .htile {
+        display: block;
+        width: 60px;
+        height: 54px;
+        background: none;
+    }
+    .htile > svg:not(.sp-mini) {
+        display: none;
+    }
+    .sp-mini {
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 4px 3px #0003);
+    }
+    .mh .scope-label {
+        display: block;
+        color: var(--t3);
+        font-size: 11px;
+        margin-bottom: 2px;
+    }
+    .mh .nm h1 {
+        font-size: 23px;
+    }
+    .mh .nm {
+        gap: 7px;
+    }
+    .mh .switch-target {
+        overflow: clip;
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        background: var(--subtle);
+        position: relative;
+        border-radius: 50%;
+    }
+    .switch-target svg {
+        width: 14px;
+        height: 14px;
+    }
+    .switch-target select {
+        opacity: 0;
+        cursor: pointer;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+    .switch-target:focus-within {
+        outline: 2px solid var(--focus);
+    }
+    .sp-local {
+        background: none;
+        border-top: 1px solid var(--hair);
+        padding-top: 10px;
+    }
+    .sp-tab {
+        border-radius: 20px;
+    }
+}
+@container pg (max-width:720px) {
+    html:root .in .mh .ph .acts {
+        width: fit-content;
+        max-width: 100%;
+        justify-content: flex-start;
+    }
+    html:root .in .mh .acts .btn {
+        font-size: 12px;
+        padding-inline: 9px;
+    }
+    html:root .in .mh .acts .btn.more {
+        padding: 0;
+    }
+    html:root .in .mh .ph .identity {
+        flex: 1 1 135px;
+    }
+    html:root .in .mh .nm h1 {
+        font-size: 23px;
+    }
+    html:root .in .mh .facts {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+html:root .in .mh .identity .facts {
+    min-width: calc(100% + 20px);
+    margin-right: 0;
+}
+html:root .mh .facts > * {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+@container pg (max-width:510px) {
+    html:root .headwrap:has(.mh) .sp-local[data-density='icons'] .sp-tab {
+        flex: 1 1 34px;
+        min-width: 28px;
+        padding-inline: 0;
+    }
+}

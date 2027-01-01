@@ -10,6 +10,7 @@ import type { OperationLine } from '../parts/operation.tsx';
 export type Spawning = Omit<ComponentProps<typeof OperationLine>, 'size'>;
 
 export type TreeMachine = {
+    readonly mac?: boolean;
     readonly icon: IconName;
     readonly id: string;
     readonly name: string;
