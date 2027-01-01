@@ -60,7 +60,7 @@ export function preferenceTarget(home: () => Promise<Files>, path: string) {
         }
     };
 }
-export function preferenceNames(home: () => Promise<Files>, path: string): Names {
+function preferenceNames(home: () => Promise<Files>, path: string): Names {
     return async (context) => {
         const said = await values(context, home, path);
         if (said === undefined) {

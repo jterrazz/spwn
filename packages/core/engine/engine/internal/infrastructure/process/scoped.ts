@@ -18,7 +18,7 @@ type Each = Parameters<Handler['invoke']>[2];
 // invariant: a call asked inside another one is judged as its caller's own, so no call lifts the scope of the machine
 // that asked. It is judged again here where a call waited for its turn: a scope withdrawn meanwhile refuses it before
 // it begins.
-export function judging(handler: Handler, gate: Gate): Handler {
+function judging(handler: Handler, gate: Gate): Handler {
     return {
         invoke: async (context, raw, each) => {
             const caller = calledBy(context);
@@ -109,7 +109,7 @@ async function streamed(context: Context, asked: Asked): Promise<unknown> {
 
 // invariant: a machine reads of an answer, of the lines told while it waits and of a failure only what the declaration
 // writes for it. The gate judges before anything waits or is registered.
-export function gated(gate: Gate): Gated {
+function gated(gate: Gate): Gated {
     return (handler, tell) => ({
         invoke: async (context, raw, each) => {
             const caller = calledBy(context);
