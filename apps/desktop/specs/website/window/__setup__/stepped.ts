@@ -1,9 +1,9 @@
 // value: the most one step of a story takes, in milliseconds: a whole story of these takes less on a hosted
 // value: machine.
-const STEP = 28_000;
+const STEP = 10_000;
 
 // value: when a story stops waiting, in milliseconds since its first step: before the runner stops it with no word.
-const STORY = 28_000;
+const STORY = 25_000;
 
 // invariant: a step that hangs is red by its name, with the time of each one before it, while the runner still hears
 // invariant: it. Nothing is asked twice, and a step that fails keeps its own error.
