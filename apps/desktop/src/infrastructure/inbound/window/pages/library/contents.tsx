@@ -1,4 +1,4 @@
-import { Button } from '@spwn/components/graphite';
+import { Button, PageHead } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import type { About } from '../../../../../application/fleet/gateway.ts';
@@ -148,6 +148,37 @@ function First({ about, entry }: Pick<Opened, 'entry'> & { readonly about: About
     );
 }
 
+// value: what an entry is and the press that makes a machine of it: one band above a composition, which says the size and
+// value: the system itself, and the computer it would be above anything else.
+function Heading({
+    every: { date, entry },
+    spawning,
+}: {
+    readonly every: Opened;
+    readonly spawning: ReactElement | undefined;
+}): ReactElement {
+    const { composing } = usePage().fleet;
+    const made = useMade(entry);
+    const { title } = identity(entry);
+    const says = <Cut date={date}>{entry.sentence}</Cut>;
+    return entry.kind === 'machinefile' && composing !== undefined ? (
+        <PageHead actions={spawning} sub={says} tile={<Sign entry={entry} />} title={title} />
+    ) : (
+        <Computer
+            actions={
+                <>
+                    {spawning}
+                    {made === '' ? null : <span>{made}</span>}
+                </>
+            }
+            life="asleep"
+            mark={<Sign entry={entry} />}
+            says={says}
+            title={title}
+        />
+    );
+}
+
 // value: the page of an entry the engine serves: the computer first, then what one gets, and the file on demand.
 export function Contents({
     every,
@@ -158,35 +189,23 @@ export function Contents({
 }): ReactElement {
     const { entry, spawn } = every;
     const about = useAbout(entry.id);
-    const made = useMade(entry);
     const reading = useComposed(entry.kind === 'machinefile' ? entry.id : undefined);
     const isTorn = reading.read.kind === 'read' && reading.read.value.faults.length > 0;
-    const { title } = identity(entry);
+    const spawning = creationSource(entry) ? (
+        <Button
+            disabled={isTorn}
+            icon={<Icon name="plus" />}
+            press={() => {
+                spawn(entry);
+            }}
+            weight="primary"
+        >
+            Spawn this computer
+        </Button>
+    ) : undefined;
     return (
         <>
-            <Computer
-                actions={
-                    <>
-                        {creationSource(entry) ? (
-                            <Button
-                                disabled={isTorn}
-                                icon={<Icon name="plus" />}
-                                press={() => {
-                                    spawn(entry);
-                                }}
-                                weight="primary"
-                            >
-                                Spawn this computer
-                            </Button>
-                        ) : null}
-                        {made === '' ? null : <span>{made}</span>}
-                    </>
-                }
-                life="asleep"
-                mark={<Sign entry={entry} />}
-                says={<Cut date={every.date}>{entry.sentence}</Cut>}
-                title={title}
-            />
+            <Heading every={every} spawning={spawning} />
             {entry.kind === 'machinefile' ? (
                 <Composition every={every} library={library} reading={reading} />
             ) : null}

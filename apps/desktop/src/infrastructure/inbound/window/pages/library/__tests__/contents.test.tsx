@@ -220,7 +220,7 @@ describe('contents', () => {
         );
         // Then - the promise first, what it needs, then its name and proof on demand
         expect(result.content.text).toMatch(
-            /Reverse engineer\s+Compare builds\.\s+Spawn this computer\s*Linux[\s\S]*For your own work\s+It can use Mail\./u,
+            /Reverse engineer\s+Compare builds\.\s+Spawn this computer[\s\S]*For your own work\s+It can use Mail\./u,
         );
         expect(result.html.text).toMatch(
             /Details[\s\S]*@spwn\/reverse-engineer<\/dd>[\s\S]*Preview, no verified run yet/u,

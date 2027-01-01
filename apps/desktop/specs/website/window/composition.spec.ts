@@ -136,6 +136,23 @@ describe.each(['cr', 'wk'] as const)(
             await page.context().close();
         });
 
+        test('a file changed and put back is not waited for without end', async () => {
+            // Given - a file another editor writes, then puts back to the very same text
+            const page = await staged('returned');
+
+            // When - a plugin is chosen
+            await picked(page);
+            await textIn(page, ['.planned .moved', /changed this file meanwhile/u]);
+
+            // Then - the change is shown anew, by the name the Library gives the plugin, and waits for a press
+            const plan = await visible(page.locator('.planned'));
+            expect(plan).toContain('Add PostgreSQL client');
+            await expect(
+                page.getByRole('button', { name: 'Write to the file', exact: true }).count(),
+            ).resolves.toBe(1);
+            await page.context().close();
+        });
+
         test('a file at fault says what is wrong without a command, and makes no machine', async () => {
             // Given - a file that names a plugin no source holds
             const page = await staged('fault');
@@ -209,6 +226,59 @@ describe.each(['cr', 'wk'] as const)(
             expect(sheet).toContain('This click also gives it');
             const icon = await boxOf(page.locator('.giving svg').first());
             expect([icon.width, icon.height]).toStrictEqual([16, 16]);
+            await page.context().close();
+        });
+
+        test('the sheet says the size the file writes, and what the click gives before its exact steps', async () => {
+            // Given - a file with a size, a scope and the protection
+            const page = await staged('giving');
+
+            // When - a machine is asked from it
+            await page.getByRole('button', { name: 'Spawn this computer' }).click();
+            await shown(page, '.giving li');
+
+            // Then - nothing known is called unknown, and the steps stand clear of the edges of the one card
+            const plan = await visible(page.locator('.job-plan'));
+            expect(plan).toMatch(/4 CPUs · 8\sGB memory · 40\sGB disk/u);
+            expect(plan).not.toMatch(/size unknown|default size/u);
+            expect(plan).toMatch(/This click also gives it[^]*Exact steps/u);
+            const [card, step] = [
+                await boxOf(page.locator('.job-plan')),
+                await boxOf(page.locator('.job-steps li').first()),
+            ];
+            expect(step.x - card.x).toBeGreaterThanOrEqual(16);
+            await page.context().close();
+        });
+
+        test('how many machines is read on each choice, and the keyboard changes it', async () => {
+            // Given - the sheet of a file
+            const page = await staged('simple');
+            await page.getByRole('button', { name: 'Spawn this computer' }).click();
+            await shown(page, '[role="radiogroup"]');
+            const choices = page.getByRole('radio');
+
+            // When - the next number is chosen with an arrow
+            const painted = await choices.evaluateAll((all) =>
+                all.map((one) => getComputedStyle(one).backgroundColor),
+            );
+            await choices.first().press('ArrowRight');
+
+            // Then - no box is painted over the numbers, and the second is the one marked
+            expect(new Set(painted)).toStrictEqual(new Set(['rgba(0, 0, 0, 0)']));
+            await expect(page.getByRole('radio', { name: '2' }).isChecked()).resolves.toBe(true);
+            await page.context().close();
+        });
+
+        test('the composition starts in the first third of the page', async () => {
+            // Given - a file with a parent, a pack and plugins
+            const page = await staged('rich');
+
+            // When - its page is drawn
+            await shown(page, '.composed');
+
+            // Then - its heading is one band
+            const head = await boxOf(page.locator('main header.ph'));
+            expect(head.height).toBeLessThan(80);
             await page.context().close();
         });
 

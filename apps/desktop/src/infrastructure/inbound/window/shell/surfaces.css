@@ -102,7 +102,7 @@ html:root
         .st-title select,
         .st-compose textarea
     ),
-html:root .over :is(.fld input, .fld select, .fld textarea) {
+html:root .over :is(.fld input:where(:not([type='radio'])), .fld select, .fld textarea) {
     background: var(--jd-well);
     color: var(--jd-text-primary);
     border: 1px solid var(--jd-line-edge);
@@ -121,7 +121,7 @@ html:root
     .win
     .main
     :is(.fsearch, .fsel, .st-compose input, .st-compose select, .st-compose textarea):focus-within,
-html:root .over .fld :is(input, textarea, select):focus {
+html:root .over .fld :is(input:where(:not([type='radio'])), textarea, select):focus {
     outline: 2px solid var(--jd-line-focus);
     outline-offset: 2px;
 }
@@ -663,6 +663,13 @@ html:root body .over .sheet .sbody + .ft {
 html:root body .over .sheet :is(.conseq, .cmdline, .job-plan) {
     box-shadow: inset 0 0 0 1px var(--jd-line-frame);
     border-radius: 12px;
+}
+/* value: the plan is the one card: the lists inside it draw none of their own. */
+html:root body .over .sheet .job-plan .conseq {
+    box-shadow: none;
+}
+html:root body .over .sheet .job-plan .job-steps li + li {
+    box-shadow: none;
 }
 html:root body .over .sheet .cmdline code {
     overflow-wrap: anywhere;

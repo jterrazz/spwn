@@ -2,9 +2,17 @@ import refusals from '../../../src/infrastructure/outbound/engine/fleet/refusals
 import type { Heard } from '../../../src/infrastructure/outbound/engine/watched.ts';
 
 // value: the Machinefiles an address asks for, each a state of their page a person can meet.
-export type Asked = 'fault' | 'giving' | 'late' | 'refused' | 'rich' | 'simple';
+export type Asked = 'fault' | 'giving' | 'late' | 'refused' | 'returned' | 'rich' | 'simple';
 
-export const ASKED: readonly Asked[] = ['fault', 'giving', 'late', 'refused', 'rich', 'simple'];
+export const ASKED: readonly Asked[] = [
+    'fault',
+    'giving',
+    'late',
+    'refused',
+    'returned',
+    'rich',
+    'simple',
+];
 
 export const line = (said: unknown): Heard => ({ kind: 'line', line: JSON.stringify(said) });
 
@@ -14,7 +22,7 @@ const spwn = (name: string, title: string) => ({ name: `@spwn/${name}`, source: 
 const here = (name: string, title: string) => ({ ...spwn(name, title), from: FILE });
 
 // value: the plugins a change of the file can move, by the names the engine finds them.
-const PLUGINS: Readonly<Record<string, string>> = {
+export const PLUGINS: Readonly<Record<string, string>> = {
     '@spwn/bun': 'Bun',
     '@spwn/gh': 'GitHub',
     '@spwn/git': 'Git',
@@ -70,6 +78,7 @@ const COMPOSED: Readonly<Record<Asked, object>> = {
     },
     late: RICH,
     refused: RICH,
+    returned: RICH,
     rich: RICH,
     simple: BARE,
 };
@@ -79,6 +88,7 @@ const HELD: Readonly<Record<Asked, readonly string[]>> = {
     giving: ['@spwn/git'],
     late: ['@spwn/git', '@spwn/bun'],
     refused: ['@spwn/git', '@spwn/bun'],
+    returned: ['@spwn/git', '@spwn/bun'],
     rich: ['@spwn/git', '@spwn/bun'],
     simple: ['@spwn/git'],
 };
@@ -140,6 +150,10 @@ const composedOf = (asked: Asked, { plugins, sum }: Standing) => ({
 });
 
 function changedBy(asked: Asked, file: Standing, input: Input, isPlan: boolean): Heard {
+    if (!file.isAlone && asked === 'returned') {
+        file.isAlone = true;
+        return failure(refusals.unwritten.meanwhile, FILE);
+    }
     if (!file.isAlone) {
         Object.assign(file, {
             isAlone: true,
@@ -189,10 +203,14 @@ const previewOf = (plugins: readonly string[]) => ({
 
 /**
  * An engine with one file, which writes what it is asked to and refuses a text it no longer holds. In `late`, somebody
- * writes the file just before the first change is read. A call it does not hold is answered by nothing.
+ * writes the file just before the first change is read; in `returned`, they put its text back at once. A call it does not hold is answered by nothing.
  */
 export function engineOf(asked: Asked) {
-    const file: Standing = { isAlone: asked !== 'late', plugins: HELD[asked], sum: 'sum-1' };
+    const file: Standing = {
+        isAlone: asked !== 'late' && asked !== 'returned',
+        plugins: HELD[asked],
+        sum: 'sum-1',
+    };
     const answers: Readonly<Record<string, (input: Input) => unknown>> = {
         'library.show': () => ({
             path: BARE.path,

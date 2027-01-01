@@ -108,8 +108,8 @@ export function JobDetail(props: Detail): ReactElement {
                 {steps.some((one) => one.later) ? (
                     <Steps label="After your review" steps={steps.filter((one) => one.later)} />
                 ) : null}
-                {job?.foreseen === undefined ? null : <Foretold seen={job.foreseen} />}
                 <Given later={!job || asksAgain(job)} read={props.giving} />
+                {job?.foreseen === undefined ? null : <Foretold seen={job.foreseen} />}
             </div>
             <Details {...props} job={job} />
         </div>

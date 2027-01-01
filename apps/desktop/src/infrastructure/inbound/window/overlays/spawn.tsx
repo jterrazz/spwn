@@ -11,7 +11,7 @@ import { I } from '../shell/controls.tsx';
 import { CommandLine } from './command.tsx';
 import { CountField, NameFields, OnField } from './fields.tsx';
 import { enteredIn } from './focus.ts';
-import { useGiving } from './giving.tsx';
+import { useGiving, writtenIn } from './giving.tsx';
 import type { Giving } from './giving.tsx';
 import { JobDetail, useJob } from './job.tsx';
 import { Listed } from './listing.tsx';
@@ -192,7 +192,8 @@ function useReady({ entry, going, reason, root, sheet }: ReadyProps) {
     };
     const defaults = job === undefined || job?.defaults !== undefined ? undefined : sheet.defaults;
     const read = useDefaults({ ...sheet, defaults }, entry);
-    const known = job?.defaults ?? read;
+    // invariant: a size the file writes is never said to be the default one, even when the engine's plan names none.
+    const known = { ...writtenIn(giving), ...(job?.defaults ?? read) };
     const { downloads, fetches } = fetchingOf(sheet, sheet.spawn.options?.image ?? known.image);
     const entered = enteredIn({ fetches, go, root });
     return { closed, downloads, entered, fetches, giving, go, job, known, reading, waiting };

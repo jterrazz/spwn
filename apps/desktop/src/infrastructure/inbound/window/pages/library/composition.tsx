@@ -154,7 +154,7 @@ export function Composition({
     const { composing } = usePage().fleet;
     const { open } = every;
     const composed = read.kind === 'read' ? read.value : undefined;
-    const changing = useChanging({ composed, composing, renew });
+    const changing = useChanging({ composing, read, renew });
     if (composing === undefined) {
         return null;
     }

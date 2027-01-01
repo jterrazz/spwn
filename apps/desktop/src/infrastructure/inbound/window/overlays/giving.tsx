@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 
 import type { Composed } from '../../../../application/fleet/composed.ts';
+import type { CreationDefaults } from '../../../../application/fleet/gateway.ts';
 import type { LibraryEntry } from '../../../../application/fleet/model.ts';
 import type { Read } from '../../../../application/fleet/read.ts';
 import { givenBy } from '../../../../application/fleet/scoped.ts';
@@ -27,6 +28,21 @@ export function useGiving({ composing }: Spawning, { id, kind }: LibraryEntry): 
         return null;
     }
     return held === undefined || held.file !== id ? WAITING : held.read;
+}
+
+// value: the image and the size the file of the sheet writes, as the sheet says them.
+export function writtenIn(read: Giving): CreationDefaults {
+    if (read?.kind !== 'read') {
+        return {};
+    }
+    const { image, size } = read.value;
+    const { cpus, disk, memory } = size ?? {};
+    return {
+        ...(image === undefined ? {} : { image: image.name.replace(/^.*\//u, '') }),
+        ...(cpus === undefined ? {} : { cpus: String(cpus) }),
+        ...(memory === undefined ? {} : { memory }),
+        ...(disk === undefined ? {} : { disk }),
+    };
 }
 
 // invariant: what a file lets its machines ask of Spwn is named before any of them exists, and the same press gives it.

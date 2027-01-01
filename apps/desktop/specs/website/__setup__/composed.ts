@@ -6,7 +6,7 @@ import {
 } from '../../../src/infrastructure/outbound/engine/fleet/asked.ts';
 import type { Transport } from '../../../src/infrastructure/outbound/engine/watched.ts';
 import { folderedBy } from './foldered.ts';
-import { ASKED, BARE, engineOf, FILE, line } from './machinefile.ts';
+import { ASKED, BARE, engineOf, FILE, line, PLUGINS } from './machinefile.ts';
 import type { Asked } from './machinefile.ts';
 
 const LIBRARY = {
@@ -37,12 +37,24 @@ const following = (answer: unknown): unknown =>
         ),
     );
 
+// value: a source of the Library with the plugins of the page by the titles the engine gives them.
+const titled = (source: unknown): unknown => ({
+    ...(isObject(source) ? source : {}),
+    kinds: everyOf(listOf(source, 'kinds'), (kind) => ({
+        ...(isObject(kind) ? kind : {}),
+        files: everyOf(listOf(kind, 'files'), (file) => {
+            const title = isObject(file) ? PLUGINS[String(file.name)] : undefined;
+            return { ...(isObject(file) ? file : {}), ...(title === undefined ? {} : { title }) };
+        }),
+    })),
+});
+
 // value: what the fixture answers, told for the file of the page.
 const TOLD: Readonly<Record<string, (answer: unknown, asked: Asked) => unknown>> = {
     'checks.list': following,
     'engine.status': () => ({ open: true, pid: 7, since: '2026-12-01T10:00:00Z' }),
     'library.list': (answer) => {
-        const sources = everyOf(listOf(answer, 'sources'), (one) => one) ?? [];
+        const sources = everyOf(listOf(answer, 'sources'), titled) ?? [];
         return { sources: [LIBRARY, ...sources] };
     },
     'machines.show': (answer, asked) =>
