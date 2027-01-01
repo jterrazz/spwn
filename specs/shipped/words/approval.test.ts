@@ -44,62 +44,69 @@ async function enabled(home: string) {
 }
 
 describe('approval', () => {
-    test.each(both)('both copied approvals change only %s', async (channel) => {
-        // Given - the two engines in one isolated home and this window reading its engine's rows
-        const home = homed();
-        const engines = both.map((one) => opened(home, {}, '/', one));
-        const ids = ['old-benches', 'images'];
-        const { program } = placeOf(channel);
-        const approvals = [];
-        try {
-            for (const one of both) {
-                if (!(await soon(async () => await answers(placed(home, one).socket)))) {
-                    throw new Error(`${one} did not open`);
+    // value: two whole engines open and a program runs for each command, which a busy Mac does in close to five seconds.
+    test.each(both)(
+        'both copied approvals change only %s',
+        async (channel) => {
+            // Given - the two engines in one isolated home and this window reading its engine's rows
+            const home = homed();
+            const engines = both.map((one) => opened(home, {}, '/', one));
+            const ids = ['old-benches', 'images'];
+            const { program } = placeOf(channel);
+            const approvals = [];
+            try {
+                for (const one of both) {
+                    if (!(await soon(async () => await answers(placed(home, one).socket)))) {
+                        throw new Error(`${one} did not open`);
+                    }
                 }
-            }
-            const rows = await listed(home, channel);
-            const rendered = inTree([...as(channel, script), JSON.stringify(rows)], {
-                PATH: '/usr/bin:/bin',
-            });
-            const lines = rendered.stdout.split('\n');
+                const rows = await listed(home, channel);
+                const rendered = inTree([...as(channel, script), JSON.stringify(rows)], {
+                    PATH: '/usr/bin:/bin',
+                });
+                const lines = rendered.stdout.split('\n');
 
-            // When - each copied command is routed solely by its first word
-            const initial = await enabled(home);
-            for (const [at, id] of ids.entries()) {
-                const refusal = told(home, ['rules', 'enable', id], {}, { channel });
-                const [name, ...words] = (lines[at] ?? '').split(' ');
-                const target = both.find((one) => placeOf(one).program === name);
-                const ran =
-                    target === undefined ? undefined : told(home, words, {}, { channel: target });
-                approvals.push([
-                    refusal.exit,
-                    refusal.stderr.split('\n')[1],
-                    ran?.exit,
-                    await enabled(home),
+                // When - each copied command is routed solely by its first word
+                const initial = await enabled(home);
+                for (const [at, id] of ids.entries()) {
+                    const refusal = told(home, ['rules', 'enable', id], {}, { channel });
+                    const [name, ...words] = (lines[at] ?? '').split(' ');
+                    const target = both.find((one) => placeOf(one).program === name);
+                    const ran =
+                        target === undefined
+                            ? undefined
+                            : told(home, words, {}, { channel: target });
+                    approvals.push([
+                        refusal.exit,
+                        refusal.stderr.split('\n')[1],
+                        ran?.exit,
+                        await enabled(home),
+                    ]);
+                }
+
+                // Then - each line matches its engine's refusal and the other engine stays untouched
+                expect([rendered.exit, rendered.stderr, initial]).toStrictEqual([0, '', [[], []]]);
+                expect(approvals).toStrictEqual(
+                    ids.map((id, at) => [
+                        2,
+                        `  ${program} rules enable ${id} --yes`,
+                        0,
+                        both.map((one) => (one === channel ? ids.slice(0, at + 1) : [])),
+                    ]),
+                );
+                expect(lines).toStrictEqual([
+                    ...ids.map((id) => `${program} rules enable ${id} --yes`),
+                    `${program} machines stop one && ${program} machines stop two`,
+                    `${program} needs fix xyz`,
+                    `${program} ports list --on dev`,
                 ]);
+            } finally {
+                await Promise.all(engines.map(async (engine) => await engine.stdin.end()));
+                await Promise.all(engines.map(async (engine) => await endedWithin(engine)));
             }
-
-            // Then - each line matches its engine's refusal and the other engine stays untouched
-            expect([rendered.exit, rendered.stderr, initial]).toStrictEqual([0, '', [[], []]]);
-            expect(approvals).toStrictEqual(
-                ids.map((id, at) => [
-                    2,
-                    `  ${program} rules enable ${id} --yes`,
-                    0,
-                    both.map((one) => (one === channel ? ids.slice(0, at + 1) : [])),
-                ]),
-            );
-            expect(lines).toStrictEqual([
-                ...ids.map((id) => `${program} rules enable ${id} --yes`),
-                `${program} machines stop one && ${program} machines stop two`,
-                `${program} needs fix xyz`,
-                `${program} ports list --on dev`,
-            ]);
-        } finally {
-            await Promise.all(engines.map(async (engine) => await engine.stdin.end()));
-            await Promise.all(engines.map(async (engine) => await endedWithin(engine)));
-        }
-    });
+        },
+        60_000,
+    );
 
     test('source and demo builds use Next while the proof draws the release references', () => {
         // Given - the build the development bundle invokes, and the modes outside the two installed apps
