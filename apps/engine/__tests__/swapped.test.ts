@@ -84,6 +84,24 @@ function between(files: Files, steps: ReadonlyMap<number, () => void>): Files {
     });
 }
 
+// value: a folder where some steps of a change do something else first, and how the change ended.
+async function endedWith(steps: (root: string) => ReadonlyMap<number, () => void>) {
+    const { root, visited } = await ground();
+    const asked = visited(root, async (files) => {
+        await swapped(context, between(files, steps(root)), {
+            data: bytes('is\n'),
+            name: file,
+            was: bytes('was\n'),
+        });
+    });
+    const [ended] = await Promise.allSettled([asked]);
+    return { ...stands(root), why: ended?.status === 'rejected' ? (ended.reason as unknown) : '' };
+}
+
+const failing = (): never => {
+    throw new Error('EIO');
+};
+
 describe('swapped', () => {
     test('it takes the name, keeps its rights, and leaves nothing beside', async () => {
         // Given - a file its group may read
@@ -209,6 +227,83 @@ describe('swapped', () => {
         // Then - it is refused, and neither text is lost
         await expect(asked).rejects.toBe(errMeanwhile);
         expect(stands(root)).toStrictEqual({ kept: ['first\n'], says: 'second\n' });
+    });
+
+    test.each([
+        ['read', 4],
+        ['removed', 5],
+    ])(
+        'an old text that cannot be %s after the trade goes back to its name',
+        async (_what, step) => {
+            // Given - a disk that fails at that step, once the new text has the name
+            const ended = await endedWith(() => new Map([[step, failing]]));
+
+            // Then - the file is as it was, alone, and the change is to be made again
+            expect(ended).toStrictEqual({ kept: [], says: 'was\n', why: errMeanwhile });
+        },
+    );
+
+    test('a trade that cannot be undone says the change is in place and where the old text is', async () => {
+        // Given - a disk that fails from the moment the new text has the name
+        const { kept, says, why } = await endedWith(
+            () =>
+                new Map([
+                    [4, failing],
+                    [5, failing],
+                ]),
+        );
+
+        // Then - both texts are there, and the refusal says which is where
+        expect({ kept, says }).toStrictEqual({ kept: ['was\n'], says: 'is\n' });
+        expect(why).toMatchObject({ what: 'crossed' });
+        expect(String(why)).toMatch(/the change is in place, .* hidden, in \.spwn-\S+ \(EIO\)/u);
+    });
+
+    test('a last save that cannot be put at the name is said to stand beside', async () => {
+        // Given - a save before the trade, one before it is undone, and a disk that then fails
+        const { kept, says, why } = await endedWith(
+            (root) =>
+                new Map([
+                    [
+                        3,
+                        () => {
+                            byRename(root, 'first\n');
+                        },
+                    ],
+                    [
+                        5,
+                        () => {
+                            byRename(root, 'second\n');
+                        },
+                    ],
+                    [7, failing],
+                ]),
+        );
+
+        // Then - neither text is lost, and the refusal says where the last one is
+        expect({ kept, says }).toStrictEqual({ kept: ['second\n'], says: 'first\n' });
+        expect(String(why)).toMatch(
+            /the last text saved stands beside the file, hidden, in \.spwn-/u,
+        );
+    });
+
+    test('our text that cannot be removed never comes back to the name', async () => {
+        // Given - a save before the trade, and a disk that removes nothing once it is undone
+        const ended = await endedWith(
+            (root) =>
+                new Map([
+                    [
+                        3,
+                        () => {
+                            byRename(root, 'theirs\n');
+                        },
+                    ],
+                    [7, failing],
+                ]),
+        );
+
+        // Then - their text stays at the name, and ours stands beside
+        expect(ended).toStrictEqual({ kept: ['is\n'], says: 'theirs\n', why: errMeanwhile });
     });
 
     test('a Machinefile is shown with the file each part comes from, its parents read', async () => {

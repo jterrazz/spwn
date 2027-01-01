@@ -142,6 +142,10 @@ const WORDS: Readonly<
     notInPack: () => `This pack no longer has it. ${NOTHING}`,
     notKept: () =>
         `The new file could not keep everything the old one has. ${NOTHING} Change it in your editor.`,
+    notUndone: (subject) => {
+        const cause = causeOf(subject);
+        return `The change was cut short and could not be undone${cause === '' ? '.' : `:${cause}`} Open both files and keep the text you want.`;
+    },
     packUnread: () =>
         `A pack of this file cannot be read, so Spwn cannot tell what comes from it. ${NOTHING} Repair or remove that pack first.`,
     parentFirst: () => `A new base is set alone. ${NOTHING} Set it first, then the rest.`,

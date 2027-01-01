@@ -81,21 +81,31 @@ function sound({ data, file }: Pick<Change, 'data' | 'file'>): void {
     }
 }
 
+function wordsOf(refusal: string): ReadonlySet<string> {
+    return new Set(refusal.split(/[^\w@/.-]+/u).map((one) => one.replace(/\.+$/u, '')));
+}
+
 // value: the file that gives the key a refusal is about, a parent as often as the file itself: the one that gave it before
-// the change, since a list copied with its fault is repaired where it came from, or after it when the parent is another.
+// the change, since a list copied with its fault is repaired where it came from, or after it when the parent is another
+// or when the change brought a fault about nothing that list held.
 function holderOf(
     { after, before }: Weighed,
     refusal: string,
     extending: boolean,
 ): string | undefined {
     const key = refusal.split(':', 1)[0] ?? '';
-    const verdicts = extending ? [after, before] : [before, after];
+    const listed = before.given?.get(key)?.document ?? '';
+    const isListed = [...wordsOf(refusal)].some((one) =>
+        [one, one.replace(/^@[^/]+\//u, '')].some((word) => listed.includes(`"${word}"`)),
+    );
+    const isNew = extending || (!before.refused.includes(refusal) && !isListed);
+    const verdicts = isNew ? [after, before] : [before, after];
     return verdicts.map(({ given }) => given?.get(key)?.file).find((one) => one !== undefined);
 }
 
 // value: whether a refusal is about one of the pieces dropped.
 function isAbout(refusal: string, dropped: readonly Name[]): boolean {
-    const words = new Set(refusal.split(/[^\w@/.-]+/u).map((one) => one.replace(/\.+$/u, '')));
+    const words = wordsOf(refusal);
     return dropped.some((one) => words.has(one.toString()) || words.has(one.base));
 }
 

@@ -15,6 +15,7 @@ import {
 import { join } from 'node:path';
 
 import { swapped } from '../swapped.ts';
+import { acting } from './support/acting.ts';
 import { cleared, local, short } from './support/ground.ts';
 
 afterEach(cleared);
@@ -53,19 +54,6 @@ async function ground() {
 
 const names = (root: string): readonly string[] =>
     readdirSync(join(root, 'machinefiles')).toSorted();
-
-// value: the files of a computer where some acts are done another way.
-const acting =
-    (otherwise: (files: Files) => Partial<Files>) =>
-    (files: Files): Files => {
-        const own = otherwise(files);
-        return new Proxy(files, {
-            get: (target, key) => {
-                const held: unknown = Reflect.get(own, key) ?? Reflect.get(target, key);
-                return typeof held === 'function' ? (held.bind(target) as unknown) : held;
-            },
-        });
-    };
 
 const filling = acting((files) => ({
     twin: async (...given) => {
@@ -290,6 +278,28 @@ describe('twin', () => {
         await expect(asked).rejects.toBe(errMeanwhile);
         expect(readFileSync(at, 'utf8')).toBe('was\n');
         expect(statSync(at).mode % 0o1000).toBe(0o600);
+        expect(names(root)).toStrictEqual(['dev.yaml']);
+    });
+
+    test.each([
+        ['added to', [], ['attribute proof.note 00']],
+        ['taken from', ['attribute proof.note 00'], []],
+    ])('an attribute %s the file just before the swap is kept', async (_what, had, has) => {
+        // Given - a computer that says the old file and its copy alike, then the old one otherwise once it is beside
+        const { at, replace, root } = await ground();
+        const noting = acting((files) => ({
+            marks: async (...given) => {
+                const isOut = readFileSync(at, 'utf8') === 'is\n';
+                return [...((await files.marks?.(...given)) ?? []), ...(isOut ? has : had)];
+            },
+        }));
+
+        // When - its text is replaced
+        const asked = replace(noting);
+
+        // Then - the old file is back, and the change is to be made again
+        await expect(asked).rejects.toBe(errMeanwhile);
+        expect(readFileSync(at, 'utf8')).toBe('was\n');
         expect(names(root)).toStrictEqual(['dev.yaml']);
     });
 

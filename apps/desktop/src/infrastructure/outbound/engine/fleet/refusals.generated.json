@@ -83,6 +83,10 @@
             "code": "library.unreadable",
             "when": "the new file could not carry all the old one does, so nothing was written and the file is as it was"
         },
+        "notUndone": {
+            "code": "library.unreadable",
+            "when": "the change was cut short and could not be undone, so the file may hold another text than you expect"
+        },
         "packUnread": {
             "code": "library.through-pack",
             "when": "a pack of the file cannot be read, so it cannot be known whether the plugin comes from it, and nothing was written"

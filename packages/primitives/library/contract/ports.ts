@@ -112,9 +112,11 @@ export class ForeignError extends Error {
     // value: what is refused: a `folder` itself; a folder `closed` to every source, the root of the disk, the home
     // itself or the data of Spwn; a path that `moved`, a link or no folder where a folder was opened, or one that now
     // leads elsewhere; a `link` in a folder; or a `part`, a file. Or why a file is not written: its `disk` cannot trade two
-    // names; the disk is `full`; something it carries cannot be `kept`; or it is `locked`.
+    // names; the disk is `full`; something it carries cannot be `kept`; or it is `locked`. Or it was written, and two texts
+    // stand `crossed`, one at the name and one hidden beside it.
     readonly what:
         | 'closed'
+        | 'crossed'
         | 'disk'
         | 'folder'
         | 'full'
