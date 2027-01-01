@@ -133,17 +133,24 @@ describe('rewritten', () => {
         expect(new Set(said).size).toBe(failures.length);
     });
 
-    test('a change that could not be undone is never said to have written nothing', () => {
-        // Given - the refusal of the engine, which says what stands where
+    test.each([
+        ['file beside it, web-app.yaml.kept-1.txt', ''],
+        [
+            'hidden file beside it, .spwn-1',
+            ' To see the hidden one in Finder, press Command-Shift-Period.',
+        ],
+    ])('a change that leaves two texts says where, and how to reach them: the %s', (other, way) => {
+        // Given - the refusal of the engine, which says what each name holds
+        const cause = `web-app.yaml holds the change, and the ${other}, holds the text before it`;
         const failure = {
             ...refusals.unwritten.notUndone,
-            subject: '@yours/web-app: the change is in place, and the text before it is in .spwn-1',
+            subject: `@yours/web-app: ${cause}`,
         };
 
-        // Then - the window says the same, with what to do
+        // Then - the window says the same, with what to do, and never that nothing was written
         expect(unwritten(failure)).toStrictEqual({
             kind: 'refused',
-            said: 'The change was cut short and could not be undone: the change is in place, and the text before it is in .spwn-1. Open both files and keep the text you want.',
+            said: `The change was cut short, and two texts are left: ${cause}. Open both files and keep the text you want in the first.${way}`,
         });
     });
 

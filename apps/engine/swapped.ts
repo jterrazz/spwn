@@ -2,20 +2,15 @@ import { changed, noFile } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { errMeanwhile, ForeignError } from '@spwn/primitives/library';
-import { basename, dirname, join } from 'node:path';
+import { dirname, join } from 'node:path';
 
+import { crossed, most, same } from './crossed.ts';
+import type { Crossing } from './crossed.ts';
 import { is } from './laying.ts';
 import { besideName, swept, twinned, unmarked } from './twin.ts';
 
 // value: a text that takes the place of another: what it says, and what the file must still say.
 export type Text = { readonly data: Uint8Array; readonly was: Uint8Array };
-
-// value: the longest file read back: none of the Library is as long.
-const most = 16 * 1024 * 1024;
-
-function same(one: Uint8Array, other: Uint8Array): boolean {
-    return Buffer.compare(one, other) === 0;
-}
 
 function gone(error: unknown): unknown {
     return is(error, noFile) ? errMeanwhile : error;
@@ -48,7 +43,7 @@ function untraded(error: unknown): unknown {
         : gone(error);
 }
 
-// value: what is ours at the name beside goes, when anything is there. What goes wrong here hides no refusal.
+// value: before the trade, what stands beside is ours and goes, when anything is there. What goes wrong here hides no refusal.
 async function cleared(context: Context, files: Files, aside: string): Promise<void> {
     try {
         const ours = await files.read(context, aside, most);
@@ -79,44 +74,60 @@ async function isDone(
     }
 }
 
-// value: whether the text beside, once the trade is undone, is one somebody saved and not ours. Ours goes; when it
-// cannot, it stays beside and a later change removes it.
-async function isTheirs(
+type Whose = 'ours' | 'theirs' | 'unread';
+
+// value: whose text stands beside. Ours goes; when it cannot, it stays and a later change removes it. One written as it
+// goes is theirs.
+async function whose(
     context: Context,
     files: Files,
     { aside, data }: Aside & Pick<Text, 'data'>,
-): Promise<boolean> {
-    const back = await files.read(context, aside, most);
-    if (!same(back.bytes, data)) {
-        return true;
-    }
+): Promise<Whose> {
     try {
-        return !(await removed(context, files, { name: aside, read: back }));
+        const read = await files.read(context, aside, most);
+        if (!same(read.bytes, data)) {
+            return 'theirs';
+        }
+        const isGone = await removed(context, files, { name: aside, read }).catch(() => true);
+        return isGone ? 'ours' : 'theirs';
     } catch {
-        return false;
+        return 'unread';
     }
 }
 
-// invariant: a trade that fails once the new text took the name is said with what stands where, and never silent.
-async function traded(
+// value: why a trade failed, none when it did not.
+async function tradeFailed(
     context: Context,
     files: Files,
-    { aside, name, says }: Aside & { readonly name: string; readonly says: string },
-): Promise<void> {
+    { aside, name }: Aside & { readonly name: string },
+): Promise<Error | undefined> {
     try {
         await files.exchange(context, name, aside);
+        return undefined;
     } catch (error) {
-        const why = error instanceof Error ? error.message : String(error);
-        throw new ForeignError(`${says} in ${basename(aside)} (${why})`, 'crossed');
+        return error instanceof Error ? error : new Error(String(error));
     }
+}
+
+// invariant: the old text goes back to its name, and nothing of ours stays. Should somebody have written the file once
+// more by then, their last text takes the name again. No text that is not ours is thrown away: one that stays beside
+// takes a name a person sees, and the refusal says it.
+async function undone(context: Context, files: Files, one: Crossing): Promise<unknown> {
+    const failed = await tradeFailed(context, files, one);
+    const left = await whose(context, files, one);
+    if (left === 'ours') {
+        return errMeanwhile;
+    }
+    if (left === 'theirs' && failed === undefined) {
+        await tradeFailed(context, files, one);
+    }
+    return await crossed(context, files, one);
 }
 
 // invariant: the two names trade their files in one step, so a crash leaves at the name the old text or the new one,
-// whole, and what was there is read after the trade: when somebody wrote it meanwhile, it goes back to its name and
-// nothing of ours stays. Should they have written once more by then, their last text is the one left at the name and the
-// one before it is kept beside, hidden, since nobody here may throw it away. What cannot be read after the trade is taken
-// for changed, so the old text goes back; when it cannot, the refusal says the new one is in place. What the file carries
-// is compared after the trade too, so rights changed up to then are seen and kept; rights changed just before it are lost
+// whole, and what was there is read after the trade: when somebody wrote it meanwhile, or it cannot be read, the change
+// is undone. A trade said to have failed is believed only when our text is still beside. What the file carries is
+// compared after the trade too, so rights changed up to then are seen and kept; rights changed just before it are lost
 // when a save just after it puts another file at the name. A disk that cannot trade two names refuses, and nothing is
 // written another way. The new file carries all the old one did, or nothing is traded.
 export async function swapped(
@@ -124,7 +135,8 @@ export async function swapped(
     files: Files,
     { data, name, was }: Text & { readonly name: string },
 ): Promise<void> {
-    const aside = join(dirname(name), besideName());
+    const aside = join(dirname(name), besideName(data));
+    const one = { aside, data, name, was };
     const read = await files.read(context, name, most).catch((error: unknown) => {
         throw gone(error);
     });
@@ -139,20 +151,20 @@ export async function swapped(
         if (!same(made.bytes, data)) {
             throw new ForeignError('the new text was not written whole', 'kept');
         }
-        await files.exchange(context, name, aside);
     } catch (error) {
         await cleared(context, files, aside);
         throw error instanceof ForeignError ? error : untraded(error);
     }
-    if (await isDone(context, files, { aside, carried, was })) {
+    const failed = await tradeFailed(context, files, one);
+    const left = failed === undefined ? undefined : await whose(context, files, one);
+    if (left === 'ours') {
+        throw untraded(failed);
+    }
+    if (left === 'unread') {
+        throw await crossed(context, files, one);
+    }
+    if (left === undefined && (await isDone(context, files, { aside, carried, was }))) {
         return;
     }
-    const placed = 'the change is in place, and the text before it may stand beside it, hidden,';
-    await traded(context, files, { aside, name, says: placed });
-    if (await isTheirs(context, files, { aside, data })) {
-        const last =
-            'the change is undone, and the last text saved stands beside the file, hidden,';
-        await traded(context, files, { aside, name, says: last });
-    }
-    throw errMeanwhile;
+    throw await undone(context, files, one);
 }

@@ -144,7 +144,10 @@ const WORDS: Readonly<
         `The new file could not keep everything the old one has. ${NOTHING} Change it in your editor.`,
     notUndone: (subject) => {
         const cause = causeOf(subject);
-        return `The change was cut short and could not be undone${cause === '' ? '.' : `:${cause}`} Open both files and keep the text you want.`;
+        const way = subject.includes('hidden file')
+            ? ' To see the hidden one in Finder, press Command-Shift-Period.'
+            : '';
+        return `The change was cut short, and two texts are left${cause === '' ? '.' : `:${cause}`} Open both files and keep the text you want in the first.${way}`;
     },
     packUnread: () =>
         `A pack of this file cannot be read, so Spwn cannot tell what comes from it. ${NOTHING} Repair or remove that pack first.`,

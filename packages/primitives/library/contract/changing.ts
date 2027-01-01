@@ -106,8 +106,8 @@ export const notKept = new Worded(unreadable, {
 });
 
 export const notUndone = new Worded(unreadable, {
-    repair: 'read the file and the hidden one the cause names, and keep at the name the text you want',
-    when: 'the change was cut short and could not be undone, so the file may hold another text than you expect',
+    repair: 'open both files the cause names, keep the text you want in the first, then delete the second',
+    when: 'the change was cut short by another save or by the disk, and two texts are left',
 });
 
 // value: every way a change to a file is refused for what that file, its parents or its disk are, by its name: several
