@@ -1,5 +1,6 @@
 import type { Admin } from '../../../../engine/system/contract/root.ts';
-import { agent, door, leaf, pipe, roots, socket } from '../../../../kernel/configuration/place.ts';
+import { agent, pipe } from '../../../../kernel/configuration/doorway.ts';
+import { door, leaf, roots, socket } from '../../../../kernel/configuration/place.ts';
 import { inertOutput } from '../../../../kernel/secret/screen.ts';
 import { macOS } from './machine.ts';
 

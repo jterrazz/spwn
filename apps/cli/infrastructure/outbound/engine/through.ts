@@ -1,6 +1,7 @@
 import { login } from '@spwn/core';
 import { heardOf } from '@spwn/core/kernel/command/wire';
-import { agent, door, pipe } from '@spwn/core/kernel/configuration/place';
+import { agent, pipe } from '@spwn/core/kernel/configuration/doorway';
+import { door } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { once } from 'node:events';
 import { connect } from 'node:net';

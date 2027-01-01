@@ -38,6 +38,9 @@ machine opens leaves a line only when it is refused.
 - Who enters a machine may leave a program there, which stays after the scope is withdrawn. Remake
   the machine to be sure.
 - The public half of the device key can be read in a machine. It opens nothing.
+- Machines made from one image may share the host key of that image, so a host key alone does not tell them
+  apart. The engine dials the address it proved, and machines do not reach each other's network. One that
+  could reach a third machine of the same key might pass it a login meant for itself.
 - A secret granted to a machine while another is inside does not end that session. No new one opens.
 - A session ends when the engine ends or restarts, as it goes through it.
 - A copy between two other machines names only the one written to.

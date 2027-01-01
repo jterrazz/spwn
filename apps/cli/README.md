@@ -148,16 +148,16 @@ run the executable in several terminals at once.
 
 The same command asks the engine of the Mac, through the
 [door of the machine](../../packages/core/machine/machine/README.md#how-does-a-machine-ask-spwn).
-It is in a machine when the socket `door/engine.sock` is in its state folder, open to its user alone. The
-folder alone is no sign: an engine keeps its own library there. In a machine, `spwn open` opens nothing, and no
-engine is started. A Mac that stays [silent for twenty seconds](infrastructure/outbound/engine/patient.ts)
+Only the program Spwn lays in a machine does so: its build says it is a machine's, and no file decides it. It
+dials `door/engine.sock` when the folder and the socket are its user's alone, `spwn open` opens nothing, and no
+engine is started. With no door, it says to look on the Mac. A Mac that stays [silent for twenty seconds](infrastructure/outbound/engine/patient.ts)
 ends the command with exit code 3.
 
-`spwn machines exec` and `ssh` run the `ssh` of the machine, which starts `spwn internal pipe` to go
+`spwn machines exec` and `ssh` run the `ssh` of the machine, which this same program carries
 [through that door](infrastructure/outbound/engine/through.ts). `spwn machines cp` is a call like any other.
 
-A Spwn installed in that machine keeps working: its app asks the engine beside it, on `engine.sock`.
-The command `spwn` asks the Mac as long as the door is there, and that engine when there is none.
+A Spwn installed in that machine keeps working: its app and its own command ask the engine beside it, on
+`engine.sock`. The program Spwn laid there never does.
 See the [two engines of one machine](../engine/specs/whole/facts/guest.test.ts).
 
 ## What does doctor check?

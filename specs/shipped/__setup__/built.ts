@@ -19,7 +19,8 @@ type System = 'darwin-arm64' | 'linux-arm64';
 
 // value: the lines a recipe of the Makefile runs to build a program and check it. One for the system this runs on is
 // compiled ahead by its own struck runtime, with the report of what was taken out checked too; one for another system
-// keeps the whole of Bun, built by the Bun of the recipe.
+// keeps the whole of Bun, built by the Bun of the recipe. One that names both is the program of a guest, whose build alone
+// says so.
 export function linesOf(
     tree: string,
     program: string,
@@ -39,7 +40,7 @@ export function linesOf(
         [
             ahead ? `${runtime} build --compile --aot --trim` : 'bun build --compile',
             '--no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --disallow-code-generation-from-strings',
-            `--define 'SPWN_CHANNEL="next"' ${builtOf(tree)} ${summedOf(system ?? host)} --compile-executable-path=${runtime}`,
+            `--define 'SPWN_CHANNEL="next"' ${builtOf(tree)} ${summedOf(system ?? host)}${typeof target === 'object' ? ' --define SPWN_GUEST=true' : ''} --compile-executable-path=${runtime}`,
             ...(system === undefined ? [] : [`--target=bun-${system}`]),
             `--metafile=${program}.json --outfile=${program} ${entry}`,
             ...(ahead

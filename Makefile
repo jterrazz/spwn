@@ -215,6 +215,8 @@ BUILT = --define 'SPWN_BUILD="$(shell git rev-parse --short=10 HEAD 2>/dev/null)
 ifneq ($(filter refs/tags/v%,$(value GITHUB_REF)),)
 BUILT += --define "SPWN_VERSION=\"$${GITHUB_REF\#refs/tags/v}\""
 endif
+# value: what the program laid in a machine alone is built with: it asks the Mac through the door of its machine.
+IN_GUEST = --define SPWN_GUEST=true
 CHANNELED = case "$(CHANNEL)" in next) ;; release) if grep -q . $(OWED) 2>/dev/null; then echo "refused: a release is built once no file names a channel outside the table, and $(OWED) lists $$(grep -c . $(OWED))" >&2; exit 2; fi;; *) echo "refused: CHANNEL is release or next, not $(CHANNEL)" >&2; exit 2;; esac
 
 channeled: ## Refuse a word of no channel, and a release while a file still names a channel outside the table
@@ -230,11 +232,11 @@ NAMED = words=$$(bun specs/shipped/__setup__/words.ts $(CHANNEL)) && eval "$$wor
 summed = --define "SPWN_DOOR=\"$$(cat .artifacts/door/$(1).door.sha256)\"" --define "SPWN_GUARD=\"$$(cat .artifacts/door/$(1).supervise.sha256)\""
 
 # value: one program built for a target and checked at the line after, given the target, the folder, `<name>:<entry>`,
-# and the files it embeds by their own names, if any.
+# the files it embeds by their own names, if any, and the defines it alone is built with, if any.
 define shipped
 @$(CHANNELED)
 rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json $(2)/$(word 1,$(subst :, ,$(3))).trim
-$(if $(filter --aot,$(call compiled,$(1))),$(2)/runtime,bun) build --compile $(if $(call compiled,$(1)),$(call compiled,$(1)) )$(SEALED) $(BAKED) $(BUILT) $(call summed,$(patsubst bun-%,%,$(1))) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] --loader=.zst:file --loader=.sha256:file $(strip $(4)))$(call explained,$(call compiled,$(1)),$(2)/$(word 1,$(subst :, ,$(3))))
+$(if $(filter --aot,$(call compiled,$(1))),$(2)/runtime,bun) build --compile $(if $(call compiled,$(1)),$(call compiled,$(1)) )$(SEALED) $(BAKED) $(BUILT) $(call summed,$(patsubst bun-%,%,$(1)))$(if $(5), $(5)) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] --loader=.zst:file --loader=.sha256:file $(strip $(4)))$(call explained,$(call compiled,$(1)),$(2)/$(word 1,$(subst :, ,$(3))))
 $(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json$(if $(filter --aot,$(call compiled,$(1))), $(2)/$(word 1,$(subst :, ,$(3))).trim)
 
 endef
@@ -253,7 +255,7 @@ PACK := bun specs/shipped/__setup__/packed.ts
 define guest
 mkdir -p $(GUEST_FOLDER)/$(1)
 $(STRIKE) bun-$(1) $(GUEST_FOLDER)/$(1)/runtime
-$(call shipped,bun-$(1),$(GUEST_FOLDER)/$(1),spwn:apps/cli/spwn.bin.ts)$(PACK) $(GUEST_FOLDER)/$(1)/spwn $(GUEST_FOLDER)/$(1)
+$(call shipped,bun-$(1),$(GUEST_FOLDER)/$(1),spwn:apps/cli/spwn.bin.ts,,$(IN_GUEST))$(PACK) $(GUEST_FOLDER)/$(1)/spwn $(GUEST_FOLDER)/$(1)
 endef
 
 # invariant: the guest's program for Linux that ships is built on Linux, where it is compiled ahead and its check has a

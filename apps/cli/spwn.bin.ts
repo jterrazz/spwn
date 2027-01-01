@@ -1,4 +1,4 @@
-import { imageFiles, libraryName, listDownloading, login, reaches } from '@spwn/core';
+import { imageFiles, libraryName, listDownloading, reaches } from '@spwn/core';
 import { atTheTerminal, home, terminalPath } from '@spwn/core/engine/engine';
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
@@ -10,6 +10,7 @@ import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import {
     here as channelled,
+    guest,
     program as named,
     state,
     version,
@@ -30,7 +31,7 @@ import { opening } from './infrastructure/outbound/desktop/desktop.ts';
 import { editorsOf } from './infrastructure/outbound/desktop/editors.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { askedHere } from './infrastructure/outbound/engine/composed.ts';
-import { carrying, loginThrough } from './infrastructure/outbound/engine/through.ts';
+import { carrying } from './infrastructure/outbound/engine/through.ts';
 import { attended } from './infrastructure/outbound/terminal/attended.ts';
 import { awaiting } from './infrastructure/outbound/terminal/awaiting.ts';
 import {
@@ -197,10 +198,9 @@ function waitingLine(line: string): void {
     err.write(`\r\u001B[2K${line}`);
 }
 
-// value: what the command line says when the engine is not there, why its last start was refused, when a command cannot
-// run as it was typed, or when an act goes on once its person left. In a guest, its Mac is what does not
-// answer.
-function sentencesOf(said: ReturnType<typeof composedOnce>['said'], guest: boolean) {
+// value: what the command line says when the engine is not there and why its last start was refused, when a command
+// cannot run as typed, or when an act goes on once its person left. In a guest it is the Mac that does not answer.
+function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
     return {
         ending: (call: Meta) => {
             const ending = said['still-ending'];
@@ -212,7 +212,9 @@ function sentencesOf(said: ReturnType<typeof composedOnce>['said'], guest: boole
         notOpened: said['not-opened'],
         opening: said.opening,
         refusedLast: async (context: Parameters<typeof lastRefusal>[0]) => {
-            const last = await lastRefusal(context, { home: home() ?? '', system });
+            const last = guest
+                ? undefined
+                : await lastRefusal(context, { home: home() ?? '', system });
             const leads = said['refused-last']?.says ?? '';
             return last === undefined ? undefined : { ...last, leads };
         },
@@ -232,8 +234,7 @@ async function runOf() {
         .map((told) => ('value' in told && told.value ? person : pipe));
     const at = { home: home() ?? '', state: place, system };
     const own = { ...at, files: doorOn(at), kernel, uid: kernel.self.uid };
-    const ruled = { bound, kernel, listing: bindings, place, program: engineProgram };
-    const { guest, ports } = await askedHere(ruled, { alone: beside, desktop: opener });
+    const ruled = { bound, guest, kernel, listing: bindings, place, program: engineProgram };
     const run = new Run({
         ...choicesOf(own),
         ...attended({
@@ -242,7 +243,7 @@ async function runOf() {
             folder: here,
             program,
         }),
-        ...ports,
+        ...askedHere(ruled, { alone: beside, desktop: opener }),
         awaiting: async (asked) => await awaiting(program, asked),
         closed: closedCommands,
         data,
@@ -254,7 +255,7 @@ async function runOf() {
         ...(sitting ? { importing: announceImport } : {}),
         told: ['accounts.sign-in', 'images.build', 'images.update', 'machines.cp'],
         waiting: { ticking: everySecond, on: listDownloading, says: waitingLine },
-        ...sentencesOf(said, guest),
+        ...sentencesOf(said),
         on: (words) => program.on(words),
         placed: (words) => program.placed(words, placing(here, home(), recipes)),
         ...(searched === undefined ? {} : { path: searched }),
@@ -271,7 +272,6 @@ async function runOf() {
             program: named,
             scripts: lists.scripts,
         }),
-        login: guest ? loginThrough(place, kernel.self.executable) : login,
     });
     return { run: guest ? carrying(run, { err, place }) : run, sitting };
 }

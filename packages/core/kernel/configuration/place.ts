@@ -39,13 +39,16 @@ export const lock = 'engine.lock';
 export const machines = 'vms';
 
 // value: the folder a guest's own state holds the socket of its door in, which leads to the engine of its Mac. An
-// engine keeps its native library in a folder of that name too: only the socket in it makes a computer a guest.
+// engine keeps its native library in a folder of that name too, so neither says that a computer is a guest.
 export const door = 'door';
 
-// value: the two sockets beside that one, by what each carries: a session to port 22 of another machine, and the ssh
-// agent that signs the login of that session.
-export const pipe = 'pipe.sock';
-export const agent = 'agent.sock';
+// value: whether this program is the one laid in a machine, `bun build --define SPWN_GUEST=true`; no other build and no
+// run from the sources has it.
+declare const SPWN_GUEST: boolean | undefined;
+
+// invariant: what makes a program a guest's is its build alone, never what a folder of its computer holds: only the
+// program Spwn lays in a machine looks for a door, and no Mac and no Linux computer ever does.
+export const guest: boolean = typeof SPWN_GUEST === 'boolean' && SPWN_GUEST;
 
 // value: the app tag without its leading v, shared with the engine and its guest programs.
 declare const SPWN_VERSION: string | undefined;
