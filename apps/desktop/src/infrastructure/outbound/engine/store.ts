@@ -24,6 +24,7 @@ export const FACTS: ReadonlySet<string> = new Set([
     'library.list',
     'library.show',
     'machinefile.list',
+    'machinefile.show',
     'machines.list',
     'needs.list',
     'permissions.list',

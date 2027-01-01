@@ -160,6 +160,17 @@ export function valueOf<T>(read: Read<T> | undefined): T {
     return read.value;
 }
 
+// value: what the engine answers of a Machinefile that holds nothing.
+export const COMPOSED = {
+    extends: [],
+    file: 'web',
+    others: [],
+    packs: [],
+    plugins: [],
+    refused: [],
+    writable: true,
+};
+
 export const FLEET = {
     machines: [
         { id: 'this-mac', kind: 'this-mac', name: 'this-mac', state: 'running', title: 'Mac mini' },

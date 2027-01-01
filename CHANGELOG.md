@@ -8,17 +8,20 @@ What changes for you in each version of Spwn, newest first. The page of each
 ### Highlights
 
 - **Compare two builds.** Choose Reverse engineer in the Library to get Reverse Engineer Anything (REA), its agent skill and a sample that shows which functions changed.
-- **Open a folder and edit it live.** `spwn sources open ~/fleet` reads your Machinefiles and plugins as they are on disk. Save a file, and the next plan has it. No commit and no update are needed.
+- **Open a folder and edit it live.** Press Open folder in Machinefiles and choose it once, or run `spwn sources open ~/fleet`. Spwn reads your Machinefiles and plugins as they are on disk. Save a file, and the next plan has it. No commit and no update are needed.
 - **Change a Machinefile with one command.** `spwn machinefile show` lists the image, the size, the packs and the plugins, each with the file it comes from. `spwn library change @fleet/dev --add @spwn/bun` adds a plugin and keeps your comments.
+- **See what a Machinefile is made of, and change it there.** Its page in the Library shows the base, the size, the packs and the plugins, each with the file it comes from. Add, remove or change one, read the plan, then write it to the file.
 
 ### Changes
 
 - `spwn sources open` replaces `spwn sources add --clone`. The clones you follow become open folders by themselves, under the same names, even when you gave their path through a link such as `~/code`: Spwn follows it once and keeps the real path. A plan you read before the update has to be read again.
+- Machinefiles lists your files under the folder they are in. Any folder of yours opens there, whatever its name: when that name is taken, reserved or cannot be written in a command, Spwn finds one for commands and the window keeps showing the real one. In a terminal, `--free` does the same. Close folder makes Spwn forget a folder and deletes nothing. A folder that is missing, that your rights or macOS keep closed, or that other people can change, says which with what to do.
 - An open folder can be any folder of yours, with git or without. Spwn never runs git in it, and leaves aside the files it does not know.
 - A file with a fault is listed with what is wrong, and no longer hides the others.
 - `spwn library new` and `spwn library copy` can write in an open folder, such as `@fleet/tools`.
 - `spwn library change` also drops a plugin or a pack, and sets the image, the parent and the size. Add `--plan` to see the lines, the Machinefiles and the machines it touches. It never commits and never applies. Your file keeps its rights, its Finder tags and its access list.
-- When a parent cannot be read, `spwn library change` names it and writes nothing. It also refuses a new parent that would change what the machine may ask of Spwn, or its protection.
+- When a parent cannot be read, `spwn library change` names it and writes nothing, except to give the file another parent: the change then goes ahead, and the plan says that the old rights cannot be known. It also refuses a new parent that would change what the machine may ask of Spwn, or its protection.
+- When a file holds several faults, a `--drop` that removes one of them is written, and the plan says which fault stays.
 - A file with no plugin list of its own uses its parent's. Spwn refuses to add a plugin there, because a new list would hide the inherited ones. Change the parent, or add `--own` to copy them first.
 - `spwn library show` says which Machinefiles and machines use the file.
 - `spwn sources remove` also names the machines that still use the source.
@@ -30,6 +33,8 @@ What changes for you in each version of Spwn, newest first. The page of each
 - `spwn machinefile follow` no longer takes `--nightly` or `--no-nightly`. Remove them from your scripts.
 - The key `update-at` does nothing now. A file that has it still works, and `spwn machinefile validate` tells you that you can delete it.
 - A Machinefile can say `spwn: { scopes: [machines:manage] }` and `protected: true`. Spwn shows them in the plan and keeps them when you apply the file yourself. Spwn now checks them before it answers a machine, but no machine can ask it for anything in this version. Spwn 0.2.0 refuses a whole file that has one of these keys, so update each computer before you add them to a file you share.
+- The window says what a file lets its machines do before you create one, and gives it with that same click. The Overview of a machine shows what it was given.
+- A machine created in the window from a file of your own is set up by the same click, as with the files of Spwn. When Spwn cannot tell in advance what the file does, you still review it after creation.
 - The Journal is ready to say what a machine asks Spwn to do, such as “machine dev started tmp-build”, and what it was refused, with the scope it lacked. The lines of the past read as before.
 - `spwn machinefile unfollow` also withdraws the scopes and the protection of the machine.
 - An extension of your own that passes `left` to `defineKey` is now refused, so remove that option.

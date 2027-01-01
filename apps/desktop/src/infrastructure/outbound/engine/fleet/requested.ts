@@ -67,7 +67,7 @@ type Given = {
 
 export const requestOf = (call: Call, asking: Asking, { answer, shown }: Given): Request => ({
     call: asking.call,
-    input: asking.input,
+    input: { ...asking.input, ...asking.lists },
     word: {
         ...wordOf(call, answer, asking, call.shown?.name ?? shown),
         ...seenOf(call, asking, answer),

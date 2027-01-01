@@ -1,0 +1,21 @@
+// value: the word the live line says when an act ends ("Stopped dev in 2 s"). A setting's own sentence has none here.
+export const PAST: Readonly<Record<string, string>> = {
+    'accounts.sign-in': 'Signed in',
+    'checks.run': 'Checked',
+    'devices.forget': 'Unlinked',
+    'devices.link': 'Linked',
+    'devices.reach': 'Reached',
+    'images.delete': 'Deleted',
+    'images.update': 'Updated the system image',
+    'library.change': 'Changed',
+    'machinefile.apply': 'Applied its Machinefile to',
+    'machinefile.follow': 'Now following the Machinefile on',
+    'machines.create': 'Spawned',
+    'machines.delete': 'Deleted',
+    'machines.keep': 'Kept',
+    'machines.restart': 'Restarted',
+    'machines.start': 'Started',
+    'machines.stop': 'Stopped',
+    'operations.cancel': 'Cancelled',
+    'storage.free': 'Freed space on',
+};

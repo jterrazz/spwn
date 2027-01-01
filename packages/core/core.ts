@@ -68,6 +68,7 @@ import { backing, judging, compose as overview } from './machine/overview/compos
 import { blanks, store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { store as scopes, compose as scoping } from './machine/scope/composition.ts';
+import { toldOf } from './machine/scope/contract/detail.ts';
 import {
     forgetting,
     levelStore,
@@ -222,12 +223,11 @@ type ListedFleet = Fleet &
     Pick<ReturnType<typeof own>, 'watching'> &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
-function buildsOf({ by }: Builds, host: ReturnType<typeof own>) {
+function buildsOf({ builds: { by } }: Fleeted, host: ReturnType<typeof own>) {
     return { ...host, ...(by && { bake: by.bake }), ...seals(host), ...underway() };
 }
 
 function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
-    const { knows, locks } = knowing(reach.shelf);
     return own({
         clock: reach.now,
         follow: reach.follow,
@@ -235,8 +235,8 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         home: homeOf({ ...grounds.home, programs: grounds.system.programs }),
         journal: given.builds.upkeep.journal,
         key: reach.own,
-        knows,
-        locks,
+        knows: knowing(reach.shelf).knows,
+        locks: knowing(reach.shelf).locks,
         mac: grounds.system.programs,
         machinefiles: given.builds.by?.instances,
         measured: grounds.mac === true,
@@ -248,6 +248,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         random: grounds.kernel.random,
         reach: guestDial({ own: reach.own, sign: reach.sign }, guestLogin),
         ...(given.root === undefined ? {} : { root: given.root }),
+        scoped: async (...asked) => await toldOf(given.builds.scope?.now(...asked)),
         shelf: reach.shelf,
         ssh: spelled(grounds, reach.own),
         started: reach.started,
@@ -261,10 +262,9 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const open = opener(tartOf(grounds));
     fleeted.builds.open = open;
     const owned = ownOn(grounds, reach, fleeted, open);
-    const fleet = owned.reaching(grounds.project.path);
+    const [fleet, builds] = [owned.reaching(grounds.project.path), buildsOf(fleeted, owned)];
     const [{ now: clock, paired, shelf, tell }, { recipes }] = [reach, fleeted.builds];
     const macs = macCalls(pairedMacs({ paired, state: grounds.state, tell }));
-    const builds = buildsOf(fleeted.builds, owned);
     const [disks, creation] = [reclaimable({ builds, inventory, open, shelf }), creationOf(shelf)];
     const imaged = ownImages({ builds, clock, inventory, open, recipes, shelf });
     fleeted.builds.upkeep.connect(owned.benches, disks, creation);

@@ -1,6 +1,7 @@
 import { foreignOf, isUnder } from '@spwn/core/engine/system';
-import type { Judge, Local } from '@spwn/core/engine/system';
+import type { Judge, Local, Standing } from '@spwn/core/engine/system';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { held } from '@spwn/core/kernel/failure/failure';
 import { errNoFile, errNoFolder, ForeignError } from '@spwn/primitives/library';
 import type { Folder, Folders } from '@spwn/primitives/library';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
@@ -17,6 +18,16 @@ export type Opening = {
     readonly judged?: Judge | undefined;
     readonly visited: Local['visited'];
 };
+
+// value: the owner's digit of a folder they can read and enter, whether they can write in it or not, and of a file they
+// can read.
+const OWNER_READS: Readonly<Record<'file' | 'folder', ReadonlySet<number>>> = {
+    file: new Set([4, 5, 6, 7]),
+    folder: new Set([5, 7]),
+};
+
+// value: the words of the system for what stands at a path and is kept closed.
+const KEPT: ReadonlySet<string> = new Set(['EACCES', 'EPERM']);
 
 function clean(path: string): string {
     const normal = normalize(path);
@@ -83,15 +94,47 @@ function wayTo(root: string, name: string): readonly string[] {
     return [root, ...parts.map((_part, at) => join(root, ...parts.slice(0, at + 1)))];
 }
 
+const isReadable = ({ kind, mode }: Standing): boolean =>
+    OWNER_READS[kind === 'folder' ? 'folder' : 'file'].has(Math.floor(mode / 0o100) % 8);
+
+// invariant: what is there and that the system keeps closed is never said gone: the rights of the first path on the way
+// that closes it are said, and otherwise macOS, whose own permission the owner gives.
+async function shut(judge: Judge, path: string, way: readonly string[] = [path]): Promise<Error> {
+    for (const one of way) {
+        const stand = await judge.stand(one);
+        if (stand !== undefined && !isReadable(stand)) {
+            return new Error(`your own rights do not let you read ${one}`);
+        }
+    }
+    return new Error(`macOS does not let Spwn read ${path}`);
+}
+
+// value: why a path leads nowhere: the folder that is there is kept closed, or the one it lies in is, or none is there.
+async function absent(judge: Judge, path: string): Promise<Error> {
+    const stand = await judge.stand(path);
+    if (stand?.kind === 'folder') {
+        return await shut(judge, path);
+    }
+    const above = dirname(path);
+    const over = stand === undefined && above !== path ? await judge.stand(above) : undefined;
+    return over?.kind === 'folder' && !isReadable(over) ? await shut(judge, above) : errNoFolder;
+}
+
 // invariant: the path of a folder he opened leads to that folder and nowhere else, at each read and before a write.
 async function unmoved(judge: Judge, path: string): Promise<void> {
     const now = await judge.real(path);
     if (now === undefined) {
-        throw errNoFolder;
+        throw await absent(judge, path);
     }
     if (now !== path) {
         throw new ForeignError(`${path} now leads to ${now}`, 'moved');
     }
+}
+
+// value: a failure met reading the last path of a way: what keeps it closed when the system does, else as it is.
+async function keptClosed(judge: Judge, error: unknown, way: readonly string[]): Promise<unknown> {
+    const isKept = KEPT.has(held(error)?.said() ?? '');
+    return isKept ? await shut(judge, way.at(-1) ?? '', way) : error;
 }
 
 // invariant: every folder on the way to a name, then the name itself, is judged at each read, and before a write, so a
@@ -105,6 +148,13 @@ function judgedOn(judge: Judge, root: string, files: Folder): Folder {
         }
         await judged(join(root, name), kinds);
     };
+    const read = async <Value>(name: string, use: () => Promise<Value>): Promise<Value> => {
+        try {
+            return await use();
+        } catch (error) {
+            throw await keptClosed(judge, error, [...wayTo(root, name), join(root, name)]);
+        }
+    };
     return {
         create: async (context, name, data) => {
             await allowed(name, ['link']);
@@ -116,11 +166,11 @@ function judgedOn(judge: Judge, root: string, files: Folder): Folder {
         },
         list: async (context: Context, folder) => {
             await allowed(folder, ['folder', 'link']);
-            return await files.list(context, folder);
+            return await read(folder, async () => await files.list(context, folder));
         },
         read: async (context, name, most) => {
             await allowed(name, ['file', 'link']);
-            return await files.read(context, name, most);
+            return await read(name, async () => await files.read(context, name, most));
         },
         replace: async (context, name, text) => {
             await allowed(name, ['file', 'link']);
@@ -164,8 +214,11 @@ export function foldersFor(given: Opening): Folders {
     const real = async (path: string): Promise<string> => {
         const at = clean(path);
         const stand = await judge.stand(at);
-        if (stand === undefined || !isAbsolute(at)) {
+        if (!isAbsolute(at)) {
             throw errNoFolder;
+        }
+        if (stand === undefined) {
+            throw await absent(judge, at);
         }
         if (stand.kind !== 'folder') {
             const leads = stand.kind === 'link' ? await judge.real(at) : undefined;
@@ -179,7 +232,7 @@ export function foldersFor(given: Opening): Folders {
         await closed(at);
         const found = await judge.real(at);
         if (found === undefined) {
-            throw errNoFolder;
+            throw await absent(judge, at);
         }
         return found;
     };
@@ -188,7 +241,11 @@ export function foldersFor(given: Opening): Folders {
             await real(path);
             await unmoved(judge, path);
             await judging(judge, path)(path, ['folder']);
-            return judgedOn(judge, path, await visiting(given.visited, path));
+            try {
+                return judgedOn(judge, path, await visiting(given.visited, path));
+            } catch (error) {
+                throw await keptClosed(judge, error, [path]);
+            }
         },
         real,
     };

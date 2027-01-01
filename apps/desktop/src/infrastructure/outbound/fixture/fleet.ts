@@ -36,6 +36,7 @@ import type { Variant } from './world.ts';
 import {
     devicesOf,
     extensionsOf,
+    foldersOf,
     healthOf,
     journalOf,
     libraryOf,
@@ -249,6 +250,7 @@ function demoFleet(options: Options): Fleet {
         devices: follow(() => devicesOf(state, variant, at)),
         engine: follow(() => ({ state: 'running' as const, version: '1.0.0-beta.5' })),
         extensions: follow(() => extensionsOf(variant)),
+        folders: follow(() => foldersOf()),
         health: known(() => healthOf(state, variant, at)),
         hypervisor: follow(() => HYPERVISOR),
         images: follow(() => listedOf(state, variant)),

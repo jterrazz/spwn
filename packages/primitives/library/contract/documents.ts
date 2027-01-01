@@ -44,8 +44,10 @@ const kind = wire.document('Kind', { kind: wire.text(), files: wire.list(file) }
 
 // value: one source: its kinds, or, for a shared source that cannot be read, none and why. A folder of this Mac has its
 // path, and is `writable` while it is read: Spwn may make a file in it when asked. `faults` is what is wrong beside
-// its files, each in one sentence.
+// its files, each in one sentence. `expects` is the name its files call a folder of this Mac by, when that one was taken
+// and it was opened under the next: what they name there is then read in the other folder.
 export type Source = {
+    readonly expects?: string;
     readonly faults?: readonly string[];
     readonly kinds: readonly Kind[];
     readonly path?: string;
@@ -61,6 +63,7 @@ export const source = wire.document('Source', {
     kinds: wire.list(kind),
     unread: wire.sometimes(wire.text()),
     faults: wire.sometimes(faults),
+    expects: wire.sometimes(wire.text()),
 });
 
 // value: the Library as a tree: each source, each kind, each file; yours first, then what ships, then each shared

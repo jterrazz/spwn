@@ -37,7 +37,8 @@ export type Size = {
 };
 
 // value: what a Machinefile is made of, each part beside the file that gives it: the files it builds on (`extends`),
-// the system it starts from (`image`), its size, its packs opened, its plugins, and every other key. `writable` says
+// the system it starts from (`image`), its size, what it lets a machine ask of Spwn (`scopes`), whether it protects one
+// (`protected`), its packs opened, its plugins, and every other key. `writable` says
 // whether `library.change` may change the file, `change` is the start of the command that does, none when it may not, and
 // `sum` is the one it is held to. A file refused says what could be
 // read, and why in `refused`.
@@ -50,6 +51,8 @@ export type Composition = {
     readonly extends: readonly string[];
     readonly image?: { readonly from: string; readonly name: string };
     readonly size?: Size;
+    readonly scopes?: { readonly from: string; readonly names: readonly string[] };
+    readonly protected?: { readonly from: string; readonly value: boolean };
     readonly packs: readonly Pack[];
     readonly plugins: readonly Part[];
     readonly others: readonly { readonly from: string; readonly key: string }[];
@@ -72,6 +75,9 @@ const size = wire.document('MachinefileSize', {
     from: text,
 });
 
+const scopes = wire.document('MachinefileScopes', { names: wire.list(text), from: text });
+const guarded = wire.document('MachinefileProtected', { value: wire.bool(), from: text });
+
 export const composition = wire.document('MachinefileComposition', {
     file: text,
     path: maybe,
@@ -81,6 +87,8 @@ export const composition = wire.document('MachinefileComposition', {
     extends: wire.list(text),
     image: wire.sometimes(image),
     size: wire.sometimes(size),
+    scopes: wire.sometimes(scopes),
+    protected: wire.sometimes(guarded),
     packs: wire.list(pack),
     plugins: wire.list(wire.document('MachinefilePart', part)),
     others: wire.list(other),
@@ -100,5 +108,5 @@ export const showOf: Reads<typeof showInput, Composition> = {
     name: 'machinefile.show',
     scope: 'never',
     summary:
-        'Show what a Machinefile is made of: its parents, image, size, packs and plugins, each with where it comes from.',
+        'Show what a Machinefile is made of: its parents, image, size, scopes, packs and plugins, each with where it comes from.',
 };

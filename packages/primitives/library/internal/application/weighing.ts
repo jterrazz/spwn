@@ -81,9 +81,15 @@ function sound({ data, file }: Pick<Change, 'data' | 'file'>): void {
     }
 }
 
-// value: the file that gives the key a refusal is about, a parent as often as the file itself.
-function holderOf(verdicts: readonly Verdict[], refusal: string): string | undefined {
+// value: the file that gives the key a refusal is about, a parent as often as the file itself: the one that gave it before
+// the change, since a list copied with its fault is repaired where it came from, or after it when the parent is another.
+function holderOf(
+    { after, before }: Weighed,
+    refusal: string,
+    extending: boolean,
+): string | undefined {
     const key = refusal.split(':', 1)[0] ?? '';
+    const verdicts = extending ? [after, before] : [before, after];
     return verdicts.map(({ given }) => given?.get(key)?.file).find((one) => one !== undefined);
 }
 
@@ -109,8 +115,9 @@ async function isMissing(sources: Sources, context: Context, name: Name): Promis
 function faultLeft(
     name: string,
     { after, before }: Weighed,
-    { dropped, file, mends }: Pick<Change, 'dropped' | 'file'> & { readonly mends: boolean },
+    change: Pick<Change, 'dropped' | 'extending' | 'file'> & { readonly mends: boolean },
 ): string | undefined {
+    const { dropped, extending, file, mends } = change;
     const repairs = mends || before.refused.some((says) => !after.refused.includes(says));
     const brought = after.refused.find((says) => !before.refused.includes(says));
     const left = brought ?? after.refused[0];
@@ -125,7 +132,7 @@ function faultLeft(
         throw valueRefused.of(`${name}: ${brought}`);
     }
     if (repairs || name === file.name.toString()) {
-        throw faultFirst.of(`${holderOf([after, before], left) ?? name}: ${left}`);
+        throw faultFirst.of(`${holderOf({ after, before }, left, extending) ?? name}: ${left}`);
     }
     return left;
 }

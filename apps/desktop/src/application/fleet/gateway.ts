@@ -1,5 +1,6 @@
 import type { EngineLine } from '../gateway/engine.ts';
 import type { Change } from './changed.ts';
+import type { Composing } from './composed.ts';
 import type {
     Account,
     Awake,
@@ -35,6 +36,7 @@ import type {
 } from './model.ts';
 import type { Attempt, Follow, Hearing, Served, Waiting } from './read.ts';
 import type { Proof, Shown } from './shown.ts';
+import type { Unheard } from './unheard.ts';
 
 // value: an account a computer is ready to use and nobody signed in to yet: the key of its service where the engine can
 // value: open its sign-in, the command its own check gives, and whether the last look could not say.
@@ -122,6 +124,28 @@ export const failedOf = (ran: Ran): ran is Failed =>
 // value: a shared source the Library lists no file of: its clone moved since it was read, or it could not be read.
 export type Unlisted = { readonly moved: boolean; readonly name: string };
 
+// value: one Machinefile of a folder: its reference, its name there, and what is wrong in it.
+export type FolderFile = {
+    readonly faults: readonly string[];
+    readonly id: string;
+    readonly name: string;
+    readonly sentence: string;
+    readonly title?: string;
+};
+
+// value: where the Library finds Machinefiles: a folder of this Mac, with its `path`, `own` when it is the person's, or
+// value: a source shared at an address, which has none. `faults` is what is wrong beside its files, and `expects` the
+// value: name its files call it by when another folder had it first.
+export type Folder = {
+    readonly expects?: string;
+    readonly faults: readonly string[];
+    readonly files: readonly FolderFile[];
+    readonly name: string;
+    readonly own: boolean;
+    readonly path?: string;
+    readonly unheard?: Unheard;
+};
+
 export type Choice = {
     readonly name: string;
     readonly all?: string;
@@ -165,10 +189,12 @@ export type Preview = Plan & {
 export type Job = {
     readonly file: string;
     readonly snapshot: string;
-    readonly defaults: CreationDefaults;
+    readonly defaults?: CreationDefaults;
     readonly tools: readonly Tool[];
     readonly packs: readonly string[];
     readonly foreseen?: Foreseen | undefined;
+    // value: whether its preview is the only thing that told its tools, so without one nobody knows them all.
+    readonly previewed?: boolean;
 };
 // value: the real plan of a computer held to the preview it was created with, and each difference in the engine's words.
 type Covered = {
@@ -205,6 +231,7 @@ export type Fleet = {
         attempt?: Attempt | Hearing,
     ) => Promise<Covered>;
     readonly about?: (file: string) => Follow<About>;
+    readonly composing?: Composing;
     readonly defaults?: (file: string) => Follow<CreationDefaults>;
     readonly rulesFor?: (id: string) => Follow<Served<Rules>>;
     readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;
@@ -232,6 +259,7 @@ export type Fleet = {
     readonly journal: Follow<Served<readonly JournalEntry[]>>;
     readonly leftovers: Follow<Served<readonly Leftover[]>>;
     readonly library: Follow<readonly LibraryEntry[]>;
+    readonly folders: Follow<readonly Folder[]>;
     readonly unlisted?: Follow<readonly Unlisted[]>;
     readonly canReview?: (id: string) => boolean;
     // value: whether a machine follows a Machinefile, asked once: a machine at rest has nothing else of its file read.

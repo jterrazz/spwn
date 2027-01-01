@@ -22,7 +22,7 @@ import type { Acting } from './acting.ts';
 import { factsOf, idOf, isRunning, nameOf, primaryOf } from './machine.ts';
 import type { Fact, Primary, Seat } from './machine.ts';
 import { useOpeners } from './openers.tsx';
-import { FactOf, Specifications } from './specifications.tsx';
+import { FactOf, placeOf, Specifications } from './specifications.tsx';
 
 function PrimaryVerb({
     acting,
@@ -211,7 +211,7 @@ function Identity({ seat, asks, state, library }: Heading) {
             </div>
             <div className="facts">
                 {facts.map((fact) => (
-                    <FactOf fact={fact} key={fact.kind === 'text' ? fact.text : fact.label} />
+                    <FactOf fact={fact} key={placeOf(fact)} />
                 ))}
             </div>
 

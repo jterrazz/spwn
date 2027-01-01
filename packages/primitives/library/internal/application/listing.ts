@@ -80,6 +80,13 @@ function besides(entries: readonly ListedEntry[], faults: readonly Fault[]): rea
     return faults.map((fault) => said(fault)).filter((says) => !ofFiles.has(says));
 }
 
+// value: the name a folder opened under the next free one would have had, when a file of it still calls it so.
+function expectedBy(source: string, entries: readonly ListedEntry[]): string | undefined {
+    const first = source.replace(/-\d+$/u, '');
+    const calls = entries.some(({ names }) => names.some((name) => name.startsWith(`@${first}/`)));
+    return first !== source && calls ? first : undefined;
+}
+
 async function sourceOf(
     sources: Sources,
     context: Context,
@@ -107,12 +114,14 @@ async function sourceOf(
         }
     }
     const wrong = one.place === undefined ? [] : besides(entries, faults);
+    const expects = one.place === undefined ? undefined : expectedBy(one.name, entries);
     return {
         source: one.name,
         kinds: told,
         writable: one.place !== undefined,
         ...(one.place === undefined ? {} : { path: one.place.where('.') }),
         ...(wrong.length === 0 ? {} : { faults: wrong }),
+        ...(expects === undefined ? {} : { expects }),
     };
 }
 

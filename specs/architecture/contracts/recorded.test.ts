@@ -19,9 +19,6 @@ function calls(): readonly Meta[] {
     return declared(kernel).map((handler) => handler.meta());
 }
 
-// value: the acts the window calls « an action » until it changes a file and opens a folder itself.
-const owed = ['library.change', 'sources.open'];
-
 describe('recorded', () => {
     test('every call that changes something leaves a line, or is excused with its reason', () => {
         // Given - each call the program declares that asks for its word, acts or plans
@@ -43,9 +40,9 @@ describe('recorded', () => {
             .filter((meta) => lined(meta))
             .map(({ name }) => name);
 
-        // Then - there are many, and none is an action without a name, but for the ones the window still owes
+        // Then - there are many, and none is an action without a name
         expect(kept.length).toBeGreaterThan(30);
-        expect(kept.filter((name) => ACTIONS[name] === undefined)).toStrictEqual(owed);
+        expect(kept.filter((name) => ACTIONS[name] === undefined)).toStrictEqual([]);
     });
 
     test('the sign-ins the window sends to a terminal are those that ask there', () => {

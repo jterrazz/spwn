@@ -12,7 +12,7 @@ use tauri::State;
 // value: the reads used by the Guide, fleet, extensions, checks, rules, upkeep, journal and linked routes.
 // invariant: this list is written by hand, name by name: a call is read here only once its contract is marked `reads`
 // and some code of the window asks it, and no pattern, prefix or generated list ever adds one.
-pub const ASKED: [&str; 37] = [
+pub const ASKED: [&str; 38] = [
     "checks.list",
     "checks.run",
     "devices.reach",
@@ -40,6 +40,7 @@ pub const ASKED: [&str; 37] = [
     "machinefile.list",
     "machinefile.plan",
     "machinefile.preview",
+    "machinefile.show",
     "machines.show",
     "machines.list",
     "facts.watch",
@@ -66,8 +67,8 @@ pub const OWN: [&str; 3] = ["images.delete", "images.update", "setup.init"];
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
 // value: window acts beyond the gestures and the desktop's own. Only automatic deletion needs a yes to turn a rule on.
-pub const FLEET_ACTS: [&str; 20] =
-    ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.disable", "servers.enable", "settings.set", "settings.unset", "sources.update"];
+pub const FLEET_ACTS: [&str; 22] =
+    ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "library.change", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.disable", "servers.enable", "settings.set", "settings.unset", "sources.remove", "sources.update"];
 
 // value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
 // carries no word. The engine holds it in its memory alone.
@@ -135,7 +136,7 @@ pub const TERMS: [&str; 4] = ["1h", "4h", "until 0:00", "24h"];
 
 // value: what the input of each act may hold, by the keys the window sends; what the act is made on goes with the word.
 // invariant: the door is as narrow as the question it stands behind: a key named here is one the owner was asked about.
-pub const HOLDS: [(&str, &[&str]); 40] = [
+pub const HOLDS: [(&str, &[&str]); 42] = [
     ("accounts.sign-in", &["service"]),
     ("accounts.sign-out", &["service"]),
     ("automations.remove", &["label", "machine"]),
@@ -150,6 +151,7 @@ pub const HOLDS: [(&str, &[&str]); 40] = [
     ("extensions.unset", &["extension", "machine"]),
     ("images.delete", &["image"]),
     ("images.update", &["image"]),
+    ("library.change", &["add", "cpus", "disk", "drop", "extends", "image", "memory", "name", "own", "seen"]),
     ("machinefile.apply", &["machine", "only", "remove", "seen"]),
     ("machinefile.follow", &["machinefile"]),
     ("machines.create", &["cpus", "disk", "from", "image", "memory", "name", "press", "preview"]),
@@ -172,11 +174,36 @@ pub const HOLDS: [(&str, &[&str]); 40] = [
     ("settings.set", &["all", "name", "seen", "value", "with-machines"]),
     ("settings.unset", &["all", "name", "seen", "with-machines"]),
     ("setup.init", &["name"]),
+    ("sources.remove", &["name"]),
     ("sources.update", &["name"]),
     ("storage.free", &["folder"]),
     ("storage.move", &["machine", "plugin"]),
     ("upkeep.set", &["at"]),
 ];
+
+// value: the two keys of a change of a file of the Library that name several pieces at once, each in a list.
+const LISTED: [&str; 2] = ["add", "drop"];
+
+// invariant: an input's value is one word, but the pieces a change of a file adds or drops: a list of words, never empty.
+fn worded(call: &str, key: &str, value: &Value) -> bool {
+    let word = |one: &Value| one.as_str().is_some_and(|word| !word.trim().is_empty());
+    if call == "library.change" && LISTED.contains(&key) {
+        return value.as_array().is_some_and(|pieces| !pieces.is_empty() && pieces.iter().all(word));
+    }
+    word(value)
+}
+
+// invariant: the window changes one file of the Library by its name, says at least one thing that changes, and names the
+// text it read, so what somebody wrote since is never lost.
+fn changes(input: &Value) -> bool {
+    let keys = HOLDS.iter().find(|(name, _)| *name == "library.change").map_or(&[][..], |(_, keys)| *keys);
+    input.as_object().is_some_and(|fields| {
+        fields.iter().all(|(key, value)| keys.contains(&key.as_str()) && worded("library.change", key, value))
+            && fields.keys().any(|key| !matches!(key.as_str(), "name" | "own" | "seen"))
+    }) && input["name"].as_str().is_some_and(in_library)
+        && input.get("seen").is_some()
+        && input.get("own").is_none_or(|own| own == "true")
+}
 
 // value: a plain yes for this Mac itself.
 fn local(word: &Word) -> bool {
@@ -198,7 +225,8 @@ fn unasked(call: &str, input: &Value, word: &Word) -> Option<String> {
         return Some(format!("{call} has no arguments named for this desktop"));
     };
     for (key, value) in input.as_object()? {
-        if !keys.contains(&key.as_str()) || !value.is_string() {
+        let listed = call == "library.change" && LISTED.contains(&key.as_str());
+        if !keys.contains(&key.as_str()) || !(value.is_string() || (listed && worded(call, key, value))) {
             return Some(format!("{call} takes no such {key} from this desktop"));
         }
     }
@@ -303,7 +331,7 @@ pub fn socket_path() -> PathBuf {
 }
 
 // invariant: a file the window names is one of the Library, `name` or `@source/name`, never a path of this Mac.
-fn in_library(file: &str) -> bool {
+pub fn in_library(file: &str) -> bool {
     let mut names = file.split('/');
     let first = names.next().unwrap_or_default();
     let part = |name: &str| !name.is_empty() && !name.starts_with('.') && !name.contains('\\');
@@ -358,8 +386,13 @@ fn freed(input: &Value, machine: Option<&str>) -> bool {
     }
 }
 
-// invariant: a plan is read of the acts of `PLANNED` alone, whole and with no word, so it never runs what it says.
+// invariant: a plan is read of the acts of `PLANNED` and of a change of a file alone, whole and with no word, so it never
+// runs what it says. The change is held by the sum of the text it was read from, in its input, and its plan has no mark.
 pub fn unplanned(call: &str, input: &Value, word: &Word) -> Option<String> {
+    if call == "library.change" {
+        let whole = changes(input) && !word.carried();
+        return (!whole).then(|| format!("the plan of {call} takes only the change it shows, and no word"));
+    }
     let Some((_, must)) = PLANNED.iter().find(|(name, _)| *name == call) else {
         return Some(format!("{call} is no act this desktop reads the plan of"));
     };
@@ -416,6 +449,9 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     {
         return Some(String::from("Only a Machinefile of the Library can be previewed"));
     }
+    if call == "machinefile.show" && !(input["machinefile"].as_str().is_some_and(in_library) && holds(input, &["machinefile"], &[])) {
+        return Some(String::from("Only a Machinefile of the Library can be shown"));
+    }
     if call == "machinefile.covered" && !(holds(input, &["machine", "preview", "press"], &[]) && pressed(input)) {
         return Some(String::from("Only the preview of one press can be compared"));
     }
@@ -465,6 +501,8 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         }
         "storage.free" => frees(input, word),
         "servers.disable" => holds(input, &["by-file"], &[]) && input["by-file"] == "true" && word.placed(),
+        "library.change" => changes(input) && word.confirmed && word.typed.is_none() && word.target.is_none(),
+        "sources.remove" => holds(input, &["name"], &[]) && word.confirmed && word.typed.is_none(),
         "servers.enable" => word.names(input, "machine"),
         "machinefile.apply" if input.get("remove").is_some() => {
             if input["remove"] != "true" {

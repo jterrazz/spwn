@@ -207,7 +207,9 @@
     }
 }
 @container pg (max-width: 799.98px) {
-    :not(.collection) > .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(2n + 3),
+    :not(.collection, .folder-files)
+        > .pgrid:not(.spawn)
+        > .pcard:first-child:nth-last-child(2n + 3),
     .shelves .shh + .pcard:nth-last-child(2n + 3) {
         grid-column: span 2;
     }
@@ -221,18 +223,22 @@
     }
 }
 @container pg (min-width: 800px) and (max-width: 1027.98px) {
-    :not(.collection) > .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(4n + 5),
+    :not(.collection, .folder-files)
+        > .pgrid:not(.spawn)
+        > .pcard:first-child:nth-last-child(4n + 5),
     .shelves .shelf.all .shh + .pcard:nth-last-child(4n + 5) {
         grid-column: span 2;
     }
 }
 @container pg (min-width: 1028px) {
-    :not(.collection) > .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(5n + 6),
+    :not(.collection, .folder-files)
+        > .pgrid:not(.spawn)
+        > .pcard:first-child:nth-last-child(5n + 6),
     .shelves .shelf.all .shh + .pcard:nth-last-child(5n + 6) {
         grid-column: span 2;
     }
 }
-:not(.collection) > .pgrid:not(.spawn) > .pcard:only-child {
+:not(.collection, .folder-files) > .pgrid:not(.spawn) > .pcard:only-child {
     grid-column: 1/-1;
 }
 .shelves {
@@ -509,4 +515,185 @@
     .collection .pcard {
         padding: 14px;
     }
+}
+.folder-path {
+    font-family: var(--mono);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+/* value: the whole path, heard where the short one is seen. */
+.folder-path .whole {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.folder-path {
+    position: relative;
+}
+/* invariant: the way to close a folder is on the line of its name, whatever stands under it. */
+html:root .win .main .in .sxh:has(.folder-path) {
+    align-items: flex-start;
+}
+/* invariant: what a folder says of itself is read whole, however narrow the window. */
+.folder-said,
+.folder-said .tx,
+.folder-said .tx > * {
+    height: auto;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.folder-refused,
+.folder-fault {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp2);
+}
+.win .row.folder-said {
+    align-items: first baseline;
+    padding-block: var(--sp3);
+}
+/* value: a part of a Machinefile: what it is, where it comes from, and what changes it, read whole. */
+.win .row.part {
+    height: auto;
+    min-height: var(--row2);
+    padding-block: var(--sp3);
+}
+.row.part .tx,
+.row.part .tx > * {
+    height: auto;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.row.part .nm,
+.row.part .nm > span {
+    color: var(--t1);
+}
+.row.part .lnk {
+    color: inherit;
+    font: inherit;
+}
+/* value: one column is one list of parts, each as far from the next. */
+@media (max-width: 900px) {
+    .cols.composed {
+        row-gap: var(--stack);
+    }
+}
+.composed .none {
+    padding: var(--sp3) var(--sp4);
+    color: var(--t3);
+}
+.composed .none + .none {
+    padding-top: 0;
+}
+.composed .none.folder-path {
+    color: var(--t2);
+}
+.composed pre.code {
+    max-height: 420px;
+    overflow: auto;
+    margin: 0 var(--sp4) var(--sp4);
+}
+/* value: what a change would do, in the part it was asked from. */
+.planned {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp3);
+    padding: var(--sp4);
+    background: color-mix(in srgb, var(--s2) 45%, transparent);
+    box-shadow: inset 0 1px var(--hair);
+    outline: none;
+}
+.planned h3 {
+    font: var(--f-title);
+}
+.planned > .acts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--sp2);
+}
+.planned [role='alert'],
+.planned .moved {
+    color: var(--t1);
+    padding-left: var(--sp3);
+    box-shadow: inset 2px 0 var(--warn);
+}
+.rewrites {
+    margin: 0;
+    padding: var(--sp2) 0;
+    border-radius: var(--r-row);
+    background: var(--s1);
+    box-shadow: inset 0 0 0 1px var(--hair);
+    font: 12px/20px var(--mono);
+}
+.rewrites li {
+    display: grid;
+    grid-template-columns: 36px 20px minmax(0, 1fr);
+    align-items: baseline;
+    color: var(--t1);
+}
+.rewrites li[data-sign='−'] {
+    color: var(--t3);
+}
+.rewrites .n {
+    text-align: right;
+    padding-right: var(--sp2);
+    color: var(--t3);
+}
+.rewrites code {
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.reach {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--sp2) var(--sp3);
+    margin: 0;
+}
+.reach .noticed {
+    display: contents;
+}
+.reach dt {
+    color: var(--t3);
+}
+.reach dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.picked {
+    display: flex;
+    gap: var(--sp2);
+}
+.picked .fsearch {
+    flex: 1;
+    width: auto;
+}
+.picks {
+    max-height: 320px;
+    overflow: auto;
+    margin: 0 calc(-1 * var(--sp2));
+    padding: 0;
+    list-style: none;
+}
+.picks .row {
+    width: 100%;
+    text-align: left;
+    border-radius: var(--r-row);
+}
+.sizing {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp3);
+}
+.sizing .acts {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sp2);
 }
