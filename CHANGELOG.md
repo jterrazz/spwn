@@ -10,6 +10,7 @@ What changes for you in each version of Spwn, newest first. The page of each
 - **Compare two builds.** Choose Reverse engineer in the Library to get Reverse Engineer Anything (REA), its agent skill and a sample that shows which functions changed.
 - **Open a folder and edit it live.** Press Open folder in Machinefiles and choose it once, or run `spwn sources open ~/fleet`. Spwn reads your Machinefiles and plugins as they are on disk. Save a file, and the next plan has it. No commit and no update are needed.
 - **Change a Machinefile with one command.** `spwn machinefile show` lists the image, the size, the packs and the plugins, each with the file it comes from. `spwn library change @fleet/dev --add @spwn/bun` adds a plugin and keeps your comments.
+- **See what a Machinefile is made of, and change it there.** Its page in the Library shows the base, the size, the packs and the plugins, each with the file it comes from. Add, remove or change one, read the plan, then write it to the file.
 
 ### Changes
 
@@ -31,6 +32,8 @@ What changes for you in each version of Spwn, newest first. The page of each
 - `spwn machinefile follow` no longer takes `--nightly` or `--no-nightly`. Remove them from your scripts.
 - The key `update-at` does nothing now. A file that has it still works, and `spwn machinefile validate` tells you that you can delete it.
 - A Machinefile can say `spwn: { scopes: [machines:manage] }` and `protected: true`. Spwn shows them in the plan and keeps them when you apply the file yourself. Spwn now checks them before it answers a machine, but no machine can ask it for anything in this version. Spwn 0.2.0 refuses a whole file that has one of these keys, so update each computer before you add them to a file you share.
+- The window says what a file lets its machines do before you create one, and gives it with that same click. The Overview of a machine shows what it was given.
+- A machine created in the window from a file of your own is set up by the same click, as with the files of Spwn. When Spwn cannot tell in advance what the file does, you still review it after creation.
 - The Journal is ready to say what a machine asks Spwn to do, such as “machine dev started tmp-build”, and what it was refused, with the scope it lacked. The lines of the past read as before.
 - `spwn machinefile unfollow` also withdraws the scopes and the protection of the machine.
 - An extension of your own that passes `left` to `defineKey` is now refused, so remove that option.
