@@ -265,6 +265,7 @@ export async function guest(
                 sock: stream,
                 time,
                 username: user,
+                who: fingerprint,
             },
             () =>
                 other

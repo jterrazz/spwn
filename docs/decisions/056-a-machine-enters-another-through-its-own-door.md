@@ -68,6 +68,7 @@ machine opens leaves a line only when it is refused.
   call again and prints the refusal it meets, so that refusal is one more line of the Journal.
 - A machine that holds a session may flood its door with it, and takes up to half of the time of the
   engine instead of a tenth. Sessions of several machines and the commands of the Mac share three
-  quarters, so a copy beside a flood goes on, slower. Withdraw the scope to end it.
+  quarters, so a copy beside a flood goes on, slower, and a session that takes under a hundredth of
+  the time waits for no other. Withdraw the scope to end it.
 - A session ends when the engine ends or restarts, as it goes through it.
 - Reopen this if a machine must reach another with no engine between them.

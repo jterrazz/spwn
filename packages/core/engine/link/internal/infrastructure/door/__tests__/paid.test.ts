@@ -37,14 +37,14 @@ function program() {
 
 // value: a door of that program flooded with more than it ever reads, a kilobyte of it read in a tenth of a
 // millisecond; the time its reading took, in milliseconds.
-function flooded({ given, passes }: ReturnType<typeof program>) {
+function flooded({ given, passes }: ReturnType<typeof program>, who = 'honest') {
     const took = { ms: 0 };
     const { client, protocol, stream } = library((_data, from, to) => {
         const ms = (to - from) / 10_240;
         took.ms += ms;
         passes(ms);
     });
-    const door = guarded(client, stream, 'door', given);
+    const door = guarded(client, stream, { brings: 'door', time: given, who });
     return {
         comes: () => {
             protocol.parse(Buffer.alloc(1), 0, 1e9);
@@ -128,8 +128,8 @@ describe('paid', () => {
         const turned = program();
         const honest = flooded(turned);
         honest.door.carries();
-        const hostile = beside.map((carries) => {
-            const one = flooded(turned);
+        const hostile = beside.map((carries, at) => {
+            const one = flooded(turned, `hostile ${String(at)}`);
             if (carries) {
                 one.door.carries();
             }

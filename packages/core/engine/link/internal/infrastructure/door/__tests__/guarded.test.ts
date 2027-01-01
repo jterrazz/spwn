@@ -220,6 +220,25 @@ describe('guarded', () => {
         expect(acted).toStrictEqual(['refused', 'request keepalive@openssh.com true ']);
     });
 
+    test.each(['CHANNEL_OPEN', 'CHANNEL_OPEN_CONFIRMATION'] as const)(
+        'a guest that says by %s it has four gigabytes of room is believed for four megabytes',
+        (message) => {
+            // Given - a library under its guard, the room of each channel it opens noted
+            const { client, handlers, protocol, stream } = library();
+            const rooms: number[] = [];
+            handlers[message] = (_on, { window: room }) => {
+                rooms.push(room);
+            };
+            guarded(client, stream);
+
+            // When - a channel opens with all the room ssh can name
+            handlers[message](protocol, { packetSize: packet, sender: 0, window: 2 ** 32 - 1 });
+
+            // Then - the library holds it to what is believed
+            expect(rooms).toStrictEqual([4 * 1024 * 1024]);
+        },
+    );
+
     test('a guest that asks and reads no answer is ended once too much waits for it', async () => {
         // Given - a connection that holds more than sixty-four megabytes unsent
         const { client, protocol, stream } = library();
