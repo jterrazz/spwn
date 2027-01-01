@@ -18,7 +18,7 @@ function book(): { readonly clock: { now: number }; readonly lines: string[]; lo
     const write = (line: string): void => {
         lines.push(line);
     };
-    return { clock, lines, logged: { log: { write }, now: () => clock.now } };
+    return { clock, lines, logged: { log: { spoken: new Map(), write }, now: () => clock.now } };
 }
 
 // value: a gate that says it refused dev what it is asked, then lets it through.

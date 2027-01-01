@@ -4,7 +4,6 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { Door, most } from '../../door.ts';
-import type { Logged } from '../../serve.ts';
 import { joined } from './specimens.ts';
 
 export const dev = { creation: 'dev@20261130T000000Z', id: 'dev' };
@@ -26,18 +25,34 @@ async function heard(machine: Dialled): Promise<string> {
     return said;
 }
 
+// value: a wait the end of its signal cuts short.
+async function wait(ms: number, cancelled?: AbortSignal): Promise<void> {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    const ended = (): void => {
+        resolve(undefined);
+    };
+    const timer = setTimeout(ended, ms);
+    cancelled?.addEventListener('abort', ended);
+    if (cancelled?.aborted !== true) {
+        await promise;
+    }
+    clearTimeout(timer);
+}
+
 // value: a door over those calls, its limits those of the engine but the ones a proof says, and a machine that writes
 // words on a connection of it; the log it fills, and a clock the proof moves.
 export function door(calls: readonly Handler[], limits: Partial<typeof most> = {}) {
     const lines: string[] = [];
     const clock = { now: 0 };
-    const logged: Logged = {
+    const logged = {
         log: {
-            write: (line) => {
+            spoken: new Map(),
+            write: (line: string) => {
                 lines.push(line);
             },
         },
         now: () => clock.now,
+        wait,
     };
     const { answer } = new Door(calls, logged, { ...most, ...limits });
     const opens = (caller = dev, context: Context = background()) => {

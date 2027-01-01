@@ -16,14 +16,15 @@ import { built, Guest } from '../guest.ts';
 import { deviceLine, KeyedGuest, lined } from '../keyed.ts';
 import { made, sudoer } from '../owned.ts';
 import { dialed } from './stood.ts';
-import type { Opened } from './stood.ts';
+import type { Asked, Opened } from './stood.ts';
 
 const steps = new Set(['sh', 'stat']);
 
 // value: a fleet of the engine's own holding the Linux machine dev, its doors begun, with the programs a build ships:
 // its openings, who called, the
-// instant its disk was made, which a proof changes, and its command line.
-export async function wired(programs: ReadonlyMap<string, Program>) {
+// instant its disk was made, which a proof changes, and its command line. Its sshd says what the proof does, to root
+// alone.
+export async function wired(programs: ReadonlyMap<string, Program>, sshd: Asked = {}) {
     const inside = new KeyedGuest();
     const technology = new Technology({ disk: 300, name: 'base' }).leases(
         'dev',
@@ -45,14 +46,19 @@ export async function wired(programs: ReadonlyMap<string, Program>) {
         open: async () => await Promise.resolve(fake(technology)),
         programs,
         reach: async () => {
-            const door = dialed({}, [], openings);
+            const { allows, ...door } = dialed(sshd, [], openings);
             return await Promise.resolve({
                 ...door,
-                run: async (context, words, ...rest) =>
-                    steps.has(words[0] ?? '') &&
-                    (words[0] !== 'sh' || words.includes('engine.sock'))
+                run: async (context, words, ...rest) => {
+                    if (words[0] === 'as-root' && words.includes('/usr/sbin/sshd')) {
+                        const output = new TextEncoder().encode(await allows(context));
+                        return { errors: '', exit: 0, output };
+                    }
+                    return steps.has(words[0] ?? '') &&
+                        (words[0] !== 'sh' || words.includes('engine.sock'))
                         ? await door.run(context, words, ...rest)
-                        : await guest.run(context, words, ...rest),
+                        : await guest.run(context, words, ...rest);
+                },
             });
         },
         root: sudoer,

@@ -1,15 +1,7 @@
 import { withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { unlessEnded } from '../../../../kernel/confirmation/racing.ts';
-import {
-    allowed,
-    differs,
-    forbidden,
-    placed,
-    prepare,
-    readBack,
-    waitAfter,
-} from '../domain/door.ts';
+import { differs, forbidden, placed, prepare, readBack, waitAfter } from '../domain/door.ts';
 import type { Shell } from './gateway/guest.ts';
 import { ShutError } from './shut.ts';
 
@@ -21,9 +13,10 @@ export type Inward = {
     readonly write: (bytes: Uint8Array) => void;
 };
 
-// value: a guest's sshd as its door is opened through it: what runs there, the connections made to a socket of it, and
-// its end.
+// value: a guest's sshd as its door is opened through it: what runs there, what it says it allows, the connections made
+// to a socket of it, and its end.
 export type Doorway = Shell & {
+    readonly allows: (context: Context) => Promise<string>;
     readonly gone: Promise<Error | undefined>;
     readonly inward: (
         context: Context,
@@ -53,7 +46,12 @@ export type DoorPorts = {
     readonly wait: (signal: AbortSignal, milliseconds: number) => Promise<void>;
 };
 
-type Held = { creation: string; readonly leave: () => void; why: string | undefined };
+type Held = {
+    creation: string;
+    readonly leave: () => void;
+    standing?: Promise<void>;
+    why: string | undefined;
+};
 
 // value: how long a step of an opening is given, and how long a door stood open before its next cut counts as a first
 // one, in milliseconds.
@@ -79,9 +77,8 @@ async function said(context: Context, shell: Shell, words: readonly string[]): P
 
 // invariant: a refusal of the socket names no cause, so what the guest's sshd allows is read there; a setting that
 // forbids it keeps the door shut, any other refusal is tried again.
-async function refused(context: Context, shell: Shell, error: unknown): Promise<Error> {
-    const read = await said(context, shell, allowed()).catch(() => '');
-    const setting = forbidden(read);
+async function refused(context: Context, shell: Doorway, error: unknown): Promise<Error> {
+    const setting = forbidden(await shell.allows(within(context)).catch(() => ''));
     return setting === undefined
         ? new Error(`the machine refused its socket: ${wordsOf(error)}`, { cause: error })
         : new ShutError(setting, { cause: error });
@@ -158,7 +155,7 @@ export class Doors {
         const [lived, leave] = withCancel(context);
         const held: Held = { creation: '', leave, why: 'Spwn is opening it' };
         this.#held.set(id, held);
-        void this.#stand(lived, { answer, held, id });
+        held.standing = this.#stand(lived, { answer, held, id });
     };
 
     // invariant: a creation forgotten loses its door, its calls and its watches at once, one still being opened too;

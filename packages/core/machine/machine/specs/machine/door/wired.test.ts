@@ -54,6 +54,21 @@ describe('wired', () => {
         end();
     });
 
+    test('a socket the sshd of a machine forbids is shown with its setting, read there as root', async () => {
+        // Given - dev, whose sshd refuses the socket and forbids it
+        const sshd = 'allowstreamlocalforwarding no\n';
+        const { end, typed } = await wired(ships, { refuses: 'Unable to bind', sshd });
+
+        // When - it is started
+        await typed('machines', 'start', 'dev');
+        await Bun.sleep(20);
+        const shown = await typed('machines', 'show', 'dev');
+
+        // Then - the setting is named
+        expect(shown).toContain('the SSH server of the machine forbids it');
+        end();
+    });
+
     test('another disk under the name of a machine gets no door', async () => {
         // Given - dev, whose disk was made at another instant than its record keeps
         const { disk, end, openings, typed } = await wired(ships);

@@ -20,7 +20,7 @@ export const at = `/home/admin/${prepare()[4]}/${prepare()[5]}`;
 const right = 'admin 700 directory\nadmin 600 socket\n';
 const encoder = new TextEncoder();
 
-type Asked = {
+export type Asked = {
     readonly back?: string;
     readonly lacking?: string;
     readonly proved?: boolean;
@@ -56,6 +56,10 @@ export function dialed(asked: Asked, did: string[], openings: Opened[]): Doorway
         resolve(undefined);
     };
     return {
+        allows: async () => {
+            did.push('sshd');
+            return await Promise.resolve(asked.sshd ?? '');
+        },
         close: async () => {
             did.push('close');
             cut();
@@ -76,7 +80,7 @@ export function dialed(asked: Asked, did: string[], openings: Opened[]): Doorway
         },
         run: async (_context, words) => {
             did.push(words.includes('stat') ? 'stat' : (words[0] ?? ''));
-            const answers = { sh: at, stat: asked.back ?? right, sudo: asked.sshd ?? '' };
+            const answers = { sh: at, stat: asked.back ?? right };
             const said = Object.entries(answers).find(([one]) => one === did.at(-1))?.[1];
             return await Promise.resolve({ errors: '', exit: 0, output: encoder.encode(said) });
         },

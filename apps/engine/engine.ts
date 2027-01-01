@@ -228,7 +228,7 @@ export class Process {
                 typed,
                 unwritten,
             });
-            void this.fields.doors?.(lived.serving, new Door(answers, { log, now }).answer);
+            new Door(answers, { ...grace, log, now }).begin(lived.serving, this.fields.doors);
             await besideAgent(lived.serving, folder, bound.listener, {
                 ...lived.said,
                 agent: this.fields.agent,

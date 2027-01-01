@@ -8,10 +8,12 @@ import type { Fleet } from '../../application/fleet.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import type { Program } from '../../application/program.ts';
 import { ShutError } from '../../application/shut.ts';
+import { allowed } from '../../domain/door.ts';
 import type { Host } from './host.ts';
 import { looking } from './lookup.ts';
+import { over } from './mending.ts';
 import { building, creationIn, systemOf, unread } from './record.ts';
-import { is } from './said.ts';
+import { is, withoutCancel } from './said.ts';
 
 // value: the dial of a guest's sshd, and what only a door asks of it, which a stand-in may lack.
 type Reached = Partial<Pick<Doorway, 'gone' | 'inward'>> & Shell;
@@ -43,6 +45,21 @@ async function runningOn(host: Host, context: Context): Promise<readonly Running
         }));
 }
 
+// value: what the sshd of a guest says it allows, read as root there; nothing when Spwn has no root in it.
+async function allowedBy(host: Host, context: Context, id: string, shell: Shell): Promise<string> {
+    if (host.root === undefined) {
+        return '';
+    }
+    const made = await host.made(context, id);
+    const authorized = await host.root(id, made, over(shell)).authorize(context, [allowed]);
+    try {
+        const { output } = await authorized.run(context, allowed.command);
+        return output;
+    } finally {
+        await authorized.end(withoutCancel(context)).catch(() => undefined);
+    }
+}
+
 // invariant: a door is dialed over a connection of its own, at the address the hypervisor says and under the pinned
 // key alone; a machine with no pin has none.
 async function dialed(
@@ -60,7 +77,8 @@ async function dialed(
         await shell.close();
         throw new ShutError('this engine opens no door');
     }
-    return { ...shell, gone, inward };
+    const allows = async (asked: Context) => await allowedBy(host, asked, id, shell);
+    return { ...shell, allows, gone, inward };
 }
 
 // invariant: a door needs the very program of this build in the guest, so a build that ships none opens none, and a

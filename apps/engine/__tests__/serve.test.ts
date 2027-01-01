@@ -9,6 +9,7 @@ import { join } from 'node:path';
 
 import { guarded, One } from '../guarded.ts';
 import { logFile, logFolder, logged } from '../log.ts';
+import { quiet } from '../quiet.ts';
 import { lineLength, owned, serve } from '../serve.ts';
 import { unbound } from '../unbound.ts';
 import { asked, cleared, grounded, heldAt, kept, short } from './support/ground.ts';
@@ -112,7 +113,7 @@ describe('serve', () => {
         expect(about).toBe('specimen');
         expect(says).toStartWith('specimen show lab  2026-11-30 09:00:00 engine opened [2J');
         expect(says).not.toMatch(/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/u);
-        expect(says).toHaveLength(lineLength);
+        expect(says).toHaveLength(quiet.characters);
     });
 
     test('testTheEngineAnswersAPeerOfItsOwnUser', async () => {

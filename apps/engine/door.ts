@@ -8,8 +8,9 @@ import { encoder } from '@spwn/core/kernel/command/lines';
 import { serve, toldLine } from '@spwn/core/kernel/command/wire';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
+import type { Bound } from './bounded.ts';
 import { writeFor } from './quiet.ts';
-import { closedOn } from './serve.ts';
+import { closedOn, tracked } from './serve.ts';
 import type { Logged } from './serve.ts';
 
 type Doors = NonNullable<Core['doors']>;
@@ -31,6 +32,7 @@ export const most = {
 };
 
 type Most = typeof most;
+type Given = Logged & Pick<Bound, 'wait'>;
 
 // value: what a machine has left of a rate, as it stood at a moment.
 type Rate = { at: number; left: number };
@@ -63,11 +65,11 @@ function taken(rate: Rate, each: number, saved: number, now: number): boolean {
 // invariant: a connection that has not asked a whole line in time is closed, and so is one that sends past what it may,
 // its words and all that follows them counted together. Once it asked, the engine says it is alive until `done`, so the
 // machine tells a long call from a Mac that is gone.
-function attended(connection: Inward, { alive: every, bytes, silent }: Most) {
+function attended(connection: Inward, { alive: every, bytes, silent }: Most, wait: Given['wait']) {
     let left = bytes;
     let begun = false;
-    let beating: NodeJS.Timeout | undefined;
-    const waiting = setTimeout(connection.close, silent);
+    const spoke = new AbortController();
+    const over = new AbortController();
     const asked = (chunk: Uint8Array): boolean => {
         for (const byte of chunk) {
             if (byte === newline && begun) {
@@ -84,20 +86,30 @@ function attended(connection: Inward, { alive: every, bytes, silent }: Most) {
             connection.close();
             return undefined;
         }
-        if (beating === undefined && asked(chunk)) {
-            clearTimeout(waiting);
-            beating = setInterval(() => {
-                connection.write(alive);
-            }, every);
+        if (!spoke.signal.aborted && asked(chunk)) {
+            spoke.abort();
         }
         return chunk;
     };
+    const timed = async (): Promise<void> => {
+        await wait(silent, spoke.signal);
+        if (!spoke.signal.aborted) {
+            connection.close();
+            return;
+        }
+        while (!over.signal.aborted) {
+            await wait(every, over.signal);
+            if (!over.signal.aborted) {
+                connection.write(alive);
+            }
+        }
+    };
     const done = (): void => {
-        clearTimeout(waiting);
-        clearInterval(beating);
+        over.abort();
+        spoke.abort();
         connection.close();
     };
-    return { connection: { ...connection, read }, done };
+    return { connection: { ...connection, read }, done, timed };
 }
 
 // invariant: each connection of a machine is one call, asked as the machine the engine itself read on this Mac, through
@@ -106,15 +118,23 @@ function attended(connection: Inward, { alive: every, bytes, silent }: Most) {
 // doors: past it, it is refused, and neither the owner nor another machine waits for it.
 export class Door {
     readonly #handlers: readonly Handler[];
-    readonly #logged: Logged;
+    readonly #logged: Given;
     readonly #machines = new Map<string, Machine>();
     readonly #most: Most;
+    readonly #running = new Set<Promise<void>>();
 
-    constructor(calls: readonly Handler[], logged: Logged, asked: Most = most) {
+    constructor(calls: readonly Handler[], logged: Given, asked: Most = most) {
         this.#logged = logged;
         this.#most = asked;
         this.#handlers = calls.map((handler) => this.#counted(handler));
     }
+
+    // value: begins to answer at the doors of the machines, when the engine has any.
+    readonly begin = (context: Context, doors: Doors | undefined): void => {
+        tracked(this.#running, async () => {
+            await doors?.(context, this.answer);
+        });
+    };
 
     readonly answer = (context: Context, connection: Inward, caller: Caller): void => {
         const machine = this.#machine(caller.creation);
@@ -128,7 +148,9 @@ export class Door {
             return;
         }
         machine.connections += 1;
-        void this.#served(context, connection, { caller, machine });
+        tracked(this.#running, async () => {
+            await this.#served(context, connection, { caller, machine });
+        });
     };
 
     async #served(
@@ -136,7 +158,8 @@ export class Door {
         connection: Inward,
         { caller, machine }: { readonly caller: Caller; readonly machine: Machine },
     ): Promise<void> {
-        const one = attended(connection, this.#most);
+        const one = attended(connection, this.#most, this.#logged.wait);
+        tracked(this.#running, one.timed);
         const unwatch = closedOn(context, connection.close);
         try {
             await serve(callingAs(lookingOnly(context), caller), one.connection, this.#handlers);

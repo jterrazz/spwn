@@ -1,19 +1,13 @@
 import type { Caller } from '@spwn/core/kernel/call/caller';
 
 import { write } from './serve.ts';
-import type { Log, Logged } from './serve.ts';
+import type { Logged, Spoken } from './serve.ts';
 
 // value: how many lines of the log one machine may cause in an hour, and the most characters of each.
 export const quiet = { characters: 256, every: 3_600_000, lines: 30 };
 
-type Spoken = { from: number; left: number; lines: number };
-
-const spoken = new WeakMap<Log, Map<string, Spoken>>();
-
 // value: what one machine wrote this hour, begun anew once the hour passed; the machines silent since are forgotten.
-function hour(log: Log, now: number, creation: string): Spoken {
-    const all = spoken.get(log) ?? new Map<string, Spoken>();
-    spoken.set(log, all);
+function hour(all: Map<string, Spoken>, now: number, creation: string): Spoken {
     for (const [one, { from, left }] of all) {
         if (left === 0 && Math.abs(now - from) >= quiet.every) {
             all.delete(one);
@@ -34,11 +28,11 @@ export function writeFor(
 ): void {
     const { log } = logged;
     const now = logged.now();
-    if (caller === undefined) {
+    if (caller === undefined || log.spoken === undefined) {
         write(log, now, line);
         return;
     }
-    const one = hour(log, now, caller.creation);
+    const one = hour(log.spoken, now, caller.creation);
     if (Math.abs(now - one.from) >= quiet.every) {
         const { left } = one;
         Object.assign(one, { from: now, left: 0, lines: 1 });

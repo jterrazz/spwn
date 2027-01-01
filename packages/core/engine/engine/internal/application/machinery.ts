@@ -2,7 +2,6 @@ import type { Extension } from '../../../../extension/extension.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Home, Machine, Upheld } from '../../../../extension/machine.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
-import type { Connection } from '../../../../kernel/command/lines.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Found } from '../../../../kernel/confirmation/known.ts';
@@ -32,7 +31,12 @@ export type Doored = (
     context: Context,
     answer: (
         context: Context,
-        connection: Connection & { readonly close: () => void },
+        connection: {
+            readonly close: () => void;
+            readonly drained: () => Promise<void>;
+            readonly read: () => Promise<Uint8Array | undefined>;
+            readonly write: (bytes: Uint8Array) => void;
+        },
         caller: { readonly creation: string; readonly id: string },
     ) => void,
 ) => Promise<void>;

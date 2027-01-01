@@ -1,3 +1,4 @@
+import type { Admin } from '../../../../engine/system/contract/root.ts';
 import { door, leaf, roots, socket } from '../../../../kernel/configuration/place.ts';
 import { macOS } from './machine.ts';
 
@@ -52,17 +53,14 @@ export function differs(output: string): string | undefined {
         : `its socket in the machine reads \`${socketRead}\``;
 }
 
-// value: the words that read what the guest's sshd allows, which needs its host keys, so its superuser.
-export function allowed(): readonly string[] {
-    return [
-        'sudo',
-        '-n',
-        '/usr/sbin/sshd',
-        '-T',
-        '-C',
-        `user=${owner},host=localhost,addr=127.0.0.1`,
-    ];
-}
+// value: the step that reads what the guest's sshd allows, which needs its host keys, so its superuser.
+export const allowed: Admin = {
+    command: {
+        args: ['-T', '-C', `user=${owner},host=localhost,addr=127.0.0.1`],
+        program: '/usr/sbin/sshd',
+    },
+    does: 'read what the SSH server of the machine allows',
+};
 
 const refusing: readonly (readonly [setting: string, open: readonly string[]])[] = [
     ['disableforwarding', ['no']],
