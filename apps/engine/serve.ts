@@ -13,8 +13,15 @@ import { share, Shares } from './shares.ts';
 import type { Share } from './shares.ts';
 import { stamped } from './stamped.ts';
 
-// value: what the engine writes its log to, a line at a time.
-export type Log = { readonly write: (line: string) => void };
+// value: what one machine wrote to the log in an hour: since when, its lines, and those left out.
+export type Spoken = { from: number; left: number; lines: number };
+
+// value: what the engine writes its log to, a line at a time, and what each machine wrote of it this hour, by its
+// creation; a log with no such count leaves nothing out.
+export type Log = {
+    readonly spoken?: Map<string, Spoken>;
+    readonly write: (line: string) => void;
+};
 
 // value: the lines the engine's log says for a connection it closed unanswered, one per cause: a peer of another user;
 // value: one still there whose user the kernel could not read, with its errno;

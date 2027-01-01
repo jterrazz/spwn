@@ -20,6 +20,8 @@ export default defineConfig({
                     'loaded by `proof.html`, the page of the window in the proof build; no script imports it',
                 'specs/website/__setup__/ran.ts':
                     'run by `make stories`, the check that every story ran; no script imports it',
+                'specs/website/window/__setup__/first.ts':
+                    'run by `pnpm run test:stories` before the stories, the first page of WebKit; no script imports it',
                 'specs/website/window/__setup__/record.ts':
                     'run by `pnpm run stories:record`, the recorder of the references of the window; no script imports it',
             },

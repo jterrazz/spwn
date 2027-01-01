@@ -147,12 +147,16 @@ export function opened(
     return spawned(as(channel, entry), home, adds, { cwd: project, stdout: 'ignore' });
 }
 
-// value: what the command line said when asked in a home, as the channel given, within the milliseconds given.
+// value: what the command line said when asked in a home, as the channel or the guest given, in the time given.
 export function told(
     home: string,
     args: readonly string[],
     adds: Readonly<Record<string, string>> = {},
-    how: { readonly channel?: Channel; readonly cwd?: string; readonly within?: number } = {},
+    how: {
+        readonly channel?: 'guest' | Channel;
+        readonly cwd?: string;
+        readonly within?: number;
+    } = {},
 ): Told {
     return toldBy([...as(how.channel ?? 'next', cli), ...args], home, adds, how);
 }
@@ -167,9 +171,8 @@ export function started(
 }
 
 // invariant: a run of the command line that keeps answering is started as `told` starts one, and what it prints is
-// read as it comes; it is interrupted as a person interrupts it, by SIGINT, Ctrl-C, when `interrupt` is called or the
-// proof's file ends, killed two seconds later, and `interrupt` answers its status once it has ended, -1 when a signal
-// ended it.
+// read as it comes; it is interrupted by SIGINT, as Ctrl-C does, when `interrupt` is called or the proof's file ends,
+// killed two seconds later, and `interrupt` answers its status once it has ended, -1 when a signal ended it.
 export function following(
     home: string,
     args: readonly string[],

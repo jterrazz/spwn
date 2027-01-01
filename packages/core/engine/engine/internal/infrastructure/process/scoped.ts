@@ -119,6 +119,9 @@ function gated(gate: Gate): Gated {
                 return await handler.invoke(context, raw, each);
             }
             const meta = handler.meta();
+            const telling = (one: Meta, says: string): void => {
+                tell(one, says, caller);
+            };
             let asker: Caller | undefined;
             let scope: Scoped;
             try {
@@ -135,7 +138,7 @@ function gated(gate: Gate): Gated {
                     asker ??= await gate.named(context, caller);
                     await refused(callingAs(context, asker), meta, raw, error);
                 }
-                throw toldTo(error, { meta, raw, tell });
+                throw toldTo(error, { meta, raw, tell: telling });
             }
             const heard = hearing(callingAs(context, asker ?? caller));
             try {
@@ -145,7 +148,7 @@ function gated(gate: Gate): Gated {
                 const answer = await handler.invoke(heard, raw);
                 return isPlanning(context) ? planned(answer, meta) : scope.tells(answer);
             } catch (error) {
-                throw toldTo(error, { meta, raw, tell });
+                throw toldTo(error, { meta, raw, tell: telling });
             }
         },
         meta: () => handler.meta(),

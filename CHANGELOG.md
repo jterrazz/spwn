@@ -42,6 +42,7 @@ What changes for you in each version of Spwn, newest first. The page of each
 - `spwn machinefile unfollow` also withdraws the scopes and the protection of the machine.
 - An extension of your own that passes `left` to `defineKey` is now refused, so remove that option.
 - The rules you turned on, such as security updates, run at one hour for every machine: 03:00, or the one you give to `spwn upkeep set --at`. If a file said `update-at: never` to keep them off a machine, run `spwn rules choose security --machine <machine> --choice off` instead.
+- **Each new machine has its own ssh host key**, made inside it in its first start. The machines you already have keep theirs, and nothing changes for your `ssh`. To give one its own, [make it again](docs/guides/update.md#give-an-older-machine-its-own-ssh-key).
 
 ### Fixes
 

@@ -7,6 +7,7 @@ import { nat } from '../../domain/network.ts';
 import { available, capacityOf, diskOf } from './available.ts';
 import { noteOf } from './boot.ts';
 import type { Host } from './host.ts';
+import { owing } from './hostkeys.ts';
 import { imaged } from './imaged.ts';
 import { networkFor } from './locked.ts';
 import { verified } from './record.ts';
@@ -24,7 +25,12 @@ export async function checked(context: Context, host: Host, name: string) {
 export async function previewStart(host: Host, context: Context, name: string): Promise<Plan> {
     const { kept, locked, shared } = await host.bootOf(context, name);
     const bridge = locked && kept.network !== nat;
-    const steps = [`Boot ${kept.name} (${name}) behind this Mac`, `Verify the host key of ${name}`];
+    const owes = kept.host_key_due === true && owing(await host.open(context), kept);
+    const steps = [
+        `Boot ${kept.name} (${name}) behind this Mac`,
+        ...(owes ? [`Have ${name} make its own host key`] : []),
+        `Verify the host key of ${name}`,
+    ];
     const writes = [
         `vms/vms/${name}`,
         `consoles/${name}`,
@@ -69,6 +75,7 @@ export async function previewCreate(host: Host, context: Context, order: Order) 
     const guests = await opened.guests(context);
     const id = await available(context, host, guests, order);
     const source = guests.find((guest) => guest.name === order.image);
+    await imaged(context, host, order.image, source !== undefined);
     const steps: string[] = [];
     const writes = [`machine.machines/${id}`, `vms/vms/${id}`];
     let capacity = order.size.disk;

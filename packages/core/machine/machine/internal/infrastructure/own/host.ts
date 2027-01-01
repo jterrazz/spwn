@@ -25,8 +25,9 @@ import { creationHeld, forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { goneOf } from './gone.ts';
 import { imaged } from './imaged.ts';
+import type { Knows } from './imaged.ts';
 import { leftover } from './leftover.ts';
-import { enteredBehind, readBack, sealedFor, unaddressed } from './linux.ts';
+import { enteredBehind, ownKeys, readBack, sealedFor, unaddressed } from './linux.ts';
 import { fingerprint, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { behindStart, locatedAt, lockedHere, lockedStart, networkFor } from './locked.ts';
@@ -62,7 +63,7 @@ export class Host {
     // value: whether a machine made from the image of that name is locked down before it reaches the network.
     locks: ((context: Context, image: string) => Promise<boolean>) | undefined;
     // value: whether Spwn fetched or built the image of that name.
-    knows: ((context: Context, image: string) => Promise<boolean>) | undefined;
+    knows: Knows | undefined;
     // value: what follows a machine by its name outside the memory, told each rename, and each machine made, from no name.
     follow: ((context: Context, from: string, to: string) => Promise<void>) | undefined;
     keys: Keys | undefined;
@@ -74,6 +75,7 @@ export class Host {
     readonly changes = observing(this);
     readonly #files = new SSHFiles();
     readonly moves = new Moves();
+    shut: ((id: string) => string | undefined) | undefined;
     readonly watchSignal = this.changes.signal;
     readonly watch = this.changes.watch;
     readonly recorded = async (context: Context) => await recorded(this, context);
@@ -155,8 +157,7 @@ export class Host {
     async bootOf(context: Context, name: string) {
         const kept = await checked(context, this, name);
         const locked = await lockedFor(context, name, kept, this.locks);
-        const shared = await shares(context, this, kept.mounts ?? []);
-        return { kept, locked, shared };
+        return { kept, locked, shared: await shares(context, this, kept.mounts ?? []) };
     }
 
     // invariant: a pending disk left by an earlier build cannot start or publish a first pin.
@@ -177,6 +178,7 @@ export class Host {
         await behindStart(context, at, shared);
         await still(context, shared, at);
         progressOf(context).step(`verify host key ${name}`);
+        await ownKeys(context, this, at, kept);
         await pinBehind(context, this, at, kept);
         await enteredBehind(context, this, at, { kept, steps });
     }

@@ -125,7 +125,8 @@ export function description(entry: JournalEntry): string {
     if (asker === undefined) {
         return said;
     }
-    const own = `${markedMachine(asker.name)} ${lowered(said)}`;
+    const who = asker.name === '' ? 'a machine' : markedMachine(asker.name);
+    const own = `${who} ${lowered(said)}`;
     return asker.needs === undefined ? own : `${own.replace(/\.$/u, '')}. It needs ${asker.needs}.`;
 }
 

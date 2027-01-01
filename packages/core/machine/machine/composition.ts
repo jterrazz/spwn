@@ -20,15 +20,16 @@ import { login as worded } from './internal/domain/login.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
 import { inGuest } from './internal/infrastructure/here/local.ts';
 import { unkept } from './internal/infrastructure/memory/copies.ts';
-import { awake } from './internal/infrastructure/own/boot.ts';
 import { copiesOn } from './internal/infrastructure/own/copies.ts';
+import { doored } from './internal/infrastructure/own/doored.ts';
+import type { Dial } from './internal/infrastructure/own/doored.ts';
 import { memoryOn } from './internal/infrastructure/own/ground.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Root } from './internal/infrastructure/own/host.ts';
+import { awake } from './internal/infrastructure/own/late.ts';
 import { reachOnLoan } from './internal/infrastructure/own/lent.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
-import type { Shell } from './internal/infrastructure/own/lockdown.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
 import type { Home, SSH } from './internal/infrastructure/own/ssh.ts';
 import { trustedOn } from './internal/infrastructure/own/trusted.ts';
@@ -100,6 +101,7 @@ export type { Home } from './internal/infrastructure/own/ssh.ts';
 
 // value: a machine's sshd as it is dialed, and the files Spwn keeps for the owner's own ssh.
 export type { Shell } from './internal/application/gateway/guest.ts';
+export type { Answer, Caller, Inward } from './internal/application/doors.ts';
 export type { SSH } from './internal/infrastructure/own/ssh.ts';
 
 // value: This Mac beside the machines of a fleet, on a Mac: found always, run through the system's door.
@@ -148,7 +150,7 @@ export type Owned = Reads &
         readonly measured?: boolean;
         readonly open: (context: Context) => Promise<Hypervisor>;
         readonly pages?: readonly Page[];
-        readonly reach?: (context: Context, address: string, fingerprint: string) => Promise<Shell>;
+        readonly reach?: Dial;
         readonly reached?: number;
         readonly root?: Root;
         readonly shelf: Shelf;
@@ -219,10 +221,7 @@ function hosted(given: Owned): OwnHost {
 
 // value: the two operations available to cleanup, bound to the benches that have been tracking guest ages.
 function cleanupOf(benches: Pick<OwnHost['benches'], 'inspect' | 'remove'>) {
-    return {
-        inspect: benches.inspect.bind(benches),
-        remove: benches.remove.bind(benches),
-    };
+    return { inspect: benches.inspect.bind(benches), remove: benches.remove.bind(benches) };
 }
 
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
@@ -232,7 +231,8 @@ function cleanupOf(benches: Pick<OwnHost['benches'], 'inspect' | 'remove'>) {
 // exec` reach a machine through Spwn's own ssh files. A rename writes the machine's new name alone, under its id.
 export function own(given: Owned): OwnFleet {
     const { ssh: files } = given;
-    const host = hosted(given);
+    const door = doored(given);
+    const host = hosted(door.given);
     const pinned = async (context: Context, name: string): Promise<string> =>
         await host.pinned(context, name);
     const reaching: Reaching | undefined = files && {
@@ -264,7 +264,7 @@ export function own(given: Owned): OwnFleet {
         made: async (context, name) => await host.made(context, name),
         marks: new Marks(copiesOn(given.shelf, given.clock), given.random ?? randomBytes),
         scoped: given.scoped,
-        started: given.started,
+        started: door.given.started,
         unplaced: given.unplaced,
         warn: given.warn,
         ...(given.home && { home: given.home }),
@@ -281,7 +281,7 @@ export function own(given: Owned): OwnFleet {
         },
         mark: host.mark.bind(host),
         benches: cleanupOf(host.benches),
-        engines: enginesOf(host, upholding),
+        engines: enginesOf(host, upholding, door.stand(host, fleet.keep)),
         ...trustedOn(host),
         readBack: host.readBack,
         seal: host.seal.bind(host),

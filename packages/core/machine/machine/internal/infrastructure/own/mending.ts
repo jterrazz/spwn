@@ -42,7 +42,7 @@ type Guest = { readonly address: string; readonly guest: string; readonly made: 
 // value: the host key a guest printed, as pinned, and the moment its boot is spent.
 type Printed = { readonly deadline: number; readonly key: string };
 
-function over(shell: Shell): GuestRun {
+export function over(shell: Shell): GuestRun {
     return async (context, argv, input) => {
         const ran = await shell.run(context, argv, input?.reveal());
         return { ...ran, output: new TextDecoder().decode(ran.output) };

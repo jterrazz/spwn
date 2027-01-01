@@ -25,10 +25,10 @@ import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
 import { operated } from './operations.ts';
 import type { Operations } from './operations.ts';
+import { writeFor } from './quiet.ts';
 import { beside, reads } from './reading.ts';
 import type { ReadBound } from './reading.ts';
 import { started } from './running.ts';
-import { write } from './serve.ts';
 import type { Logged } from './serve.ts';
 import type { Spelled } from './spelled.ts';
 import { alone } from './staged.ts';
@@ -282,8 +282,8 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
         const kept = keptBy(asked, meta);
         return gated(
             writing && kept !== undefined ? journaled(answering, kept) : answering,
-            (failing, says) => {
-                write(asked.log, asked.now(), { about: brick(failing), says });
+            (failing, says, asker) => {
+                writeFor(asker, asked, { about: brick(failing), says });
             },
             kept && refusing(kept),
         );

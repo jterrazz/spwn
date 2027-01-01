@@ -37,7 +37,7 @@ async function done(): Promise<void> {
 // one the system refuses is lost. A log handed already is written to as it is, and no file is opened.
 export async function logged(folder: Held, given?: Writer): Promise<FailureError | Written> {
     if (given !== undefined) {
-        return { closed: done, write: given.write, written: done };
+        return { closed: done, spoken: new Map(), write: given.write, written: done };
     }
     const inner = await folder.within(logFolder, true);
     if (inner === undefined || typeof inner === 'string') {
@@ -79,6 +79,7 @@ export async function logged(folder: Held, given?: Writer): Promise<FailureError
             }
             await inner.close();
         },
+        spoken: new Map(),
         write: (line) => {
             tail = after(tail, line);
         },

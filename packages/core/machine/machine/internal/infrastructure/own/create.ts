@@ -82,8 +82,8 @@ async function forget(context: Context, host: Making, made: Claim, why: unknown)
 // invariant: every record is judged, its guest made or not: a name whose fold a record holds as its id or its folded
 // name is taken, and an id a guest, a record or a record's folded name holds is never made over: the machine takes the
 // first of `<id>-2`, `<id>-3`… none holds. Its record is written under that id, its system unread, with the make's
-// token and the network asked, and the id answered. The name is the machine's from then on: what followed it to one
-// that had it before no longer does.
+// token and the network asked, its own host key to be made at its first start, and the id answered. The name is the
+// machine's from then on: what followed it to one that had it before no longer does.
 async function claimed(
     context: Context,
     host: Making,
@@ -99,6 +99,7 @@ async function claimed(
         }
         return written({
             ephemeral,
+            host_key_due: true,
             id,
             image,
             made: utc(host.clock),
@@ -198,9 +199,9 @@ async function sourced(
 ): Promise<Guest> {
     const { image } = asked.order;
     try {
-        await imaged(context, host, image);
         const guests = await opened.guests(context);
         const source = guests.find((guest) => guest.name === image);
+        await imaged(context, host, image, source !== undefined);
         if (source === undefined) {
             const absent = asked.held ? imageDeleted : noImage;
             throw asked.failed === undefined

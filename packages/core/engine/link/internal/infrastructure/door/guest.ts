@@ -5,8 +5,11 @@ import type { Channel, Dialer } from 'ssh2';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { Crossed } from './crossed.ts';
 import { connected } from './dial.ts';
+import type { Guard } from './guarded.ts';
 import { handed } from './handed.ts';
 import type { Input } from './handed.ts';
+import { listening } from './inward.ts';
+import type { Inward } from './inward.ts';
 import { algorithms, Enclave, signer } from './key.ts';
 import type { Key } from './key.ts';
 import { asking, Life, usual } from './life.ts';
@@ -123,13 +126,31 @@ const unstarted = 'it did not start the command: its connection closed, or its s
 
 // value: a guest's own sshd, reached under the host key pinned for it, which runs one command at a time.
 export class Shell {
+    // value: settled once the connection is over, with why it was ended here, none when something else ended it.
+    readonly gone: Promise<Error | undefined>;
     readonly #client: Dialer;
     readonly #crossed = new Crossed();
+    readonly #guard: Guard | undefined;
     readonly #life: Life | undefined;
 
-    constructor(client: Dialer, life?: Life) {
+    constructor(client: Dialer, life?: Life, guard?: Guard) {
         this.#client = client;
+        this.#guard = guard;
         this.#life = life;
+        const { promise, resolve } = Promise.withResolvers<Error | undefined>();
+        client.on('close', () => {
+            resolve(life?.why());
+        });
+        this.gone = promise;
+    }
+
+    async inward(
+        context: Context,
+        path: string,
+        take: (connection: Inward) => void,
+    ): Promise<void> {
+        this.#guard?.door();
+        await listening(context.signal, this.#client, path, take);
     }
 
     // invariant: a command reaches the guest as its words, each quoted whole for the shell sshd hands it to, so no
@@ -193,6 +214,7 @@ export class Shell {
 
     close(): void {
         this.#client.end();
+        this.#life?.leave();
     }
 }
 
@@ -218,8 +240,9 @@ export async function guest(
     const client = new Client();
     const agent = new Enclave(own);
     let other = false;
+    let guard: Guard;
     try {
-        await connected(
+        guard = await connected(
             context,
             client,
             {
@@ -249,7 +272,7 @@ export async function guest(
     } finally {
         await agent.settled();
     }
-    return new Shell(client, new Life(stream, 'the machine', pulse));
+    return new Shell(client, new Life(stream, 'the machine', pulse), guard);
 }
 
 // invariant: a guest at an address of the network is dialed as `guest` dials one, and a print that pins nothing

@@ -41,45 +41,45 @@ import { turningOf } from './turns.ts';
 // value: the parts the engine holds over its machinery: the calls of the switches and of every part, the parts in the
 // order they are judged, the machines that are there, the pages for the tree, none when no machinery is handed; the
 // configuration resolved over their sections; and what the parts set right on This Mac as the engine opens.
-export type Parts = ReturnType<typeof namedOf> & {
-    readonly calls: readonly Handler[];
-    readonly guests: ReturnType<typeof guestsOf>;
-    readonly looking?: Looking | undefined;
-    readonly wake?: (() => void) | undefined;
-    readonly folders?: Settled['fleet']['folders'];
-    // value: the creation of the machine a word names (`Fleet.creation`).
-    readonly creation: (context: Context, machine: string) => Promise<string>;
-    // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
-    readonly checks: readonly Check[];
-    readonly configuration: Resolved;
-    // value: the parts the machinery gave, which no owner turns.
-    readonly core: readonly Extension[];
-    // value: what every part lets go as the engine ends, each in turn.
-    readonly ends: (context: Context) => Promise<void>;
-    // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the core's first.
-    readonly jobs: readonly Job[];
-    readonly keeping: ReturnType<typeof keepingOf>;
-    readonly moving: (machine: string) => boolean;
-    // value: one machine the machinery gives found, and stopped, its disk kept.
-    readonly reached: Pick<Machines, 'broken' | 'left' | 'locate' | 'preparing' | 'stop'>;
-    // value: the id of the machine a word names, by one read of the fleet.
-    readonly identified: (context: Context, word: string) => Promise<string>;
-    readonly opens: (context: Context) => Promise<void>;
-    readonly pages: readonly Shown[] | undefined;
-    // value: what an engine that died left, settled by the beat (`Fleet.settle`).
-    readonly settle?: Settle | undefined;
-    readonly parts: readonly Extension[];
-    readonly pinned: Pinned;
-    readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
-    // value: the size a machine of the machinery holds now, and whether it is stopped; none and false where it says none.
-    readonly sized: (context: Context, machine: string) => Promise<Sized>;
-    readonly stopped: (context: Context, machine: string) => Promise<boolean>;
-    // value: the title a face shows a machine by, none for a machine shown by its name (`readsOf`).
-    readonly titled: (context: Context, machine: string) => Promise<string | undefined>;
-    // value: the name this Mac's first run kept (`readsOf`), '' while none is.
-    readonly called: (context: Context) => Promise<string>;
-    readonly unled: ((context: Context) => Promise<void>) | undefined;
-};
+export type Parts = Pick<Settled['fleet'], 'doors' | 'folders'> &
+    ReturnType<typeof namedOf> & {
+        readonly calls: readonly Handler[];
+        readonly guests: ReturnType<typeof guestsOf>;
+        readonly looking?: Looking | undefined;
+        readonly wake?: (() => void) | undefined;
+        // value: the creation of the machine a word names (`Fleet.creation`).
+        readonly creation: (context: Context, machine: string) => Promise<string>;
+        // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
+        readonly checks: readonly Check[];
+        readonly configuration: Resolved;
+        // value: the parts the machinery gave, which no owner turns.
+        readonly core: readonly Extension[];
+        // value: what every part lets go as the engine ends, each in turn.
+        readonly ends: (context: Context) => Promise<void>;
+        // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the core's first.
+        readonly jobs: readonly Job[];
+        readonly keeping: ReturnType<typeof keepingOf>;
+        readonly moving: (machine: string) => boolean;
+        // value: one machine the machinery gives found, and stopped, its disk kept.
+        readonly reached: Pick<Machines, 'broken' | 'left' | 'locate' | 'preparing' | 'stop'>;
+        // value: the id of the machine a word names, by one read of the fleet.
+        readonly identified: (context: Context, word: string) => Promise<string>;
+        readonly opens: (context: Context) => Promise<void>;
+        readonly pages: readonly Shown[] | undefined;
+        // value: what an engine that died left, settled by the beat (`Fleet.settle`).
+        readonly settle?: Settle | undefined;
+        readonly parts: readonly Extension[];
+        readonly pinned: Pinned;
+        readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
+        // value: the size a machine of the machinery holds now, and whether it is stopped; none and false where it says none.
+        readonly sized: (context: Context, machine: string) => Promise<Sized>;
+        readonly stopped: (context: Context, machine: string) => Promise<boolean>;
+        // value: the title a face shows a machine by, none for a machine shown by its name (`readsOf`).
+        readonly titled: (context: Context, machine: string) => Promise<string | undefined>;
+        // value: the name this Mac's first run kept (`readsOf`), '' while none is.
+        readonly called: (context: Context) => Promise<string>;
+        readonly unled: ((context: Context) => Promise<void>) | undefined;
+    };
 
 // value: what a machine follows when no machinery reads a file: no file.
 const undeclared: Declared = async () => await Promise.resolve(['', '', false] as const);
@@ -261,9 +261,9 @@ function judged(
 
 function ledOf(
     fleet: Settled['fleet'],
-): Pick<Parts, 'folders' | 'guests' | 'looking' | 'settle' | 'unled' | 'wake'> {
-    const { folders, looking, settle: act, unled, wake } = fleet;
-    return { folders, guests: guestsOf(fleet), looking, settle: act, unled, wake };
+): Pick<Parts, 'doors' | 'folders' | 'guests' | 'looking' | 'settle' | 'unled' | 'wake'> {
+    const { doors, folders, looking, settle: act, unled, wake } = fleet;
+    return { doors, folders, guests: guestsOf(fleet), looking, settle: act, unled, wake };
 }
 
 function targets(
