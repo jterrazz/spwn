@@ -510,3 +510,26 @@
         padding: 14px;
     }
 }
+.folder-path {
+    font-family: var(--mono);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+/* invariant: what a folder says of itself is read whole, however narrow the window. */
+.folder-said,
+.folder-said .tx,
+.folder-said .tx > * {
+    height: auto;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.folder-refused,
+.folder-fault {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp2);
+}
+.win .row.folder-said {
+    padding-block: var(--sp3);
+}

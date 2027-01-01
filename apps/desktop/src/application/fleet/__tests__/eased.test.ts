@@ -32,6 +32,7 @@ describe('eased', () => {
             call('plugins.update', { on: 'dev', plugin: '@spwn/git @spwn/node' }),
             'spwn-next plugins update "@spwn/git @spwn/node" --on dev --confirm "@spwn/git @spwn/node"',
         ],
+        [call('sources.remove', { name: 'fleet' }), 'spwn-next sources remove fleet --yes'],
         [call('sources.update', { name: 'fleet' }), 'spwn-next sources update fleet'],
         [
             call('ports.unshare', { on: 'dev', port: '3000' }),

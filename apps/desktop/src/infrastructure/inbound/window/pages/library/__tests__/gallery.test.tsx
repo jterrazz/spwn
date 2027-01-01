@@ -28,8 +28,8 @@ function reading(fleet: Fleet): ReactElement {
 
 describe('gallery', () => {
     test('a long All grid draws its first 24 cards and one verb for the rest', async () => {
-        // Given - 48 different project files on a single shelf
-        at('#/build');
+        // Given - 48 different Machinefiles on a single shelf
+        at('#/library');
         const fleet = fixtureFleet({
             timer: { after: () => () => undefined },
             variant: 'unserved',
@@ -45,7 +45,7 @@ describe('gallery', () => {
                                   value: [0, 1, 2].flatMap((n) =>
                                       read.value.map((one, index) => ({
                                           ...one,
-                                          source: 'project',
+                                          source: 'spwn',
                                           title: `Workshop ${String(n * 16 + index + 1).padStart(2, '0')}`,
                                           id: `${one.id}-${String(n)}`,
                                       })),

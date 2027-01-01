@@ -211,6 +211,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "settings.set",
             "settings.unset",
             "setup.init",
+            "sources.remove",
             "sources.update",
             "storage.free",
             "storage.move",
@@ -834,6 +835,7 @@ fn the_acts_of_the_window_are_explicit() {
         "servers.enable",
         "settings.set",
         "settings.unset",
+        "sources.remove",
         "sources.update",
     ];
 
@@ -858,7 +860,7 @@ fn fitting(act: &str) -> Value {
         "settings.refresh" | "settings.unset" => json!({ "name": "timezone" }),
         "settings.set" => json!({ "name": "timezone", "value": "off" }),
         "upkeep.set" => json!({ "at": "03:00" }),
-        "devices.link" | "machines.edit" | "sources.update" => json!({ "name": "dev" }),
+        "devices.link" | "machines.edit" | "sources.remove" | "sources.update" => json!({ "name": "dev" }),
         "machines.create" => json!({ "name": "dev", "image": "ubuntu" }),
         "servers.disable" => json!({ "by-file": "true" }),
         _ => json!({}),

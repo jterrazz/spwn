@@ -281,6 +281,8 @@ html:root
     margin-block-start: var(--jd-page-content-gap);
 }
 html:root .win .main .in > .sx + .sx,
+html:root .win .main .in > .asof + .sx:has(+ .build-shelf),
+html:root .win .main .in > :is(.asof, .sx) + .build-shelf,
 html:root .win .main .in > .journal-entry + .sx,
 html:root .win .main .in > .sp-pulse + .sx {
     margin-block-start: var(--jd-page-section-gap);

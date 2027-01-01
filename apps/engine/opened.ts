@@ -18,6 +18,9 @@ export type Opening = {
     readonly visited: Local['visited'];
 };
 
+// value: the owner's digit of a folder they can read and enter, whether they can write in it or not.
+const OWNER_READS: ReadonlySet<number> = new Set([5, 7]);
+
 function clean(path: string): string {
     const normal = normalize(path);
     return normal.length > 1 && normal.endsWith('/') ? normal.slice(0, -1) : normal;
@@ -83,11 +86,27 @@ function wayTo(root: string, name: string): readonly string[] {
     return [root, ...parts.map((_part, at) => join(root, ...parts.slice(0, at + 1)))];
 }
 
+// invariant: a folder that is there and that the system keeps closed is never said gone: its rights say whether they
+// are what closes it, and otherwise macOS does, whose own permission the owner gives.
+function shut(path: string, mode: number): Error {
+    return new Error(
+        OWNER_READS.has(Math.floor(mode / 0o100) % 8)
+            ? `macOS does not let Spwn read ${path}`
+            : `your own rights do not let you read ${path}`,
+    );
+}
+
+// value: why a path leads nowhere: no folder is there, or the one that is there is kept closed.
+async function absent(judge: Judge, path: string): Promise<Error> {
+    const stand = await judge.stand(path);
+    return stand?.kind === 'folder' ? shut(path, stand.mode) : errNoFolder;
+}
+
 // invariant: the path of a folder he opened leads to that folder and nowhere else, at each read and before a write.
 async function unmoved(judge: Judge, path: string): Promise<void> {
     const now = await judge.real(path);
     if (now === undefined) {
-        throw errNoFolder;
+        throw await absent(judge, path);
     }
     if (now !== path) {
         throw new ForeignError(`${path} now leads to ${now}`, 'moved');
@@ -164,7 +183,7 @@ export function foldersFor(given: Opening): Folders {
         await closed(at);
         const found = await judge.real(at);
         if (found === undefined) {
-            throw errNoFolder;
+            throw await absent(judge, at);
         }
         return found;
     };

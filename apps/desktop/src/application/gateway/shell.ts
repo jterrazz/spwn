@@ -75,6 +75,15 @@ export type Choices = {
 export const NOTICED = ['act-ended', 'need'] as const;
 export type Noticed = { readonly kind: (typeof NOTICED)[number]; readonly machine?: string };
 
+/**
+ * What a press of Open folder became: a folder opened, under the `name` the engine gave it; nothing chosen, `cancelled`;
+ * or refused, in words.
+ */
+export type FolderOpened =
+    | { readonly name: string; readonly state: 'opened' }
+    | { readonly state: 'cancelled' }
+    | { readonly state: 'refused'; readonly why: string };
+
 /** What a terminal opened on a machine became: done, or refused in the words of the process that refused it. */
 export type Opened =
     | { readonly state: 'done' }
@@ -137,6 +146,8 @@ export type Picture = {
  * one command there by its words, `machines exec`; `signIn` opens Terminal on the sign-in of a service there, by the
  * machine and the key of the service alone, and never says that anyone signed in; `page` opens the page a sign-in
  * waits at in the browser, and no other; none of them is there where no process can reach a machine.
+ * `openFolder` shows the system's own folder panel and has the engine open the folder the owner chooses there: the
+ * window never hands a path; it is there only where a process has such a panel.
  * `login` registers the app to open at login, or unregisters it, only when the owner presses
  * its switch; it is there only where a process holds a login item. `quitting` hears each Quit Spwn that waits because
  * operations run, with their labels, and `quit` is the owner's yes to quit anyway, which cancels them; both are there
@@ -168,6 +179,7 @@ export type Shell = {
     readonly notify?: () => void;
     // value: opens the list of System Settings where the owner turns the notifications on once macOS refused.
     readonly notifyPane?: () => void;
+    readonly openFolder?: () => Promise<FolderOpened>;
     readonly page?: (address: string) => Promise<Opened>;
     readonly permissions?: () => Promise<Granted | undefined>;
     readonly refused?: () => Promise<Refusal | undefined>;

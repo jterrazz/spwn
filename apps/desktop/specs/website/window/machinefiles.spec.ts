@@ -40,7 +40,6 @@ describe.each(['cr', 'wk'] as const)('machinefiles — editing a copy in %s', (e
         // When - the owner looks for ways to open a file
         await shown(page, '.build-shelf');
         // Then - folders belong to the engine and cannot be captured as a browser snapshot
-        await expect(page.getByRole('button', { name: /Open folder/iu }).count()).resolves.toBe(0);
         await expect(page.locator('input[webkitdirectory]').count()).resolves.toBe(0);
         await expect(page.getByLabel('Import Machinefile').count()).resolves.toBe(1);
         await page.context().close();

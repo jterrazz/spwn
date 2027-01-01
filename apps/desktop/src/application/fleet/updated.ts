@@ -38,6 +38,16 @@ export function sourced(call: Call): Said {
     });
 }
 
+// invariant: closing a folder is asked with what stays: its files on the disk, and the machines made from them.
+export function closed(call: Call): Said {
+    const name = text(call, 'name');
+    return plain(name, {
+        body: 'Spwn forgets this folder and no longer lists its files. Nothing is deleted from your disk and no machine changes. A machine that follows one of its files waits for the folder to be opened again.',
+        title: `Close the folder ${name}?`,
+        verb: 'Close folder',
+    });
+}
+
 export function updated(call: Call, view: View): Said {
     const machine = text(call, 'on');
     const versions =

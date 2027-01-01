@@ -9,13 +9,14 @@ const MOVED = /^library\.clone-moved: (?<name>\S+)$/u;
 export const movedIn = (said: string | undefined): string | undefined =>
     MOVED.exec(said ?? '')?.groups?.name;
 
-// value: the shared sources `library.list` could not read, each with whether an update is what repairs it.
+// value: the shared sources `library.list` could not read, each with whether an update is what repairs it. A folder of
+// value: this Mac says why itself (`folders.ts`).
 export function unlistedOf(answer: unknown): readonly Unlisted[] | undefined {
     return everyOf(isObject(answer) ? answer.sources : undefined, (one) => {
         const [name, unread] = [textOf(one, 'source'), textOf(one, 'unread')];
         return name === undefined
             ? undefined
-            : unread === undefined
+            : unread === undefined || textOf(one, 'path') !== undefined
               ? []
               : [{ moved: movedIn(unread) !== undefined, name }];
     })?.flat();

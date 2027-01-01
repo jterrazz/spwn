@@ -53,6 +53,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'settings.refresh',
     'settings.set',
     'settings.unset',
+    'sources.remove',
     'sources.update',
     'storage.free',
     'storage.move',
@@ -197,6 +198,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
         `settings refresh ${shell(one(call, 'name'))} --on ${shell(one(call, 'machine'))}`,
     'settings.unset': (call) =>
         `settings unset ${shell(one(call, 'name'))}${place(call)}${option(call, 'seen')} --yes`,
+    'sources.remove': (call) => `sources remove ${shell(one(call, 'name'))} --yes`,
     'sources.update': (call) => `sources update ${shell(one(call, 'name'))}`,
     'storage.free': (call) =>
         `storage free --on ${shell(one(call, 'device'))}${option(call, 'folder')}${one(call, 'image') === '' && one(call, 'leftovers') === '' ? ' --yes' : ''}`,
@@ -277,24 +279,3 @@ const VERBS: Readonly<Record<string, string>> = {
 };
 
 export const verbOf = (call: Call): string | undefined => VERBS[call.name];
-
-// value: the word the live line says when an act ends ("Stopped dev in 2 s"). A setting's own sentence has none here.
-export const PAST: Readonly<Record<string, string>> = {
-    'accounts.sign-in': 'Signed in',
-    'checks.run': 'Checked',
-    'devices.forget': 'Unlinked',
-    'devices.link': 'Linked',
-    'devices.reach': 'Reached',
-    'images.delete': 'Deleted',
-    'images.update': 'Updated the system image',
-    'machinefile.apply': 'Applied its Machinefile to',
-    'machinefile.follow': 'Now following the Machinefile on',
-    'machines.create': 'Spawned',
-    'machines.delete': 'Deleted',
-    'machines.keep': 'Kept',
-    'machines.restart': 'Restarted',
-    'machines.start': 'Started',
-    'machines.stop': 'Stopped',
-    'operations.cancel': 'Cancelled',
-    'storage.free': 'Freed space on',
-};

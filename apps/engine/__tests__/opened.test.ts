@@ -352,4 +352,36 @@ describe('opened', () => {
         expect([made.refused, shipped.refused, ended.refused]).toStrictEqual([false, true, false]);
         expect(readdirSync(join(path, 'plugins'))).toStrictEqual(['tools.yaml']);
     });
+
+    // invariant: a folder that is there and cannot be read is never said gone: what keeps it closed is said, its own
+    // rights or macOS, and it keeps its name.
+    test.each([
+        { kept: 'its rights', mode: 0o000, says: 'your own rights do not let you read' },
+        { kept: 'macOS', mode: 0o755, says: 'macOS does not let Spwn read' },
+    ])('a folder kept closed by $kept is said so', async ({ mode, says }) => {
+        // Given - a folder opened, then kept closed: no path leads to it, and it still stands there
+        const path = folderOf({ 'machinefiles/dev.yaml': dev });
+        let isShut = false;
+        const { beside } = await judged({
+            ...judge,
+            real: async (one) => (isShut && one === path ? undefined : await judge.real(one)),
+            stand: async (one) => {
+                const stand = await judge.stand(one);
+                return isShut && one === path && stand !== undefined ? { ...stand, mode } : stand;
+            },
+        });
+        await asked(beside, 'sources.open', { path });
+        isShut = true;
+
+        // When - the Library is listed, and the folder opened again
+        const listed = await asked(beside, 'library.list', {});
+        const again = await asked(beside, 'sources.open', { path });
+
+        // Then - each says what keeps it closed, and neither that it is not there
+        expect(listed.said).toContain(`library.unreadable: fleet: ${says} ${path}`);
+        expect(again).toStrictEqual({
+            refused: true,
+            said: `library.unreadable: ${path}: ${says} ${path}`,
+        });
+    });
 });
