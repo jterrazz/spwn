@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 import { join } from 'node:path';
 
 import { background } from '../../../kernel/confirmation/context.ts';
+import { renewed } from '../../../machine/machine/internal/infrastructure/own/hostkeys.ts';
 import { flushed } from '../../../machine/machine/internal/infrastructure/own/steps.ts';
 import { lay } from '../__setup__/laid.ts';
 import { imaged, kitted, library, otherBase, shelving } from '../__setup__/library.ts';
@@ -321,7 +322,7 @@ describe('build', () => {
     // lockdown a machine of a fetched macOS image is, run at its start before it reaches the network, which keeps it
     // off the network while no key of this Mac can take the password's place.
     test('testAMachineMadeFromABuiltImageHasNoDefaultPasswordLogin: the Linux base locks admin before its image is made, and a machine of the macOS base is held to its lockdown at its start', async () => {
-        // Given - a registry of an Ubuntu and a macOS base, a Machinefile of each, and a guest mac that prints its key alone
+        // Given - a registry of an Ubuntu and a macOS base, a Machinefile of each, and a guest mac that makes and prints its key alone
         const rooted: string[] = [];
         const guests = baking(rooted);
         const on = await fleet(
@@ -337,7 +338,8 @@ describe('build', () => {
                         guests.answers?.(name, command, input) === undefined ||
                         name !== 'mac' ||
                         command[0] !== 'sudo' ||
-                        command.at(-1)?.endsWith('_key.pub') === true
+                        command.at(-1)?.endsWith('_key.pub') === true ||
+                        command.at(-1) === renewed.command.args?.[1]
                             ? guests.answers?.(name, command, input)
                             : { errors: '', exit: 1, output: '' },
                     bases: { [macRepository]: { machine: 'macos', os: 'darwin' } },
@@ -366,7 +368,7 @@ describe('build', () => {
         const before = rooted.length;
         const [mac, , macTold] = await on.run('machines', 'start', 'mac');
 
-        // Then - dev's admin closed as root and read back, the macOS guest flushed alone, web started, mac's lockdown run and refused
+        // Then - dev's admin closed as root and read back, the macOS guest flushed alone, web started, mac's own key made, then its lockdown run and refused
         expect([built, told, locked, inMac]).toStrictEqual([0, '', 2, [`build-xcode: ${flush}`]]);
         expect(made).toStrictEqual([0, 0]);
         expect([web, webTold]).toStrictEqual([0, '']);
@@ -375,6 +377,9 @@ describe('build', () => {
             macTold.startsWith('machine.unlocked'),
             on.asked.filter((run) => run.includes('--net-bridged') && run.includes('mac')),
         ]).toStrictEqual([false, true, []]);
-        expect(rooted[before]).toBe('mac: /bin/cat /etc/ssh/ssh_host_ed25519_key.pub');
+        expect([...new Set(rooted.slice(before))].slice(0, 2)).toStrictEqual([
+            `mac: /bin/sh -c ${renewed.command.args?.[1] ?? ''}`,
+            'mac: /bin/cat /etc/ssh/ssh_host_ed25519_key.pub',
+        ]);
     });
 });

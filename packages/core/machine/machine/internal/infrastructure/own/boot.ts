@@ -10,13 +10,13 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { paused } from '../../../../../kernel/confirmation/paused.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { noKey, unpinned, unready } from '../../../contract/modes.ts';
-import { awaited, boot, carried, firstWait, LateError, longest, over } from './late.ts';
+import { boot, firstWait, LateError, longest, over } from './late.ts';
 import { hostKey, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
 import { systemOf, verified, written } from './record.ts';
 import type { Record } from './record.ts';
 import { refused } from './refused.ts';
-import { carries, channel, halted, joined, withoutCancel, words } from './said.ts';
+import { channel, halted, joined, withoutCancel, words } from './said.ts';
 import type { At } from './said.ts';
 import { answered, flushed, printed } from './steps.ts';
 
@@ -36,9 +36,10 @@ export type Booting = {
 };
 
 // invariant: the print is the guest's host key, written as the record keeps it; the first print is pinned, and a print
-// that is not the key pinned is refused and leaves the pin as it was. The key pinned is answered. A first pin leads
-// Spwn's block in the owner's ssh configuration and writes Spwn's own files again; a file of his or of Spwn's that
-// cannot be written leaves the pin, and the lockdown, as they are: the next reach writes Spwn's files again.
+// that is not the key pinned is refused and leaves the pin as it was. A key pinned is never made again, and is
+// answered. A first pin leads Spwn's block in the owner's ssh configuration and writes Spwn's own files again; a file
+// of his or of Spwn's that cannot be written leaves the pin, and the lockdown, as they are: the next reach writes
+// Spwn's files again.
 export async function pin(
     context: Context,
     host: Booting,
@@ -62,7 +63,7 @@ export async function pin(
             throw new Error('it answers with a host key other than the one its first boot printed');
         }
         first = before === '';
-        return written({ ...kept, host_key: key });
+        return written({ ...kept, host_key: key, host_key_due: false });
     });
     if (first) {
         await host.led(context).catch(() => undefined);
@@ -121,33 +122,6 @@ async function printedKey(context: Context, host: Booting, at: At, kept: Record)
             throw joined(why, context.signal.reason);
         }
     }
-}
-
-// value: how long a starting guest is given to answer one ask, in milliseconds, and what an ask it left unanswered is.
-const oneAsk = 10_000;
-const asleep = new Error('its agent answers no command yet');
-
-// invariant: a guest nothing has asked yet is handed to its first question only once its agent answered, and has its
-// whole boot to do it: an ask left unanswered is stopped and made again until that boot is spent, and is then
-// `LateError`. A cancel, or the word that the guest ended or is gone, ends it at once.
-export async function awake(
-    context: Context,
-    host: Pick<Booting, 'boot'>,
-    { name, opened }: At,
-): Promise<void> {
-    const deadline = Date.now() + (host.boot === 0 ? boot : host.boot);
-    await awaited(context, { deadline, early: (why) => carries(why, asleep) }, async (asked) => {
-        const { exit } = await carried(
-            async () => ({
-                errors: '',
-                ...(await opened.exec(asked, name, ['true'], { within: oneAsk })),
-            }),
-            asleep,
-        );
-        if (exit !== 0) {
-            throw asleep;
-        }
-    });
 }
 
 // value: the codes of a dial nothing answered yet: no sshd listening, or no network of the guest up. Bun 1.5 names each

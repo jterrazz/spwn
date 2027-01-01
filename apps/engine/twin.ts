@@ -146,27 +146,39 @@ export async function twinned(
     return was;
 }
 
-// value: a file of ours left beside by a change that was cut, by its exact name.
-const ours = /^\.spwn-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/u;
+// value: a file a change that was cut left beside, by its exact name, which ends with the sum of the text Spwn wrote.
+const ours = /^\.spwn-[\da-f]{32}-(?<sum>[\da-f]{64})$/u;
 
 const hour = 3_600_000;
 
-// value: a name for what stands beside a file while it is changed.
-export function besideName(): string {
-    return `.spwn-${Bun.randomUUIDv7()}`;
+function sumOf(data: Uint8Array): string {
+    return new Bun.CryptoHasher('sha256').update(data).digest('hex');
+}
+
+// value: a name for what stands beside a file while it is changed to that text.
+export function besideName(data: Uint8Array): string {
+    return `.spwn-${crypto.randomUUID().replaceAll('-', '')}-${sumOf(data)}`;
 }
 
 // invariant: what a change cut short left beside is removed by the next one in that folder, when nothing of it changed
-// for an hour by the kernel's own word, which no name and no program can back-date. Only a plain file of the person goes,
-// by our exact name: a link, a folder or a file of somebody else stays. Nothing here refuses the change.
+// for an hour by the kernel's own word, which no name and no program can back-date. Only a plain file goes, by our
+// exact name, and only while it holds the text Spwn wrote or none: once two names were traded it holds a text of the
+// person, which stays, like a link, a folder or a file of somebody else. Nothing here refuses the change.
 export async function swept(context: Context, files: Files, at: string): Promise<void> {
     const names = await files.list(context, at).catch(() => []);
-    for (const name of names.filter((one) => ours.test(one)).map((one) => join(at, one))) {
+    for (const one of names) {
+        const sum = ours.exec(one)?.groups?.sum;
+        if (sum === undefined) {
+            continue;
+        }
+        const name = join(at, one);
         try {
             const altered = await files.fileAltered?.(context, name);
             if (altered !== undefined && Date.now() - Number(altered / 1_000_000n) > hour) {
                 const read = await files.read(context, name, 16 * 1024 * 1024);
-                await files.remove(context, name, read.seen);
+                if (read.bytes.length === 0 || sumOf(read.bytes) === sum) {
+                    await files.remove(context, name, read.seen);
+                }
             }
         } catch {
             // value: a leftover nobody can remove stays, and the next change tries again.

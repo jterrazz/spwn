@@ -115,7 +115,7 @@ describe('rewritten', () => {
     test('every refusal of a change is said in words of the window, that nothing was written, and no command', () => {
         // Given - each refusal of the engine, with a cause that names a command
         const failures = Object.entries(refusals.unwritten)
-            .filter(([name]) => name !== 'meanwhile')
+            .filter(([name]) => !['meanwhile', 'notUndone'].includes(name))
             .map(([, one]) => ({
                 ...one,
                 subject: '@yours/web-app: run spwn library change --own',
@@ -131,6 +131,27 @@ describe('rewritten', () => {
         expect(said.filter((one) => !one.includes('Nothing was written.'))).toStrictEqual([]);
         expect(said.filter((one) => one.includes('--') || one.includes('spwn '))).toStrictEqual([]);
         expect(new Set(said).size).toBe(failures.length);
+    });
+
+    test.each([
+        ['file beside it, web-app.yaml.kept-1.txt', ''],
+        [
+            'hidden file beside it, .spwn-1',
+            ' To see the hidden one in Finder, press Command-Shift-Period.',
+        ],
+    ])('a change that leaves two texts says where, and how to reach them: the %s', (other, way) => {
+        // Given - the refusal of the engine, which says what each name holds
+        const cause = `web-app.yaml holds the change, and the ${other}, holds the text before it`;
+        const failure = {
+            ...refusals.unwritten.notUndone,
+            subject: `@yours/web-app: ${cause}`,
+        };
+
+        // Then - the window says the same, with what to do, and never that nothing was written
+        expect(unwritten(failure)).toStrictEqual({
+            kind: 'refused',
+            said: `The change was cut short, and two texts are left: ${cause}. Open both files and keep the text you want in the first.${way}`,
+        });
     });
 
     test('a list a parent gives is offered to copy, with the file it comes from', () => {

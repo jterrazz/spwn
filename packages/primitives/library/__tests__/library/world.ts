@@ -88,6 +88,8 @@ type Asked = {
     readonly following?: Following;
     readonly judge?: (raw: string) => readonly string[];
     readonly saves?: number;
+    // value: why the folder of his does not take the text it is given.
+    readonly torn?: Error;
     // value: what the brick that plans says of a file and its text, in place of what the world says.
     readonly verdict?: (file: string, raw: string | undefined) => undefined | Verdict;
 };
@@ -113,6 +115,7 @@ export function world({
     following = follow,
     judge = () => [],
     saves = 0,
+    torn,
     verdict,
 }: Asked = {}) {
     const yours = new Mapped({
@@ -133,7 +136,7 @@ export function world({
             const theirs = `${yours.text(file)}# saved ${String(saved)}\n`;
             yours.files.set(file, new TextEncoder().encode(theirs));
         }
-        await place.replace(context, file, text);
+        await (torn === undefined ? place.replace(context, file, text) : Promise.reject(torn));
     };
     const held: { library?: Library } = {};
     const judging: Judge = async (context: Context, file) => {
