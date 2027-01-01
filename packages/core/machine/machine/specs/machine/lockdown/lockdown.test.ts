@@ -79,7 +79,7 @@ describe('lockdown', () => {
         await l.host.start(context, 'mac-2');
 
         // Then - root was handed the one list twice, its steps those the lockdown runs and what its disk is asked by
-        const list = [...new Set([...lockedDown.slice(0, 2), rooted(writable), ...lockedDown])]
+        const list = [...new Set([...lockedDown.slice(0, 4), rooted(writable), ...lockedDown])]
             .filter((line) => line.startsWith('as-root '))
             .map((line) => line.slice(8));
         expect(lists).toStrictEqual([list, list]);
@@ -124,7 +124,7 @@ describe('lockdown', () => {
         // Then - unlocked, the print and the key and its login ran, its disk was asked, the pin is kept, and it is never on the network
         expect([started, l.ran, await pinOf(l.host), bridged(l.technology)]).toStrictEqual([
             unlocked.code,
-            [...lockedDown.slice(0, 9), rooted(writable)],
+            [...lockedDown.slice(0, 11), rooted(writable)],
             pinned,
             ['', false],
         ]);
@@ -152,7 +152,7 @@ describe('lockdown', () => {
             l.ran,
             await pinOf(l.host),
             bridged(l.technology),
-        ]).toStrictEqual([unlocked.code, true, lockedDown.slice(0, 2), pinned, ['', false]]);
+        ]).toStrictEqual([unlocked.code, true, lockedDown.slice(0, 4), pinned, ['', false]]);
     });
 
     test('testALockdownWhoseKeyLoginFailsKeepsThePassword', async () => {
@@ -189,7 +189,7 @@ describe('lockdown', () => {
         // Then - unlocked at once, the print alone ran, the first pin kept, off the network
         expect([started, l.ran, await pinOf(l.host), bridged(l.technology)]).toStrictEqual([
             unlocked.code,
-            lockedDown.slice(0, 1),
+            lockedAgain.slice(0, 1),
             another,
             ['', false],
         ]);
@@ -292,7 +292,8 @@ describe('lockdown', () => {
         await l.technology.create(context, 'mac-1', 'macos');
 
         // When - its lockdown is asked directly, over the hypervisor's own opening
-        const locking = lockdown(l.host, await l.host.open(context));
+        const kept = { id: 'mac-1', image: 'macos', made: '', name: 'mac-1', system: '' };
+        const locking = lockdown(l.host, await l.host.open(context), kept);
         const said = await code(locking.lock(context, 'mac-1', '192.168.64.5'));
 
         // Then - root was told no record holds it, and refused as not made; nothing ran

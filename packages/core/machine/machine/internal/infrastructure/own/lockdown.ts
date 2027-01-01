@@ -16,10 +16,12 @@ import type { Shell } from '../../application/gateway/guest.ts';
 import { macOS } from '../../domain/machine.ts';
 import { barred, closed, heard, laid } from './closing.ts';
 import { staying, writable } from './full.ts';
-import { awaited, carried } from './late.ts';
+import { owing, renewed } from './hostkeys.ts';
+import { awaited, awake, carried } from './late.ts';
 import { answering } from './mending.ts';
 import type { Record } from './record.ts';
 import { carries, channel, joined, withoutCancel } from './said.ts';
+import type { At } from './said.ts';
 import { answered, ended, flushed, folder, looked, marked, printed, told } from './steps.ts';
 import { unanswered } from './window.ts';
 import type { Window } from './window.ts';
@@ -197,24 +199,42 @@ async function printing(
     return said;
 }
 
+// value: the step that makes the host keys of a new guest asked of it once its agent answers; a guest that owes none is
+// asked nothing.
+async function makesOwn(
+    context: Context,
+    host: Locking,
+    { at, authorized }: { readonly at: At; readonly authorized: Authorized },
+    own: readonly Admin[],
+): Promise<void> {
+    if (own.length > 0) {
+        await awake(context, host, at);
+        await answered(context, authorized, own);
+    }
+}
+
 // invariant: the lockdown runs as root only through the one port of root, handed whether this host holds the record
 // that Spwn made the guest, read again here and never a constant: a guest with no record runs nothing. The host key
 // the guest prints is pinned in its record at its first lockdown, once it is on the guest's disk, and kept there
-// whatever follows, the dial dropped after the print included; a guest that prints another key than the one pinned, or no key, is not locked down, and
-// nothing more runs in it. A guest that does not answer yet, or whose sshd has made no key or does not listen, is
-// asked again until its boot is spent; this Mac's key is then tried (`mending.ts`), and a guest that does not answer it
-// either is late, never said unlocked. The password of `admin` is changed only once this Mac's key is in and a login by
-// it at the guest's address over the pinned channel answered, with password sign-in already off: with no key to put in,
-// the lockdown refuses after the pin as `keyless`, and the password stays, so the owner is never locked out. The marker
-// is left only after the guest tried the public password and macOS refused it, so an older one alone proves nothing.
-export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
+// whatever follows, the dial dropped after the print included; a guest that prints another key than the one pinned, or
+// no key, is not locked down, and nothing more runs in it. A new machine makes its own host key first, so the key of
+// its image is never pinned nor dialed (`hostkeys.ts`); one pinned before keeps its key. A guest that does not answer
+// yet, or whose sshd has made no key or does not listen, is asked again until its boot is spent; this Mac's key is then
+// tried (`mending.ts`), and a guest that does not answer it either is late, never said unlocked. The password of
+// `admin` is changed only once this Mac's key is in and a login by it at the guest's address over the pinned channel
+// answered, with password sign-in already off: with no key to put in, the lockdown refuses after the pin as `keyless`,
+// and the password stays, so the owner is never locked out. The marker is left only after the guest tried the public
+// password and macOS refused it, so an older one alone proves nothing.
+export function lockdown(host: Locking, opened: Hypervisor, kept: Record): Lockdown {
     return {
         lock: async (context, guest, address): Promise<Marker> => {
             const made = await host.made(context, guest);
             if (host.root === undefined) {
                 throw notMade.of(guest);
             }
-            const steps: Admin[] = [printed, flushed(macOS), writable];
+            const host_key = await host.pinned(context, guest);
+            const own = owing(opened, { ...kept, host_key }) ? [renewed] : [];
+            const steps: Admin[] = [...own, printed, flushed(macOS), writable];
             let install: readonly Admin[] = [];
             let keyed = host.keys;
             let refusal: unknown = keyless;
@@ -240,6 +260,7 @@ export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
                 );
             try {
                 progressOf(context).step(`verify host key ${guest}`);
+                await makesOwn(context, host, { at: { name: guest, opened }, authorized }, own);
                 const from = await answering(context, host, { address, guest, made }, print);
                 if ('read' in from) {
                     return from;

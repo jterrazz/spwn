@@ -40,6 +40,12 @@ Once your machines are as you left them, move the old app from your home folder 
 - **Your own tools stay.** If you changed a package, a tool or a skill yourself, Spwn leaves it and
   says why.
 
+## Give an older machine its own ssh key
+
+Each machine you create now makes its own ssh host key, the one that tells your Mac which machine answers.
+A machine you already have keeps its key, and works as before. To give it its own, save your work, delete the
+machine and create it again.
+
 ## Next
 
 - [What Spwn cannot do yet](../concepts/limits.md) saves you a surprise.
