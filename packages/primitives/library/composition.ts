@@ -62,6 +62,7 @@ export {
     unkept,
 } from './contract/modes.ts';
 export { unwritten } from './contract/changing.ts';
+export { unmade } from './contract/making.ts';
 export { kinds } from './internal/domain/kind.ts';
 
 // value: what a program hands the Library: what ships with it; the folder of the project, where it lies and held by
@@ -109,7 +110,11 @@ export function over(library: Library): readonly Handler[] {
     return [
         bind(list, async (context, input) => await library.list(context, input)),
         bind(show, async (context, input) => await library.show(context, input)),
-        bind(create, async (context, input) => await library.new(context, input)),
+        bindPlan(
+            create,
+            async (context, input) => await library.new(context, input),
+            async (context, input) => await library.making(context, input),
+        ),
         bind(copy, async (context, input) => await library.copy(context, input)),
         bind(edit, async (context, input) => await library.edit(context, input)),
         bindPlan(

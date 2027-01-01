@@ -19,8 +19,6 @@ export const unplanned: Readonly<Record<string, string>> = {
         'its sentence says all it takes: the image, or what an interrupted build or update left under that name; the machines made from it keep their disks',
     'library.copy':
         'it writes one new file of the person, whose path it answers, and refuses a name already taken',
-    'library.new':
-        'it writes one new file of the person, whose path it answers, and refuses a name already taken',
     'machinefile.unfollow':
         'it forgets the name of one file and removes nothing: its sentence says the machine and that nothing goes',
     'machines.exec': 'it runs the very words the person wrote, whose effect Spwn cannot know',

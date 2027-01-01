@@ -91,6 +91,23 @@ function changing(call: Call): readonly Asking[] | undefined {
     ];
 }
 
+// invariant: a file is made whole, of the text and the mark its plan was shown with.
+function making(call: Call): readonly Asking[] | undefined {
+    const name = text(call, 'name');
+    const keys = ['kind', 'name', 'seen', 'text'].filter((key) => text(call, key) !== '');
+    return given(call, ['kind', 'name', 'text'], ['seen'])
+        ? [
+              {
+                  call: call.name,
+                  input: Object.fromEntries(keys.map((key) => [key, text(call, key)])),
+                  said: name,
+                  target: '',
+                  word: 'yes',
+              },
+          ]
+        : undefined;
+}
+
 function single(key: 'machine' | 'name', word: 'typed' | 'yes') {
     return (call: Call, mine: Mine) => {
         const id = call.inputs[key];
@@ -144,6 +161,8 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
     // value: packages/primitives/library/contract, `library.change` (confirm): {name} and what it changes, made on nothing
     // value: named. What it adds and drops are lists.
     'library.change': changing,
+    // value: packages/primitives/library/contract, `library.new` (plans): {kind, name, text}, and {seen} to write it.
+    'library.new': making,
     // value: packages/core/machine/machinefile/contract/machinefile.ts, `apply` (confirm): {seen}, on a machine, the file it
     // value: follows. A picked plan carries the same ordered only list, and removal requires a typed name.
     'machinefile.apply': applying,

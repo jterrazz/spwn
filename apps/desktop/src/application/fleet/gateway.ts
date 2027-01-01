@@ -13,6 +13,7 @@ import type {
     Storage,
 } from './exposed.ts';
 import type { Foreseen } from './foreseen.ts';
+import type { Blamed, Making } from './making.ts';
 import type {
     Call,
     Device,
@@ -65,6 +66,30 @@ export type Offer = { readonly call: Call; readonly verb: string };
 // value: what an act became once it ran: done, with the live line that says it; or refused in a sentence with the number
 // value: of machines already created when part of a batch succeeded.
 export type Ran =
+    | (Blamed & {
+          readonly seen?: string;
+          readonly completed?: number;
+          readonly unfollowed?: true;
+          readonly offer?: Offer;
+          // value: nothing was done, and the same question is asked again for what is there now.
+          readonly again?: Omit<Shown, 'name'>;
+          // value: nothing was made: what the owner was shown is not what the engine holds, and is read again.
+          readonly stale?: true;
+          // value: refused before it was sent, on a list not read again: the same act may pass once it is.
+          readonly old?: true;
+          // value: the Mac that was tried gave no answer: it is still away, and nothing else went wrong.
+          readonly unanswered?: true;
+          // value: the code of a sign-in was not used while it lasted: only a new one goes on.
+          readonly expired?: true;
+          // value: what was cancelled is not known to have ended, which its person is told.
+          readonly lasting?: true;
+          // value: the sheet it ran in, or its notice, said it: whoever asked for it says nothing more.
+          readonly told?: true;
+          // value: the person who asked cancelled it: nothing failed.
+          readonly cancelled?: true;
+          readonly kind: 'refused';
+          readonly said: string;
+      })
     | {
           readonly offer?: Offer;
           readonly kind: 'done';
@@ -89,30 +114,6 @@ export type Ran =
               // value: what is neither in order nor an account, by the names the engine gives.
               readonly wrong?: readonly string[];
           };
-      }
-    | {
-          readonly seen?: string;
-          readonly completed?: number;
-          readonly unfollowed?: true;
-          readonly offer?: Offer;
-          // value: nothing was done, and the same question is asked again for what is there now.
-          readonly again?: Omit<Shown, 'name'>;
-          // value: nothing was made: what the owner was shown is not what the engine holds, and is read again.
-          readonly stale?: true;
-          // value: refused before it was sent, on a list not read again: the same act may pass once it is.
-          readonly old?: true;
-          // value: the Mac that was tried gave no answer: it is still away, and nothing else went wrong.
-          readonly unanswered?: true;
-          // value: the code of a sign-in was not used while it lasted: only a new one goes on.
-          readonly expired?: true;
-          // value: what was cancelled is not known to have ended, which its person is told.
-          readonly lasting?: true;
-          // value: the sheet it ran in, or its notice, said it: whoever asked for it says nothing more.
-          readonly told?: true;
-          // value: the person who asked cancelled it: nothing failed.
-          readonly cancelled?: true;
-          readonly kind: 'refused';
-          readonly said: string;
       };
 
 type Failed = Extract<Ran, { kind: 'refused' }> & { readonly cancelled?: never };
@@ -232,6 +233,7 @@ export type Fleet = {
     ) => Promise<Covered>;
     readonly about?: (file: string) => Follow<About>;
     readonly composing?: Composing;
+    readonly making?: Making;
     readonly defaults?: (file: string) => Follow<CreationDefaults>;
     readonly rulesFor?: (id: string) => Follow<Served<Rules>>;
     readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;

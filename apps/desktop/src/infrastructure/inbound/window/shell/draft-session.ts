@@ -1,31 +1,20 @@
 import { useEffect, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
-import type { Documents } from '../../../../application/gateway/documents.ts';
 import { useBegin, usePage } from './context.tsx';
 import { route, useValue } from './controls.tsx';
 import { useDecision } from './draft-decisions.tsx';
+import { useForgetting } from './draft-discarding.ts';
 import { opening, original, useBook } from './draft-window.tsx';
-import type { Active, Trace } from './draft-window.tsx';
-import type { Machinefile, Saved } from './drafts.ts';
+import type { Trace } from './draft-window.tsx';
+import type { Machinefile } from './drafts.ts';
 import { parseDraft, problem } from './drafts.ts';
+import { dirty } from './kept.ts';
 import { renderSource } from './source.ts';
 
 type Say = (note: string) => void;
 
-function dirty(
-    { buffer, doc, key, name, sourceFile, started, trace }: Active,
-    saved: Saved,
-    documents: Documents,
-) {
-    const file = Object.hasOwn(saved, name) ? saved[name] : undefined;
-    return (
-        buffer !== null ||
-        !documents.same(doc, file?.doc ?? sourceFile) ||
-        (trace.source !== undefined && trace.source !== (file?.source ?? trace.baseline)) ||
-        (started && !file && name !== `${key}-custom`)
-    );
-}
+const UNKEPT = 'This draft could not be kept. Save it to a folder before you quit.';
 
 function useReplacing() {
     const ask = useDecision();
@@ -43,7 +32,7 @@ export function useEditor() {
     const { open } = usePage();
     const replacing = useReplacing();
     const book = useBook();
-    const { active, catalogue, change, documents, saved } = book;
+    const { active, catalogue, change, documents, saved, unread } = book;
     function editFile(key: string, name: string, doc: Machinefile, from: Trace = {}) {
         replacing(() => {
             change(opening(book, { key, name, doc }, from));
@@ -73,6 +62,7 @@ export function useEditor() {
         editFile,
         importFile,
         saved,
+        unread,
         catalogue,
         original: (key: string) => original(catalogue, key),
         resume:
@@ -109,6 +99,7 @@ function useDraftActions(say: Dispatch<SetStateAction<string>>) {
     const ask = useDecision();
     const { active, catalogue, documents, change, saved, store } = useBook();
     const { key, name, trace, doc } = active;
+    const [saving, toFolder] = useState<string>();
     function withText(done: (text: string) => void) {
         try {
             done(renderSource(trace.source, doc, documents));
@@ -134,19 +125,23 @@ function useDraftActions(say: Dispatch<SetStateAction<string>>) {
     function replace() {
         withText((source) => {
             const nextTrace = { ...trace, source };
-            const next = { ...saved, [name]: { origin: key, doc, ...nextTrace } };
-            change({ ...active, trace: nextTrace });
-            store(next);
-            try {
-                sessionStorage.setItem('spwn-machinefiles-v1', JSON.stringify(next));
-                say('Saved for this window.');
-            } catch {
-                say('Saved in memory only. Copy the YAML to a file before leaving.');
-            }
+            const file = { origin: key, doc, ...nextTrace };
+            change({ ...active, kept: name, trace: nextTrace });
+            say(store((now) => ({ ...now, [name]: file })) ? 'Kept on this Mac.' : UNKEPT);
         });
     }
     return {
         save,
+        saving,
+        forget: useForgetting(),
+        open: () => {
+            withText((text) => {
+                toFolder(text.replaceAll('\r\n', '\n'));
+            });
+        },
+        close: () => {
+            toFolder(undefined);
+        },
         copying,
         copy: () => {
             withText(copy);
@@ -235,7 +230,7 @@ function useChanges(say: Say) {
 }
 
 export function useComposer() {
-    const { active, change, saved, documents } = useBook();
+    const { active, change, isKept, saved, documents } = useBook();
     const { name, doc, key, sourceFile, trace } = active;
     const [review, showReview] = useState(false);
     const [note, say] = useState('');
@@ -265,7 +260,7 @@ export function useComposer() {
         doc,
         key,
         name,
-        note,
+        note: note === '' && !isKept && problem(doc) === '' ? UNKEPT : note,
         rename: (value: string) => {
             change({ ...active, name: value });
             say('');

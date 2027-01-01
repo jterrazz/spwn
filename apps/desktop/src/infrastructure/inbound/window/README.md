@@ -77,7 +77,8 @@ hands the process a name, never a path.
 
 In **Machinefiles → Files**, import a single YAML file, start a blank draft
 or adapt a template. Import reads a copy. Folder registration and live reads
-belong to the engine. A draft never writes to the original file.
+belong to the engine. A draft never writes to
+the original file.
 
 The [editor](shell/composer.tsx) shows the values in one file. Its dependency
 view follows the bundled definitions and keeps each immediate requester.
@@ -85,9 +86,21 @@ It does not resolve parents or inspect installed programs. For the current
 format a list replaces its parent's list. Removing its last entry keeps
 an empty list. **Use inherited plugins** removes that override.
 
-**Save draft** keeps the draft for this window. To keep it after closing
-the window, use **Copy YAML**, wait for **YAML copied.** and paste into a file.
-If the clipboard is unavailable, open **YAML** and copy the text manually.
+Drafts are [kept on this Mac](shell/kept.ts), in the app alone. The one left
+open is kept as it changes and is offered again after a restart. **Save draft**
+keeps it under its name. When this Mac cannot keep a draft, the editor says so.
+Text that can no longer be read is put aside, and the list says that too.
+
+**Save to a folder** makes it a real Machinefile, in your own folder or one you
+opened. [The question](shell/draft-saving.tsx) shows the plan of the engine: the
+path, the names not found, what it gives, then the whole text. What its
+machines may do comes first, and a part that is empty is left out. The mark of that
+plan goes with the write. If anything changed since, the new plan is shown and
+**Save** has to be pressed again. The draft leaves the drafts only once its file
+is written. No machine changes, and nothing is committed.
+
+**Copy YAML** puts the text on the clipboard. If it is unavailable, open **YAML**
+and copy the text manually.
 The [YAML writer](shell/source.ts) preserves unedited source text and patches
 changed fields. Check the **Changes** tab against the starting file.
 

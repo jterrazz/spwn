@@ -1,6 +1,7 @@
 import { useOverlays } from '../overlays/context.ts';
 import { AS_TYPED } from '../parts/typed.ts';
 import { Computer } from '../ui/computer.tsx';
+import { usePage } from './context.tsx';
 import { Btn } from './controls.tsx';
 import type { ComposerState } from './draft-session.ts';
 import { useTitles } from './draft-window.tsx';
@@ -56,7 +57,6 @@ function Onward({ editing, model: { base, changed } }: Pick<Props, 'editing' | '
     const over = useOverlays();
     return base && !changed && !editing ? (
         <Btn
-            cls="st-dark"
             i="plus"
             onClick={() => {
                 over.spawn({ machinefile: base.id });
@@ -64,13 +64,10 @@ function Onward({ editing, model: { base, changed } }: Pick<Props, 'editing' | '
         >
             Create from original
         </Btn>
-    ) : (
-        <Btn i="draft" to="build">
-            My Machinefiles
-        </Btn>
-    );
+    ) : undefined;
 }
 export function DraftActions({ model, disabled, editing, reason }: Props) {
+    const { fleet } = usePage();
     const { changed, annotated, note, showReview, save, copy, copying } = model;
     const modified = changed || annotated;
     const canEstimate = sized(model.doc);
@@ -83,19 +80,19 @@ export function DraftActions({ model, disabled, editing, reason }: Props) {
                     (editing
                         ? 'Return to Design to use your edits.'
                         : modified
-                          ? 'Local draft · the original is unchanged.'
+                          ? 'Draft kept on this Mac. The original is unchanged.'
                           : 'Matches the source file.')}
             </p>
+            {fleet.making !== undefined && (
+                <Btn cls="st-dark" disabled={disabled} i="folder" onClick={model.open}>
+                    Save to a folder
+                </Btn>
+            )}
             <div className="st-row">
                 <Btn disabled={disabled} i="save" onClick={save}>
                     Save draft
                 </Btn>
-                <Btn
-                    cls={modified ? 'st-dark' : ''}
-                    disabled={disabled || copying}
-                    i="copy"
-                    onClick={copy}
-                >
+                <Btn disabled={disabled || copying} i="copy" onClick={copy}>
                     Copy YAML
                 </Btn>
             </div>
@@ -122,7 +119,6 @@ export function DraftActions({ model, disabled, editing, reason }: Props) {
                 </p>
             </details>
             <Onward editing={editing} model={model} />
-            {changed && <p>Paste the copied YAML into a file to keep it outside Spwn.</p>}
         </aside>
     );
 }

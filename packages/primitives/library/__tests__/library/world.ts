@@ -2,7 +2,12 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held as failure } from '@spwn/core/kernel/failure/failure';
 
 import type { ChangeInput } from '../../contract/inputs.ts';
-import type { Following, Judge, Verdict } from '../../internal/application/gateway/gateways.ts';
+import type {
+    Folders,
+    Following,
+    Judge,
+    Verdict,
+} from '../../internal/application/gateway/gateways.ts';
 import { Library } from '../../internal/application/library.ts';
 import { Mapped } from './filesystem.adapter.ts';
 import { foldersOf, followedOf, yoursOf } from './held.ts';
@@ -108,6 +113,25 @@ function shared(): Mapped {
     });
 }
 
+// value: what the disk answers when a file is made in a folder he opened, none when it makes it.
+type Fails = { create?: Error };
+
+const failing = (folders: Folders, fails: Fails): Folders => ({
+    ...folders,
+    place: async (path) => {
+        const opened = await folders.place(path);
+        return {
+            ...opened,
+            create: async (...made) => {
+                if (fails.create !== undefined) {
+                    throw fails.create;
+                }
+                await opened.create(...made);
+            },
+        };
+    },
+});
+
 // value: a Library over files of his, a shared folder and what ships; `saves` is how many times someone else saves the
 // file just before it is written.
 export function world({
@@ -152,9 +176,10 @@ export function world({
             }
         );
     };
+    const fails: Fails = {};
     held.library = new Library({
         copies: reachable(),
-        folders: foldersOf({ '/work/fleet': fleet }),
+        folders: failing(foldersOf({ '/work/fleet': fleet }), fails),
         followed: followedOf(
             [
                 ...(away ? [{ name: 'away', path: '/work/away' }] : []),
@@ -167,5 +192,5 @@ export function world({
         shipped: ships,
         yours: { ...place, replace },
     });
-    return { fleet, library: held.library, yours };
+    return { fails, fleet, library: held.library, yours };
 }

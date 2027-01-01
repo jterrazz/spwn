@@ -46,6 +46,17 @@ export function said(fault: Fault): string {
     return `${fault.file}: ${fault.says}`;
 }
 
+// value: the name a change that was cut gives the second of two texts it left (apps/engine/crossed.ts).
+const beside = /^(?<file>.+\.yaml)\.kept-[\da-f]{8}\.txt$/u;
+
+// value: what a text kept beside a file is, and what to do with it; none for any other name.
+export function keptBeside(name: string): string | undefined {
+    const file = beside.exec(name)?.groups?.file;
+    return file === undefined
+        ? undefined
+        : `a text Spwn kept when a change to \`${file}\` was cut short, which nothing uses: read it, keep what you want of it in \`${file}\`, then you may delete it`;
+}
+
 // value: the keys under which a file of the Library names another, each a name or a list of names.
 const naming = ['extends', 'image', 'packs', 'plugins', 'requires', 'template', 'templates'];
 

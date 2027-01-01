@@ -19,6 +19,10 @@ function refusal(check: () => unknown): string | undefined {
     }
 }
 
+// value: what the fault of a text kept beside a file says.
+const keptSays = (file: string): string =>
+    `a text Spwn kept when a change to \`${file}\` was cut short, which nothing uses: read it, keep what you want of it in \`${file}\`, then you may delete it`;
+
 describe('rules', () => {
     // invariant: a name says its source and nothing else picks one: bare is the owner's, `@spwn/` ships, `@<source>/` is
     // shared, and every other spelling is refused, never read as one of them.
@@ -211,6 +215,31 @@ describe('rules', () => {
             'plugins/wrong.yaml: it says `kind: pack`, and a file of plugins says `kind: plugin`',
         ]);
         expect(told.at(-1)).toStartWith('templates/broken.yaml: it is no YAML: ');
+    });
+
+    test('a text kept beside a file is no entry, and its fault says what it is and that it may go', async () => {
+        // Given - what two cut changes left, and a name that only looks like one
+        const tree = new Mapped({
+            'machinefiles/web.yaml': 'kind: machinefile\n',
+            'machinefiles/web.yaml.kept-0a1b2c3d.txt': 'kind: machinefile\n',
+            'machinefiles/web.yaml.kept-notes.txt': 'notes\n',
+            'plugins/git/plugin.yaml': 'kind: plugin\n',
+            'plugins/git/plugin.yaml.kept-0a1b2c3d.txt': 'kind: plugin\n',
+        });
+
+        // When - it is read
+        const [entries, faults] = await read(context, tree);
+
+        // Then - the two files alone are entries, and each kept text says what to do with it
+        expect(entries.map((entry) => fileOf(entry))).toStrictEqual([
+            'machinefiles/web.yaml',
+            'plugins/git/plugin.yaml',
+        ]);
+        expect(faults.map(({ says }) => says)).toStrictEqual([
+            keptSays('web.yaml'),
+            'a kind holds its files, `<name>.yaml`, and its README alone',
+            keptSays('plugin.yaml'),
+        ]);
     });
 
     // invariant: a plugin may be its own folder holding `plugin.yaml`, with nothing beside its manifest

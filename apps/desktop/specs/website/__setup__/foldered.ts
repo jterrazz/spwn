@@ -1,6 +1,7 @@
 import type { Picture, Shell } from '../../../src/application/gateway/shell.ts';
 import type { Heard, Transport } from '../../../src/infrastructure/outbound/engine/watched.ts';
 import { openedOf } from '../../../src/infrastructure/outbound/shell/folders.ts';
+import { madeBy, savingBy } from './saving.ts';
 
 // value: the folders an address asks for, each a state of the page a person can meet.
 type Asked =
@@ -188,6 +189,19 @@ function keptIn(watches: Set<Watch>, watch: Watch): () => void {
     };
 }
 
+// value: the folders once one of them gained a file: the one this window just made, or that of another editor.
+function gained(sources: readonly Source[], event: Event): readonly Source[] {
+    const made = madeBy(event);
+    return sources.map((one) => {
+        if (made === undefined) {
+            return one.source === 'machines'
+                ? { ...one, kinds: holding('machines', [LATE, ...RELEASES]) }
+                : one;
+        }
+        return one.source === made.source ? { ...one, kinds: [...one.kinds, made.kind] } : one;
+    });
+}
+
 // value: an engine with the folders an address asks for, which opens the folder a press of the panel chose, closes one,
 // value: and tells its watch each change, as it does an edit saved in another editor (`engine-edited`).
 function engineOf(asked: Asked) {
@@ -207,14 +221,8 @@ function engineOf(asked: Asked) {
             heard(line({ each: { epoch: 'e1', facts, gone: [], keys, whole: false } }));
         }
     };
-    globalThis.addEventListener('engine-edited', () => {
-        changed(
-            sources.map((one) =>
-                one.source === 'machines'
-                    ? { ...one, kinds: holding('machines', [LATE, ...RELEASES]) }
-                    : one,
-            ),
-        );
+    globalThis.addEventListener('engine-edited', (event) => {
+        changed(gained(sources, event));
     });
     const wrap =
         (transport: Transport): Transport =>
@@ -264,7 +272,7 @@ function appOf(openFolder: () => string): Shell {
 }
 
 /** What an address that names folders has the window drawn on: the engine that reads them, and an app with a panel. */
-export function folderedBy(asked: null | string) {
+export function folderedBy(asked: null | string, saving: null | string = null) {
     if (asked === null) {
         return { app: {}, engine: {} };
     }
@@ -272,5 +280,9 @@ export function folderedBy(asked: null | string) {
         throw new TypeError(`no folders are staged as ${asked}`);
     }
     const { openFolder, wrap } = engineOf(asked);
-    return { app: { shell: appOf(openFolder) }, engine: { picture, wrap } };
+    const saved = savingBy(saving);
+    return {
+        app: { shell: appOf(openFolder) },
+        engine: { picture, wrap: (transport: Transport) => saved(wrap(transport)) },
+    };
 }

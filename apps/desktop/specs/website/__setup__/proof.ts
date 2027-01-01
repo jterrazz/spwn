@@ -4,7 +4,7 @@
 // invariant: changed by hand, on `?real&store#/library` on the Library of this tree's store, on `?real&kept#/machines` on the list kept at the last opening, which
 // invariant: an engine then answers (`watched.ts`), on `?real&signs#/machine/dev/accounts` on sign-ins that wait at their page (`signing.ts`), on `?real&long#/journal` on a journal of a
 // invariant: thousand lines and on `?real&late=300#/journal` on an engine whose words come late (`loaded.ts`), and on `?guide#/overview` with the Guide of the first launch over it, staged by the other words of the address
-// invariant: (`guided.ts`), and on `?real&folders=two#/build` on folders the owner opened (`foldered.ts`); on any other address the harness's self-test page, which the harness measures against itself and runs its checks on. Each word of its
+// invariant: (`guided.ts`), and on `?real&folders=two#/build` on folders the owner opened (`foldered.ts`), where `&saving=ok` saves a draft (`saving.ts`); on any other address the harness's self-test page, which the harness measures against itself and runs its checks on. Each word of its
 // invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px, `?mac` says a generic "Mac" glued to the
 // invariant: word before it in the markup, `?wide` scrolls sideways, `?lone` leaves a card alone on its row, `?error` throws, `?styled` draws a style sheet in its
 // invariant: column, `?bare` draws no h1, `?wordy` passes the word budget, and `?careless` loses the focus when a confirmation is cancelled. `?foundation` draws

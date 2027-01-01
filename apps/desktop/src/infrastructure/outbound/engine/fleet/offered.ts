@@ -1,10 +1,12 @@
 import { CHANGE } from '../../../../application/fleet/composed.ts';
 import { calledOf } from '../../../../application/fleet/erased.ts';
 import type { Offer, Ran } from '../../../../application/fleet/gateway.ts';
+import { MAKE } from '../../../../application/fleet/making.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { list, text } from '../../../../application/fleet/viewed.ts';
 import type { Failure } from '../watched.ts';
 import type { Asking } from './asking.ts';
+import { unmade } from './making.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { unwritten } from './rewritten.ts';
 
@@ -111,6 +113,12 @@ function stillOpen(call: Call, { code }: Failure): Ran | undefined {
         : undefined;
 }
 
+// value: the acts that write a file, whose every refusal is said in the words of the window.
+const UNWRITTEN: ReadonlyMap<string, (failure: Failure) => Ran> = new Map([
+    [CHANGE, unwritten],
+    [MAKE, unmade],
+]);
+
 // value: a refusal one act of the window gets out of, said with that act beside it; every other keeps its own words.
 export function wayOutOf(call: Call, failure: Failure, asking: Asking): Ran | undefined {
     const { code, subject } = failure;
@@ -139,8 +147,9 @@ export function wayOutOf(call: Call, failure: Failure, asking: Asking): Ran | un
             said: roomOf(image, failure),
         };
     }
-    if (call.name === CHANGE) {
-        return unwritten(failure);
+    const unsaid = UNWRITTEN.get(call.name);
+    if (unsaid !== undefined) {
+        return unsaid(failure);
     }
     return call.name === 'machinefile.apply'
         ? unapplied(call, failure, asking)

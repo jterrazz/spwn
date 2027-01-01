@@ -1,9 +1,24 @@
+import { planning } from '@spwn/core/kernel/call/call';
 import { program as command } from '@spwn/core/kernel/configuration/place';
-import { chmodSync, renameSync, writeFileSync } from 'node:fs';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { errExists } from '@spwn/primitives/library';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    renameSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
+import { held } from '../shelved.ts';
+import { acting } from './support/acting.ts';
 import { fileOf, fleetOf, refusedBy, textAt, told as toldBy } from './support/fleet.ts';
-import { cleared } from './support/ground.ts';
+import { cleared, local, short } from './support/ground.ts';
+import { gitIn } from './support/laid.ts';
 
 afterEach(cleared);
 
@@ -12,6 +27,17 @@ const above = fileOf(
     "image: '@spwn/ubuntu-24.04'\nplugins:\n    - '@spwn/node'\n    - '@spwn/bun'\nsize: { cpus: 2, memory: 4G }\n",
 );
 const below = fileOf("extends: '@fleet/base'\n");
+
+// value: the digest a plan is written with, none when there is no plan.
+const digestOf = (plan: unknown): unknown =>
+    typeof plan === 'object' && plan !== null && 'digest' in plan ? plan.digest : undefined;
+
+// value: a folder made read only is given back its rights, so the proof can take it away.
+function restored(at: string): void {
+    if (existsSync(at)) {
+        chmodSync(at, 0o755);
+    }
+}
 
 describe('laying', () => {
     test.each([
@@ -200,4 +226,132 @@ describe('laying', () => {
         },
         20_000,
     );
+
+    test('a draft is written as its plan says it, and git sees one new file', async () => {
+        // Given - a folder opened in the program as it ships, and a draft that builds on one of its files
+        const { fleet, root } = await fleetOf({ 'machinefiles/base.yaml': above });
+        const text = `${below}spwn: { scopes: ['machines:use'] }\npacks: [absent]\n`;
+        const draft = { kind: 'machinefile', name: '@fleet/draft', text };
+
+        // When - it is foretold, then written with the digest of that plan, then asked again
+        const plan = await toldBy(fleet, 'library.new', draft, planning(background()));
+        const before = gitIn(root, 'status', '--porcelain');
+        const digest = digestOf(plan);
+        const made = await toldBy(fleet, 'library.new', { ...draft, seen: digest });
+        const again = await toldBy(fleet, 'library.new', { ...draft, seen: digest });
+        await fleet.forget();
+
+        // Then - the plan wrote nothing and named all it comes to, and the file holds the draft to the byte
+        const said: unknown = expect.arrayContaining([
+            'Base: @fleet/base',
+            'Image: @spwn/ubuntu-24.04, from @fleet/base',
+            'Size: 2 processors; 4G of memory, from @fleet/base',
+            'What it may ask of Spwn: it also starts and stops them, and runs commands in them',
+            'Plugins: @spwn/node; @spwn/bun, from @fleet/base',
+            'Not found: it names `absent`, which fleet does not hold',
+        ]);
+        expect(plan).toMatchObject({
+            steps: said,
+            writes: [join(root, 'machinefiles/draft.yaml')],
+        });
+        expect(made).toStrictEqual({
+            name: '@fleet/draft',
+            path: join(root, 'machinefiles/draft.yaml'),
+        });
+        expect(textAt(root, 'machinefiles/draft.yaml')).toBe(text);
+        expect([before, gitIn(root, 'status', '--porcelain')]).toStrictEqual([
+            '',
+            '?? machinefiles/draft.yaml',
+        ]);
+        expect(again).toBe('library.exists');
+    }, 20_000);
+
+    test.each([
+        [
+            'read only',
+            'library.unreadable',
+            'let yourself write in that folder',
+            (at: string) => {
+                chmodSync(at, 0o555);
+            },
+        ],
+        [
+            'a link',
+            'library.folder-foreign',
+            'in place of the link',
+            (at: string) => {
+                renameSync(at, `${at}.real`);
+                symlinkSync(`${at}.real`, at);
+            },
+        ],
+        [
+            'gone with the folder he opened',
+            'library.unreadable',
+            'put the folder back',
+            (at: string) => {
+                rmSync(join(at, '..'), { recursive: true });
+            },
+        ],
+    ])(
+        'a draft is not written when its folder is %s, and its own sentence says it',
+        async (_what, code, repair, moved) => {
+            // Given - a draft foretold, then a folder that changed
+            const { fleet, root } = await fleetOf({ 'machinefiles/base.yaml': above });
+            const draft = { kind: 'machinefile', name: '@fleet/draft', text: below };
+            const plan = await toldBy(fleet, 'library.new', draft, planning(background()));
+            const at = join(root, 'machinefiles');
+            moved(at);
+
+            // When - it is written with the digest of that plan
+            const digest = digestOf(plan);
+            const said = await refusedBy(fleet, 'library.new', { ...draft, seen: digest });
+            await fleet.forget();
+            restored(at);
+
+            // Then - the refusal says what to do, and no file, whole or half, is left
+            const way: unknown = expect.stringContaining(repair);
+            expect(said).toMatchObject({ code, repair: way });
+            const left = readdirSync(join(root, '..'), { encoding: 'utf8', recursive: true });
+            expect(left.filter((one) => one.includes('draft'))).toStrictEqual([]);
+        },
+        20_000,
+    );
+
+    test('a file that took the name first is told, and is left as it was', async () => {
+        // Given - a folder where somebody made a file of that name
+        const root = join(short(), 'fleet');
+        const home = short();
+        const { files } = await local(home, join(home, 'state'));
+        mkdirSync(join(root, 'machinefiles'), { recursive: true });
+        writeFileSync(join(root, 'machinefiles/draft.yaml'), 'theirs\n');
+        const folder = held(async () => await files(root));
+
+        // When - a file is made there
+        const making = folder.create(background(), 'machinefiles/draft.yaml', new Uint8Array(4));
+
+        // Then - it is said to be taken, and theirs stands
+        await expect(making).rejects.toBe(errExists);
+        expect(textAt(root, 'machinefiles/draft.yaml')).toBe('theirs\n');
+    });
+
+    test('a full disk is said so, and leaves no file', async () => {
+        // Given - the files of a folder whose disk takes no byte more
+        const root = join(short(), 'fleet');
+        const home = short();
+        const { files } = await local(home, join(home, 'state'));
+        mkdirSync(root);
+        const filling = acting(() => ({
+            write: async () => {
+                await Promise.reject(new Error('failed: draft.yaml: ENOSPC'));
+            },
+        }));
+        const folder = held(async () => filling(await files(root)));
+
+        // When - a file is made there
+        const making = folder.create(background(), 'machinefiles/draft.yaml', new Uint8Array(4));
+
+        // Then - the sentence is that of the disk, and the folder is as it was
+        await expect(making).rejects.toThrow('the disk is full');
+        expect(readdirSync(join(root, 'machinefiles'))).toStrictEqual([]);
+    });
 });

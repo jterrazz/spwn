@@ -117,7 +117,7 @@ export function rewritingOf(steps: readonly string[]): Rewriting | undefined {
 
 type Why = keyof typeof refusals.unwritten;
 
-const NOTHING = 'Nothing was written.';
+export const NOTHING = 'Nothing was written.';
 
 // value: the cause behind a refusal, when it is words and not a command.
 function causeOf(subject: string): string {
@@ -171,15 +171,17 @@ const WORDS: Readonly<
         `The file would no longer work with this change. ${NOTHING}${causeOf(subject)}`,
 };
 
-const isWhy = (name: string): name is Why => Object.hasOwn(refusals.unwritten, name);
-
 // value: the refusals that stand for a code whose sentence is new.
 const MAIN: ReadonlySet<string> = new Set(['inherited', 'throughPack', 'valueRefused']);
 
 // value: which refusal of a change a failure is: by its code, then by its sentence, which alone tells those that share
 // value: one apart; the first of its code when the sentence is new.
-function whyOf({ code, when }: Failure): undefined | Why {
-    const rows = Object.entries(refusals.unwritten).filter(([, one]) => one.code === code);
+export function whyOf<Name extends string>(
+    table: Readonly<Record<Name, { readonly code: string; readonly when: string }>>,
+    { code, when }: Failure,
+): Name | undefined {
+    const isWhy = (name: string): name is Name => Object.hasOwn(table, name);
+    const rows = Object.entries<(typeof table)[Name]>(table).filter(([, one]) => one.code === code);
     const exact = rows.find(([, one]) => one.when === when)?.[0];
     const found = exact ?? rows.find(([name]) => MAIN.has(name) || rows.length === 1)?.[0];
     return found !== undefined && isWhy(found) ? found : undefined;
@@ -199,7 +201,7 @@ const MOVED: ReadonlySet<string> = new Set([refusals.changed, refusals.unwritten
 /** Why a change cannot be made, in the window's words; a refusal it has none for keeps the engine's reason alone. */
 export function unforetold(failure: Failure): Exclude<Foretold, { kind: 'foretold' }> {
     const subject = failure.subject ?? '';
-    const why = whyOf(failure);
+    const why = whyOf(refusals.unwritten, failure);
     if (MOVED.has(failure.code)) {
         return { kind: 'meanwhile' };
     }

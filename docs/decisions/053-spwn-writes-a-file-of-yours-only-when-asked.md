@@ -28,6 +28,7 @@ loses comments and order.
 - The write is a swap. The new text is written beside the file, then the two trade names, and what comes out is compared with what was read.
 - The new file first takes all the old one carries: rights, owner, group, access list, flags and extended attributes, so Finder tags too. When one cannot be kept, or the file is locked or read only, the change is refused.
 - An edit saved by another program in between is kept. The change is then made again over that text, three times at most, and refused after that (`library.meanwhile`). With `--seen`, it is refused at the first, because a person was shown another text. Rights, flags, an access list or an attribute changed in between are kept the same way: the change is made again over them.
+- `spwn library new --text` writes a given text as a new file, never over another. Its plan shows the whole text and what it comes to, and `--seen` holds the write to that plan.
 - No link is followed. A source at an address and what ships with Spwn are never written.
 - Only the owner on this computer may ask it: no paired computer, no rule, no machine.
 
@@ -39,6 +40,7 @@ loses comments and order.
 - Settings, managers and checks are still changed by hand.
 - A change cut short leaves the old text or the new one, whole. Spwn says that it was interrupted, not which of the two is there.
 - It can also leave a hidden file `.spwn-<id>` beside the Machinefile. Nothing reads it. The next change in that folder removes it once it is an hour old, and only when it holds the text Spwn wrote. A text of the person is never removed.
+- An engine killed right after the trade leaves the new text at the name, and the text before it in that hidden file. Spwn never removes that one and the Library does not list it. The person reads it, then deletes it.
 - When another save or the disk cuts a change so that two texts are left, the second one is kept beside the file as `<name>.yaml.kept-<id>.txt`. The refusal says what each of the two holds. The Library lists the second as a fault until the person deletes it.
 - A disk that cannot trade two names, such as one in the exFAT format, takes no change. The person edits the file there.
 - The date a file was made is not kept.

@@ -4,6 +4,7 @@ import { AS_TYPED } from '../parts/typed.ts';
 import { Computer } from '../ui/computer.tsx';
 import { usePage } from './context.tsx';
 import { Btn, I, route } from './controls.tsx';
+import { useDiscarding } from './draft-discarding.ts';
 import { useEditor } from './draft-session.ts';
 import { sizeLabel } from './selections.ts';
 import { sourceOf } from './source.ts';
@@ -91,41 +92,68 @@ function StartingPoints() {
         </>
     );
 }
+function DraftRow({
+    discard,
+    isOpen = false,
+    name,
+    open,
+    says,
+}: {
+    discard: () => void;
+    isOpen?: boolean;
+    name: string;
+    open: () => void;
+    says: string;
+}) {
+    return (
+        <div>
+            <button aria-label={isOpen ? 'Resume draft' : `Open ${name}`} onClick={open}>
+                <I n={isOpen ? 'draft' : 'file-code'} />
+                <b>{name}</b>
+                <span>{says}</span>
+            </button>
+            <Btn
+                aria-label={isOpen ? 'Delete the draft left open' : `Delete ${name}`}
+                onClick={discard}
+            >
+                Delete
+            </Btn>
+        </div>
+    );
+}
 function Files() {
     const { open, editFile, saved, resume, draftName } = useEditor();
+    const discard = useDiscarding();
     return (
         <div className="build-files">
             {resume && (
-                <button
-                    aria-label="Resume draft"
-                    onClick={() => {
+                <DraftRow
+                    discard={discard.open}
+                    isOpen
+                    name={draftName || 'Untitled'}
+                    open={() => {
                         open(route('compose'));
                     }}
-                >
-                    <I n="draft" />
-                    <b>{draftName || 'Untitled'}</b>
-                    <span>Unsaved · Resume draft</span>
-                </button>
+                    says="Left open · Resume draft"
+                />
             )}
             {Object.entries(saved).map(([name, file]) => (
-                <button
-                    aria-label={`Open ${name}`}
+                <DraftRow
+                    discard={() => {
+                        discard.saved(name);
+                    }}
                     key={name}
-                    onClick={() => {
+                    name={name}
+                    open={() => {
                         editFile(file.origin, name, file.doc, file);
                     }}
-                >
-                    <I n="file-code" />
-                    <b>{name}</b>
-                    <span>
-                        {[
-                            file.doc.image?.split('/').pop() ?? 'No explicit image',
-                            sizeLabel(file.doc),
-                        ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                    </span>
-                </button>
+                    says={[
+                        file.doc.image?.split('/').pop() ?? 'No explicit image',
+                        sizeLabel(file.doc),
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                />
             ))}
             {!resume && !Object.keys(saved).length && (
                 <div className="build-empty">
@@ -142,7 +170,7 @@ function Files() {
     );
 }
 export function DraftShelf() {
-    const { saved, resume } = useEditor();
+    const { saved, resume, unread } = useEditor();
     return (
         <div className="build-shelf">
             <StartingPoints />
@@ -152,7 +180,10 @@ export function DraftShelf() {
             </div>
             <Files />{' '}
             <p className="build-note">
-                Drafts stay in this window until you close it. Copy the YAML into a file to keep it.
+                Drafts are kept on this Mac, in Spwn alone, until you save them to a folder or
+                delete them.
+                {unread &&
+                    ' Some drafts could not be read. They are left on this Mac, out of this list.'}
             </p>
         </div>
     );
