@@ -50,6 +50,16 @@ channel is read only as fast as it is asked for, and ends when 4 MiB wait for it
 [door of a machine](../../machine/machine/README.md#how-does-a-machine-ask-spwn) decides when
 it opens and who calls.
 
+**What a guest sends is taken as hostile.** One [guard](internal/infrastructure/door/guarded.ts)
+stands on every connection to a guest, for the door and for commands:
+
+- A packet size under 4 KiB, bytes on a stream nobody asked for, bytes after the end or past the
+  window end the connection.
+- Past 64 standing channels, or 64 MiB waiting to leave, it ends too.
+- The engine [spends a tenth](internal/infrastructure/door/pace.ts) of its time on one door and a
+  quarter on all. Commands have a half and three quarters. What comes faster waits in the guest.
+- A connection that was closed and does not end is cut [a few seconds later](internal/infrastructure/door/life.ts).
+
 ## What do the protocol tests establish?
 
 1. A peer proves its key in the hello. [Device trust](../device/README.md)

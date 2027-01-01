@@ -395,10 +395,14 @@ What fails keeps the door shut, and `spwn machines show` says it on the line `do
 | ------------------------------------------- | ------------------------------------------------------- |
 | `this build of Spwn has no program for it`  | Use an installed build. One made from source ships none |
 | `its disk is full…`                         | Free some room in it, then restart it                   |
-| `the SSH server of the machine forbids it…` | Allow the setting it names, then restart the machine    |
+| `no key of its SSH server is pinned`        | Restart it, so Spwn reads its key again                 |
+| `the SSH server of the machine forbids it…` | Allow the setting it names, then wait                   |
 | `its disk is not proved to be the one…`     | Do not trust it. Somebody replaced its disk             |
 | `Spwn cannot prove it made it`              | No identity of its disk was kept. Make a new machine    |
 | `its connection ended, and Spwn opens it…`  | Wait: Spwn tries again, later each time                 |
+
+Another disk, no pinned key, no program and no room shut the door until the machine or Spwn
+starts again. Anything else is [tried again](internal/domain/door.ts), five minutes apart at most.
 
 The [caller](../../kernel/call/caller.ts) is the creation the engine read before it opened
 the socket. Deleting the machine ends its connection, its calls and its watches at once, and
@@ -407,7 +411,7 @@ account `agent` cannot enter the folder.
 
 **A Mac that does not answer is said so.** sshd leaves its socket behind after a cut, and
 a program that dials it reaches nobody. The command in the machine stops after twenty silent
-seconds and says to open Spwn on the Mac, or to restart the machine.
+seconds and says to open Spwn on the Mac, or to read there why the door is shut.
 
 ## Which files can the guest change?
 
