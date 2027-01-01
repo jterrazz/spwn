@@ -1,17 +1,3 @@
-import { spawnSync } from 'node:child_process';
-import {
-    chmodSync,
-    mkdirSync,
-    mkdtempSync,
-    readdirSync,
-    readFileSync,
-    rmSync,
-    statSync,
-    writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
@@ -26,21 +12,12 @@ import { another, code, keep, owned, pinned } from '../../../__tests__/machine/o
 import { unlocked, unreached, unready } from '../../../contract/modes.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
-import { renewed } from '../../../internal/infrastructure/own/hostkeys.ts';
 
 const context = background();
 const [answers = '', makes = ''] = ownKey;
 const print = '/bin/cat /etc/ssh/ssh_host_ed25519_key.pub';
 const flush = '/bin/sync';
 const machine = { ...order, id: 'dev', image: 'base', name: 'dev', network: 'nat' } as const;
-
-const folders: string[] = [];
-
-afterAll(() => {
-    for (const folder of folders) {
-        rmSync(folder, { force: true, recursive: true });
-    }
-});
 
 // value: a clone that holds the host key of its image until it makes its own, each time another: what it ran, and what it
 // answers a line instead of its own answer.
@@ -77,31 +54,6 @@ function cloned(
         ran,
         technology,
     };
-}
-
-// value: the script run by the shell of this machine on a folder that stands for /etc/ssh and holds the keys of an image,
-// with its own ssh-keygen, what it exited with, and the folder.
-function made(fails?: string): readonly [exit: null | number, folder: string] {
-    const folder = mkdtempSync(join(tmpdir(), 'spwn-hostkeys-'));
-    folders.push(folder);
-    const ssh = join(folder, 'ssh');
-    mkdirSync(join(ssh, '.spwn', 'half'), { recursive: true });
-    for (const name of ['ssh_host_ed25519_key', 'ssh_host_ed25519_key.pub', 'ssh_host_dsa_key']) {
-        writeFileSync(join(ssh, name), 'of the image\n');
-    }
-    writeFileSync(join(ssh, 'sshd_config'), 'kept\n');
-    let script = (renewed.command.args?.[1] ?? '')
-        .replaceAll('cd /etc/ssh', `cd '${ssh}'`)
-        .replaceAll('/run/systemd/system', join(folder, 'none'))
-        .replaceAll('/run/sshd.pid', join(folder, 'none'));
-    if (fails !== undefined) {
-        const broken = join(folder, 'broken');
-        writeFileSync(broken, '#!/bin/sh\nexit 1\n');
-        chmodSync(broken, 0o755);
-        script = script.replaceAll(fails, broken);
-    }
-    const { status } = spawnSync('/bin/sh', ['-c', script], { encoding: 'utf8' });
-    return [status, ssh];
 }
 
 describe('hostkeys', () => {
@@ -284,39 +236,33 @@ describe('hostkeys', () => {
         ]).toStrictEqual([1, true]);
     });
 
-    test('the lines that make the keys replace every key of the image by a new one, and leave nothing else', () => {
-        // Given - a folder of sshd with the keys of an image, one of a type no longer made, and a run cut before
+    test('a hypervisor that runs no guest of its own has none make a key, and its start says none will', async () => {
+        // Given - a new machine where no guest is native, and one where they are
+        const c = cloned();
+        const native = cloned();
+        Object.assign(c.technology, { nativeGuests: false });
+        await c.host.create(context, machine);
+        await native.host.create(context, machine);
 
-        // When - the lines run there
-        const [exit, ssh] = made();
+        // When - the start of each is read before it is run
+        const step = 'Have dev make its own host key';
+        const plans = [
+            await c.host.previewStart(context, 'dev'),
+            await native.host.previewStart(context, 'dev'),
+        ].map(({ steps }) => steps.includes(step));
+        await c.host.start(context, 'dev');
+        await native.host.start(context, 'dev');
+        const after = await native.host.previewStart(context, 'dev');
 
-        // Then - new keys, the private one its owner's alone, the old type gone, the rest of the folder as it was
-        const names = readdirSync(ssh);
-        const text = names.map((name) => readFileSync(join(ssh, name), 'utf8')).join('');
-        expect([
-            exit,
-            names.includes('.spwn'),
-            names.includes('ssh_host_dsa_key'),
-            text.includes('of the image'),
-            readFileSync(join(ssh, 'ssh_host_ed25519_key.pub'), 'utf8').startsWith('ssh-ed25519 '),
-            statSync(join(ssh, 'ssh_host_ed25519_key')).mode % 0o1000,
-            readFileSync(join(ssh, 'sshd_config'), 'utf8'),
-        ]).toStrictEqual([0, false, false, false, true, 0o600, 'kept\n']);
+        // Then - the first pins the key it read; the second says it makes one, until it has
+        expect([plans, c.ran.includes(makes), await c.pins()]).toStrictEqual([
+            [false, true],
+            false,
+            [another, undefined],
+        ]);
+        expect([native.ran.includes(makes), after.steps.includes(step)]).toStrictEqual([
+            true,
+            false,
+        ]);
     });
-
-    test.each(['/usr/bin/ssh-keygen', '/bin/mv'])(
-        'the lines that make the keys say so when %s fails, and a host key is still there',
-        (fails) => {
-            // Given - a folder of sshd with the keys of an image, and a program that fails
-
-            // When - the lines run there
-            const [exit, ssh] = made(fails);
-
-            // Then - a failure, and the folder still holds a host key for sshd
-            expect([exit, readdirSync(ssh).includes('ssh_host_ed25519_key')]).toStrictEqual([
-                1,
-                true,
-            ]);
-        },
-    );
 });

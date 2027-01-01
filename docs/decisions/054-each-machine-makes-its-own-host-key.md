@@ -19,6 +19,8 @@ fetched again. The second lets a private key leave the Mac that made it.
 - The new keys are whole and on the guest's disk before the former go. A failed or cut start pins nothing, and the next one makes them again.
 - A key that cannot be made stops the machine. No login is tried under the key of the image.
 - A machine made before this record owes nothing. No start and no update changes its key.
+- Only Spwn on a Mac runs machines of its own. On any other host, a start makes no key and pins the one it reads.
+- A host certificate a person put in an image of theirs is left in place. It was signed for the key of that image, so they sign the new one.
 
 ## Consequences
 

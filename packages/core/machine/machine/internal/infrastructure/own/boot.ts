@@ -36,10 +36,10 @@ export type Booting = {
 };
 
 // invariant: the print is the guest's host key, written as the record keeps it; the first print is pinned, and a print
-// that is not the key pinned is refused and leaves the pin as it was. A key pinned is never made again. The key pinned is
-// answered. A first pin leads
-// Spwn's block in the owner's ssh configuration and writes Spwn's own files again; a file of his or of Spwn's that
-// cannot be written leaves the pin, and the lockdown, as they are: the next reach writes Spwn's files again.
+// that is not the key pinned is refused and leaves the pin as it was. A key pinned is never made again, and is
+// answered. A first pin leads Spwn's block in the owner's ssh configuration and writes Spwn's own files again; a file
+// of his or of Spwn's that cannot be written leaves the pin, and the lockdown, as they are: the next reach writes
+// Spwn's files again.
 export async function pin(
     context: Context,
     host: Booting,

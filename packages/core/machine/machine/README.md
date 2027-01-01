@@ -386,6 +386,11 @@ then reads the new one through Tart and pins it. No login is tried before.
 | Cannot make the key      | Spwn stops the machine and says so: start it again |
 | Ends with the key pinned | No later start changes it                          |
 
+Spwn does this on a Mac, the only host that runs machines of its own. On any
+other host, a start makes no key. A host certificate you put in an image of
+yours stays in the machine, but it was signed for the key of the image: sign
+the new key.
+
 A machine made by an earlier Spwn keeps the key it has, so an update never
 changes what your `ssh` knows of it. To give it a key of its own, save your
 work and make the machine again.
