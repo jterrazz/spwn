@@ -1,4 +1,4 @@
-# ADR-055: A machine enters another through its own door
+# ADR-056: A machine enters another through its own door
 
 **Status:** Proposed
 **Date:** 2027-01-01
@@ -7,7 +7,7 @@
 
 A machine with `machines:use` may run commands in the others
 ([ADR-051](051-the-owner-gives-a-machine-its-scopes.md)), but its door carried only requests
-and answers, and let it look only ([ADR-054](054-a-machine-asks-spwn-through-a-private-socket.md)).
+and answers, and let it look only ([ADR-055](055-a-machine-asks-spwn-through-a-private-socket.md)).
 A key kept in the machine, or the address of the other one, could be used outside Spwn.
 
 ## Decision
@@ -37,7 +37,7 @@ A key kept in the machine, or the address of the other one, could be used outsid
   the state of that other: a login signed for one would open both. A record of this Mac that cannot be
   read counts as such a machine.
 
-This replaces two points: in ADR-054, that only what needs `machines:view` passes; in
+This replaces two points: in ADR-055, that only what needs `machines:view` passes; in
 [ADR-052](052-an-act-a-machine-asks-is-written-as-its-own.md), that a command or a session a
 machine opens leaves a line only when it is refused.
 

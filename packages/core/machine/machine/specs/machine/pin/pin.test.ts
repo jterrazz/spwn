@@ -8,6 +8,7 @@ import {
     hostKey,
     Technology,
 } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { ownKey } from '../../../__tests__/machine/lockdown/lockable.ts';
 import { another, code, owned, sudoer } from '../../../__tests__/machine/owned.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
@@ -86,10 +87,11 @@ describe('pin', () => {
         await host.stop(context, 'dev');
         await host.start(context, 'dev');
 
-        // Then - the print, on the disk, before the key; the files written at the first pin, not the second
+        // Then - its own host key made, then the print, on the disk, before the key; the files written at the first pin, not the second
         expect([first, spells]).toStrictEqual([
             [
                 [
+                    ...ownKey,
                     '/bin/cat /etc/ssh/ssh_host_ed25519_key.pub',
                     '/bin/sync',
                     'as-root /bin/cp /var/db/spwn/mac.pub /var/db/spwn/admin.keys',

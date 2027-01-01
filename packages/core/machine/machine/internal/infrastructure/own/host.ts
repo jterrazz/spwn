@@ -27,7 +27,7 @@ import { goneOf } from './gone.ts';
 import { imaged } from './imaged.ts';
 import type { Knows } from './imaged.ts';
 import { leftover } from './leftover.ts';
-import { enteredBehind, readBack, sealedFor, unaddressed } from './linux.ts';
+import { enteredBehind, ownKeys, readBack, sealedFor, unaddressed } from './linux.ts';
 import { fingerprint, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { behindStart, locatedAt, lockedHere, lockedStart, networkFor } from './locked.ts';
@@ -155,8 +155,7 @@ export class Host {
     async bootOf(context: Context, name: string) {
         const kept = await checked(context, this, name);
         const locked = await lockedFor(context, name, kept, this.locks);
-        const shared = await shares(context, this, kept.mounts ?? []);
-        return { kept, locked, shared };
+        return { kept, locked, shared: await shares(context, this, kept.mounts ?? []) };
     }
 
     // invariant: a pending disk left by an earlier build cannot start or publish a first pin.
@@ -177,6 +176,7 @@ export class Host {
         await behindStart(context, at, shared);
         await still(context, shared, at);
         progressOf(context).step(`verify host key ${name}`);
+        await ownKeys(context, this, at, kept);
         await pinBehind(context, this, at, kept);
         await enteredBehind(context, this, at, { kept, steps });
     }

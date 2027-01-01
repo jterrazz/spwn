@@ -19,6 +19,6 @@ A guest trusts one key, this Mac's device key, which lives in the Secure Enclave
 
 ## Consequences
 
-- A process of your user can make the agent sign a login to a guest of this Mac, which it could already do through `machines exec`. It cannot make it sign for a guest's forwarded agent. A plain publickey login names no host: a process of your user that also holds the host key of a guest, as root there can, may have one signed for the session of another server that trusts this key. A machine that asks gets only logins that name their host ([ADR-055](055-a-machine-enters-another-through-its-own-door.md)).
+- A process of your user can make the agent sign a login to a guest of this Mac, which it could already do through `machines exec`. It cannot make it sign for a guest's forwarded agent. A plain publickey login names no host: a process of your user that also holds the host key of a guest, as root there can, may have one signed for the session of another server that trusts this key. A machine that asks gets only logins that name their host ([ADR-056](056-a-machine-enters-another-through-its-own-door.md)).
 - A machine of another Mac is reached from that Mac: its guests trust that Mac's key alone.
 - A client that does not bind its session signs nothing.

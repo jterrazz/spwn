@@ -15,6 +15,7 @@ import {
 import { join } from 'node:path';
 
 import { swapped } from '../swapped.ts';
+import { acting } from './support/acting.ts';
 import { cleared, local, short } from './support/ground.ts';
 
 afterEach(cleared);
@@ -53,19 +54,6 @@ async function ground() {
 
 const names = (root: string): readonly string[] =>
     readdirSync(join(root, 'machinefiles')).toSorted();
-
-// value: the files of a computer where some acts are done another way.
-const acting =
-    (otherwise: (files: Files) => Partial<Files>) =>
-    (files: Files): Files => {
-        const own = otherwise(files);
-        return new Proxy(files, {
-            get: (target, key) => {
-                const held: unknown = Reflect.get(own, key) ?? Reflect.get(target, key);
-                return typeof held === 'function' ? (held.bind(target) as unknown) : held;
-            },
-        });
-    };
 
 const filling = acting((files) => ({
     twin: async (...given) => {
@@ -169,8 +157,10 @@ function carried(at: string): readonly string[] {
     });
 }
 
-function ours(): string {
-    return `.spwn-${crypto.randomUUID()}`;
+// value: a name of ours, for a file that holds the text.
+function ours(text: string): string {
+    const sum = new Bun.CryptoHasher('sha256').update(text).digest('hex');
+    return `.spwn-${crypto.randomUUID().replaceAll('-', '')}-${sum}`;
 }
 
 describe('twin', () => {
@@ -205,16 +195,16 @@ describe('twin', () => {
     });
 
     test('a leftover of ours the kernel says is over an hour old goes with the next change, and no other', async () => {
-        // Given - an old one of ours, a young one dated as old, a link and a folder of our name, and names near ours
+        // Given - old ones of ours, whole, empty and with a person's text, a young one, a link, a folder and near names
         const { replace, root } = await ground();
         const at = (name: string): string => join(root, 'machinefiles', name);
-        const old = ours();
-        const young = `.spwn-${Bun.randomUUIDv7('hex', Date.now() - 2 * 3_600_000)}`;
-        const [link, folder] = [ours(), ours()];
-        const theirs = ['.spwn-notes', `${old}.yaml`, `.${old}`];
+        const [old, young, empty] = [ours('left\n'), ours('left\n'), ours('cut\n')];
+        const [link, folder] = [ours('left\n'), ours('left\n')];
+        const theirs = [ours('is\n'), '.spwn-notes', `${old}.yaml`, `.${old}`];
         for (const name of [old, young, ...theirs]) {
             writeFileSync(at(name), 'left\n');
         }
+        writeFileSync(at(empty), '');
         utimesSync(at(young), 0, 0);
         symlinkSync(at('.spwn-notes'), at(link));
         mkdirSync(at(folder));
@@ -222,7 +212,7 @@ describe('twin', () => {
         // When - the file beside is changed, every one but the young said to be two hours old
         await replace(ageing((name) => !name.endsWith(young)));
 
-        // Then - the old file of ours alone is gone
+        // Then - the old files that hold our text or none are gone, and no other
         const left = [young, link, folder, ...theirs, 'dev.yaml'];
         expect(names(root)).toStrictEqual(left.toSorted());
     });
@@ -290,6 +280,28 @@ describe('twin', () => {
         await expect(asked).rejects.toBe(errMeanwhile);
         expect(readFileSync(at, 'utf8')).toBe('was\n');
         expect(statSync(at).mode % 0o1000).toBe(0o600);
+        expect(names(root)).toStrictEqual(['dev.yaml']);
+    });
+
+    test.each([
+        ['added to', [], ['attribute proof.note 00']],
+        ['taken from', ['attribute proof.note 00'], []],
+    ])('an attribute %s the file just before the swap is kept', async (_what, had, has) => {
+        // Given - a computer that says the old file and its copy alike, then the old one otherwise once it is beside
+        const { at, replace, root } = await ground();
+        const noting = acting((files) => ({
+            marks: async (...given) => {
+                const isOut = readFileSync(at, 'utf8') === 'is\n';
+                return [...((await files.marks?.(...given)) ?? []), ...(isOut ? has : had)];
+            },
+        }));
+
+        // When - its text is replaced
+        const asked = replace(noting);
+
+        // Then - the old file is back, and the change is to be made again
+        await expect(asked).rejects.toBe(errMeanwhile);
+        expect(readFileSync(at, 'utf8')).toBe('was\n');
         expect(names(root)).toStrictEqual(['dev.yaml']);
     });
 
