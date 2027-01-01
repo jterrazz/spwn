@@ -144,6 +144,19 @@ run the executable in several terminals at once.
   can reject an unknown command from the declarations alone with exit 2.
   See [closed command cases](specs/command/closed/).
 
+### And in a machine?
+
+The same command asks the engine of the Mac, through the
+[door of the machine](../../packages/core/machine/machine/README.md#how-does-a-machine-ask-spwn).
+Only the program Spwn lays in a machine does so: its build says it is a machine's, and no file decides it. It
+dials `door/engine.sock` when the folder and the socket are its user's alone, `spwn open` opens nothing, and no
+engine is started. With no door, it says to look on the Mac. A Mac that stays [silent for twenty seconds](infrastructure/outbound/engine/patient.ts)
+ends the command with exit code 3.
+
+A Spwn installed in that machine keeps working: its app and its own command ask the engine beside it, on
+`engine.sock`. The program Spwn laid there never does.
+See the [two engines of one machine](../engine/specs/whole/facts/guest.test.ts).
+
 ## What does doctor check?
 
 [Doctor](../../packages/core/engine/engine/internal/application/doctor.ts) can report

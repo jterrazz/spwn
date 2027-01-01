@@ -1,7 +1,10 @@
 import { settled } from '@spwn/test/double';
 
+import { lookingOnly } from '../../../engine/engine/contract/scoped.ts';
+import { background } from '../../../kernel/confirmation/context.ts';
 import { released } from '../__setup__/machines.ts';
 import { asking, dev } from './__setup__/asking.ts';
+import { inputs } from './__setup__/planted.ts';
 import { applied, guards, kept, lay, looks, manages, scoped, uses } from './__setup__/scoped.ts';
 
 afterEach(settled);
@@ -50,6 +53,34 @@ describe('gate', () => {
 
         // Then - each answers only from its scope up
         expect(answers.map((one) => !one.includes('engine.scope-missing'))).toStrictEqual(opens);
+    });
+
+    test('a machine that may only look is refused every call above view, whatever scope is stored', async () => {
+        // Given - dev may manage, and asks as the door lets it, where it may only look
+        const on = await scoped(manages, pair);
+        await applied(on);
+        const before = await kept(on);
+        const { calls } = asking(on);
+        const needs = on.calls.flatMap((one) => {
+            const { name, scope } = one.meta();
+            return typeof scope === 'object' && scope.needs !== 'machines:view'
+                ? [{ name, needs: scope.needs }]
+                : [];
+        });
+
+        // When - it asks each call that needs more, then to look
+        const opened: string[] = [];
+        for (const one of needs) {
+            const said = await calls(one.name, inputs[one.name], lookingOnly(background()));
+            opened.push(...(said.includes(`dev needs ${one.needs}: `) ? [] : [one.name]));
+        }
+        const listed = await calls('machines.list', {}, lookingOnly(background()));
+
+        // Then - each says the scope it lacks, nothing ran, and the look is answered
+        expect(needs.length).toBeGreaterThan(10);
+        expect(opened).toStrictEqual([]);
+        expect(listed).toContain('"id":"lab"');
+        await expect(kept(on)).resolves.toStrictEqual(before);
     });
 
     test('the scope is read at each call, so one withdrawn refuses the next', async () => {

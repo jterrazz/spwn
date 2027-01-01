@@ -12,23 +12,24 @@ const entry = fileURLToPath(new URL('../../../spwn.bin.ts', import.meta.url));
 // value: the homes the proofs made, under a short root so the socket's path holds under 104 bytes.
 const made: string[] = [];
 
-export function homeOf(): string {
-    const home = mkdtempSync(join(tmpdir(), 'spwn-cli-'));
+export function homeOf(root = tmpdir()): string {
+    const home = mkdtempSync(join(root, 'spwn-cli-'));
     made.push(home);
     return home;
 }
 
-// value: the folder of the state of a home, made as the engine makes it, closed to others.
-function stateOf(home: string): string {
-    const state = join(home, '.local', 'state', 'spwn-next');
+// value: the folder of the state of a home, or of the door below it, made as the engine makes it, closed to others.
+export function stateOf(home: string, below = ''): string {
+    const state = join(home, '.local', 'state', 'spwn-next', below);
     mkdirSync(state, { mode: 0o700, recursive: true });
     chmodSync(state, 0o700);
     return state;
 }
 
-// value: an engine of a home that answers these calls over the program's own wire.
-export function answering(home: string, handlers: readonly Handler[]): () => void {
+// value: an engine of a home that answers these calls over the program's own wire, at its socket or the one of a door.
+export function answering(home: string, handlers: readonly Handler[], below = ''): () => void {
     type Held = { readonly heard: (chunk?: Uint8Array) => void };
+    const path = join(stateOf(home, below), 'engine.sock');
     const listener = Bun.listen<Held>({
         socket: {
             close: (socket) => {
@@ -66,16 +67,20 @@ export function answering(home: string, handlers: readonly Handler[]): () => voi
                 socket.end();
             },
         },
-        unix: join(stateOf(home), 'engine.sock'),
+        unix: path,
     });
+    chmodSync(path, 0o600);
     return () => {
         listener.stop(true);
     };
 }
 
-// value: an engine of a home that keeps the words of each call it is sent, then hangs up.
-export function hearing(home: string): { readonly sent: () => string; readonly stop: () => void } {
-    const state = stateOf(home);
+// value: an engine of a home, or behind its door, that keeps the words of each call it is sent, then hangs up.
+export function hearing(
+    home: string,
+    below = '',
+): { readonly sent: () => string; readonly stop: () => void } {
+    const state = stateOf(home, below);
     let sent = '';
     const listener = Bun.listen({
         socket: {

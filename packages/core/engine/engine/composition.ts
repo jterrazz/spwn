@@ -31,7 +31,7 @@ import { forgettingOf, keychainOf, vaultDoors } from './internal/application/ins
 import type { Home, Installed } from './internal/application/installed.ts';
 import { beaten } from './internal/application/listed.ts';
 import type { Listing } from './internal/application/listed.ts';
-import type { Machinery, Reach } from './internal/application/machinery.ts';
+import type { Doored, Machinery, Reach } from './internal/application/machinery.ts';
 import { composeNotices } from './internal/application/notices.ts';
 import { actsOf } from './internal/application/pages.ts';
 import { composeParts } from './internal/application/parts.ts';
@@ -134,6 +134,8 @@ export type Core = Pick<ReturnType<typeof beaten>['program'], 'beats'> &
         readonly agent: (context: Context, connection: Connection) => Promise<void>;
         // value: the creation of the machine a word names, its id or its name.
         readonly creation: (context: Context, machine: string) => Promise<string>;
+        // value: begins to answer at the door of each machine, none where none has one.
+        readonly doors: Doored | undefined;
         // value: the id of the machine a word names, its id or its name, as the fleet says it now.
         readonly identified: (context: Context, word: string) => Promise<string>;
         readonly logSources: readonly string[];
@@ -162,7 +164,12 @@ export function compose(world: World): Core {
 }
 
 // value: what a program reads of its parts beside their calls: the id a word names and what opens them.
-const handing = ({ creation, identified, opens: open }: Parts) => ({ creation, identified, open });
+const handing = ({ creation, doors, identified, opens: open }: Parts) => ({
+    creation,
+    doors,
+    identified,
+    open,
+});
 
 // invariant: the engine holds whatever parts it is handed, none by name, over the machinery that gives the machines. The
 // tree and its pages are composed over the machinery, so a program handed none declares no tree: its tree waits for the

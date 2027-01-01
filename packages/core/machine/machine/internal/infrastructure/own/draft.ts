@@ -75,6 +75,7 @@ export async function previewCreate(host: Host, context: Context, order: Order) 
     const guests = await opened.guests(context);
     const id = await available(context, host, guests, order);
     const source = guests.find((guest) => guest.name === order.image);
+    await imaged(context, host, order.image, source !== undefined);
     const steps: string[] = [];
     const writes = [`machine.machines/${id}`, `vms/vms/${id}`];
     let capacity = order.size.disk;

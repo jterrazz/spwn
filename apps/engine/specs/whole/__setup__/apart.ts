@@ -111,7 +111,10 @@ export function apart(
 }
 
 // value: the words that run an entry of the program from its sources as the channel a build would bake in.
-export function as(channel: Channel, program: string): readonly string[] {
+export function as(channel: 'guest' | Channel, program: string): readonly string[] {
+    if (channel === 'guest') {
+        return [process.execPath, '--define', 'SPWN_GUEST:true', program];
+    }
     return channel === 'next'
         ? [process.execPath, program]
         : [process.execPath, '--define', `SPWN_CHANNEL:${JSON.stringify(channel)}`, program];

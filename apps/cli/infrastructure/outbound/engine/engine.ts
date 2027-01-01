@@ -60,6 +60,7 @@ export class Socket implements Engine {
     readonly path: string;
     readonly program: Program;
     readonly uid: number;
+    readonly unheard: () => boolean;
 
     constructor(socket: {
         readonly bound: Bound;
@@ -69,6 +70,7 @@ export class Socket implements Engine {
         readonly path: string;
         readonly program: Program;
         readonly uid: number;
+        readonly unheard?: () => boolean;
     }) {
         this.bound = socket.bound;
         this.dial = socket.dial ?? dialled;
@@ -77,6 +79,7 @@ export class Socket implements Engine {
         this.path = socket.path;
         this.program = socket.program;
         this.uid = socket.uid;
+        this.unheard = socket.unheard ?? (() => false);
     }
 
     // invariant: every dial of the engine's socket, the one that asks whether it is open and the one a call crosses,
@@ -91,7 +94,8 @@ export class Socket implements Engine {
     // invariant: every call the command line asks is answered by the engine, through its socket, under the
     // declaration the program composed here: nothing the command line runs answers a call itself. The list of every
     // command and the help of one are the words of the machinery, said here. With nothing answering on the socket, a
-    // call it declares is `closed`, and the terminal never starts an engine.
+    // call it declares is `closed`, and the terminal never starts an engine. So is one that opened a connection which
+    // never said a byte, where `unheard` tells it.
     async ask(
         context: Context,
         words: readonly string[],
@@ -117,7 +121,11 @@ export class Socket implements Engine {
             hidden: this.program.hidden,
             name: this.program.name,
         });
-        await program.answer(context, words, each);
+        try {
+            await program.answer(context, words, each);
+        } catch (error) {
+            throw this.unheard() && !context.signal.aborted ? closed : error;
+        }
     }
 
     // value: whether the words name a call the program declares: the command line knows it from its own table, so a

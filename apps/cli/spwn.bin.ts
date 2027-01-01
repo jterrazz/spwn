@@ -10,6 +10,7 @@ import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import {
     here as channelled,
+    guest,
     program as named,
     state,
     version,
@@ -29,7 +30,7 @@ import { Json } from './infrastructure/outbound/data/json.ts';
 import { opening } from './infrastructure/outbound/desktop/desktop.ts';
 import { editorsOf } from './infrastructure/outbound/desktop/editors.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
-import { engineAt } from './infrastructure/outbound/engine/composed.ts';
+import { askedHere } from './infrastructure/outbound/engine/composed.ts';
 import { attended } from './infrastructure/outbound/terminal/attended.ts';
 import { awaiting } from './infrastructure/outbound/terminal/awaiting.ts';
 import {
@@ -152,9 +153,15 @@ async function answeringAlone(): Promise<Alone> {
 // uninstall is answered by those calls composed here, over the real system, once and only when one is asked; the
 // words are routed by every call the program declares first, so any other command stays closed and composes nothing.
 const aloneOf = once(answeringAlone);
-const aloneNamed = (words: readonly string[]): boolean => {
-    const [call, found] = composedOnce().program.named(words);
-    return found && unheld.includes(call);
+const beside = {
+    ask: async (...[context, sent, each]: Parameters<Alone['ask']>) => {
+        const [call, found] = composedOnce().program.named(sent);
+        if (!found || !unheld.includes(call)) {
+            await Promise.reject(closed);
+        }
+        const answering = await aloneOf();
+        await answering.ask(context, sent, each);
+    },
 };
 const data = new Json(out);
 const atTerminal = handed(home(), atTheTerminal());
@@ -190,8 +197,8 @@ function waitingLine(line: string): void {
     err.write(`\r\u001B[2K${line}`);
 }
 
-// value: what the command line says when the engine is not there, why its last start was refused, when a command cannot
-// run as it was typed, or when an act goes on once its person left.
+// value: what the command line says when the engine is not there and why its last start was refused, when a command
+// cannot run as typed, or when an act goes on once its person left. In a guest it is the Mac that does not answer.
 function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
     return {
         ending: (call: Meta) => {
@@ -200,11 +207,13 @@ function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
         },
         goesOn: (call: Meta) => said[goingOn(call, lined(call))],
         needsTerminal: said['needs-terminal'],
-        notOpen: said['not-open'],
+        notOpen: said[guest ? 'mac-silent' : 'not-open'],
         notOpened: said['not-opened'],
         opening: said.opening,
         refusedLast: async (context: Parameters<typeof lastRefusal>[0]) => {
-            const last = await lastRefusal(context, { home: home() ?? '', system });
+            const last = guest
+                ? undefined
+                : await lastRefusal(context, { home: home() ?? '', system });
             const leads = said['refused-last']?.says ?? '';
             return last === undefined ? undefined : { ...last, leads };
         },
@@ -224,6 +233,7 @@ async function runOf() {
         .map((told) => ('value' in told && told.value ? person : pipe));
     const at = { home: home() ?? '', state: place, system };
     const own = { ...at, files: doorOn(at), kernel, uid: kernel.self.uid };
+    const ruled = { bound, guest, kernel, listing: bindings, place, program: engineProgram };
     const run = new Run({
         ...choicesOf(own),
         ...attended({
@@ -232,21 +242,11 @@ async function runOf() {
             folder: here,
             program,
         }),
-        alone: {
-            ask: async (context, words, each) => {
-                if (!aloneNamed(words)) {
-                    await Promise.reject(closed);
-                }
-                const answering = await aloneOf();
-                await answering.ask(context, words, each);
-            },
-        },
+        ...askedHere(ruled, { alone: beside, desktop: opener }),
         awaiting: async (asked) => await awaiting(program, asked),
         closed: closedCommands,
         data,
         drawn: drawnWith(said, answers, reader),
-        desktop: opener,
-        engine: engineAt({ bound, kernel, listing: bindings, place, program: engineProgram }),
         header: new Header({ err, hour, reader, said, screen }),
         now: () => new Date(kernel.clock.now()),
         name: named,

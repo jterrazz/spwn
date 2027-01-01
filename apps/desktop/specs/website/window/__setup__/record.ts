@@ -1,7 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import type { Server } from 'node:http';
-import { basename, extname, join, resolve as resolved } from 'node:path';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve as resolved } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { Browser } from 'playwright';
@@ -10,6 +8,7 @@ import { createViteServer } from 'vitest/node';
 import { builtAt, demoed, filed, measured, opened, readReference, started } from './measure.ts';
 import type { Engine } from './measure.ts';
 import { withLayout } from './reference.ts';
+import { served } from './served.ts';
 import type { State, States, Width } from './state.ts';
 
 // invariant: the recorder of the references: `--states <file>` (once or more) names the states of a lot by its file,
@@ -28,46 +27,6 @@ const { values } = parseArgs({
         states: { multiple: true, type: 'string' },
     },
 });
-
-const BUILT = new URL('../../../../../../.artifacts/desktop/proof/', import.meta.url);
-
-// value: the types the proof build serves.
-const TYPES: Readonly<Record<string, string>> = {
-    '.css': 'text/css',
-    '.html': 'text/html',
-    '.js': 'text/javascript',
-    '.json': 'application/json',
-    '.png': 'image/png',
-    '.svg': 'image/svg+xml',
-    '.woff2': 'font/woff2',
-};
-
-async function served(): Promise<{ readonly origin: string; readonly server: Server }> {
-    const root = BUILT.pathname;
-    const server = createServer((request, response) => {
-        const path = new URL(request.url ?? '/', 'http://local').pathname;
-        const file = join(root, path === '/' ? 'proof.html' : path);
-        if (!file.startsWith(root)) {
-            response.writeHead(403).end();
-            return;
-        }
-        try {
-            const body = readFileSync(file);
-            response.writeHead(200, {
-                'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
-            });
-            response.end(body);
-        } catch {
-            response.writeHead(404).end();
-        }
-    });
-    await new Promise<void>((resolve) => {
-        server.listen(0, '127.0.0.1', resolve);
-    });
-    const address = server.address();
-    const port = typeof address === 'object' && address !== null ? address.port : 0;
-    return { origin: `http://127.0.0.1:${String(port)}`, server };
-}
 
 function listing(module: unknown): module is States {
     return (

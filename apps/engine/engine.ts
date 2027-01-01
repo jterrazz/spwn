@@ -1,3 +1,4 @@
+import type { Core } from '@spwn/core/engine/engine';
 import type { Held, Hold, Identity, Local, Peer, System } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { lock as lockName, socket as socketName } from '@spwn/core/kernel/configuration/place';
@@ -9,6 +10,7 @@ import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
 import { beating } from './beating.ts';
 import { endGrace, readBound, turnWait, within } from './bounded.ts';
+import { Door } from './door.ts';
 import type { Acts } from './ended.ts';
 import { guarded } from './guarded.ts';
 import { tableOf } from './held.ts';
@@ -37,6 +39,7 @@ export type Fields = Acts & {
     readonly beats?: Parameters<typeof beating>[1];
     readonly calls: readonly Handler[];
     readonly data?: string | undefined;
+    readonly doors?: Core['doors'];
     readonly end?: Parameters<typeof letGo>[0];
     readonly gated?: Parameters<typeof guarded>[2]['gated'];
     // value: the ms the engine waits at its end for what it took, and an act for its journal line; none is `endGrace`.
@@ -209,26 +212,28 @@ export class Process {
         const beaten = beating(jobs, this.fields.beats, local, log);
         try {
             await setRight(this.fields.open, lived.serving, { log, now, pid: local.pid });
+            const answers = guarded(lived.one, lived.watching, {
+                bound: grace,
+                calls,
+                clock,
+                ended,
+                gated,
+                keep,
+                ...tableOf(this.fields.named),
+                log,
+                now,
+                operations: await reopened(this.fields, { log, now }),
+                read: { ...grace, ...readBound, idOf: this.fields.named?.idOf },
+                turn: { ...grace, grace: turnWait },
+                typed,
+                unwritten,
+            });
+            new Door(answers, { ...grace, log, now }).begin(lived.serving, this.fields.doors);
             await besideAgent(lived.serving, folder, bound.listener, {
                 ...lived.said,
                 agent: this.fields.agent,
                 bound: grace,
-                calls: guarded(lived.one, lived.watching, {
-                    bound: grace,
-                    calls,
-                    clock,
-                    ended,
-                    gated,
-                    keep,
-                    ...tableOf(this.fields.named),
-                    log,
-                    now,
-                    operations: await reopened(this.fields, { log, now }),
-                    read: { ...grace, ...readBound, idOf: this.fields.named?.idOf },
-                    turn: { ...grace, grace: turnWait },
-                    typed,
-                    unwritten,
-                }),
+                calls: answers,
                 log,
                 now,
                 peer,

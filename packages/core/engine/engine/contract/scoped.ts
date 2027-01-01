@@ -1,5 +1,7 @@
 import type { Handler, Meta } from '../../../kernel/call/call.ts';
+import type { Caller } from '../../../kernel/call/caller.ts';
 import type { Needed } from '../../../kernel/call/opened.ts';
+import { value, withValue } from '../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { from, Mode } from '../../../kernel/failure/mode.ts';
@@ -8,13 +10,24 @@ import { from, Mode } from '../../../kernel/failure/mode.ts';
 // failure go: the log of the Mac.
 export type Gated = (
     handler: Handler,
-    tell: (meta: Meta, says: string) => void,
+    tell: (meta: Meta, says: string, asker: Caller) => void,
     refused?: Refused,
 ) => Handler;
 
 // value: what is told of a call a machine was not let begin, in a context that names it as the gate read it: the call, its
 // input, and why.
 export type Refused = (context: Context, meta: Meta, raw: string, why: unknown) => Promise<void>;
+
+const looking = Symbol('engine.looking');
+
+// invariant: what is asked in it may only look, whatever scope its machine was given, and nothing takes it off.
+export function lookingOnly(context: Context): Context {
+    return withValue(context, looking, true);
+}
+
+export function looksOnly(context: Context): boolean {
+    return value(context, looking) === true;
+}
 
 export const scopeMissing = new Mode({
     code: 'engine.scope-missing',

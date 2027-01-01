@@ -49,6 +49,10 @@ is written, but the app you install does not open it. What works is an
 [SSH probe](../../packages/core/engine/device/README.md#how-do-i-check-an-ssh-route): it checks that two
 builds are compatible, trusts no key and forwards no call.
 
+**A machine can ask too, to look only.** In a machine, `spwn machines list` prints the same fleet. The
+engine opens a [private socket](../../packages/core/machine/machine/README.md#how-does-a-machine-ask-spwn) in
+each machine that runs, and no port. What is asked there passes the same gate as any call.
+
 ### What if the window and engine disagree?
 
 They could come from two builds, for example in the middle of an update. So each carries a mark: a hash

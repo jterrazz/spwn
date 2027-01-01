@@ -222,4 +222,19 @@ describe('life', () => {
         expect(taking).toBeUndefined();
         expect(life.why()).toBeInstanceOf(SilentError);
     });
+
+    test('a connection this Mac let go of is destroyed one look later, whatever the other side holds open', () => {
+        // Given - a guest that never answers an end
+        const { look, pulse } = byHand();
+        const { stream } = stalled();
+        const life = new Life(stream, 'the machine', pulse);
+
+        // When - it is let go of, then looked at once
+        life.leave();
+        const before = stream.destroyed;
+        look();
+
+        // Then - it stood for that time, and is gone
+        expect([before, stream.destroyed]).toStrictEqual([false, true]);
+    });
 });

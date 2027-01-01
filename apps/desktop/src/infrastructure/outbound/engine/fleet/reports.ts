@@ -56,11 +56,11 @@ function eachOnce(lines: readonly JournalEntry[]): readonly JournalEntry[] {
 function askerOf(item: Record<string, unknown>): JournalEntry['asker'] {
     const [name, creation] = [textOf(item, 'machine'), textOf(item, 'creation')];
     const needs = textOf(item, 'needs');
-    return name === undefined
+    return name === undefined && item.actor !== 'machine'
         ? undefined
         : {
               ...(creation === undefined ? {} : { creation }),
-              name,
+              name: name ?? '',
               ...(needs === undefined ? {} : { needs }),
               ...(typeof item.times === 'number' ? { times: item.times } : {}),
           };
